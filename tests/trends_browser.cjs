@@ -55,6 +55,19 @@ function variations() {
   writeFileSync(csv, [header, ...list].join('\n') + '\n');
   return build('irregular', data, csv);
 }
+// One ad without a qualified inquiry, and each ad in a different week.
+function separateWeeks() {
+  const csv = join(temp, 'weeks.csv');
+  const list = rows
+    .filter(
+      (r) =>
+        (r.revision_id === 'field' && r.day >= '2026-04-13' && r.day <= '2026-04-19') ||
+        (r.revision_id === 'detail' && r.day >= '2026-04-20'),
+    )
+    .map((r) => ({ ...r, qualified_inquiries: r.revision_id === 'field' ? '0' : r.qualified_inquiries }));
+  writeFileSync(csv, [header, ...list.map((r) => fields.map((k) => r[k]).join(','))].join('\n') + '\n');
+  return build('weeks', join(sample, 'batch.json'), csv);
+}
 const visibleFit = async (p, width) => {
   const bad = await p.evaluate(() => {
     const overflowing = [
@@ -116,6 +129,21 @@ const visibleFit = async (p, width) => {
     const values = p.locator('#detail .reading .value');
     assert.deepEqual(await values.allTextContents(), ['USD 11.91', 'USD 8.53']);
     assert.match(await p.locator('.finding').innerText(), /USD 3.38.*28.4%/);
+    // The same luck check as the front page, for whichever metric is on screen.
+    const luck = async (m) => {
+      await p.selectOption('#detail-metric', m);
+      return p.locator('.finding').innerText();
+    };
+    const same = /With two identical ads, a result this unusual happens/;
+    assert.match(await luck('quality'), /Clear gap\. .* happens less than 1 time in 100\./);
+    assert.match(await luck('ctr'), /Too close to call\. .* happens about \d+ times in 100\./);
+    assert.match(await luck('cpl'), /Too close to call\./);
+    assert.doesNotMatch(await luck('spend'), same);
+    assert.match(await luck('cpq'), /Too close to call\. .* happens about 8 times in 100\./);
+    // The sample export has no campaign column, so the reader has to check that part.
+    assert.match(await luck('cpq'), /check that both ads ran in the same one/);
+    assert.doesNotMatch(await luck('cpq'), /same days/);
+    await waitPlot('#detail');
     const slider = p.locator('#detail .plot-touch');
     const recordsFor = (id) =>
       rows
@@ -225,6 +253,19 @@ const visibleFit = async (p, width) => {
     assert.equal(await p.locator('#overview-chart .plot-key b').innerText(), 'CAD 0.00');
     assert.equal(await p.locator('#overview-chart .series .dot').count(), 1);
     assert.equal(await p.locator('#overview-chart .series .stroke').count(), 0);
+    const apart = await browser.newPage({ offline: true });
+    apart.on('pageerror', (e) => errors.push(e.message));
+    await apart.goto(url(separateWeeks()));
+    await apart.click('#select-visible');
+    await apart.click('#compare');
+    const verdict = async (m) => {
+      await apart.selectOption('#detail-metric', m);
+      return apart.locator('.finding').innerText();
+    };
+    assert.match(await verdict('cpl'), /They didn’t run on the same days\./);
+    // No verdict next to "Both ads need a reported value".
+    assert.doesNotMatch(await verdict('cpq'), same);
+    await apart.close();
     assert.deepEqual(errors, []);
     console.log(
       'Chart values, shared axes, keyboard, touch, filters, batch actions, gaps and single-day views passed.',

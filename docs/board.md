@@ -10,21 +10,23 @@ The fictional Driftloom example contains six revisions, two markets and four wee
 
 1. **Choose a metric.** Select Outbound CTR to rank the cards. Changing to Cost / qualified puts the lowest observed cost first. Unavailable results sort last. An ordinal is a sort position, never a statistical judgement.
 2. **Open a creative.** Click the card to see its copy, all matched carousel images, daily measurements and the evidence for each assigned tag. The grid crops covers for browsing. Open the detail to check the full image.
-3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. Selecting a third keeps all three for batch editing and disables Compare until exactly two are selected.
+3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. The line under the chart says how often two identical ads would give a result this unusual. Below 5 times in 100 it says “Clear gap”, otherwise “Too close to call”. Selecting a third keeps all three for batch editing and disables Compare until exactly two are selected.
 4. **Look for a pattern.** Select Patterns and group by headline tactic, hook, need, offer or another tagged property. Select a group label for the underlying revisions. Switch to Table to check the individual rows. A pattern that disappears when you filter by location deserves investigation.
 5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. The two lines in a comparison use the same vertical scale. Missing days and undefined rates break the line. Use the numbers for comparisons.
 
 ## When the overall ranking reverses
 
-Open [the campaign comparison](../examples/board/groups.html) from the extracted project. Keep **Outbound CTR** selected. The detail ad leads in the Discovery campaign (9% vs 8%) and in Returning (2% vs 1%). Choose **All groups**. The overall ranking reverses because the two ads received very different volumes in each campaign. The [daily file](../examples/board/groups.csv) uses fictional data for 13–26 April 2026 with a 2 May cutoff.
+Open [the campaign comparison](../examples/board/groups.html) from the extracted project. It opens on **Cost / qualified**. The close-up costs less in the Discovery campaign (USD 21.00 vs USD 33.60) and in Returning (USD 8.40 vs USD 12.00). Choose **All groups**. Now the whole bag looks cheaper (USD 13.77 vs USD 16.15), because most of its budget went to returning visitors. The [daily file](../examples/board/groups.csv) uses fictional data for 13–26 April 2026 with a 2 May cutoff.
 
 Rebuild the chart after installation with a fresh output path.
 
 ```sh
-python kit.py board examples/board/batch.json examples/board/groups.csv --previews examples/board/art/frame-0.webp examples/board/art/frame-4.webp --output private/groups.html
+python kit.py board examples/board/batch.json examples/board/groups.csv --metric cost_per_qualified_inquiry --previews examples/board/art/frame-0.webp examples/board/art/frame-4.webp --output private/groups.html
 ```
 
 The board checks pairs in the same location, placement and format. It looks for a strict reversal across two or more named groups with matching observed days in the selected date range. It checks rates and unit costs when both have denominators. Ties, missing groups or unmatched windows can prevent detection. Absence of a warning never establishes equivalent audiences.
+
+Combined totals get no luck reading, because a different campaign mix can create a gap that has nothing to do with the ads. The board needs [campaign columns](analytics.md) to know that totals are combined. Without them it still gives a reading, and asks you to check that both ads ran in the same campaign.
 
 All groups totals are for reporting within one account, objective, currency, attribution rule and reporting period. Do not add them to their component groups. The [learning workflow](learning.md#when-an-ad-runs-in-several-campaigns) uses the separate measurements.
 
@@ -52,11 +54,11 @@ From the checkout with the [environment active](../README.md#quick-start), use a
 python kit.py board --output private/board.html
 ```
 
-To rebuild the bundled test inputs from the supplied original art and deterministic scenario, run `python examples/board/build.py`. This replaces only the fictional batch and delivery CSV in that folder. For the distributed example, run the board command with a new output path, inspect the result, then intentionally replace the sample HTML.
+To rebuild the bundled test inputs from the supplied original art and deterministic scenario, run `python examples/board/build.py`. This replaces only the fictional batch and the two CSV files in that folder. For the distributed example, run the board command with a new output path, inspect the result, then intentionally replace the sample HTML.
 
 ## Apply your setup
 
-If you used [brand onboarding](onboarding.md), pass `--workspace private/my-brand` instead of both brand and taxonomy paths. The board opens on your primary metric and your first selected pattern. Low confidence and missing measurements remain visible. A missing primary outcome is shown as unavailable. Changing filters on the page leaves your workspace untouched.
+If you used [brand onboarding](onboarding.md), pass `--workspace private/my-brand` instead of both brand and taxonomy paths. The board opens on your primary metric and your first selected pattern. Add `--metric` to open on another one. Low confidence and missing measurements remain visible. A missing primary outcome is shown as unavailable. Changing filters on the page leaves your workspace untouched.
 
 ## Use your own data
 

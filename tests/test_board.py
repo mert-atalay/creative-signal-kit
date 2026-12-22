@@ -2,7 +2,9 @@ import base64
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
+from subprocess import run
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from src.creative_signal.board import board, snapshot
@@ -51,6 +53,21 @@ class BoardTests(TestCase):
             self.assertAlmostEqual(
                 sum(float(r[n]) for r in records), float(actual[k]), places=5
             )
+
+    def test_board_command_opens_on_the_chosen_metric(self):
+        page = self.tmp / "board.html"
+        command = [sys.executable, "kit.py", "board", "--output", str(page)]
+        run(
+            [*command, "--metric", "cost_per_qualified_inquiry"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
+        text = page.read_text(encoding="utf8")
+        data = json.loads(text.split('id="snapshot">')[1].split("</script>")[0])
+        self.assertEqual(data["preferences"]["sort"], "cpq")
+        wrong = run([*command, "--metric", "likes"], cwd=ROOT, capture_output=True)
+        self.assertNotEqual(wrong.returncode, 0)
 
     def test_drafts_bad_links_and_partial_assets(self):
         self.batch["units"][0]["status"] = "draft"

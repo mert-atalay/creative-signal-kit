@@ -429,6 +429,42 @@ function insight(items, m) {
     !percent(m) && a > 0 && (100 * diff) / a >= 0.05 ? ' (' + number((100 * diff) / a, 1) + '%)' : '';
   return longName(m) + ' was ' + ref + relative + (larger ? ' higher' : ' lower') + ' for B than A.';
 }
+// Could luck alone explain the gap? Uses the totals behind the two values on screen.
+function luckNote(items, m) {
+  const counts = { cpc: 'clicks', cpl: 'leads', cpq: 'q' },
+    shares = { ctr: ['clicks', 'imp'], quality: ['q', 'leads'] };
+  if (!counts[m] && !shares[m]) return '';
+  const [a, b] = items.map((item) => item.series.now);
+  // The line above already covers a missing value and two values that look the same.
+  if (a[m] == null || b[m] == null || fmt(m, a[m]) === fmt(m, b[m])) return '';
+  if (scope.overall) return 'These totals mix campaigns. Choose one campaign to check for luck.';
+  if (scope.unassigned)
+    return 'These results aren’t assigned to one campaign, so they can’t be checked for luck.';
+  if (items[0].unit.location !== items[1].unit.location)
+    return 'These ads ran in different locations, so this is not a like-for-like test.';
+  const known = (...keys) => [a, b].every((s) => keys.every((k) => s[k] != null));
+  let p = null;
+  if (counts[m]) {
+    const k = counts[m];
+    if (known('spend', k) && a.spend > 0 && b.spend > 0 && a[k] + b[k] > 0)
+      p = chance.cost(a[k], b[k], a.spend, b.spend);
+  } else {
+    const [part, all] = shares[m];
+    if (known(part, all) && [a, b].every((s) => s[all] > 0 && s[part] <= s[all]))
+      p = chance.share(a[part], a[all], b[part], b[all]);
+  }
+  if (p == null) return '';
+  const lines = [
+    p < chance.CLEAR ? 'Clear gap.' : 'Too close to call.',
+    'With two identical ads, a result this unusual happens ' + chance.often(p) + '.',
+  ];
+  // Luck is not the only other explanation when the setting may differ.
+  if (!scope.group_label)
+    lines.push('This export names no campaign, so check that both ads ran in the same one.');
+  const ran = (item) => dates.filter((d) => item.days.has(d)).join();
+  if (ran(items[0]) !== ran(items[1])) lines.push('They didn’t run on the same days.');
+  return lines.join(' ');
+}
 function detailTable(items, m, daily) {
   const table = el('table', '');
   const heading = el('tr', '', el('th', '', daily ? 'Day' : 'Metric'));
@@ -528,8 +564,11 @@ function inspect(items) {
       card.querySelector('.result-total').replaceChildren(label, reading);
     }
     finding.replaceChildren();
-    if (pair) finding.append(el('strong', '', insight(items, m)));
-    else if (items[0].series.old && items[0].series.old[m] != null) {
+    if (pair) {
+      const luck = luckNote(items, m);
+      finding.append(el('strong', '', insight(items, m)));
+      if (luck) finding.append(el('span', '', luck));
+    } else if (items[0].series.old && items[0].series.old[m] != null) {
       const s = items[0].series;
       finding.append(
         el('span', 'muted', 'Prior ' + dates.length + ' days'),

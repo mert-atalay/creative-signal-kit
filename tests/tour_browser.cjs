@@ -15,9 +15,12 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
     const url=pathToFileURL(resolve(process.env.DEMO_ROOT || "examples",name+".html")).href;
     if(fromDemo){
      await p.click(fromDemo);
-     await p.waitForURL(url);
+     await p.waitForURL(to=>to.href.split('#')[0]===url);
     }else await p.goto(url);
-    for(const href of await p.locator("a").evaluateAll(as=>as.map(a=>a.href)))assert.ok(fs.existsSync(fileURLToPath(href)),href);
+    for(const href of await p.locator("a").evaluateAll(as=>as.map(a=>a.href))){
+     if(href.startsWith('https:'))assert.match(href,/^https:\/\/(github\.com\/mert-atalay\/creative-signal-kit|mertatalay\.com)(\/|$)/);
+     else assert.ok(fs.existsSync(fileURLToPath(href)),href);
+    }
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
    };
    await visit('index');
@@ -28,11 +31,12 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    assert.equal(await p.locator("article img").evaluateAll(imgs=>imgs.every(i=>i.naturalWidth>0)),true);
    assert.deepEqual(await p.locator('.value').allTextContents(),['1.76%','1.74%']);
    assert.deepEqual(await p.locator('.mix tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells,c=>c.textContent))),[
-    ['Discovery','8.00%','9.00%'],['Returning','1.00%','2.00%'],['Pooled','7.36%','2.64%']
+    ['Discovery','33.60','21.00'],['Returning','12.00','8.40'],['Both together','13.77','16.15']
    ]);
    await p.click("#outcome");assert.deepEqual(await p.locator(".value").allTextContents(),['USD 11.91','USD 8.53']);
    assert.equal(await p.getAttribute('#outcome','aria-pressed'),'true');
    assert.match(await p.innerText('#takeaway'),/28% less per qualified inquiry/);
+   assert.match(await p.innerText('#takeaway'),/could still be luck/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
    if(process.env.WRITE_PREVIEW && [1280,390].includes(width)){
     await p.screenshot({path:".venv/tour-"+width+".png",fullPage:true});
@@ -40,6 +44,60 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    await p.focus('#traffic');await p.keyboard.press('Space');
    assert.deepEqual(await p.locator(".value").allTextContents(),['1.76%','1.74%']);
    assert.equal(await p.getAttribute('#outcome','aria-pressed'),'false');
+   // Two-ad check. The example opens filled in, then a visitor uses other numbers.
+   const answer=()=>p.innerText('#answer'), reading=()=>p.innerText('#reading');
+   const type=async values=>{for(const [id,text] of Object.entries(values))await p.fill('#'+id,text)};
+   await p.click('.intro a[href="#check"]');
+   assert.ok(await p.locator('#check').evaluate(n=>n.getBoundingClientRect().top<innerHeight/2));
+   assert.equal(await p.inputValue('#a-spend'),'678.87');assert.equal(await p.inputValue('#b-good'),'61');
+   assert.equal(await answer(),'Ad B probably brings better leads. It’s too early to say which ad is cheaper.');
+   assert.match(await p.innerText('#quality'),/Clear gap[\s\S]+67%[\s\S]+48%[\s\S]+less than 1 time in 100/);
+   assert.match(await p.innerText('#cost'),/Too close to call[\s\S]+8\.53[\s\S]+11\.91[\s\S]+28% less[\s\S]+about 8 times in 100/);
+   assert.match(await p.innerText('#cost'),/a clear answer takes about 250 leads per ad\. You have 119 and 91\./);
+   await p.click('#clear');
+   assert.equal(await p.inputValue('#a-spend'),'');
+   assert.equal(await answer(),'Fill in the spend and leads for both ads.');
+   assert.ok(await p.locator('#proof').isHidden());
+   await type({'a-spend':'$1,000','a-leads':'20','b-spend':'1000.00','b-leads':'60'});
+   assert.equal(await answer(),'Ad B is probably cheaper per lead.');
+   assert.ok(await p.locator('#quality').isHidden());
+   assert.match(await reading(),/16\.67[\s\S]+50\.00[\s\S]+67% less/);
+   await type({'a-good':'21','b-good':'10'});
+   assert.equal(await answer(),'An ad can’t have more qualified leads than leads.');
+   await type({'a-good':''});
+   assert.equal(await answer(),'Add qualified leads for both ads, or leave both empty.');
+   await type({'a-good':'10','b-good':'11'});
+   assert.equal(await answer(),'Ad A probably brings better leads. It’s too early to say which ad is cheaper.');
+   // Numbers pasted from a report, with either decimal mark.
+   for(const [text,value] of [['1,250.50',1250.5],['1.250,50',1250.5],['678,87',678.87],['1,250',1250],['678.87',678.87],
+    ['12.5',12.5],['0.125',.125],['1,234,567',1234567],['1.234.567,8',1234567.8],['$ 1 250',1250],['CA$1,250.50',1250.5],
+    ['USD 678.87',678.87],['1.250,50 TL',1250.5],['',null]])assert.equal(await p.evaluate(t=>read(t),text),value,text);
+   assert.equal(await p.evaluate(()=>read('1.250',true)),1250);
+   for(const text of ['1.250','twenty','-5','1,2345','1.2.3','12k','1,25.5,0'])assert.ok(Number.isNaN(await p.evaluate(t=>read(t),text)),text);
+   // Small, close, lopsided and absurd inputs must not produce advice that contradicts them.
+   await type({'a-spend':'100','b-spend':'100','a-leads':'3','b-leads':'3','a-good':'3','b-good':'0'});
+   assert.match(await p.innerText('#quality'),/too few leads so far to say how many you need/);
+   assert.doesNotMatch(await reading(),/clear answer takes/);
+   await type({'a-spend':'200000','b-spend':'200000','a-leads':'20000','b-leads':'20100','a-good':'','b-good':''});
+   assert.match(await p.innerText('#cost'),/about 630,000 leads per ad\. You have 20,000 and 20,100\./);
+   await type({'a-spend':'100','b-spend':'100','a-leads':'126','b-leads':'71','a-good':'103','b-good':'58'});
+   assert.match(await p.innerText('#quality'),/Both ads have about the same share of qualified leads, 81\.7%\.$/);
+   await type({'a-good':'','b-good':''});
+   await type({'a-spend':'2949','b-spend':'370','a-leads':'2','b-leads':'84'});
+   assert.match(await p.innerText('#cost'),/more than 99% less/);
+   await type({'a-leads':'999999999999999'});
+   assert.equal(await answer(),'Those counts are too large for this check.');
+   await type({'a-spend':'678.874','a-leads':'20'});
+   assert.equal(await answer(),'Use plain numbers, such as 1250 or 1,250.50.');
+   await type({'a-spend':'1000','b-spend':'1000','a-leads':'20','b-leads':'60','a-good':'10','b-good':'11'});
+   await type({'a-leads':'twenty'});
+   assert.equal(await answer(),'Use plain numbers, such as 1250 or 1,250.50.');
+   await type({'a-leads':'0','a-good':'','b-leads':'3','b-good':''});
+   assert.equal(await answer(),'Too close to call. You need more leads to know.');
+   assert.match(await p.innerText('#cost'),/Ad A has no leads yet/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+   await p.click('#example');
+   assert.equal(await p.inputValue('#b-leads'),'91');assert.match(await answer(),/^Ad B probably brings better leads/);
    await p.click('.primary'); await p.waitForSelector('#dialog[open]');
    const content=await p.locator('#detail').innerText();
    assert.match(content,/11\.91/);assert.match(content,/8\.53/);
@@ -56,19 +114,34 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    assert.match(await p.innerText('#content'),/Open with the observable action/);
    await visit('index');await visit('board/groups','.mix a.open');
    assert.equal(await p.locator('#account option').count(),3);
-   assert.match(await p.innerText('#results'), /9[.]00%/);
+   assert.match(await p.innerText('#caption'),/Primary metric · Cost \/ qualified/);
+   assert.match(await p.innerText('#results'),/USD 21[.]00[\s\S]+USD 33[.]60/);
    await p.selectOption('#account','1');
-   assert.match(await p.innerText('#results'), /2[.]00%/);
+   assert.match(await p.innerText('#results'),/USD 8[.]40[\s\S]+USD 12[.]00/);
    await p.selectOption('#account','2');
    assert.match(await p.innerText('#mix'),/combined ranking reverses/);
    assert.match(await p.innerText('#mix'),/Change the pull/);
-   assert.match(await p.innerText('#results'),/7[.]36%[\s\S]+2[.]64%/);
+   assert.match(await p.innerText('#results'),/USD 13[.]77[\s\S]+USD 16[.]15/);
+   // A luck check cannot see a campaign mix, so combined totals never get a verdict.
+   const compare=async()=>{
+    await p.click('#select-visible');await p.click('#compare');
+    const text=await p.innerText('.finding');
+    await p.click('#close');await p.click('#select-visible');
+    return text;
+   };
+   assert.match(await compare(),/Choose one campaign to check for luck\./);
+   await p.selectOption('#account','0');
+   assert.match(await compare(),/Clear gap\. With two identical ads, a result this unusual happens about 3 times in 100\.$/);
+   await p.selectOption('#account','2');
    await p.selectOption('#sort','spend');
    assert.doesNotMatch(await p.innerText('#mix'),/ranking reverses/);
-   await p.selectOption('#sort','ctr');
+   await p.selectOption('#sort','cpq');
    assert.match(await p.innerText('#mix'),/combined ranking reverses/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
-   await visit('index');await visit('flow','nav a[href="flow.html"]');
+   await visit('index');
+   assert.match(await p.innerText('footer'),/Made by Yigit Mert Atalay/);
+   await visit('flow','nav a[href="flow.html"]');
+   assert.match(await p.innerText('footer'),/Made by Yigit Mert Atalay/);
    for(const row of await p.locator('details').all()){
     await row.locator('summary').focus(); await p.keyboard.press('Enter');
     assert.ok(await row.locator('nav').isVisible());

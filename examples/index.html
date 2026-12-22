@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-ISbi2Rf4017xKwJrDqnkbkCtfTm0QcyTk25zrIlGEII='; script-src 'sha256-nGE9RWN8SPIhWz2I41SmgpOeFKR3y0a3siorAyiyzKQ='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-3F4hysn8SmFTYAL97EuU0RhI+8lFogMRaf91NMAxFes='; script-src 'sha256-BYwqtxM2BWtAL5ECsr/rImRRFHctd8Dl4EqDk0IV9DA='">
 <title>Which ad would you test next? · Creative Signal Kit</title>
+<meta name="description" content="Type in two ads and see if the winner is real or just lucky. Free, with nothing to install. Your numbers stay in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mert-atalay.github.io/creative-signal-kit/">
+<meta property="og:title" content="Is your winning ad real, or just lucky?">
+<meta property="og:description" content="Type in two ads and find out. Free, with nothing to install. Your numbers stay in your browser.">
+<meta property="og:image" content="https://mert-atalay.github.io/creative-signal-kit/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two bag ads at $11.91 and $8.53 per good lead. The second is 28% cheaper, but the gap is too close to call. The example numbers are made up.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#113934;--muted:#526961;--line:#ccd9cf;--paper:#fffef9;--lime:#bcf684;--green:#146751}
@@ -26,7 +36,7 @@ main{padding-top:clamp(18px,2.5vw,32px)}
 .eyebrow,.label{font:700 12px/1.4 ui-monospace,"Courier New",monospace;letter-spacing:1px;text-transform:uppercase;color:var(--green)}
 h1,h2,p{margin:0}
 h1{font:normal clamp(42px,4.45vw,59px)/1.04 Georgia,serif;letter-spacing:-2px;margin:15px 0;text-wrap:balance}
-h2{font-size:clamp(23px,2.1vw,27px);line-height:1.2;letter-spacing:-.75px;margin:8px 0}
+h2{font-size:clamp(23px,2.1vw,27px);line-height:1.2;letter-spacing:-.75px;margin:8px 0;text-wrap:balance}
 .intro{font-size:18px;color:var(--muted);max-width:39ch}
 .choice{background:#e2e8df;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap;width:max-content;max-width:100%;margin:20px 0 14px}
 button{font:600 15px/1.35 Arial,sans-serif;color:var(--ink);padding:10px 16px;border:0;border-radius:9px;background:transparent;cursor:pointer}
@@ -56,6 +66,25 @@ article+article i{width:99.1%}
 .mix p,.mix th{color:#d7e8dd}
 .mix .open{margin-top:16px;font-size:15px}
 .mix :focus-visible{outline-color:var(--lime)}
+.check{margin-top:clamp(24px,2.4vw,32px);padding:clamp(20px,2.1vw,26px) clamp(20px,2.6vw,34px);border-radius:18px;border:1px solid var(--line);background:var(--paper);scroll-margin-top:12px}
+.check p{color:var(--muted)}
+.lead{max-width:70ch}
+.tool{display:grid;grid-template-columns:1fr 1.32fr;gap:clamp(20px,3.8vw,52px);margin:20px 0 18px;align-items:start}
+.ads{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center}
+.ads small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.ads span{font-weight:600;font-size:15px;line-height:1.3}
+input{width:100%;min-height:44px;padding:8px 12px;border:1px solid #8aa396;border-radius:9px;background:#fff;color:var(--ink);font:16px/1.3 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.fill{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fill button{border:1px solid #8aa396}
+.check .answer{color:var(--ink);font-size:clamp(20px,1.95vw,24px);line-height:1.25;letter-spacing:-.5px;font-weight:bold;text-wrap:balance}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+h3{font-size:16px;line-height:1.3;margin:0}
+.row p{grid-column:1/-1;font-size:15px;max-width:64ch}
+.verdict{padding:3px 11px;border-radius:99px;background:#fbe5bd;color:#5a3a00;font-size:13px;font-weight:bold;white-space:nowrap}
+.verdict.clear{background:#cdf0b4;color:#0e4528}
+.check .fine{font-size:14px;max-width:90ch;margin-bottom:12px}
+.check details{margin-bottom:0;padding-bottom:0;border-bottom:0}
+[hidden]{display:none!important}
 table{width:100%;border-collapse:collapse;text-align:right;font-size:18px}
 th,td{border-bottom:1px solid #427066;padding:10px 8px}
 th{font-size:15px;font-weight:500}
@@ -81,7 +110,9 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
   .word{font-size:19px}
   nav{gap:18px;font-size:14px}
   h1{margin:8px 0 12px;font-size:clamp(33px,7vw,44px);letter-spacing:-1.3px}
-  .case,.mix{grid-template-columns:1fr;gap:12px}
+  .case,.mix,.tool{grid-template-columns:1fr;gap:12px}
+  .tool{gap:22px}
+  .lead,.row p{font-size:15px}
   .story{display:contents}
   .intro{max-width:none;font-size:15px;line-height:1.4}
   .choice{margin:0}
@@ -117,6 +148,7 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
   .card{padding:9px}
   .mix{padding:16px}
 }
+.check p{text-wrap:pretty}
 </style>
 </head>
 <body>
@@ -135,7 +167,7 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
       <div>
         <div class="eyebrow">Driftloom / Northport · Synthetic data</div>
         <h1 id="question">Which ad would you test next?</h1>
-        <p class="intro">You want more qualified inquiries for the same spend. Compare the whole bag with a close-up of its zipper pull.</p>
+        <p class="intro">You want more qualified inquiries for the same spend. Compare the whole bag with a close-up of its zipper pull, or <a href="#check">check your own two ads</a>.</p>
       </div>
       <div class="choice" role="group" aria-label="Compare a metric">
         <button id="traffic" aria-pressed="true">Click rate (CTR)</button>
@@ -160,20 +192,54 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
       <p class="source"><span>13–26 April 2026 · Data through 2 May 2026</span><a href="board/delivery.csv" download>Daily CSV</a><a href="board/batch.json">Ad inventory</a></p>
     </div>
   </section>
+  <section class="check" id="check" aria-labelledby="real">
+    <div class="eyebrow">Try it with your own two ads</div>
+    <h2 id="real">Is the winner real, or just luck?</h2>
+    <p class="lead">Type in two ads from the same campaign and the same dates. The page works out how often two identical ads would give a result this unusual. Nothing you type leaves this page.</p>
+    <div class="tool">
+      <div>
+        <div class="ads">
+          <span></span><span id="ad-a">Ad A</span><span id="ad-b">Ad B</span>
+          <span id="spend">Spend</span>
+          <input id="a-spend" inputmode="decimal" autocomplete="off" aria-labelledby="ad-a spend" value="678.87">
+          <input id="b-spend" inputmode="decimal" autocomplete="off" aria-labelledby="ad-b spend" value="520.32">
+          <span id="leads">Leads <small>or inquiries, sales</small></span>
+          <input id="a-leads" inputmode="numeric" autocomplete="off" aria-labelledby="ad-a leads" value="119">
+          <input id="b-leads" inputmode="numeric" autocomplete="off" aria-labelledby="ad-b leads" value="91">
+          <span id="good">Qualified leads <small>optional</small></span>
+          <input id="a-good" inputmode="numeric" autocomplete="off" aria-labelledby="ad-a good" value="57">
+          <input id="b-good" inputmode="numeric" autocomplete="off" aria-labelledby="ad-b good" value="61">
+        </div>
+        <div class="fill"><button id="clear">Clear for my numbers</button><button id="example">Show the example</button></div>
+      </div>
+      <div id="reading">
+        <p class="answer" id="answer" aria-live="polite"></p>
+        <div id="proof">
+          <div class="row" id="quality"><h3>Quality of leads</h3><span class="verdict"></span><p></p></div>
+          <div class="row" id="cost"><h3></h3><span class="verdict"></span><p></p></div>
+        </div>
+      </div>
+    </div>
+    <p class="fine">This only checks for luck. It can’t tell you why an ad did better, or if both ads reached the same kind of people. Pick your end date before you start. If you check every day, a lucky winner is more likely.</p>
+    <details><summary>How is this worked out?</summary>
+      <p>If two ads really cost the same per lead, their leads split the way their spend did. The page looks at every possible split and counts how often luck would give one at least this unlikely. It does the same for qualified leads, using Fisher’s exact test.</p>
+      <p>“Clear gap” means luck would do this less than 5 times in 100. With the number of leads suggested, you get a clear answer about 3 times out of 4, if the real gap is the one you see now.</p>
+    </details>
+  </section>
   <section class="mix" aria-labelledby="reversal">
     <div>
-      <div class="eyebrow">Separate sample · Simpson’s paradox</div>
-      <h2 id="reversal">The ranking flips when you pool campaigns.</h2>
-      <p>The close-up leads in both campaigns. The whole bag ran mostly in Discovery, where click rates were higher. Choose <b>All groups</b> to see why the whole bag leads overall.</p>
+      <div class="eyebrow">Another example · Simpson’s paradox</div>
+      <h2 id="reversal">Add campaigns together and the winner flips.</h2>
+      <p>The close-up costs less in both campaigns. But most of the whole bag’s budget went to Returning, where people already know the brand and cost less to win. So the whole bag looks cheaper overall. Compare inside each campaign first.</p>
       <a class="open" href="board/groups.html">Compare by campaign →</a>
     </div>
     <div>
-      <table aria-label="Outbound click-through rates by campaign and combined">
-        <thead><tr><th scope="col">Outbound CTR</th><th scope="col">Whole bag</th><th scope="col">Zipper pull</th></tr></thead>
+      <table aria-label="Cost per qualified inquiry by campaign and combined, in US dollars">
+        <thead><tr><th scope="col">Cost per qualified inquiry, USD</th><th scope="col">Whole bag</th><th scope="col">Zipper pull</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Discovery</th><td>8.00%</td><td><strong>9.00%</strong></td></tr>
-          <tr><th scope="row">Returning</th><td>1.00%</td><td><strong>2.00%</strong></td></tr>
-          <tr><th scope="row">Pooled</th><td><strong>7.36%</strong></td><td>2.64%</td></tr>
+          <tr><th scope="row">Discovery</th><td>33.60</td><td><strong>21.00</strong></td></tr>
+          <tr><th scope="row">Returning</th><td>12.00</td><td><strong>8.40</strong></td></tr>
+          <tr><th scope="row">Both together</th><td><strong>13.77</strong></td><td>16.15</td></tr>
         </tbody>
       </table>
       <p class="source"><span>13–26 April 2026 · Data through 2 May 2026</span><a href="board/groups.csv" download>Campaign CSV</a></p>
@@ -194,9 +260,150 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
   <details><summary>How would you test a single change?</summary>
     <p>Keep the close-up as the control. <a href="board.html#edit-example">Edit a copy</a> and change only the headline to “Swap the pull. Keep the bag.” Keep the image, post text, call to action and delivery conditions fixed. Agree on the test duration and how to measure cost per qualified inquiry before you start.</p>
   </details>
-  <footer><span>Fictional examples · No ad account connected</span><a href="flow.html">Explore more workflows →</a></footer>
+  <footer><span>Made by <a href="https://mertatalay.com">Yigit Mert Atalay</a> · <a href="https://github.com/mert-atalay/creative-signal-kit">Code on GitHub</a></span><span>Fictional examples · No ad account connected</span><a href="flow.html">Explore more workflows →</a></footer>
 </main>
 <script>
+/* chance.js: edit src/creative_signal/chance.js, then run python tools/front_page.py */
+// Could luck alone explain the gap between two ads? Exact tests, no libraries, no network.
+// "Clear" means luck would give a result this unusual less than 5 times in 100.
+const chance = (() => {
+  const CLEAR = 0.05;
+  const MOST = 1e9; // Larger counts would freeze the page.
+  const ENOUGH = 20; // Results per ad. The formulas for a target are wrong below this.
+  // Textbook targets for that cut-off. Exact tests on whole leads are a little stricter,
+  // so in practice a real gap turns out clear about 3 times out of 4.
+  const SURE = 1.96 + 0.8416;
+
+  // Walk outward from the most likely split until the rest no longer matters.
+  // The answer is the share of splits no more likely than the one that was seen.
+  function unusual(seen, low, high, peak, ratio) {
+    const weights = [1];
+    let found = seen === peak ? 1 : 0;
+    for (const side of [1, -1]) {
+      let k = peak,
+        w = 1;
+      while (side > 0 ? k < high : k > low) {
+        w = side > 0 ? w * ratio(k) : w / ratio(k - 1);
+        k += side;
+        if (w < 1e-18) break;
+        weights.push(w);
+        if (k === seen) found = w;
+      }
+    }
+    let all = 0,
+      tail = 0;
+    for (const w of weights) {
+      all += w;
+      if (w <= found * (1 + 1e-9)) tail += w;
+    }
+    return found ? tail / all : 0;
+  }
+
+  // If both ads really cost the same per result, results split the way spend did.
+  function cost(resultsA, resultsB, spendA, spendB) {
+    const n = resultsA + resultsB,
+      odds = spendB / spendA,
+      peak = Math.min(n, Math.floor((n + 1) * (spendB / (spendA + spendB))));
+    return unusual(resultsB, 0, n, peak, (k) => ((n - k) / (k + 1)) * odds);
+  }
+
+  // If both ads bring equally good leads, good ones split the way leads did (Fisher).
+  function share(goodA, allA, goodB, allB) {
+    const good = goodA + goodB,
+      low = Math.max(0, good - allA),
+      high = Math.min(allB, good),
+      typical = Math.floor(((good + 1) * (allB + 1)) / (allA + allB + 2)),
+      peak = Math.min(high, Math.max(low, typical));
+    return unusual(
+      goodB,
+      low,
+      high,
+      peak,
+      (k) => ((good - k) / (k + 1)) * ((allB - k) / (allA - good + k + 1)),
+    );
+  }
+
+  // Results per ad for a clear answer, if the real gap is the one on screen.
+  function neededForCost(a, b) {
+    const gap = Math.log(a / b);
+    return gap ? 2 * (SURE / gap) ** 2 : null;
+  }
+  function neededForShare(a, b) {
+    if (a === b) return null;
+    const mid = (a + b) / 2,
+      same = Math.sqrt(2 * mid * (1 - mid)),
+      apart = Math.sqrt(a * (1 - a) + b * (1 - b));
+    return ((1.96 * same + 0.8416 * apart) / (a - b)) ** 2;
+  }
+
+  function compare(first, second) {
+    const ads = [first, second],
+      given = (n) => Number.isFinite(n) && n >= 0;
+    if (!ads.every((ad) => given(ad.spend) && given(ad.leads))) return { status: 'missing' };
+    if (!ads.every((ad) => ad.spend > 0)) return { status: 'spend' };
+    const graded = ads.filter((ad) => given(ad.good)).length;
+    if (graded === 1) return { status: 'one_good' };
+    if (graded && ads.some((ad) => ad.good > ad.leads)) return { status: 'good' };
+    if (ads.some((ad) => ad.leads > MOST)) return { status: 'large' };
+
+    const spend = ads.map((ad) => ad.spend),
+      leads = ads.map((ad) => ad.leads),
+      good = graded ? ads.map((ad) => ad.good) : null,
+      results = good || leads,
+      unit = good ? 'good lead' : 'lead';
+    if (!results[0] && !results[1]) return { status: 'empty', unit };
+
+    // Reports can hold part of a lead. Costs keep it. The tests count whole ones.
+    const whole = (list) => list.map((n) => Math.round(n)),
+      each = results.map((n, i) => (n ? spend[i] / n : null)),
+      p = cost(...whole(results), ...spend),
+      both = each[0] != null && each[1] != null,
+      cheaper = each[0] === each[1] ? null : each[1] == null || each[0] < each[1] ? 'A' : 'B';
+    // "needed" is always in leads per ad. It stays empty when there is too little to go on.
+    const target = both && p >= CLEAR ? neededForCost(...each) : null;
+    const money = {
+      a: each[0],
+      b: each[1],
+      p,
+      clear: p < CLEAR,
+      better: each[0] == null ? 'B' : cheaper,
+      gap: both ? 1 - Math.min(...each) / Math.max(...each) : null,
+      needed: target >= ENOUGH ? target : null,
+    };
+
+    let quality = null;
+    if (good && leads[0] && leads[1]) {
+      const [a, b] = good.map((n, i) => n / leads[i]),
+        [goodA, goodB] = whole(good),
+        q = share(goodA, whole(leads)[0], goodB, whole(leads)[1]),
+        enough = q >= CLEAR ? neededForShare(a, b) : null;
+      quality = {
+        a,
+        b,
+        p: q,
+        clear: q < CLEAR,
+        better: a === b ? null : a > b ? 'A' : 'B',
+        needed: enough >= ENOUGH ? enough : null,
+      };
+      if (money.needed) money.needed *= (1 / a + 1 / b) / 2;
+    }
+    return { status: 'ready', unit, spend, leads, good, cost: money, quality };
+  }
+
+  // Finishes the sentence "With two identical ads, a result this unusual happens ..."
+  function often(p) {
+    if (p < 0.001) return 'less than 1 time in 1,000';
+    if (p < 0.01) return 'less than 1 time in 100';
+    const times = Math.round(p * 100);
+    // Say which side of the cut-off it is, so the words never contradict the verdict.
+    if (times === 5)
+      return (p < CLEAR ? 'just under' : p > CLEAR ? 'just over' : 'exactly') + ' 5 times in 100';
+    if (times > 99) return 'almost every time';
+    return 'about ' + times + (times === 1 ? ' time' : ' times') + ' in 100';
+  }
+  return { CLEAR, cost, share, neededForCost, neededForShare, compare, often };
+})();
+/* end chance.js */
 const traffic=document.querySelector('#traffic'), outcome=document.querySelector('#outcome');
 const initialTakeaway=document.querySelector('#takeaway').textContent;
 function switchView(cost) {
@@ -209,10 +416,91 @@ function switchView(cost) {
     card.querySelector('.sub').textContent=(cost?['USD 678.87 / 57 qualified','USD 520.32 / 61 qualified']:['994 clicks / 56,572 impressions','755 clicks / 43,361 impressions'])[i];
   });
   document.querySelector('#takeaway').textContent=cost?
-    'The close-up cost 28% less per qualified inquiry. Of its inquiries, 67% qualified, compared with 48% for the whole bag.':initialTakeaway;
+    'The close-up cost 28% less per qualified inquiry, but a gap that size could still be luck. Check it below.':initialTakeaway;
 }
 traffic.onclick=()=>switchView(false);
 outcome.onclick=()=>switchView(true);
+
+// Two-ad check. Everything is calculated here, on every keystroke.
+const get=id=>document.getElementById(id);
+const boxes=[...document.querySelectorAll('.ads input')];
+// Reads 1,250.50 and 1.250,50 alike, with or without a currency.
+function read(text,whole) {
+  const bare=text.trim().replace(/^[A-Z]{1,3}(?=[\s$€£₺\d])|[A-Z]{2,3}$/g,'').replace(/[\s$€£₺]/g,'');
+  if(!bare)return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(bare))return Number(bare.replaceAll(',',''));
+  // Money written as 1.250 could be a thousand or a little over one. Ask instead of guessing.
+  if(!whole&&/^[1-9]\d{0,2}\.\d{3}$/.test(bare))return NaN;
+  if(/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(bare))return Number(bare.replaceAll('.','').replace(',','.'));
+  if(/^\d+,\d{1,2}$/.test(bare))return Number(bare.replace(',','.'));
+  return /^(\d+\.?\d*|\.\d+)$/.test(bare)?Number(bare):NaN;
+}
+const ad=side=>Object.fromEntries(['spend','leads','good'].map(k=>[k,read(get(side+'-'+k).value,k!=='spend')]));
+const money=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const count=n=>n.toLocaleString('en-US');
+function need(found,leads) {
+  if(found.clear)return '';
+  if(!found.needed)return ' There are too few leads so far to say how many you need.';
+  const size=10**Math.max(0,Math.floor(Math.log10(found.needed))-1), about=count(Math.round(found.needed/size)*size);
+  return ' If the gap stays this size, a clear answer takes about '+about+' leads per ad. You have '+count(leads[0])+' and '+count(leads[1])+'.';
+}
+function conclude(quality,cost,one) {
+  const good=quality?.clear&&'Ad '+quality.better, cheap=cost.clear&&'Ad '+cost.better;
+  if(good&&cheap)return good===cheap?good+' probably brings better leads and costs less for each one that qualifies.':
+    cheap+' probably costs less per qualified lead, but '+good+' probably brings better leads.';
+  if(good)return good+' probably brings better leads. It’s too early to say which ad is cheaper.';
+  if(cheap)return quality?cheap+' probably costs less per qualified lead. The quality of the leads is too close to call.':
+    cheap+' is probably cheaper per '+one+'.';
+  return 'Too close to call. You need more leads to know.';
+}
+function row(id,found,text) {
+  const place=get(id), tag=place.querySelector('.verdict');
+  place.hidden=!found;
+  if(!found)return;
+  tag.textContent=found.clear?'Clear gap':'Too close to call';
+  tag.classList.toggle('clear',found.clear);
+  place.querySelector('p').textContent=text;
+}
+function check() {
+  const a=ad('a'), b=ad('b');
+  const odd=[a,b].some(x=>Object.values(x).some(Number.isNaN));
+  const found=odd?{status:'odd'}:chance.compare(a,b);
+  const one=found.unit==='good lead'?'qualified lead':'lead', many=one+'s';
+  get('proof').hidden=found.status!=='ready';
+  if(found.status!=='ready') {
+    get('answer').textContent={
+      odd:'Use plain numbers, such as 1250 or 1,250.50.',
+      missing:'Fill in the spend and leads for both ads.',
+      spend:'Both ads need some spend before you can compare them.',
+      good:'An ad can’t have more qualified leads than leads.',
+      one_good:'Add qualified leads for both ads, or leave both empty.',
+      large:'Those counts are too large for this check.',
+      empty:'No '+many+' yet for either ad.'
+    }[found.status];
+    return;
+  }
+  const {quality,cost,leads,good}=found;
+  const luck=x=>' With two identical ads, a result this unusual happens '+chance.often(x.p)+'.'+need(x,leads);
+  get('answer').textContent=conclude(quality,cost,one);
+  if(quality) {
+    const [best,other]=quality.a>quality.b?['A','B']:['B','A'], share=x=>quality[x.toLowerCase()]*100;
+    // One decimal when rounding would hide the gap, or turn almost all into all.
+    const near=[quality.a,quality.b].map(x=>Math.round(x*100)), exact=near[0]===near[1]||[quality.a,quality.b].some((x,i)=>x>0&&x<1&&near[i]%100===0);
+    const show=x=>share(x).toFixed(exact&&share(x)%100?1:0)+'%';
+    row('quality',quality,!quality.clear&&show(best)===show(other)?'Both ads have '+(quality.better?'about ':'')+'the same share of qualified leads, '+show(best)+'.':
+      show(best)+' of Ad '+best+'’s leads qualified, against '+show(other)+' for Ad '+other+'.'+luck(quality));
+  } else row('quality',null);
+  get('cost').querySelector('h3').textContent='Cost per '+one;
+  const best=cost.better, other=best==='A'?'B':'A', each=x=>cost[x.toLowerCase()];
+  const gap=cost.gap<.005?'less than 1% apart':cost.gap>=.995?'more than 99% less':Math.round(cost.gap*100)+'% less';
+  row('cost',cost,!best?'Both ads cost '+money(cost.a)+' per '+one+'.':
+    (each(other)==null?'Ad '+other+' has no '+many+' yet, and Ad '+best+' has '+count((good||leads)[best==='A'?0:1])+'.':
+      money(each(best))+' for Ad '+best+' against '+money(each(other))+' for Ad '+other+', '+gap+'.')+luck(cost));
+}
+boxes.forEach(box=>{box.oninput=check});
+get('clear').onclick=()=>{boxes.forEach(box=>{box.value=''});check();boxes[0].focus()};
+get('example').onclick=()=>{boxes.forEach(box=>{box.value=box.defaultValue});check()};
+check();
 </script>
 </body>
 </html>

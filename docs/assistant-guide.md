@@ -11,7 +11,7 @@ Use this guide for marketing work. Answer in the user’s language and start wit
 | [Compare](../skills/compare/SKILL.md) | Delivery by revision and campaign, spend, denominator, qualification rule and reporting dates | A measured difference, a competing explanation and a check that could change the recommendation |
 | [Learn](../skills/learn/SKILL.md) | A reviewer’s outcome, the original evidence and whether it applies today | One next test, what stays constant, how to measure it and the receipt behind the advice |
 
-For a first look, start with the [fictional tour](../examples/index.html). Switch from outbound click rate to cost per qualified inquiry. In the [campaign example](../examples/board/groups.html), compare each campaign before combining them. Use [the reviewed study](../examples/learning/index.html) to show what can inform a later brief. These are separate teaching cases. Never import them as real results.
+For a first look, start with the [fictional tour](../examples/index.html). Switch from outbound click rate to cost per qualified inquiry, then check whether the gap could be luck. In the [campaign example](../examples/board/groups.html), compare each campaign before combining them. Use [the reviewed study](../examples/learning/index.html) to show what can inform a later brief. These are separate teaching cases. Never import them as real results.
 
 ## Working with the team’s material
 
@@ -19,7 +19,7 @@ For a first look, start with the [fictional tour](../examples/index.html). Switc
 2. **Review setup.** For an existing workspace, check [compatibility](history-upgrades.md) before changing settings. Otherwise use [the interview](../skills/brand-onboarding/SKILL.md) or [the offline form](../examples/start.html). Confirm the decision, customer question, claims, proof, metric and unresolved details before saving. Never invent a customer quote, approved claim or media permission.
 3. **Review the exact files.** Use [one still](first-ad.md) or [a pair](first-campaign.md). Keep intended messages separate from observed labels. Check the complete clip and audio manually. A thumbnail, an external model upload and an ad placement each need the appropriate rights. Ready means a person can review the draft.
 4. **Match the results.** Use the [CSV wizard](import-wizard.md) with aggregate data. Show matched versions, exclusions, spend with currency, date range, time zone and reporting cutoff. Missing outcomes stay unknown. The operator confirms delivery against the source and checks complete market coverage separately. Never confirm on the user’s behalf.
-5. **Check the proposed test.** Compare the same placement, market, campaign, ad set, audience group, attribution rule and measurement window. Where the combined result reverses the order, show the separate results. A descriptive difference is a hypothesis. A reviewer decides what a study supports. Check the [learning receipt](learning.md) before reusing guidance. Flag rejected imports, conflicts, stale evidence and empty history.
+5. **Check the proposed test.** Compare the same placement, market, campaign, ad set, audience group, attribution rule and measurement window. Say how often two identical ads would show the same gap. Where the combined result reverses the order, show the separate results. A descriptive difference is a hypothesis. A reviewer decides what a study supports. Check the [learning receipt](learning.md) before reusing guidance. Flag rejected imports, conflicts, stale evidence and empty history.
 
 ## Operating boundaries
 

@@ -1,9 +1,9 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "creative-signal-kit",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Review ads, compare performance within each campaign and use reviewed results to plan the next creative test.",
-  "author": { "name": "Creative Signal Kit contributors" },
+  "author": { "name": "Yigit Mert Atalay" },
   "license": "MIT",
   "keywords": ["creative-strategy", "advertising", "performance", "preflight"],
   "extensions": {
@@ -13,7 +13,7 @@
         "displayName": "Creative Signal Kit",
         "shortDescription": "Check ads and turn results into a testable next brief.",
         "longDescription": "Review ads before launch, compare results within campaigns and trace the evidence behind each new brief. Begin with fictional examples or your own local workspace.",
-        "developerName": "Creative Signal Kit contributors",
+        "developerName": "Yigit Mert Atalay",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "brandColor": "#11594B",

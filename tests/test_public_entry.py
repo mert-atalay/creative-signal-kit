@@ -8,6 +8,7 @@ from unittest import TestCase
 from urllib.parse import urlsplit
 
 from src.creative_signal.contracts import ROOT
+from tools import front_page
 from tools.package_demo import CORE_SKILLS
 
 
@@ -46,13 +47,52 @@ class EntryChecks(TestCase):
         rows = totals(
             base / "groups.csv", lambda r: (r["campaign_id"], r["revision_id"])
         )
-        for campaign, order in (("discovery", [8, 9]), ("returning", [1, 2])):
+        for campaign, expected in (
+            ("discovery", ["33.60", "21.00"]),
+            ("returning", ["12.00", "8.40"]),
+        ):
             self.assertEqual(
-                [ctr(rows[campaign, a]) for a in ("field", "detail")], order
+                [f"{cost(rows[campaign, a]):.2f}" for a in ("field", "detail")],
+                expected,
             )
         combined = totals(base / "groups.csv", lambda r: r["revision_id"])
         self.assertEqual(
-            [str(ctr(combined[a])) for a in ("field", "detail")], ["7.36", "2.64"]
+            [f"{cost(combined[a]):.2f}" for a in ("field", "detail")],
+            ["13.77", "16.15"],
+        )
+
+    def test_front_page_uses_the_tested_chance_code(self):
+        page = (ROOT / "examples/index.html").read_text(encoding="utf8")
+        source = (ROOT / "src/creative_signal/chance.js").read_text(encoding="utf8")
+        self.assertEqual(front_page.render(page, source), page)
+
+    def test_public_pages_say_who_made_them_and_where_the_code_is(self):
+        for name in ("index.html", "flow.html"):
+            page = (ROOT / "examples" / name).read_text(encoding="utf8")
+            footer = page.split("<footer")[1].split("</footer>")[0]
+            with self.subTest(name):
+                self.assertIn('href="https://mertatalay.com"', footer)
+                self.assertIn("Yigit Mert Atalay", footer)
+                self.assertIn(
+                    'href="https://github.com/mert-atalay/creative-signal-kit"', footer
+                )
+
+    def test_shared_link_has_a_title_and_a_real_picture(self):
+        page = (ROOT / "examples/index.html").read_text(encoding="utf8")
+        tags = dict(
+            re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]+)">', page)
+        )
+        home = "https://mert-atalay.github.io/creative-signal-kit/"
+        self.assertEqual(tags["og:url"], home)
+        self.assertEqual(tags["og:image"], home + "share.png")
+        self.assertEqual(tags["twitter:card"], "summary_large_image")
+        for key in ("og:title", "og:description", "og:image:alt"):
+            self.assertGreater(len(tags[key]), 20, key)
+        picture = (ROOT / "examples/share.png").read_bytes()
+        self.assertEqual(picture[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(
+            [int.from_bytes(picture[i : i + 4], "big") for i in (16, 20)],
+            [int(tags["og:image:width"]), int(tags["og:image:height"])],
         )
 
     def test_guide_coverage_and_first_screen(self):

@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "creative-signal",
-  "owner": { "name": "Creative Signal Kit contributors" },
+  "owner": { "name": "Yigit Mert Atalay" },
   "metadata": {
     "description": "Local creative review and campaign learning tools."
   },

@@ -1,3 +1,3 @@
 """Creative Signal Kit: local creative review and opt-in provider adapters."""
 
-__version__ = "1.0.3"
+__version__ = "1.1.0"

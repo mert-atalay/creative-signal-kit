@@ -18,6 +18,7 @@ from src.creative_signal import __version__
 # No directory walks, environment files or working reports.
 PAGES = (
     "index.html",
+    "share.png",
     "portfolio.html",
     "thresholds.html",
     "watch/index.html",
@@ -198,7 +199,7 @@ def _payload(*, refresh=False):
         if file.resolve() != file or not file.is_file():
             raise ValueError(f"Missing or linked example input at {name}")
         data = file.read_bytes()
-        if file.suffix not in {".pptx", ".webp"}:
+        if file.suffix not in {".png", ".pptx", ".webp"}:
             data = data.replace(b"\r\n", b"\n")
         sources[name] = data
 
@@ -261,6 +262,8 @@ def _skills_zip(payload):
                 "1. performance-diagnosis.md + examples/performance-diagnosis.txt\n"
                 "Ask why the ads have different costs per qualified inquiry. Compare qualification shares. "
                 "You should see USD 11.91 versus USD 8.53 per qualified inquiry, about 28% less for the close-up. "
+                "Two identical ads would show a gap that big about 8 times in 100, so it is too early to pick a winner on cost. "
+                "The share that qualified, 67% versus 48%, is the safer difference. "
                 "These fictional figures cover 13–26 April 2026, reported through 2 May. They cannot show cause.\n"
                 "2. controlled-iteration.md + examples/controlled-iteration.txt — test one edit.\n"
                 "3. brief-synthesis.md + examples/brand.example.json — explain which part can be replaced.\n"

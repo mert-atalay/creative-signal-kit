@@ -228,8 +228,11 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None, advice=None
         .replace("&", r"\u0026")
     )
     template = Path(__file__).with_name("board.html").read_text(encoding="utf-8")
+    here = Path(__file__)
     template = template.replace(
-        "@logic@", Path(__file__).with_name("board.js").read_text(encoding="utf-8")
+        "@logic@",
+        here.with_name("chance.js").read_text(encoding="utf-8")
+        + here.with_name("board.js").read_text(encoding="utf-8"),
     )
     template = template.replace(
         "@charts@", Path(__file__).with_name("trends.js").read_text(encoding="utf-8")

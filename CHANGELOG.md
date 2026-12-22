@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · 2026-12-22
+
+- Check two ads for luck on the [front page](https://mert-atalay.github.io/creative-signal-kit/#check). Type in spend, leads and qualified leads to see how often two identical ads would give a result that unusual, and how many leads would settle it. Everything is calculated in the browser.
+- The compare window shows the same reading under its chart. It gives no verdict on combined campaigns or on ads from different locations, where luck is not the only other explanation. It says so when the export names no campaign or the ads ran on different days.
+- The [campaign example](docs/case.md#why-the-combined-result-reverses) now uses realistic costs per qualified inquiry. The lead inside each campaign passes the luck check. `python examples/board/build.py` rebuilds it.
+- Choose the metric a board opens on with `board --metric`, for example `cost_per_qualified_inquiry`. The [comparison](skills/compare/SKILL.md) and [diagnosis](skills/performance-diagnosis/SKILL.md) skills ask for a luck reading before naming a winner.
+- Links to the demo show a title and a picture when shared. The demo and README say who made the kit.
+
 ## 1.0.3 · 2026-12-22
 
 - [Try the demo](https://mert-atalay.github.io/creative-signal-kit/) to compare qualified inquiries, see a ranking reversal and trace a reviewed decision. The site uses reviewed fictional examples only.

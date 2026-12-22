@@ -13,6 +13,7 @@ Choose one business decision and its primary measure. Check each revision, usage
 
 - Compare a completed day with a relevant prior day, or equal non-overlapping weeks with comparable weekdays. Name any change in the reporting panel. Distinguish new, missing and continuing uses. Do not equate disappearance with failure.
 - Reconcile totals, exclusions and duplicate rows before ranking. Sum numerators and denominators within each compatible group before dividing. An absent count stays unknown. A zero denominator gives an undefined rate. Never add independent reports of the same event.
+- Check for luck before naming a winner. For a cost per outcome, test whether the outcomes split the way spend did (exact binomial). For a share, such as qualified out of all inquiries, use Fisher's exact test. If two identical ads would give a result this unusual 5 or more times in 100, call it too close to call. Estimate how many outcomes would settle it, unless there are too few so far to tell. Never run this on combined campaigns, and say so when the ads ran on different days.
 - Use comparable format measures. Video attention needs an explicit viewing definition, exposure base and compatible lengths. Static ads have no watch rate. Use the campaign's actual objective. Report downstream data separately when available.
 - Where permitted breakdowns exist, check whether the apparent shift survives within comparable groups. A change in the proportion of impressions or spend reaching each group can move the headline rate even if no ad improved.
 

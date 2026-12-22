@@ -38,7 +38,7 @@ The two stills ran in Northport from 13 to 26 April 2026. The [fictional daily r
 | `field` | USD 678.87 | 119 | 57 | USD 5.70 | USD 11.91 |
 | `detail` | USD 520.32 | 91 | 61 | USD 5.72 | USD 8.53 |
 
-**Decision.** Check the qualification process before commissioning a refresh. Acquisition costs per inquiry were close. The share of inquiries that qualified differed. A reporting delay or different follow-up could change that reading. Both the message and picture differed, so the data cannot isolate the effect of the close-up.
+**Decision.** Check the qualification process before commissioning a refresh. Acquisition costs per inquiry were close. The share of inquiries that qualified differed. A reporting delay or different follow-up could change that reading. Both the message and picture differed, so the data cannot isolate the effect of the close-up. The cost gap is [too close to call](case.md#could-it-be-luck). Two identical ads would show it about 8 times in 100. The gap in the share that qualified is much harder to explain by luck.
 
 **Next brief.** If the qualification check holds, preserve the `detail` layout, picture, post text and action. Compare “Change the pull.” with “Swap the pull. Keep the bag.” Confirm that nobody reads the second line as a warranty. Define the minimum worthwhile effect and the end of the outcome window with the measurement owner. Without a comparable test the result remains exploratory.
 

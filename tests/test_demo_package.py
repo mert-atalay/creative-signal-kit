@@ -46,6 +46,12 @@ class DemoRelease(TestCase):
                         0o755 if path.is_dir() else 0o644,
                         path,
                     )
+            for name in ("share.png", "board/art/frame-0.webp"):
+                self.assertEqual(
+                    (site / name).read_bytes(),
+                    (demo.ROOT / "examples" / name).read_bytes(),
+                    name,
+                )
             with ZipFile(io.BytesIO((site / "five-skills.zip").read_bytes())) as skills:
                 self.assertEqual(
                     {f for f in skills.namelist() if f.endswith(".md")},

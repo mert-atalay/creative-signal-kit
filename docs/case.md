@@ -24,6 +24,18 @@ Source for all figures is the [fictional daily CSV](../examples/board/delivery.c
 
 **What changed?** Click rates and cost per inquiry are close. The gap appears in the share of inquiries that qualified. Check that both ads used the same definition and follow-up window. Counts alone cannot explain why people qualified.
 
+## Could it be luck?
+
+A 28% gap looks like a winner. Check it before you act on it.
+
+**Cost.** If both ads really cost the same, their qualified inquiries should split the way their spend did. Two identical ads would still show a gap this big about 8 times in 100 (exact binomial test, p = 0.077). That is too close to call. If the gap stays this size, a clear answer takes about 250 inquiries per ad. These ads have 119 and 91.
+
+**Quality.** 57 of 119 qualified for one ad and 61 of 91 for the other. Two identical ads would show a gap this big less than 1 time in 100 (Fisher’s exact test, p = 0.0075). About 100 inquiries per ad are usually enough to see a difference of this size.
+
+So the same two weeks already show which ad brings better inquiries. They don’t show yet which ad is cheaper. [Check your own two ads](https://mert-atalay.github.io/creative-signal-kit/#check) the same way. The page uses the calculation in [chance.js](../src/creative_signal/chance.js) and sends nothing anywhere.
+
+This only checks for luck. It can’t say why an ad did better. Choose the end date before you start, because a lucky winner is more likely when you check every day.
+
 ## Give the designer a specific test
 
 Select **Edit the detail ad**. Use “Change the pull.” as the control. Try “Swap the pull. Keep the bag.” as the challenger. Keep the photo, post text, action, placement, audience and delivery conditions the same. Agree on a test duration and required outcome volume before launch. If the result is inconclusive, keep that in the review record.
@@ -44,10 +56,12 @@ For a review before launch, open `examples/demo.html`. The headline-only change 
 
 Use the [separate campaign exercise](../examples/board/groups.html). Select **All groups**, then check Discovery and Returning separately. The [fictional daily export](../examples/board/groups.csv) covers 13–26 April 2026, reported through 2 May.
 
-| Campaign | Whole bag · outbound clicks / impressions | Close-up · outbound clicks / impressions |
+| Campaign | Whole bag · spend / qualified inquiries | Close-up · spend / qualified inquiries |
 |---|---:|---:|
-| Discovery | 1,120 / 14,000 = 8% | 126 / 1,400 = 9% |
-| Returning | 14 / 1,400 = 1% | 280 / 14,000 = 2% |
-| Combined | 1,134 / 15,400 = 7.36% | 406 / 15,400 = 2.64% |
+| Discovery | USD 840 / 25 = USD 33.60 | USD 3,360 / 160 = USD 21.00 |
+| Returning | USD 3,360 / 280 = USD 12.00 | USD 840 / 100 = USD 8.40 |
+| Combined | USD 4,200 / 305 = USD 13.77 | USD 4,200 / 260 = USD 16.15 |
 
-The whole-bag ad received most of its impressions in Discovery, where both ads had higher click rates. The close-up led in both campaigns. Compare versions within each audience before choosing a control. This second exercise contains no qualification results. Keep the cost example above separate.
+Both ads spent the same in total. Most of the whole bag’s budget went to Returning, where people already know the brand and cost less to win. That makes it look cheaper overall. The close-up costs less in both campaigns, and luck is an unlikely explanation in either one (about 3 times in 100 in Discovery, less than 1 in 100 in Returning).
+
+Compare versions within each audience before choosing a control. This is a separate exercise with its own numbers. Keep the cost example above separate.

@@ -16,6 +16,7 @@
 |---|---|
 | Which exact version ran? | [Match your CSV](import-wizard.md) · [Inventory and revisions](portfolio.md) · [Ongoing imports](performance-import.md) |
 | Can we trust the creative description? | [Review workflow](workflow.md) · [Label definitions](taxonomy.md) · [Observation rules](vision.md) · [Evidence checks](vision-audit.md) |
+| Is the winner real or just lucky? | [Check two ads](https://mert-atalay.github.io/creative-signal-kit/#check) · [Worked example](case.md#could-it-be-luck) |
 | Does the ranking change by campaign? | [Performance board](board.md) · [Metrics and denominators](analytics.md) |
 | What should the next brief keep? | [Learning dashboard](learning.md) · [Decision history](ledger.md) · [Evidence for assistants](context.md) · [Test briefs](strategy-workflows.md) |
 

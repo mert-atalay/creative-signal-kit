@@ -285,5 +285,71 @@ def build():
         writer.writerows(rows)
 
 
+# Two weeks in two campaigns. Spend, impressions, outbound clicks, inquiries, qualified.
+# New people cost more to win than returning visitors, and each ad ran mostly in one
+# campaign. The close-up costs less in both, yet the whole bag looks cheaper in total.
+CAMPAIGNS = {
+    ("discovery", "detail"): (3360, 361482, 3379, 320, 160),
+    ("discovery", "field"): (840, 90874, 827, 78, 25),
+    ("returning", "detail"): (840, 59316, 1058, 145, 100),
+    ("returning", "field"): (3360, 235728, 4146, 560, 280),
+}
+
+
+def split(total, weights):
+    """Share a whole number across days in proportion and keep the exact total."""
+    scale = total / sum(weights)
+    parts = [int(w * scale) for w in weights]
+    behind = sorted(range(len(parts)), key=lambda i: parts[i] - weights[i] * scale)
+    for i in behind[: total - sum(parts)]:
+        parts[i] += 1
+    return parts
+
+
+def campaigns():
+    rng = random.Random(1903)
+    rows = []
+    for (campaign, rev), totals in CAMPAIGNS.items():
+
+        def vary(values, by):
+            return [v * (1 - by + 2 * by * rng.random()) for v in values]
+
+        spend, shown, clicks, inquiries, qualified = totals
+        cents = split(spend * 100, vary([1] * 14, 0.08))
+        seen = split(shown, vary(cents, 0.06))
+        clicked = split(clicks, vary(seen, 0.12))
+        asked = split(inquiries, vary(clicked, 0.2))
+        good = split(qualified, vary(asked, 0.15))
+        for day in range(14):
+            rows.append(
+                [
+                    "demo",
+                    "example",
+                    "regional",
+                    f"{campaign}-{rev}",
+                    (date(2026, 4, 13) + timedelta(days=day)).isoformat(),
+                    rev,
+                    "USD",
+                    "consideration",
+                    "closed-5d",
+                    "2026-05-02",
+                    f"{cents[day] / 100:.2f}",
+                    seen[day],
+                    clicked[day],
+                    asked[day],
+                    good[day],
+                    campaign,
+                    "local",
+                    "test-one",
+                ]
+            )
+    header = (ROOT / "examples/delivery.csv").read_text().splitlines()[0].split(",")
+    with (HERE / "groups.csv").open("w", newline="", encoding="utf8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow([*header, "campaign_id", "adset_id", "comparison_group"])
+        writer.writerows(rows)
+
+
 if __name__ == "__main__":
     build()
+    campaigns()

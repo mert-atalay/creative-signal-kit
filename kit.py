@@ -7,6 +7,7 @@ from src.creative_signal.contracts import ROOT, read, schemas, export
 from src.creative_signal.review import review, policy, validate, fingerprint, check
 from src.creative_signal.intake import prepare, bound_media, now, save
 from src.creative_signal.dashboard import render
+from src.creative_signal.workspace import KPI
 
 CORE_COMMANDS = ("launch", "onboard", "review", "board", "learn", "tag-batch")
 SKILLS = [
@@ -323,6 +324,7 @@ def parser():
     a.add_argument("batch", type=Path, nargs="?")
     a.add_argument("csv", type=Path, nargs="?")
     a.add_argument("--previews", type=Path, nargs="+")
+    a.add_argument("--metric", choices=list(KPI), help="Open the board on this metric")
     output_cmd(a)
     actions.add_parser("demo", description="Print the legacy demo review as JSON")
     actions.add_parser(
@@ -842,13 +844,17 @@ def execute(args):
             sorted((base / "art").glob("*.webp")) if not args.batch else []
         )
         batch = read(args.batch or base / "batch.json")
+        preferences = ws.reporting(cfg, brief) if cfg else None
+        if args.metric:
+            chosen = {"primary_metric": args.metric, "sort": KPI[args.metric]}
+            preferences = {"report_by": [], **(preferences or {}), **chosen}
         html = board(
             brand,
             tax,
             batch,
             args.csv or base / "delivery.csv",
             previews,
-            preferences=ws.reporting(cfg, brief) if cfg else None,
+            preferences=preferences,
             advice=learning.editor_hints(args, brand, tax, cfg, brief, batch),
         )
         save(args.output, html)
