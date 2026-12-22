@@ -21,6 +21,9 @@ CONTENT_AXES = {
     "hook_tactic",
     "seasonality",
     "offer_type",
+    "use_case",
+    "mechanism",
+    "awareness_cue",
 }
 TEMPORAL_AXES = {
     "first_reveal",
@@ -38,6 +41,7 @@ PIXELS_REQUIRED = {
     "contrast",
     "setting",
     "brand_mark",
+    "visual_device",
 }
 ABSTENTIONS = {"unclear", "inapplicable"}
 
@@ -93,7 +97,32 @@ def _axis_issue(name, value, evidence, video, gap):
         e["source"] in {"headline", "primary"} or e["part"] == 1 for e in evidence
     ):
         return "needs_opening"
-    if name == "call_to_action" and not sources & (CONTENT | {"platform_cta"}):
+    if name == "opening_channel":
+        opening = {
+            e["source"]
+            for e in evidence
+            if e["part"] == 1 or e["source"] in {"headline", "primary"}
+        }
+        channels = {
+            "visual": {"pixels"},
+            "on_art_text": {"ocr"},
+            "speech": {"speech"},
+            "sound": {"sound"},
+            "post_text": {"headline", "primary"},
+        }
+        if value == "mixed" and sum(bool(s & opening) for s in channels.values()) < 2:
+            return "needs_multiple_channels"
+        if value in channels and not channels[value] & opening:
+            return "needs_opening_channel"
+    if (
+        name in {"speaker_role", "voice_style"}
+        and value != "none"
+        and not sources & {"speech", "ocr", "headline", "primary"}
+    ):
+        return "needs_attributed_words"
+    if name in {"call_to_action", "cta_commitment"} and not sources & (
+        CONTENT | {"platform_cta"}
+    ):
         return "needs_action_cue"
     if name == "first_reveal" and not sources & (VISUAL | AUDIO):
         return "needs_part_evidence"
@@ -104,9 +133,15 @@ def _axis_issue(name, value, evidence, video, gap):
     if name == "audio_role":
         if not video:
             return "needs_video"
-        if value in {"dialogue", "voiceover"} and "speech" not in sources:
+        if (
+            value in ("dialogue", "voiceover", "sync_speech")
+            and "speech" not in sources
+        ):
             return "needs_speech"
-        if value in {"music", "ambient", "silent"} and "sound" not in sources:
+        if (
+            value in ("music", "ambient", "silent", "effects")
+            and "sound" not in sources
+        ):
             return "needs_sound"
         if not sources & AUDIO:
             return "needs_audio"
@@ -192,6 +227,25 @@ def audit_unit(unit, minimum):
         if not problem:
             evidence = [anchors[k] for k in tag["evidence_ids"]]
             problem = _axis_issue(name, tag["value"], evidence, bool(videos), gap)
+            if (
+                not problem
+                and name in {"opening_channel", "hook_tactic"}
+                and 1 in videos
+            ):
+                first = next((end for start, end in declared[1] if start == 0), None)
+                early = [
+                    e
+                    for e in evidence
+                    if e["source"] in {"headline", "primary"}
+                    or (
+                        e["part"] == 1
+                        and first is not None
+                        and e["start_ms"] is not None
+                        and e["start_ms"] < first
+                    )
+                ]
+                if not early or _axis_issue(name, tag["value"], early, True, gap):
+                    problem = "needs_opening"
         if problem:
             issues[name] = problem
         else:

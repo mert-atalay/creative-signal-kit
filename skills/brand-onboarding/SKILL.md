@@ -53,6 +53,7 @@ Translate the choices into plain language before presenting JSON.
 
 - Summarize the `decision`, `product` and `message`. Keep the full customer question in `needs`. Select `need`, `audience` and `theme` from `needs`, `audiences` and `themes`. Include objective, placement, CTA and a testable hypothesis.
 - Pick a supported `primary_metric` the team can measure. If none fits, omit it and suggest a manual check. Use `revision_id` in `report_by` for untagged work. Add whole-ad axes such as `messaging_theme` after observation. Frame details stay in visual review.
+- Offer the optional [strategy profile](../../docs/taxonomy.md) for teams comparing detailed hook tactics, voice, customer situations and visual devices. Choose separate workspaces for owned material and permitted competitor research.
 - Recommend [compact](../../config/focus.json) for core messages and visuals or [full](../../config/taxonomy.json) for sound, proof or sequence. Keep versions consistent across comparisons.
 - Separate directions in `voice` from approved lines in `voice_examples`. Capture `visual_rules` as single-line instructions. Verify the hostname, mark, palette and exact CTAs in preferred order. Check for forbidden phrases in CTAs. Leave accessibility, local exceptions and proof review to humans.
 - Default `integrations` to `[]`. Existing selections are reminders only.

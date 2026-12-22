@@ -57,3 +57,7 @@ This sends the selected skill, assignment and brand context as text. Review the 
 Each invocation makes at most one direct HTTPS request to `generativelanguage.googleapis.com`. It uses a 120-second socket timeout and a 2 MiB response cap. The client follows no redirects and performs no automatic retries. Blocked, truncated, malformed or ambiguous replies fail the run. A timeout can occur after Google receives the request. Record the failed attempt and check your account before deciding to retry.
 
 Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` with an explicit authorization decision. Calling `observe` or `write` directly initiates a network request and bypasses CLI permission checks. The [offline tests](../tests/test_gemini.py) mock the transport. They do not establish live model compatibility or observation accuracy.
+
+## Strategy profile
+
+With `strategy-v1`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.

@@ -16,6 +16,11 @@ LENSES = {
         "style",
     ),
 }
+STRATEGY_FIELDS = {
+    "message": ("use_case", "awareness_cue", "cta_commitment"),
+    "proof": ("mechanism", "speaker_role", "voice_style", "opening_channel"),
+    "treatment": ("visual_device",),
+}
 ABSENT = {"none", "absent", "inapplicable", "unclear", "zero"}
 
 
@@ -60,7 +65,13 @@ def explain(a, b, match, policy, signatures=None):
         )
 
     one, two = get(a), get(b)
-    lenses = {k: overlap(one, two, axes) for k, axes in LENSES.items()}
+    extended = any(
+        (u.get("vision") or {}).get("taxonomy_version") == "strategy-v1" for u in (a, b)
+    )
+    lenses = {
+        k: overlap(one, two, axes + (STRATEGY_FIELDS[k] if extended else ()))
+        for k, axes in LENSES.items()
+    }
     common = lenses["message"]["same"]
     different = lenses["message"]["changed"]
     art = lenses["treatment"]
@@ -108,6 +119,16 @@ def explain(a, b, match, policy, signatures=None):
             "Check if the first moment makes a different promise."
             if opening
             else "Inspect the shared part. A repeated end card can preserve brand recognition."
+        )
+    elif "need" in common and "mechanism" in lenses["proof"]["changed"]:
+        kind = "different_mechanism"
+        reason = "The same customer question is answered in two different ways."
+        action = "Check which proof is easier to understand. Keep the brand cues and measure the complete treatments."
+    elif "use_case" in different:
+        kind = "different_use_case"
+        reason = "The ads show different customer situations."
+        action = (
+            "Check whether each situation supports a genuinely different reason to act."
         )
     elif {"need", "messaging_theme", "angle"} <= common.keys():
         kind = "same_idea_signals"

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 · 2026-12-21
+
+- Explore a Strategy vocabulary with 26 whole-ad fields, 15 visual fields and definitions for hooks, mechanisms, voice and creative treatment. Existing Compact and Full workspaces retain their vocabulary.
+- Compare competitor snapshots, inspect observations and report unknown coverage. Build independent challenges from supported patterns without importing external ads into your own results.
+- Add a local capture form, a foreground inbox listener, a scoped EU listing exporter and a reviewed transfer for permitted external creative labels.
+- Add ten original planning and research skills. The full library now contains 18. Review the [capability comparison](docs/motion-review.md) for provider boundaries.
+- For existing teams, preserve the original batches and plan a separate evaluation before re-tagging with Strategy.
+
 ## 0.6.0 · 2026-12-21
 
 - Browse all supplied ads by topic, opening and market. Inspect evidence, export a selection and create a scoped brief before an ad has delivery data.

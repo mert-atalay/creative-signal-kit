@@ -54,7 +54,7 @@ Open `private/my-brand/index.html`. It links the customer question to a proposed
 | What to tag | Model vocabulary, brand-specific schemas, evaluation criteria and board groupings. |
 | How to measure it | First breakdown in analysis and the board's selected metric. Missing outcomes stay unavailable. |
 
-**Compact** has seven messaging angles, seven whole-ad fields and six visual fields per card or interval. **Full** supports 19 whole-ad and 14 visual fields. Use the smallest set that changes a decision. [Choose a taxonomy](calibration-playbook.md) · [Read the field definitions](vision.md)
+**Compact** has seven messaging angles, seven whole-ad fields and six visual fields per card or interval. **Full** supports 19 whole-ad and 14 visual fields. [Strategy](taxonomy.md) adds detailed hooks, persuasion mechanics and creative devices with 26 whole-ad and 15 visual fields. Use the smallest set that changes a decision. [Choose a taxonomy](calibration-playbook.md) · [Read the field definitions](vision.md)
 
 ### Open a real review
 
@@ -111,6 +111,10 @@ The deliberate errors in the demo show why stability and accuracy are different.
 - [Build a portfolio](portfolio.md) with or without performance data. [Tag multiple versions](tag-batch.md) or add your own observations.
 - [Create an editable static ad](create-ad.md) using local inputs or AI-generated copy and artwork.
 - [Evaluate thresholds](calibration.md) on labelled pairs. Inspect a separate test report before changing any setting.
+
+## Competitor research
+
+Run `python kit.py watch --output private/example-watch` for a fictional report. Build your own [watch](watch.md) from [reviewed captures](capture.md) and optional [reference-only vision tags](watch-from-vision.md). The [inbox listener](watch-refresh.md) processes local files only. Check the separate [archive scope](archive-export.md) before considering a provider request.
 
 ## Optional connections
 

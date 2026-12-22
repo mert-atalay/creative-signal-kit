@@ -38,6 +38,7 @@ npx playwright install chromium
 node tests/tour_browser.cjs
 node tests/board_browser.cjs
 node tests/portfolio_browser.cjs
+node tests/watch_browser.cjs
 node tests/start_browser.cjs
 python tools/package_demo.py dist/preview
 ```

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-@style@'; script-src 'sha256-@script@'">
+<title>Competitor watch · Creative Signal Kit</title>
+<style>
+:root{--ink:#143b35;--paper:#fffefa;--bg:#f5f5ef;--lime:#c0f578;--dark:#0d332e;--line:#d3ddd3;--muted:#4a695e;--green:#0c6950}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.47 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+header{color:var(--paper);background:var(--dark)}main,header>div{width:min(93%,1200px);margin:auto}
+header>div,.spread,.bar,.row,.word,nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header>div,.spread,.bar{justify-content:space-between}header>div{min-height:65px;padding:13px 0}
+.word{font-size:19px;font-weight:640;letter-spacing:-.5px}.word svg{color:var(--lime)}
+main{padding:29px 0 44px}h1,h2,h3,p{margin:0}h1{font:normal clamp(34px,4vw,52px)/1.12 Georgia,serif;letter-spacing:-1.6px}
+h2{font-size:23px;line-height:1.22;letter-spacing:-.5px}h3{font-size:17px;line-height:1.3}
+small,.muted,footer{font-size:13px;color:var(--muted)}
+#description{margin:6px 0 21px;color:var(--muted)}
+select,input,button{border:1px solid #b6c9bd;background:var(--paper);color:var(--ink);line-height:1.35;font-family:inherit;font-size:14px;font-weight:560;max-width:100%;min-width:0;border-radius:9px;padding:9px 12px;cursor:pointer}
+select{max-width:min(100%,420px)}input{font-weight:400;cursor:text}
+button:hover,summary:hover{color:var(--green)}:focus-visible{outline:3px solid #b77416;outline-offset:3px}
+nav{gap:4px;background:#e2e9de;border-radius:11px;padding:4px}nav button{border:none;background:transparent}
+nav button[aria-pressed=true],.primary{color:white;background:var(--dark);border-color:var(--dark)}
+#scope{max-width:min(415px,100%)}.bar{margin:20px 0 13px}
+.kicker,.badge{font:700 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--green)}
+.badge{background:var(--lime);color:var(--dark);padding:5px 10px;border-radius:6px;font-size:11px}
+.tag{display:inline-block;background:#e4f1e7;color:#124f40;padding:4px 8px;font-size:12px;font-weight:600;border-radius:6px}
+.gold{background:#fff0d5;color:#884716}.ghost{background:#eef0eb;color:var(--muted)}
+#panel,.tile,.info,details.dialogue{background:var(--paper);border:1px solid var(--line);border-radius:15px}
+#headline{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.hero,.comparison{border-radius:16px;padding:22px 25px}
+.hero{background:var(--dark);color:var(--paper)}.hero .kicker{color:var(--lime)}
+.hero button{margin-top:15px}.hero h2{font:normal clamp(24px,2.3vw,31px)/1.18 Georgia,serif;letter-spacing:-.6px;margin:11px 0}
+.hero p{font-size:14px;color:#d8eae0}.comparison{background:#e2eeda;border:1px solid #cedfc7}.comparison p{margin-top:8px}
+.comparison button{margin-top:13px}.comparison .kicker{display:block;margin-bottom:9px}
+table{text-align:left;width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:650;color:var(--muted);background:#edf2eb}
+th,td{padding:14px 18px;vertical-align:middle}td{border-top:1px solid #dce5db}
+.cell{min-width:110px}td:first-child{font-weight:600;min-width:175px}
+#panel{overflow:auto}td button{background:transparent;border:0;padding:0;color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.sub{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:4px}
+td .row{gap:5px}#summary{padding:5px 0 12px}.foot{margin:17px 0}
+#coverage{color:var(--muted);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:13px}
+.tile{padding:18px;display:flex;flex-direction:column;gap:13px;align-items:start}
+.tile .spread{width:100%}.tile button{margin-top:auto}.tile p{font-size:14px}
+.info{padding:17px;margin-top:12px}.info p{margin-top:8px}
+.foot summary,.info summary{cursor:pointer;font-weight:650}.foot p{margin:8px 0}
+code{font-size:13px}
+dialog{border:none;border-radius:16px;padding:0;background:var(--bg);color:var(--ink);width:min(710px,96vw);max-width:96vw;max-height:93vh}
+dialog::backdrop{background:#10372fb3}dialog>.spread{position:sticky;top:0;background:var(--dark);color:white;padding:14px 18px;flex-wrap:nowrap}dialog h2{font-size:18px}
+#drawer{padding:18px}#drawer p{margin:8px 0}#drawer .row{gap:6px}#drawer article{margin:10px 0}#drawer .tag{font-weight:540}
+#drawer details{padding:9px 0;border-top:1px solid var(--line);width:100%}summary{cursor:pointer}
+#clear{border:0;color:var(--green);background:none}footer{border-top:1px solid var(--line);padding:13px 0}
+[hidden]{display:none!important}
+@media(max-width:800px){#headline{grid-template-columns:1fr}.hero,.comparison{padding:18px 19px}.spread h1{width:100%}nav button{font-size:13px;padding:9px 10px}nav{gap:2px}.hero h2{font-size:25px}#scope{width:100%}main{padding-top:19px}.bar{margin-top:15px}header>div{gap:8px}.word{font-size:17px}.controls{width:100%}.controls>*{flex:1}#coverage{font-size:13px}}
+@media(max-width:620px){th{display:none}table,tbody,tr{display:block}tr{padding:14px 15px;border-top:1px solid var(--line)}tr:first-child{border:0}td{display:block;padding:3px 0;border:0}td:first-child{font-size:17px;margin-bottom:3px}td::before{content:attr(data-label);font-size:12px;display:block;color:var(--muted);margin:2px 0}.word{gap:7px}nav{width:100%;justify-content:space-between}nav button{padding:9px 6px}.controls input{width:100%;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div><div class="word"><svg width="32" height="23" viewBox="0 0 32 22" aria-hidden="true"><path d="M2 10v2m5-7v12m6-16v20m6-17v14m6-11v8m5-5v2" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>Creative Signal Kit</div><span class="badge" id="mode"></span></div></header>
+<main>
+<div class="spread"><h1>Competitor watch</h1><select id="scope" aria-label="Source, date, market and filter"></select></div>
+<p id="description">See what changed in the ads you track. Compare the approaches with your own creative.</p>
+<div id="headline"></div>
+<div class="bar"><nav aria-label="Watch views"><button data-view="changes" aria-pressed="true">Changes</button><button data-view="patterns">Patterns</button><button data-view="ads">Ad evidence</button></nav>
+<div class="controls row"><select id="field" aria-label="Compare by" hidden></select><select id="brand" aria-label="Advertiser" hidden></select><input id="query" aria-label="Search observations" type="search" placeholder="Search notes and tags" hidden><button id="clear" hidden>Clear</button></div></div>
+<div id="summary" class="muted" aria-live="polite"></div>
+<div id="panel"></div><div class="cards" id="cards"></div>
+<div class="info" id="coverage"></div>
+<details class="foot"><summary>How to read and refresh this watch</summary>
+<p>Counts describe the selected library and search filters. A source that says active shows eligibility. First seen means new to your files. A changed record can reflect a corrected tag or status. An ad missing from a complete result may still run elsewhere.</p>
+<p>Patterns count an advertiser once per observed value. The denominator includes only advertisers with that field. The local column counts active revisions with a supported label in a verified inventory for the same date. These are different units. Do not subtract the rates.</p>
+<p>To refresh in the full kit, add a dated file to your private inbox and rerun <code>watch</code> with a new output folder. The report includes an evidence index and an assignment for the competitor analysis skill. No monitoring job runs in the browser.</p>
+</details>
+<footer id="foot"></footer>
+</main>
+<dialog id="modal" aria-labelledby="heading"><div class="spread"><h2 id="heading"></h2><button id="close">Close ×</button></div><div id="drawer"></div></dialog>
+<script type="application/json" id="snapshot">@data@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),data=JSON.parse($('snapshot').textContent);
+const label=x=>String(x).replaceAll('_',' ').replaceAll('-',' ').replace(/^./,s=>s.toUpperCase());
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);e.className=cls;e.append(...kids);return e};
+const muted=t=>el('p','muted',t),chip=(t,c='')=>el('span','tag '+c,t);
+const btn=(title,fun,cls='')=>{const b=el('button',cls,title);b.onclick=fun;return b};
+const fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const aliases={first_seen:'First seen',changed_record:'Record changed',reobserved:'Seen again',returned:'Reappeared',baseline:'Baseline'};
+let scope,streams,view='changes',featured;
+function show(title,items){
+ $('heading').textContent=title;$('drawer').replaceChildren(...items);
+ if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0
+}
+function inspect(s){
+ const head=el('section','',el('div','row',chip(label(s.source)),chip(s.country),chip(s.scope_key,'ghost')),muted('Observed on '+fmt(s.observed_on)+' · '+s.coverage_reason.replaceAll('_',' ')));
+ const history=el('div','row',...s.history.map(d=>chip(fmt(d.day)+' · '+d.observed+' listed'+(d.complete?'':' · partial'),d.complete?'ghost':'gold')));
+ const body=[head,history];
+ if(s.shifts.length){
+  const block=el("details","info",el("summary","","Changes among labelled active ads"));
+  block.append(muted("Earlier capture → latest capture. Each count uses only the ads with that field. A different sample can change the mix."));
+  for(const r of s.shifts)block.append(el("p","",label(r.field)+" / "+label(r.value)+" · "+r.before+" of "+r.before_labelled+" → "+r.after+" of "+r.after_labelled));
+  body.push(block)
+ }
+ for(const family of s.families){
+  body.push(el('section','info',el('h3','','Related executions · '+label(family.family)),muted(family.ads.join(' / ')),
+   el('p','',family.differing_fields.length?'Recorded differences in '+family.differing_fields.map(label).join(', ')+'.':'No confirmed difference in the supplied fields.'),muted('Grouping is reviewed. The advertiser’s testing intent is unknown.')))
+ }
+ if(s.not_observed?.length)body.push(muted('Absent from this result · '+s.not_observed.join(', ')));
+ if(s.previous&&!s.comparable)body.push(muted('An incomplete capture prevents a reliable absence comparison.'));
+ for(const ad of s.rows)body.push(observation(s,ad));
+ show(label(s.competitor),body)
+}
+function observation(s,ad){
+ const item=el('article','tile',el('div','spread',el('span','kicker',label(s.competitor)),chip(aliases[ad.change],ad.change==='first_seen'?'':'ghost')),
+  el('h3','',ad.note||'Listing only. Creative review pending.'),
+  el('div','row',chip(label(ad.state),ad.state==='active'?'':'gold'),...['format','product','destination'].filter(k=>ad[k]).map(k=>chip(label(ad[k]),'ghost'))),
+  muted(ad.ad_alias+' · First observed '+fmt(ad.first_observed)+' · '+ad.seen_on+' capture'+(ad.seen_on===1?'':'s')));
+ if(ad.changed_fields && Object.keys(ad.changed_fields).length)item.append(el('p','',Object.entries(ad.changed_fields).map(([k,vs])=>label(k)+' · '+vs.map(label).join(' → ')).join(' / ')));
+ if(ad.tags){
+   const details=el('details','',el('summary','','Labels and source'),el('div','row',...Object.entries(ad.tags).map(([k,v])=>chip(label(k)+' · '+label(v),'ghost'))));
+   item.append(details)
+ }
+ if(ad.evidence_ref)item.append(muted('Evidence · '+ad.evidence_ref+' / '+label(ad.basis)));
+ return item
+}
+function matches(s,p){return s.rows.filter(a=>a.state==='active'&&(a.tags?.[p.field]??a[p.field])===p.value)}
+function evidence(p){
+ const rows=streams.flatMap(s=>matches(s,p).map(a=>observation(s,a)));
+ const basis=el('p','',p.advertisers.length+' of '+p.observed_advertisers+' advertisers with this field · '+fmt(scope.observed_on)+' · '+scope.country);
+ show(label(p.field)+' / '+label(p.value),[basis,...rows])
+}
+function table(titles,rows){
+ const tbl=el('table',''),body=el('tbody','');
+ tbl.append(el('thead','',el('tr','',...titles.map(t=>el('th','',t)))));
+ for(const row of rows)body.append(el('tr','',...row.map((content,i)=>{const cell=el('td','',content);if(i)cell.dataset.label=titles[i];return cell})));
+ tbl.append(body);$('panel').append(tbl)
+}
+function saveBrief(p){
+ const records=streams.flatMap(s=>matches(s,p).map(a=>({brand:s.competitor,ad:a.ad_alias,reference:a.evidence_ref,basis:a.basis,format:a.format,tags:a.tags})));
+ const note=JSON.stringify({task:'Design one original test using approved brand proof. Identify the shared technique. Give a reason to reject it. Never reproduce competitor wording or assume performance.',
+   source:scope.source,country:scope.country,day:scope.observed_on,scope:scope.scope,complete:scope.complete,synthetic:data.synthetic,
+   workspace:data.workspace_id,taxonomy:data.taxonomy,pattern:{...p,advertisers:p.advertisers.slice(0,8),observed_in:p.advertisers.length},own:data.own&&data.own.as_of===scope.observed_on?{market:data.own.market,objective:data.own.objective,as_of:data.own.as_of}:null,
+   observations:records.slice(0,12),total_supporting_records:records.length},null,2);
+ const url=URL.createObjectURL(new Blob([note],{type:'text/plain'})),link=el('a','');link.download='competitor-brief.txt';link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function draw(){
+ const own=data.own;
+ const shortlist=scope.patterns.filter(p=>['mechanism','proof_type','messaging_theme','hook_tactic','angle','visual_format','format'].includes(p.field)&&!['none','absent'].includes(p.value));
+ const priority=p=>p.field==='mechanism'?0:p.field==='proof_type'?1:2;
+ shortlist.sort((a,b)=>b.advertisers.length-a.advertisers.length||priority(a)-priority(b)||a.value.localeCompare(b.value));
+ featured=shortlist[0];
+ const left=el('article','hero',el('div','kicker','A pattern to inspect'));
+ const right=el('article','comparison',el('div','kicker','Next creative test'));
+ if(featured){
+  const f=featured,n=f.advertisers.length;
+  const statement=f.field==='mechanism'&&f.value==='observable_test'?'The product is put to the test in ads from '+n+' of '+f.observed_advertisers+' reviewed competitors.':label(f.value)+' appears in ads from '+n+' of '+f.observed_advertisers+' advertisers with this label field.';
+  left.append(el('h2','',statement),
+   el('p','',f.own_labelled==null?'No matching local label count for this date.':f.own_observed+' of '+f.own_labelled+' labelled local ads use it in '+label(own.market)+'.'),
+   btn('See the supporting ads',()=>evidence(f)));
+  right.append(el('h3','',f.field==='mechanism'&&f.value==='observable_test'?'Show a claim someone can check.':'Test the technique with your own proof.'),
+    el('p','',data.synthetic&&f.value==='observable_test'?'Compare a close-up with one continuous shot of the zipper pull being replaced. Keep the offer and audience fixed. Verify the repair first.':'Choose a relevant customer need. Keep your offer and audience steady and compare a different proof with your current control. Check the underlying claim before production.'),
+    btn('Download test brief ↓',()=>saveBrief(f),'primary'));
+ }else{
+  left.append(el('h2','','No supported pattern yet.'),el('p','','The current results may contain only listing IDs or unlabelled work.'));
+  right.append(el('h3','','Inspect the source creative.'),el('p','','Record a short observation, its evidence reference and the labels it supports.'))
+ }
+ $('headline').replaceChildren(left,right);
+ $('summary').textContent=scope.advertisers+' advertisers · '+fmt(scope.observed_on)+' · '+(scope.complete?'Complete within saved filters':'Partial coverage · check each source');
+ $('panel').replaceChildren();$('cards').replaceChildren();
+ $('brand').hidden=$('query').hidden=$('clear').hidden=view!=='ads';
+ $('field').hidden=view!=='patterns';
+ $('panel').hidden=view==='ads';$('cards').hidden=view!=='ads';
+ if(view==='changes'){
+  table(['Advertiser','Latest capture','First seen','Seen again','Changed','Not observed','Coverage'],streams.map(s=>[
+   el('div','',btn(label(s.competitor),()=>inspect(s)),el('span','sub',s.previous?'Since '+fmt(s.previous):'First capture')),
+   el('div','',s.rows.length+' listed',el('span','sub',s.annotated_count+' of '+s.active_count+' active with tags')),s.previous?String(s.changes.first_seen||0):'Baseline',
+   s.previous?String((s.changes.reobserved||0)+(s.changes.returned||0)):'—',s.previous?String(s.changes.changed_record||0):'—',
+   s.not_observed===null?'Unknown':String(s.not_observed.length),
+   chip(s.complete?(s.previous&&!s.comparable?'Partial history':'Complete'):'Partial',s.comparable||!s.previous&&s.complete?'':'gold')
+  ]));
+ }else if(view==='patterns'){
+  const rows=scope.patterns.filter(p=>p.field===$('field').value);
+  if(rows.length)table(['Observed label','Advertisers using it','Local ads with label','Next step'],rows.map(p=>[
+    btn(label(p.value),()=>evidence(p)),p.advertisers.length+' of '+p.observed_advertisers,
+    p.own_labelled==null?'Unknown':p.own_observed+' of '+p.own_labelled,
+    btn('Download brief ↓',()=>saveBrief(p))]));
+  else $('panel').append(el('div','info','Review the creatives to compare their labels.'))
+ }else{
+  const text=$('query').value.toLowerCase().trim();
+  const entries=streams.filter(s=>!$('brand').value||s.competitor===$('brand').value).flatMap(s=>s.rows.filter(a=>[s.competitor,a.ad_alias,a.note,a.product,a.format,a.state,a.evidence_ref,...Object.values(a.tags||{})].join(' ').replaceAll('_',' ').toLowerCase().includes(text)).map(a=>observation(s,a)));
+  if(entries.length)$('cards').append(...entries);else $('cards').append(el('div','info','No matching observations.'))
+ }
+ $('coverage').textContent='Only ads marked active count towards patterns. '+(own?'Local inventory · '+label(own.market)+' / '+label(own.objective)+' / '+fmt(own.as_of)+'. ':'')+'Visibility and repeated appearances cannot establish sales, spend or profit.';
+}
+function pick(){
+ scope=data.comparisons[Number($('scope').value)];
+ streams=data.streams.filter(s=>s.source===scope.source&&s.country===scope.country&&s.observed_on===scope.observed_on&&(s.source==='meta_ad_library'||s.scope_key===scope.scope));
+ const fields=[...new Set(scope.patterns.map(p=>p.field))].sort();
+ $('field').replaceChildren(...fields.map(f=>new Option(label(f),f)));
+ if(fields.includes('mechanism'))$('field').value='mechanism';
+ $('brand').replaceChildren(new Option('All advertisers',''),...[...new Set(streams.map(s=>s.competitor))].map(v=>new Option(label(v),v)));
+ $('query').value='';draw();
+}
+$('mode').textContent=data.synthetic?'Fictional example':'Private observations';
+$('foot').textContent='Source dates and coverage are supplied by the operator. No competitor performance data · '+data.taxonomy;
+data.comparisons.forEach((s,i)=>$('scope').add(new Option([label(s.source),s.country,s.scope,fmt(s.observed_on)].join(' / '),String(i))));
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
+ view=b.dataset.view;for(const t of document.querySelectorAll('nav button'))t.setAttribute('aria-pressed',String(t===b));draw()
+};
+$('scope').onchange=pick;$('brand').onchange=$('field').onchange=$('query').oninput=draw;
+$('clear').onclick=()=>{$('query').value=$('brand').value='';draw()};$('close').onclick=()=>$('modal').close();
+pick()
+</script></body></html>

@@ -4,6 +4,8 @@ The portfolio answers “What have we made?” The [performance board](board.md)
 
 ![The portfolio shows each creative beside its market, format and supported topics](portfolio-preview.png)
 
+The bundled portfolio uses the [Strategy profile](taxonomy.md) with illustrative observations. The performance board preserves its original Full profile. Both use the same fictional revision IDs and pictures. Keep real comparisons within a single tagging recipe. Use [competitor watch](watch.md) for external material.
+
 ## Try the example
 
 Open `examples/portfolio.html` after extracting the project, or run the following after [installation](commands.md#install-the-cli).

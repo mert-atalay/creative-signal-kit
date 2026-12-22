@@ -35,7 +35,7 @@ Replace `YOUR_MODEL` with your provider model ID before previewing. To narrow th
 
 If authorized, supply `GEMINI_API_KEY` through your private process environment. Repeat the exact preview command and append `--allow-upload --confirm CODE` using its confirmation code. Provider charges may apply.
 
-The preview contains IDs, rights, file digests, match indicators and request fingerprints. An **authorized request** includes original media bytes with embedded metadata or audio, headline, primary copy, call to action, part information, locale, tagging instructions and allowed vocabulary. It omits delivery results, other ads, audience display names and the optional need glossary. Use [single-ad tagging](gemini.md) if a different recipe is required.
+The preview contains IDs, rights, file digests, match indicators and request fingerprints. An **authorized request** includes original media bytes with embedded metadata or audio, headline, primary copy, call to action, part information, locale, tagging instructions and allowed vocabulary. It omits delivery results and other ads. Display names and need definitions are excluded unless you explicitly select the corresponding sharing flags. [Single-ad tagging](gemini.md) uses the same opt-in choices.
 
 The kit validates all planned inputs locally before the first call, then checks each request again before sending. A changed selection, request or batch requires a new preview. The code binds the inputs to your review. It cannot verify consent or account permissions.
 

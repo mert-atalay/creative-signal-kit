@@ -118,7 +118,9 @@ def compare(path, *, allow_upload=False, max_calls=None, output=None):
         require(isinstance(names, list) and names, "List every part in order")
         files[ref] = [path.parent / name for name in names]
 
-    skill = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf8")
+    from src.creative_signal.provider import instructions
+
+    skill = instructions(inputs["taxonomy"])
     methods = {}
     for name, spec in config["methods"].items():
         if "examples" in spec:

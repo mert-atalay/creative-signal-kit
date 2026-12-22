@@ -6,6 +6,35 @@ from .contracts import DISPLAY_LABELS, ROOT, schemas
 from .review import validate, policy, verify_unit, ts, check
 
 
+def instructions(taxonomy):
+    """Share only the bundled static rubric. Never insert private definitions by default."""
+    from .contracts import read
+    import json
+
+    base = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf8")
+    if taxonomy["version"] != "strategy-v1":
+        return base
+    check(
+        taxonomy == read(ROOT / "config/strategy.json"),
+        "Give a customized taxonomy its own version before tagging.",
+    )
+    guide = read(ROOT / "config/strategy-guide.json")
+    check(guide["version"] == taxonomy["version"], "Mismatched strategy guide")
+    for group in ("axes", "frames"):
+        check(set(guide[group]) == set(taxonomy[group]), "Missing strategy field guide")
+        for key, choices in taxonomy[group].items():
+            check(
+                set(guide[group][key]["values"])
+                == set(choices if isinstance(choices, list) else []),
+                "Strategy vocabulary differs from the guide",
+            )
+    return (
+        base
+        + "\n\nUse these field definitions for ambiguous choices.\n"
+        + json.dumps(guide, ensure_ascii=False, separators=(",", ":"))
+    )
+
+
 class Observer(Protocol):
     def observe(
         self, *, instructions: str, schema: dict, media: tuple[bytes, ...], text: dict
@@ -65,7 +94,7 @@ def annotate_unit(
         for field in DISPLAY_LABELS:
             if brand.get(field):
                 text[field] = dict(brand[field])
-    rules = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf-8")
+    rules = instructions(taxonomy)
     reply = observer.observe(
         instructions=rules, schema=deepcopy(model), media=media, text=text
     )

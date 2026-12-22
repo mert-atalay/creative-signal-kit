@@ -20,6 +20,9 @@ The check reads local prerequisites and the presence of selected environment var
 
 | Task | What you supply | What the project tests |
 |---|---|---|
+| [Strategy labels](taxonomy.md) | Choose Strategy on setup | Vocabulary, glossary binding, field validation and example observations |
+| [Competitor watch](watch.md) | Dated, approved files and optional separate reference tags | Baselines, missing data, scope, advertiser counts and local inbox updates |
+| [EU listing discovery](archive-export.md) | Optional separate archive permission, eligible Page and country | Simulated requests and pagination. Live access untested |
 | [Portfolio](portfolio.md) | A batch with any delivery status | Offline gallery, source checks, filters, scoped downloads and draft editing |
 | [Batch vision](tag-batch.md) | Exact permitted files and a supported Gemini model | Local planning, simulated provider responses and interruption recovery |
 | [Static creation](create-ad.md) | A static source, copy or direction, optional local photo or image generation | Real local design import, mocked AI copy and image generation |

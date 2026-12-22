@@ -39,3 +39,9 @@ The optional local ledger is unencrypted. Use private storage with restricted pe
 The full portfolio file and JSON can include private ad copy, source notes, comparison IDs and rejected observations. UI filters do not enforce access. Create separate files for separate recipients. Keep artificial examples out of production workspaces. Export visible or selected tags only after checking the selection and permissions.
 
 `tag-batch` previews file and request fingerprints locally. A confirmed run sends original media, copy, permitted vocabularies and any explicitly selected label dictionaries to Google. `create-ad` previews exact text requests for optional generation. The local background is never sent by that command. Each connected workflow needs authorization, a supported model and a cost check. A confirmation code binds a reviewed request. The operator still needs permission. The model may generate an inaccurate claim or an unexpected mark. Review the actual export before use.
+
+## Competitor observations
+
+Keep public research inputs in their own directory. A public listing does not grant permission to copy, distribute or upload someone else’s material. The [observation form](docs/capture.md) stores local aliases and short descriptions. Never include contact details, raw IDs or credentials. Validate source permissions and remove personal or confidential information first.
+
+The optional [EU archive exporter](docs/archive-export.md) reads a single approved Page when explicitly requested. It uses separate credentials. The [foreground listener](docs/watch-refresh.md) reads completed local files only. No browser page installs a service or sends messages. Reports and brief downloads contain private evidence references. Filtered rows may still be embedded. Review every assignment before providing it to an assistant. [Vision transfers](docs/watch-from-vision.md) need documented rights and a separate human review.

@@ -1,0 +1,417 @@
+{
+  "schema": "creative-signal/watch-v1",
+  "workspace_id": "demo",
+  "taxonomy": "strategy-v1",
+  "captures": [
+    {
+      "competitor": "moss-route",
+      "observed_on": "2026-04-18",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "cabin",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A work bag sits beside a bicycle locker. The headline asks about the morning commute.",
+          "evidence_ref": "log-cabin",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "benefit",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "lineup",
+          "state": "active",
+          "product": "weekender",
+          "family": "sizes",
+          "destination": "collection",
+          "format": "carousel",
+          "basis": "creative",
+          "note": "Three bags sit beside the same chair. Each card shows the dimensions of one size.",
+          "evidence_ref": "log-lineup",
+          "tags": {
+            "need": "comparison",
+            "messaging_theme": "part_comparison",
+            "angle": "comparison",
+            "mechanism": "decision_guide",
+            "hook_tactic": "comparison",
+            "proof_type": "shown_comparison",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "moss-route",
+      "observed_on": "2026-04-25",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "cabin",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A work bag sits beside a bicycle locker. The headline asks about the morning commute.",
+          "evidence_ref": "log-cabin",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "benefit",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "pocket",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "video",
+          "basis": "creative",
+          "note": "A commuter opens one side pocket while wearing the bag. The shot stays continuous.",
+          "evidence_ref": "log-pocket",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "proof",
+            "mechanism": "observable_test",
+            "hook_tactic": "demonstration",
+            "proof_type": "demonstration",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "moss-route",
+      "observed_on": "2026-05-02",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "cabin",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A work bag sits beside a bicycle locker. The headline asks about the morning commute.",
+          "evidence_ref": "log-cabin",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "benefit",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "pocket",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "video",
+          "basis": "creative",
+          "note": "A commuter opens one side pocket while wearing the bag. The shot stays continuous.",
+          "evidence_ref": "log-pocket",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "proof",
+            "mechanism": "observable_test",
+            "hook_tactic": "demonstration",
+            "proof_type": "demonstration",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "keys",
+          "state": "active",
+          "product": "workpack",
+          "family": "locker",
+          "destination": "product",
+          "format": "video",
+          "basis": "creative",
+          "note": "A hand searches for keys, then reaches a separate key pocket without removing the bag.",
+          "evidence_ref": "log-keys",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "proof",
+            "mechanism": "observable_test",
+            "hook_tactic": "problem",
+            "proof_type": "demonstration",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "lineup",
+          "state": "active",
+          "product": "weekender",
+          "family": "sizes",
+          "destination": "collection",
+          "format": "carousel",
+          "basis": "creative",
+          "note": "Three bags sit beside the same chair. Each card shows the dimensions of one size.",
+          "evidence_ref": "log-lineup",
+          "tags": {
+            "need": "comparison",
+            "messaging_theme": "part_comparison",
+            "angle": "comparison",
+            "mechanism": "decision_guide",
+            "hook_tactic": "comparison",
+            "proof_type": "shown_comparison",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "twill-works",
+      "observed_on": "2026-04-18",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "snap",
+          "state": "active",
+          "product": "daypack",
+          "family": "fix",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A loose clasp sits beside a bag with a question about replacement parts.",
+          "evidence_ref": "log-snap",
+          "tags": {
+            "need": "repair",
+            "messaging_theme": "small_repairs",
+            "angle": "objection",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "twill-works",
+      "observed_on": "2026-04-25",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "snap",
+          "state": "active",
+          "product": "daypack",
+          "family": "fix",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A loose clasp sits beside a bag with a question about replacement parts.",
+          "evidence_ref": "log-snap",
+          "tags": {
+            "need": "repair",
+            "messaging_theme": "small_repairs",
+            "angle": "objection",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "walk",
+          "state": "active",
+          "product": "daypack",
+          "family": "commute",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "A bag rests by a train seat. The headline addresses rail commuters.",
+          "evidence_ref": "log-walk",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "identity",
+            "mechanism": "association",
+            "hook_tactic": "role_call",
+            "proof_type": "none",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "twill-works",
+      "observed_on": "2026-05-02",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "snap",
+          "state": "inactive",
+          "product": "daypack",
+          "family": "fix",
+          "destination": "product",
+          "format": "static",
+          "basis": "library",
+          "note": "The same clasp entry is now explicitly marked inactive by the source.",
+          "evidence_ref": "log-snap",
+          "tags": {
+            "need": "repair",
+            "messaging_theme": "small_repairs",
+            "angle": "objection",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        },
+        {
+          "ad_alias": "strap",
+          "state": "active",
+          "product": "daypack",
+          "family": "fix",
+          "destination": "editorial",
+          "format": "video",
+          "basis": "creative",
+          "note": "A single take shows a broken strap removed and another strap attached.",
+          "evidence_ref": "log-strap",
+          "tags": {
+            "need": "repair",
+            "messaging_theme": "small_repairs",
+            "angle": "proof",
+            "mechanism": "observable_test",
+            "hook_tactic": "demonstration",
+            "proof_type": "demonstration",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "port-cabin",
+      "observed_on": "2026-04-18",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "desk",
+          "state": "active",
+          "product": "citybag",
+          "family": "fit",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "An open bag sits beside a desk with a sleeve highlighted.",
+          "evidence_ref": "log-desk",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "discovery",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "port-cabin",
+      "observed_on": "2026-04-25",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "desk",
+          "state": "active",
+          "product": "citybag",
+          "family": "fit",
+          "destination": "product",
+          "format": "static",
+          "basis": "creative",
+          "note": "An open bag sits beside a desk with a sleeve highlighted.",
+          "evidence_ref": "log-desk",
+          "tags": {
+            "need": "routine",
+            "messaging_theme": "daily_carry",
+            "angle": "discovery",
+            "mechanism": "direct_statement",
+            "hook_tactic": "question",
+            "proof_type": "feature_detail",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": true
+    },
+    {
+      "competitor": "port-cabin",
+      "observed_on": "2026-05-02",
+      "country": "US",
+      "scope_key": "bags-en",
+      "source": "fictional",
+      "ads": [
+        {
+          "ad_alias": "bottle",
+          "state": "active",
+          "product": "citybag",
+          "family": "fit",
+          "destination": "product",
+          "format": "video",
+          "basis": "creative",
+          "note": "Two bottle sizes are placed one after another in the side pocket.",
+          "evidence_ref": "log-bottle",
+          "tags": {
+            "need": "comparison",
+            "messaging_theme": "part_comparison",
+            "angle": "proof",
+            "mechanism": "observable_test",
+            "hook_tactic": "challenge",
+            "proof_type": "demonstration",
+            "opening_channel": "visual"
+          }
+        }
+      ],
+      "complete": false
+    }
+  ]
+}

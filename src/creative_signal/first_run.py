@@ -284,6 +284,7 @@ def readiness(cfg=None):
     for name, keys in {
         "gemini": ("GEMINI_API_KEY",),
         "meta": ("META_ACCESS_TOKEN", "META_AD_ID", "META_API_VERSION"),
+        "meta_archive": ("META_ARCHIVE_TOKEN", "META_ARCHIVE_PAGE_ID"),
         "canva_upload": ("CANVA_ACCESS_TOKEN",),
     }.items():
         missing = [k for k in keys if not os.environ.get(k, "").strip()]
@@ -302,6 +303,9 @@ def readiness(cfg=None):
                 "flow.html",
                 "portfolio.html",
                 "thresholds.html",
+                "watch/index.html",
+                "labels.html",
+                "capture.html",
                 "board.html",
                 "demo.html",
                 "context/index.html",

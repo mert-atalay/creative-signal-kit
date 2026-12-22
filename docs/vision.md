@@ -77,3 +77,7 @@ Keep the [analysis receipt](../schemas/run.schema.json) for each attempt, includ
 The [compact profile](../config/focus.json) uses seven whole-ad fields and six visual fields. Its angle choices are defined by the [decision guide](calibration-playbook.md). The [full profile](../config/taxonomy.json) preserves 19 whole-unit and 14 frame fields. Both include abstention states. The number of fields alone cannot establish tagging quality.
 
 Use the same taxonomy file when preparing, tagging, comparing, evaluating and exporting the board. Onboarding supplies this file alongside the brand configuration. Keep private needs and audience descriptions out of model prompts unless cleared for processing. The adapter supplies the approved vocabulary keys, so use meaningful and non-identifying identifiers.
+
+## Strategy field definitions
+
+[Strategy](taxonomy.md) sends the reviewed generic field rubric alongside the vocabulary. Single-ad tagging, batch tagging and the benchmark use the same instructions. Changing the reserved taxonomy requires a new version. A custom version needs its own reviewed definitions. The optional need and display-name dictionaries remain separate. A richer vocabulary increases prompt length and may increase cost or disagreement. Record coverage and disagreement by field before applying the labels to production.

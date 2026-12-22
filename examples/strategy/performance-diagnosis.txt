@@ -1,0 +1,42 @@
+{
+  "assignment": "Explain whether the lower cost per qualified inquiry in this fictional Driftloom pair appears before or after the inquiry. Compare these two stills only. Name the most useful next check and a competing explanation. No change in spend or publication is authorized.",
+  "source": "examples/board/delivery.csv",
+  "synthetic": true,
+  "scope": {
+    "location": "northport",
+    "placement": "portrait",
+    "format": "static",
+    "platform": "example",
+    "account_ref": "regional",
+    "objective": "consideration",
+    "attribution": "closed-5d",
+    "timezone": "UTC",
+    "currency": "USD",
+    "from": "2026-04-13",
+    "to": "2026-04-26",
+    "data_through": "2026-05-02"
+  },
+  "revisions": [
+    {
+      "revision_id": "field",
+      "headline": "The everyday carry.",
+      "creative": "Whole bag, general product introduction",
+      "spend": "678.87",
+      "impressions": 56572,
+      "outbound_clicks": 994,
+      "inquiries": 119,
+      "qualified_inquiries": 57
+    },
+    {
+      "revision_id": "detail",
+      "headline": "Change the pull.",
+      "creative": "Zipper pull close-up, repair feature",
+      "spend": "520.32",
+      "impressions": 43361,
+      "outbound_clicks": 755,
+      "inquiries": 91,
+      "qualified_inquiries": 61
+    }
+  ],
+  "limits": "The picture, headline, post and CTA differ. Assignment was not randomized. No prior window, video engagement, frequency, demographic or budget settings are supplied."
+}

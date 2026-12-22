@@ -60,7 +60,7 @@ Start from [the core example](../examples/onboarding.json) or [the extended answ
 | `need`, `hypothesis` | One ID from `needs` and a prediction that a reviewer can test. |
 | `objective`, `placement` | Pick `awareness`, `consideration`, `conversion` or `retention`. Choose `portrait` or `vertical` for a starting layout. |
 | `manual_checks` | Optional list of human review steps, including exceptions, tag boundaries or evidence needed. |
-| `tag_mode` | Optional. Use [`full`](../config/taxonomy.json) (default) for all fields including audio and story detail. Choose [`compact`](../config/focus.json) for a smaller set of message and visual fields. |
+| `tag_mode` | Optional. Use [`full`](../config/taxonomy.json) (default) for audio and story detail. Choose [`strategy`](taxonomy.md) for creative mechanics, hook tactics and customer situations. Choose [`compact`](../config/focus.json) for a smaller set of message and visual fields. |
 | `report_by` | Optional list of whole-ad axis names from the selected tag set or `revision_id`, `concept_id`, `execution_id`, `format`, `location_id`, `placement`. Defaults to `["revision_id"]`. |
 | `integrations` | Optional list drawn from `csv`, `meta`, `gemini_tag`, `gemini_write`, `gemini_embed`, `custom`. Defaults to `[]`. |
 
@@ -89,7 +89,7 @@ Use original, maintained materials where possible. A documented policy can infor
 
 
 - **brand.json** contains the rules for one market. Verify placement dimensions, safe rectangles and review thresholds before production. The claims register starts empty. Add claims privately only after checking exact wording, evidence reference, expiry and allowed markets.
-- **taxonomy.json** contains the chosen tag set. Compact and full use different versions and some different labels. Compare work tagged with the same version. The kit resolves `$needs`, `$themes` and `$audiences` from the paired brand file. [Generate schemas](workflow.md) to see the actual choices.
+- **taxonomy.json** contains the chosen tag set. Compact, Full and Strategy use different versions and some different labels. Compare work tagged with the same version. The kit resolves `$needs`, `$themes` and `$audiences` from the paired brand file. [Generate schemas](workflow.md) to see the actual choices.
 - **brief.json** selects the first draft's intent, destination and CTA. Replace the primary text and headline. Leave rights unknown, the actual mark unset and claims pending until a reviewer has evidence.
 - **assignment.txt** is a starting point for [brief synthesis](../skills/brief-synthesis/SKILL.md). Review any material before sharing it with a model.
 - **criteria.json** contains editable evaluation criteria matching the chosen vocabulary. Review the [field goals](benchmark.md) before scoring.

@@ -45,6 +45,19 @@ def render_setup(report):
         ),
     ]
     optional = [
+        item(
+            "Competitor watch",
+            "Local files",
+            "Compare dated observations with a separate research inbox. A running listener can refresh these reports.",
+            "docs/watch.md",
+            True,
+        ),
+        provider(
+            "meta_archive",
+            "EU listing discovery",
+            "Optional read-only search for one authorized Page and country. The adapter collects listing aliases only.",
+            "docs/archive-export.md",
+        ),
         provider(
             "gemini",
             "AI tagging and ad drafts",

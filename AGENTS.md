@@ -17,6 +17,8 @@ For a new photo, use [first-ad](docs/first-ad.md) with permission for a local pr
 
 For an existing portfolio, read [the inventory guide](docs/portfolio.md). Separate observations from intended audiences and from actual performance. Show the request preview and permissions before batch tagging or generating an [editable draft](docs/create-ad.md). Never treat a similarity threshold as a platform rule. Keep held-out labels separate when [calibrating](docs/calibration.md).
 
+For [competitor watch](docs/watch.md), use approved dated observations and separate research files. Check the filters and available evidence. Listing counts and duration cannot establish another advertiser's performance. Keep all outside claims out of approved brand facts and all research material out of delivery history. The [Strategy field guide](docs/taxonomy.md) explains opening, speaker and proof labels.
+
 ## Before saving a setup
 
 Offer a quick first brief or a deeper comparison of examples. Preview the customer question, proposed message, observable evidence and success measure. Show what changes from existing settings, flag conflicts and ask for confirmation. Use fresh private paths. A text-only assistant gives the reviewed JSON and commands and states what remains unrun.

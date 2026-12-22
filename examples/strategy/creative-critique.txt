@@ -1,0 +1,5 @@
+Fictional Driftloom exercise. Review local-video, the Northport video revision in the preflight fixture as of 3 April 2026. The intended destination is Northport. The supplied export sends the viewer to Lakeside. The preflight verdict is Hold. It also requires a manual video review.
+
+The six-second portrait plan asks “Which pull is replaceable?” and uses “See the part”. The synthetic observation part-1-0 describes a full bag on a tabletop from 0 to 2 seconds. Observation part-1-1 describes a close-up of the pull from 2 to 6 seconds. No playable footage or audio is supplied.
+
+Return the highest priority, the responsible role, the required correction and the verification step. Keep a useful creative choice. Do not claim to have played or approved the clip.

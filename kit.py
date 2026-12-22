@@ -18,6 +18,16 @@ SKILLS = [
     "still-carousel",
     "video-storyboard",
     "copy-claim-review",
+    "audience-insight",
+    "ad-breakdown",
+    "creative-critique",
+    "hook-lab",
+    "creator-script",
+    "performance-diagnosis",
+    "controlled-iteration",
+    "competitor-watch",
+    "competitor-analysis",
+    "market-patterns",
 ]
 
 
@@ -47,6 +57,38 @@ def parser():
     p.add_argument("--taxonomy", type=Path)
     p.add_argument("--workspace", type=Path, help="Folder created by onboard")
     actions = p.add_subparsers(dest="action", required=True)
+    a = actions.add_parser(
+        "labels", help="Browse the extended strategy field definitions offline"
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "watch",
+        help="Compare authorized competitor snapshots without importing media or results",
+    )
+    a.add_argument(
+        "sources", nargs="*", type=Path, help="Watch or approved archive JSON files"
+    )
+    a.add_argument(
+        "--inbox", type=Path, help="Private folder containing dated JSON captures only"
+    )
+    a.add_argument(
+        "--notes", type=Path, help="Optional local evidence annotations for archive IDs"
+    )
+    a.add_argument("--own-batch", type=Path)
+    a.add_argument("--market")
+    a.add_argument("--country")
+    a.add_argument(
+        "--objective", choices=["awareness", "consideration", "conversion", "retention"]
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "watch-form", help="Build an offline form for manual competitor observations"
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "watch-schema", help="Export a watch input contract for this taxonomy"
+    )
+    output_cmd(a)
     a = actions.add_parser(
         "doctor",
         help="Check local tools and optional settings without using credentials",
@@ -369,6 +411,74 @@ def execute(args):
         brand = read(args.brand or ROOT / "config/brand.example.json")
         tax = read(args.taxonomy or ROOT / "config/taxonomy.json")
     policy(brand)
+    if cmd == "labels":
+        from src.creative_signal.label_html import render_labels
+
+        save(args.output, render_labels())
+        return {"network": False, "saved": "strategy codebook"}
+    if cmd in ("watch-schema", "watch-form", "watch") and not (
+        cfg or args.brand or args.taxonomy
+    ):
+        tax = read(ROOT / "config/strategy.json")
+    if cmd == "watch-form":
+        from src.creative_signal.capture_html import render_capture
+
+        save(args.output, render_capture(brand, tax))
+        return {"saved": "manual capture form", "network": False}
+    if cmd == "watch-schema":
+        from src.creative_signal.watch import watch_schema
+
+        save(args.output, encoded(watch_schema(brand, tax)))
+        return {"network": False, "saved": "watch input schema"}
+    if cmd == "watch":
+        from src.creative_signal.watch import watch, write_report
+
+        paths = list(args.sources)
+        if args.inbox:
+            check(
+                args.inbox.is_dir() and not args.inbox.is_symlink(),
+                "Supply a dedicated local folder of JSON captures.",
+            )
+            paths.extend(sorted(args.inbox.glob("*.json")))
+        batch = read(args.own_batch) if args.own_batch else None
+        if not paths:
+            check(
+                not any(
+                    (
+                        cfg,
+                        args.brand,
+                        args.taxonomy,
+                        args.notes,
+                        args.inbox,
+                        args.own_batch,
+                        args.market,
+                        args.objective,
+                        args.country,
+                    )
+                ),
+                "Select dated JSON captures before using a custom watch.",
+            )
+            paths = [ROOT / "examples/watch/captures.json"]
+            tax = read(ROOT / "config/strategy.json")
+            batch = read(ROOT / "examples/watch/portfolio.json")
+            args.market, args.objective, args.country = (
+                "northport",
+                "consideration",
+                "US",
+            )
+        return write_report(
+            watch(
+                brand,
+                tax,
+                paths,
+                notes=args.notes,
+                batch=batch,
+                market=args.market,
+                objective=args.objective,
+                country=args.country,
+            ),
+            args.output,
+        )
     if cmd == "portfolio":
         from src.creative_signal.portfolio import portfolio, render as render_portfolio
 
@@ -378,7 +488,9 @@ def execute(args):
         )
         check(not (args.json and args.previews), "The JSON portfolio excludes media.")
         base = ROOT / "examples/board"
-        batch = read(args.batch or base / "batch.json")
+        if not args.batch:
+            tax = read(ROOT / "config/strategy.json")
+        batch = read(args.batch or ROOT / "examples/watch/portfolio.json")
         snap = portfolio(brand, tax, batch)
         previews = args.previews or (
             [] if args.batch else sorted((base / "art").glob("*.webp"))

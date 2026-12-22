@@ -27,6 +27,7 @@ CONNECTORS = {
     "gemini_tag": "Check media rights, metadata and model coverage. See docs/gemini.md.",
     "gemini_write": "Review assignment and brand disclosures. See docs/gemini.md.",
     "gemini_embed": "Verify rights for media and text. See docs/embeddings.md.",
+    "watch": "Use approved public observations in a separate watch inbox. See docs/watch.md.",
     "custom": "Define a permitted read-only source and scope. See docs/connectors.md.",
 }
 BRAND_FIELDS = (
@@ -197,6 +198,7 @@ def onboard(directory: Path, answers: dict | None = None):
     taxonomies = {
         "full": read(ROOT / "config/taxonomy.json"),
         "compact": read(ROOT / "config/focus.json"),
+        "strategy": read(ROOT / "config/strategy.json"),
     }
     from .workspace import EXTRA, assignment, profile, metric
     from .workspace_html import render_workspace

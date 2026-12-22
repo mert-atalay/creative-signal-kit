@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-/AxFf/Tq8/GjtlKKrTvWBgaetr/NfIriaxxHbJEzJg0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-mmFHWf0t85+QEwfMcJ1kdgVmyY8CXygl0LWu90gOeq0='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -207,6 +207,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
           </select></label>
           <label>Tags to collect<select id="tag_mode">
             <option value="compact">Compact · core tags</option><option value="full">Full · includes sound and story</option>
+            <option value="strategy">Strategy · hooks, mechanics, voice and format</option>
           </select></label>
         </div>
         <details><summary>Reporting and integrations <small>Optional</small></summary>
@@ -227,6 +228,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
               <p class="hint">These choices only add checklist items. Services stay disconnected.</p>
               <div class="choices">
                 <label><input type="checkbox" value="csv">CSV</label>
+                <label><input type="checkbox" value="watch">Competitor watch</label>
                 <label><input type="checkbox" value="meta">Meta</label>
                 <label><input type="checkbox" value="gemini_tag">Gemini tagging</label>
                 <label><input type="checkbox" value="gemini_write">Gemini writing</label>
@@ -428,6 +430,19 @@ function splitOptions(){
  for(const id of checked("report_by"))input.add(new Option(id.replaceAll("_"," "),id));
  if(checked("report_by").includes(previous))input.value=previous;
 }
+function strategyFields(){
+ const group=get('report_by').querySelector('.choices');
+ group.querySelectorAll('[data-strategy]').forEach(e=>e.remove());
+ if(get('tag_mode').value==='strategy'){
+  for(const key of ['mechanism','use_case','opening_channel','voice_style','awareness_cue','cta_commitment','speaker_role']){
+   const field=document.createElement('input'),label=document.createElement('label');
+   field.type='checkbox';field.value=key;label.dataset.strategy=key;
+   label.append(field,key.replaceAll('_',' ').replace(/^./,s=>s.toUpperCase()));group.append(label)
+  }
+ }
+ splitOptions()
+}
+get('tag_mode').onchange=strategyFields;
 get("report_by").onchange=splitOptions;
 function answers() {
   const name = value("brand_name");
@@ -482,7 +497,7 @@ function show(index, focus = true) {
     if (i === index) steps[i].setAttribute("aria-current", "step");
     else steps[i].removeAttribute("aria-current");
   });
-  if (index === 3) {updateChoices();splitOptions();}
+  if (index === 3) {updateChoices();if((get("tag_mode").value==='strategy')!==!!document.querySelector('[data-strategy]'))strategyFields();splitOptions();}
   if (index === 4) review();
   get("counter").textContent = "Step " + (index + 1) + " of 5" + (sample ? " · Fictional example" : "");
   get("back").hidden = index === 0;

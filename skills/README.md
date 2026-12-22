@@ -1,6 +1,6 @@
 # Creative Signal Kit skills
 
-Use these eight Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
+Use these 18 Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
 
 ## Choose a starting point
 
@@ -14,6 +14,18 @@ Use these eight Markdown files to turn a question about a customer need into a c
 | A concept for motion | [Video storyboard](video-storyboard/SKILL.md) | Timed shots, a production prompt and a sound-off edit plan |
 | Finished media and approved processing rights | [Evidence tagging](evidence-tagging/SKILL.md) | Controlled observations with frame, card or copy evidence |
 | A script, layout or finished cut | [Copy and claim review](copy-claim-review/SKILL.md) | A record of what the audience could infer and what needs a fix |
+| Customer evidence and objections | [Audience insight](audience-insight/SKILL.md) | A sourced customer question and an alternative interpretation |
+| A rival library to follow | [Competitor watch](competitor-watch/SKILL.md) | A dated baseline, changes and uncertain coverage |
+| A public observation | [Competitor analysis](competitor-analysis/SKILL.md) | An original test based on your own proof |
+| Several advertisers | [Market patterns](market-patterns/SKILL.md) | Repeated techniques, exceptions and evidence gaps |
+| A specific execution | [Ad breakdown](ad-breakdown/SKILL.md) | A time- or card-based explanation |
+| A message needing a stronger opening | [Hook lab](hook-lab/SKILL.md) | Different tactics and the strongest line to test |
+| A presenter | [Creator script](creator-script/SKILL.md) | A shootable story with evidence and permission checks |
+| A design before launch | [Creative critique](creative-critique/SKILL.md) | Priority fixes, proof and acceptance checks |
+| A change in performance | [Performance diagnosis](performance-diagnosis/SKILL.md) | A daily or weekly interpretation with alternatives |
+| A promising control | [Controlled iteration](controlled-iteration/SKILL.md) | A challenger and a single declared difference |
+
+[Seven worked strategy assignments](../docs/strategy-workflows.md) · [Competitor exercise](../docs/watch.md) · [Label guide](../docs/taxonomy.md)
 
 For a full project, start with the brief, choose a concept, then follow either or both production paths. Review the draft before spending time on production. Review the actual export again because a crop, edit or sound effect can change the meaning.
 

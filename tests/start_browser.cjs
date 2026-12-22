@@ -27,6 +27,11 @@ async function run(browser, width) {
   await page.fill("#themes", themes.join("\n"));
   await next();
   await next();
+  await page.selectOption("#tag_mode","strategy");
+  await page.locator("summary").filter({hasText:"Reporting and integrations"}).click();
+  await page.locator("#report_by input[value=mechanism]").check();
+  await page.locator("#integrations input[value=watch]").check();
+  await page.selectOption("#first_split","mechanism");
   const [audience] = await page.selectOption("#audience", {label: audiences[1]});
   const [theme] = await page.selectOption("#theme", {label: themes[0]});
   for (const id of [audience, theme]) assert.match(id, /^[a-z][a-z0-9_-]{0,70}$/);
@@ -44,6 +49,9 @@ async function run(browser, width) {
   const download = page.waitForEvent("download");
   await page.click("#next");
   const answers = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  assert.equal(answers.tag_mode,"strategy");
+  assert.ok(answers.integrations.includes("watch"));
+  assert.equal(answers.report_by[0],"mechanism");
   assert.equal(answers.audience_labels[answers.audience], audiences[1]);
   assert.equal(answers.theme_labels[answers.theme], themes[0]);
   assert.deepEqual(answers.audiences.map(id => answers.audience_labels[id]), [...audiences].reverse());

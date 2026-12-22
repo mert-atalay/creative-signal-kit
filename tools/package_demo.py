@@ -16,6 +16,9 @@ PAGES = (
     "index.html",
     "portfolio.html",
     "thresholds.html",
+    "watch/index.html",
+    "capture.html",
+    "labels.html",
     "creation/design.json",
     "board.html",
     "flow.html",
@@ -38,6 +41,7 @@ REFERENCES = (
     "docs/analytics.md",
     "docs/create-ad.md",
     "docs/portfolio.md",
+    "docs/watch.md",
     "docs/tag-batch.md",
     "docs/first-ad.md",
     "docs/meta.md",
@@ -56,6 +60,35 @@ def build(target):
         unit["vision"]["source"] == "synthetic" for unit in inventory["units"]
     ):
         raise ValueError("Expected the fictional campaign. Use a clean checkout.")
+    watch = json.loads(
+        (ROOT / "examples/watch/captures.json").read_text(encoding="utf-8")
+    )
+    if watch["workspace_id"] != "demo" or not all(
+        c["source"] == "fictional" for c in watch["captures"]
+    ):
+        raise ValueError("Use only the fictional watch inputs.")
+    from src.creative_signal.watch import watch as calculate_watch, write_report
+    from src.creative_signal.contracts import read
+    import tempfile
+
+    example = calculate_watch(
+        read(ROOT / "config/brand.example.json"),
+        read(ROOT / "config/strategy.json"),
+        [ROOT / "examples/watch/captures.json"],
+        batch=read(ROOT / "examples/watch/portfolio.json"),
+        country="US",
+        market="northport",
+        objective="consideration",
+    )
+    with tempfile.TemporaryDirectory() as td:
+        rebuilt = Path(td) / "watch"
+        write_report(example, rebuilt)
+        if (ROOT / "examples/watch/index.html").read_text(encoding="utf8") != (
+            rebuilt / "index.html"
+        ).read_text(encoding="utf8"):
+            raise ValueError(
+                "Rebuild the watch from reviewed example inputs before packaging."
+            )
     payload = {}
     for name in (*PAGES, *REFERENCES):
         file = ROOT / ("examples" if name in PAGES else "") / name
