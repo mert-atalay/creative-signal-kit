@@ -106,6 +106,17 @@ python kit.py benchmark private/benchmark-demo/manifest.json --html private/benc
 
 The deliberate errors in the demo show why stability and accuracy are different. [Run a controlled model comparison](model-runs.md) with your own approved examples. It previews the call count locally by default and requires explicit authorization and a call limit to send anything.
 
+## Workspace learning
+
+After [onboarding](onboarding.md), place approved exports in your dedicated [performance inbox](performance-import.md).
+
+```sh
+python kit.py --workspace private/brand learn sync
+python kit.py --workspace private/brand learn watch --interval 60
+```
+
+The second command stays in the foreground. Inspect `learning/index.html` after changes. See [the learning workflow](learning.md) for human decisions, generation receipts, the filtered dashboard and a reproducible offline lab.
+
 ## Portfolio and creation
 
 - [Build a portfolio](portfolio.md) with or without performance data. [Tag multiple versions](tag-batch.md) or add your own observations.

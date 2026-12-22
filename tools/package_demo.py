@@ -28,6 +28,7 @@ PAGES = (
     "benchmark.html",
     "workspace.html",
     "context/index.html",
+    "learning/index.html",
     "context/agent.json",
     "context/records.jsonl",
     "board/delivery.csv",
@@ -48,6 +49,8 @@ REFERENCES = (
     "docs/workflow.md",
     "docs/board.md",
     "docs/context.md",
+    "docs/learning.md",
+    "docs/performance-import.md",
     "skills/concept-diversification/SKILL.md",
 )
 
@@ -88,6 +91,16 @@ def build(target):
         ).read_text(encoding="utf8"):
             raise ValueError(
                 "Rebuild the watch from reviewed example inputs before packaging."
+            )
+    # Do not distribute an operator's real dashboard by accident.
+    from examples.learning.build import example_page
+
+    with tempfile.TemporaryDirectory() as tmp:
+        if (ROOT / "examples/learning/index.html").read_text(
+            encoding="utf8"
+        ) != example_page(Path(tmp) / "fixture"):
+            raise ValueError(
+                "Rebuild learning from the synthetic fixture before packaging."
             )
     payload = {}
     for name in (*PAGES, *REFERENCES):

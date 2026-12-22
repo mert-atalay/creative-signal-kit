@@ -40,3 +40,7 @@ The database stores aliases, normalized metadata, assessment labels, evidence po
 ## Reading a history created before 0.6
 
 Older observation rows lack the evidence audit marker. Their tags are withheld from new summaries and suggestions. Look for `needs_evidence_reaudit`. Keep the old database and snapshots for reference. Use a **new SQLite file** and replay your permitted original batches, delivery and feedback in time order. Importing an unchanged observation into its original database is idempotent and will not replace that record. Check the resulting evidence and decisions before using them again.
+
+## Automatic imports and receipts
+
+[Workspace learning](learning.md) adds performance import receipts, usage bindings, optional decision details and generation receipts to the same SQLite event history. Free-text takeaways are private local dashboard notes. They are excluded from the compact AI packet and the standard machine export. A generation receipt records the scope, evidence identifiers, guidance and sharing status. It is not a copy of the generated ad or a certificate that a model followed the suggestion.

@@ -31,7 +31,7 @@ const { pathToFileURL } = require('node:url');
         if (findings.length) errors.push({ width, name, findings });
       };
       for (const name of ['board','portfolio','index','metrics','context/index','benchmark','demo','flow',
-                          'start','workspace','labels','capture','watch/index','thresholds']) {
+                          'start','workspace','labels','capture','watch/index','thresholds','learning/index']) {
         await page.goto(pathToFileURL(resolve(process.env.DEMO_ROOT || 'examples', name + '.html')).href);
         await page.evaluate(axe.source);
         await scan(name);
@@ -48,6 +48,15 @@ const { pathToFileURL } = require('node:url');
           await page.click('[data-mode=table]');
           await scan('table');
         }
+        if(name==='learning/index'){
+          await page.getByRole('button',{name:'Record decision'}).first().click();
+          await scan('decision');
+          await page.click('#close');
+          for(const view of ['outcomes','decisions','uses','performance','imports']){
+            await page.click('[data-view='+view+']');
+            await scan('learn '+view);
+          }
+        }
         if (name === 'portfolio') {
           await page.locator('.link').first().click();
           await scan('portfolio inspection');
@@ -56,7 +65,7 @@ const { pathToFileURL } = require('node:url');
       await page.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Automated accessibility checks passed on 19 views at both widths.');
+    console.log('Automated accessibility checks passed on 26 views at both widths.');
   } finally {
     await browser.close();
   }

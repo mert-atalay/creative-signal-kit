@@ -1,5 +1,7 @@
 # One evidence base for people and agents
 
+For the automatic path, use [workspace learning](learning.md). The commands below are for direct ledger management, dated replay and more detailed exports. To adopt a compatible existing ledger, use `learn init --db PATH` with that workspace before creating another ledger.
+
 The local context layer retains dated creative revisions, visual observations, aggregate delivery, review events and human decisions. Import a new increment when your source changes. Read the same evidence as an offline page, a short brief, a compact agent packet or a full machine export. No background sync or model account is required.
 
 [![A synthetic context snapshot with traceable comparisons](context-preview.png)](../examples/context/index.html)

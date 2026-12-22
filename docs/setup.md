@@ -20,6 +20,8 @@ The check reads local prerequisites and the presence of selected environment var
 
 | Task | What you supply | What the project tests |
 |---|---|---|
+| [Workspace learning](learning.md) | A verified inventory, normalized performance drops and human outcomes | Local ingestion, correction handling, scoped recall, decision replay, editor guidance and receipt downloads |
+| [Meta refresh](meta-refresh.md) | One verified mapping, date bounds and explicit read permissions | Simulated provider transfers only. Schedule separately for delivery metrics. |
 | [Strategy labels](taxonomy.md) | Choose Strategy on setup | Vocabulary, glossary binding, field validation and example observations |
 | [Competitor watch](watch.md) | Dated, approved files and optional separate reference tags | Baselines, missing data, scope, advertiser counts and local inbox updates |
 | [EU listing discovery](archive-export.md) | Optional separate archive permission, eligible Page and country | Simulated requests and pagination. Live access untested |
@@ -56,7 +58,9 @@ flowchart TD
   csv["Daily CSV from an ad platform or warehouse"] --> map
   map --> board["Performance board"]
   board --> editor
-  map -. optional .-> log["Dated local history"]
+  map -. approved exports .-> log["Dated local history"]
+  log --> learn["Learning dashboard and human decisions"]
+  learn --> log
   check -. reviewed feedback .-> log
   log --> brief["Evidence for people and AI"]
   brief -. human decision .-> brand

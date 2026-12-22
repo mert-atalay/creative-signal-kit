@@ -159,7 +159,30 @@ def snapshot(brand, tax, batch, path, previews):
     )
 
 
-def board(brand, tax, batch, path, previews=(), *, preferences=None):
+def _attach_advice(design, advice):
+    """Embed only the dated, plain-language hints for editable sources."""
+    if not advice:
+        return
+    from .contracts import DATE, arr, enum, obj
+    from .review import validate
+
+    schema = obj(
+        status=enum("ready review"),
+        summary=arr({"type": "string", "minLength": 1, "maxLength": 480}, 1, 5),
+        as_of=DATE,
+    )
+    selected = {}
+    for key in design["draft_ids"]:
+        if key not in advice:
+            continue
+        hint = {k: advice[key][k] for k in schema["required"]}
+        validate(hint, schema)
+        selected[key] = hint
+    if selected:
+        design["advice"] = selected
+
+
+def board(brand, tax, batch, path, previews=(), *, preferences=None, advice=None):
     value = snapshot(brand, tax, batch, path, previews)
     from .design import editor_config, editor_template
 
@@ -169,6 +192,7 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None):
         batch,
         {key: row["tags"] for key, row in value["names"].items()},
     )
+    _attach_advice(value["design"], advice)
     if preferences:
         value["preferences"] = preferences
     content = (

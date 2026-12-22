@@ -247,6 +247,7 @@ def onboard(directory: Path, answers: dict | None = None):
     checklist = [
         "For human reviewers. Setup does not connect services or approve work.",
         "Measure " + metric(cfg, brief) + " by " + a["report_by"][0] + ".",
+        "[ ] Put verified performance files in learning/inbox. Run learn sync to refresh the dashboard.",
         "[ ] Replace example placement sizes, safe rectangles and review thresholds.",
         "[ ] Verify the host, logo and rights. Replace both copy placeholders.",
         "[ ] Check claim wording, evidence, expiry and market before adding any claim.",
@@ -295,8 +296,9 @@ def onboard(directory: Path, answers: dict | None = None):
         if isinstance(content, dict):
             content = json.dumps(content, ensure_ascii=False, indent=2) + "\n"
         save(directory / name, content)
+    (directory / "learning" / "inbox").mkdir(mode=0o700, parents=True)
     return {
-        "created": list(files),
+        "created": [*files, "learning"],
         "network": False,
-        "next": "Open index.html. Confirm the settings and edit copy in brief.json.",
+        "next": "Open index.html. Check brief.json, then run learn sync to initialize the learning dashboard.",
     }

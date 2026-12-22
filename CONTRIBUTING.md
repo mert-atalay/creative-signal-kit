@@ -43,6 +43,8 @@ node tests/start_browser.cjs
 node tests/trends_browser.cjs
 node tests/metrics_browser.cjs
 node tests/studio_browser.cjs
+node tests/learning_browser.cjs
+node tests/advice_browser.cjs
 node tests/accessibility_browser.cjs
 python tools/package_demo.py dist/preview
 ```

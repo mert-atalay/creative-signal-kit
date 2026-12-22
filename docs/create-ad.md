@@ -52,3 +52,9 @@ Only after confirming permission, model access and costs, supply `GEMINI_API_KEY
 [Import the final render](design.md#return-final-renders-to-review) using the same source batch. Each new revision starts without approval, media rights, tags or delivery history. Tag the actual exported pixels before comparing the new ad with earlier work. If the customer need or offer changes, create a separate brief with a new concept ID.
 
 The editor supports one working draft per source in a snapshot. Apply the first export and rebuild the report before making another revision. This command creates static drafts only. For sequences use the [carousel](../skills/still-carousel/SKILL.md) or [video](../skills/video-storyboard/SKILL.md) skill.
+
+## How memory affects an ad
+
+A workspace `create-ad` checks for completed exports before selecting guidance. The selected source controls the market, objective, need, format and placement. The result contains a local `memory` receipt even when no match is available. The copy request can receive an opening direction. A background request can receive a framing suggestion. The request preview and confirmation cover that guidance. Recheck the preview when the underlying evidence changes.
+
+A design composed from supplied words and a photo keeps those inputs unchanged. Review the local guidance and [memory use history](learning.md) when deciding what to edit. The saved design carries no memory metadata. Only the authorized operator can decide to share generated artwork.

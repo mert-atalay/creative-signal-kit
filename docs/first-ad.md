@@ -61,3 +61,7 @@ python kit.py --workspace private/my-brand match private/review/draft.json priva
 Choose the actual status. Use `active` for verified live ads, `recent` for ended ads within your review window or `archived` for older history. All matched drafts in this operation must have that status. Split mixed batches before confirming. Repeat the command with `--confirm CODE` and optionally `--previews private/ad.png` to include an eligible thumbnail. Compare matched and excluded spend with the source. Keep reports and receipts private.
 
 Already have a verified inventory? Go directly to [the board](board.md#use-your-own-data). To update results or compare many historical versions, keep one reconciled inventory and regenerate the board from a refreshed delivery file. [Warehouse example](connectors.md#use-a-warehouse-export) · [Preserve decisions](context.md)
+
+### Automatic performance history
+
+A confirmed `match` with `--workspace` also files the verified subset into workspace history. Inspect the `learning` receipt in the result and the [learning dashboard](learning.md). A preview never imports the proposed match. Partial inventory can supply measured delivery without being eligible to recommend a test. Do not reintroduce the same ad under another usage ID.

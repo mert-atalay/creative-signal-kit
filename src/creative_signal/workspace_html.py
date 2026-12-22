@@ -72,6 +72,7 @@ def render_workspace(brand, tax, cfg, brief, criteria):
 <section><small>Performance</small><h3>{pretty(s["reporting"]["primary_metric"])}</h3>
 <p>Group results by {pretty(s["reporting"]["report_by"][0]).lower()}.</p>
 <p class="muted">{"Selected during setup." if s["metric_explicit"] else "Suggested from the objective. Please confirm."} A missing outcome stays unknown.</p></section>
+<section><small>Creative memory</small><h2>What informs the next ad?</h2><p>Place verified daily exports in learning/inbox and run learn sync. Open learning/index.html for suggested tests, outcomes and memory use.</p><p class="muted">New drafts check for updated local evidence. No network connection is started.</p></section>
 <section><small>Before first use</small><h2>Open decisions</h2>{bullets(s["open_items"])}</section>
 <section><small>Human review</small><h2>What to look for</h2>{bullets(cfg["visual_rules"] + cfg["manual_checks"])}</section></div>"""
     ]

@@ -44,6 +44,10 @@ python kit.py onboard private/my-brand --answers private/answers.json
 
 The command checks the answers before creating the output directory. It reads no credentials and contacts no services. Keep all generated files private. The kit rejects some common credential patterns but cannot identify every secret or personal detail.
 
+### Connect your results
+
+Setup creates `learning/inbox/` with no remote connections. Use [workspace learning](learning.md) to bind a verified inventory and choose how exports arrive. After selecting the primary metric, keep that workspace and settings together for future drafts. The [import guide](performance-import.md) covers adopting an existing ledger.
+
 ## Answer format
 
 Start from [the core example](../examples/onboarding.json) or [the extended answers](../examples/brand-session.json). IDs run from 1 to 71 characters, start with a lowercase letter and contain only lowercase ASCII letters, digits, underscores or hyphens. Use single-line strings. Optional rows are marked below.

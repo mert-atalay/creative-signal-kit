@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 · 2026-12-21
+
+- Automatically import daily exports from a local workspace folder, deduplicate repeated inputs and preserve source corrections. A separate optional read-only Meta command can feed verified delivery.
+- Apply relevant memory to creative briefs, copy and background requests. Preserve customer inputs and log which guidance was considered. Existing dashboards need regeneration to show editor guidance.
+- Review next tests, human outcomes, decisions, memory use, performance and imports in a new learning dashboard. Download a decision, verify it and import it into the matching workspace.
+- Keep existing SQLite history with a matching workspace and settings snapshot. [Read the upgrade and setup guide](docs/learning.md).
+
 ## 0.8.0 · 2026-12-21
 
 - Compare two ads on one chart, inspect individual days with a pointer, touch or keyboard and change the metric inside the comparison. Percentage charts offer a zero baseline when the range is fitted.

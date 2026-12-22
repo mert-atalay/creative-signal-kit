@@ -49,6 +49,8 @@ jobs:
           node tests/trends_browser.cjs
           node tests/metrics_browser.cjs
           node tests/studio_browser.cjs
+          node tests/learning_browser.cjs
+          node tests/advice_browser.cjs
           node tests/accessibility_browser.cjs
           DEMO_ROOT=dist/demo/site node tests/tour_browser.cjs
           DEMO_ROOT=dist/demo/site node tests/watch_browser.cjs

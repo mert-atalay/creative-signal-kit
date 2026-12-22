@@ -162,7 +162,7 @@ function planner(key){
     task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop a concept that answers the selected customer question. Show the proof and explain the closest existing approach.',
     workspace:data.workspace,as_of:data.as_of,market:u.location,objective:u.objective,
     taxonomy:data.taxonomy,policy:data.brand_version,inventory:data.inventory,simulated:data.simulated,
-    reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,control_post:u.copy,
+    reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,reference_format:u.format,control_post:u.copy,
     question_basis:task==='test'?(u.tags.need?'observed':'brief'):'selected_for_exploration',
     customer_question:data.needs[need],need,reference_revision:key,control_headline:u.headline,
     supported_control_tags:u.tags,opening:u.opening,control_action:u.cta,

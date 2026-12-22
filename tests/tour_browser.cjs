@@ -27,6 +27,14 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    assert.match(content,/11\.91/);assert.match(content,/8\.53/);
    await visit('index'); await p.click('.actions a:last-child');await p.waitForSelector('#studio[open]');
    assert.equal(await p.inputValue('#edit-headline'),'Change the pull.');
+   await visit('learning/index');
+   await p.click('[data-view=outcomes]');
+   assert.equal(await p.locator('#content article').count(),3);
+   await p.click('[data-view=performance]');
+   await p.selectOption('#market','northport');
+   assert.equal(await p.locator('#content article').count(),2);
+   await p.click('[data-view=uses]');
+   assert.match(await p.innerText('#content'),/Open with the observable action/);
    await visit('flow');
    for(const row of await p.locator('details').all()){
     await row.locator('summary').focus(); await p.keyboard.press('Enter');

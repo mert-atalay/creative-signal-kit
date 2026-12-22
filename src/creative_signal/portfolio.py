@@ -6,7 +6,7 @@ import json
 from itertools import combinations
 from pathlib import Path
 
-from .board import _covers
+from .board import _attach_advice, _covers
 from .design import editor_config, editor_template
 from .diversity import signature
 from .review import candidate, compare, validate_inventory
@@ -152,7 +152,7 @@ def portfolio(brand, tax, batch):
     )
 
 
-def render(brand, batch, snapshot, previews=()):
+def render(brand, batch, snapshot, previews=(), *, advice=None):
     # The JSON export stays independent of thumbnail permissions and editing state.
     rows = {k: dict(row) for k, row in snapshot["names"].items()}
     hashes = {
@@ -173,6 +173,7 @@ def render(brand, batch, snapshot, previews=()):
         batch,
         {k: row["tags"] for k, row in rows.items()},
     )
+    _attach_advice(design, advice)
     value = dict(snapshot, names=rows, design=design)
     content = (
         json.dumps(value, allow_nan=False, separators=(",", ":"))

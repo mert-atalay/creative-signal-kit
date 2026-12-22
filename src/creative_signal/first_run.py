@@ -51,7 +51,7 @@ def _ask(label):
         ) from None
 
 
-def first_ad(brand, tax, spec, image, output, preview, workspace=None):
+def first_ad(brand, tax, spec, image, output, preview, workspace=None, *, hints=None):
     check(spec, "Use --workspace or supply --brief with your brand settings.")
     check(
         isinstance(spec, dict)
@@ -79,7 +79,13 @@ def first_ad(brand, tax, spec, image, output, preview, workspace=None):
         spec["checks"]["rights"] = "documented"
     batch = prepare(brand, tax, spec, [image])
     report = review(brand, tax, batch, workspace=workspace)
-    html = render(brand, batch, report, [image] if preview else [])
+    html = render(
+        brand,
+        batch,
+        report,
+        [image] if preview else [],
+        advice=hints(batch) if hints else None,
+    )
     _folder(output, {"draft.json": _json(batch), "review.html": html})
     return {
         "files": ["review.html", "draft.json"],
@@ -111,6 +117,7 @@ def match_delivery(
     confirm=None,
     previews=(),
     preferences=None,
+    hints=None,
 ):
     """Review a single scope. Bind the confirmation to the exact inputs and outcome."""
     stamp = now()
@@ -249,7 +256,15 @@ def match_delivery(
     with tempfile.TemporaryDirectory() as directory:
         scoped = Path(directory) / "delivery.csv"
         save(scoped, data)
-        html = board(brand, tax, verified, scoped, previews, preferences=preferences)
+        html = board(
+            brand,
+            tax,
+            verified,
+            scoped,
+            previews,
+            preferences=preferences,
+            advice=hints(verified) if hints else None,
+        )
     receipt = {
         **plan,
         "confirmed_at": stamp,
@@ -309,6 +324,7 @@ def readiness(cfg=None):
                 "board.html",
                 "demo.html",
                 "context/index.html",
+                "learning/index.html",
                 "start.html",
             )
         ),

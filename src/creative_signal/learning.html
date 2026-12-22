@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-@style@'; script-src 'sha256-@script@'">
+<title>Learning dashboard · Creative Signal Kit</title>
+<style>
+:root{--ink:#153a34;--green:#07674f;--dark:#0d332e;--lime:#c0f578;--paper:#fffefa;--mist:#f4f5ef;--shade:#e6ece4;--line:#d2ded5;--muted:#4a655d;--rust:#954318;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:15px/1.49 "Avenir Next","Segoe UI",Helvetica,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font:normal clamp(35px,4vw,55px)/1.08 Georgia,serif;letter-spacing:-.048em}
+h2{font-size:22px;line-height:1.22;letter-spacing:-.6px}
+h3{font-size:19px;line-height:1.35;letter-spacing:-.35px}
+button,input,textarea,select{font:inherit;color:inherit;max-width:100%;min-width:0}
+button,select,input,textarea{background:var(--paper);border:1px solid #bdcec5;border-radius:9px;padding:8px 12px}
+button,select,summary{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,select:hover{border-color:var(--green)}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ac5614;outline-offset:3px}
+[hidden]{display:none!important}
+button:disabled{cursor:default;opacity:.6}
+.top,main{width:min(93%,1190px);margin:auto}
+header{background:var(--dark);color:white}
+.top,.flex,.row,.word,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.top,.row{justify-content:space-between}
+.top{padding:14px 0;min-height:62px}
+.word{font-size:19px;font-weight:620;letter-spacing:-.6px}
+.word svg{color:var(--lime)}
+#brand{font-size:14px;letter-spacing:0;font-weight:500;color:#dceee4;padding-left:12px;border-left:1px solid #59756d}
+.label,.eyebrow,.figure-label{font:600 12px/1.4 var(--mono);letter-spacing:.65px;text-transform:uppercase}
+.label{background:var(--lime);color:var(--dark);font-size:11px;border-radius:5px;padding:5px 10px}
+main{padding:30px 0}
+#scope select{max-width:245px;min-height:40px}
+.muted,.small,footer,dt{color:var(--muted);font-size:13px}
+#period,.muted{margin-top:5px;font-size:14px}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 23px}
+.stat,.panel,.blank{border:1px solid var(--line);background:var(--paper);border-radius:15px;min-width:0}
+.stat{display:grid;justify-items:start;text-align:left;gap:6px;padding:16px 19px}
+.stat strong{font-size:34px;line-height:1.05;letter-spacing:-1px}
+.stat .small{font-weight:450}
+.stat[aria-pressed=true],.primary{background:var(--dark);color:white;border-color:var(--dark)}
+.stat[aria-pressed=true] strong{color:var(--lime)}
+.stat[aria-pressed=true] .small{color:#d6eadd}
+nav{width:fit-content;background:#e5ebe3;padding:4px;border-radius:11px;gap:3px}
+nav button{border:none;background:none;padding:9px 16px;border-radius:8px}
+nav button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #132f2319}
+nav button:hover{color:var(--green)}
+#heading{margin:23px 0 14px}
+#content{display:grid;gap:14px;align-items:start}
+#content.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#content>:only-child{grid-column:1/-1}
+.panel,.blank{padding:20px 22px}
+.panel{display:grid;gap:13px}.grid .panel{align-self:stretch;display:flex;align-items:stretch;flex-direction:column}.grid .figure{margin-top:auto}.grid .panel:not(:has(.figure)) .bottom{margin-top:auto}
+.eyebrow{color:var(--green);letter-spacing:.45px}
+.chip{border-radius:6px;padding:4px 9px;color:#16583c;background:#dff1d7;display:inline-block;font-weight:650;font-size:12px}
+.chip.contradicted,.chip.rejected{color:#8e341a;background:#fce4d9}
+.chip.hold,.chip.inconclusive,.chip.review{color:#794417;background:#ffefce}
+.chip.neutral,.chip.discard{color:#455d58;background:#e9efec}
+.figure{background:#f0f4ed;border-radius:10px;padding:14px;display:grid;gap:9px}
+.figure-label{font-size:11px;color:var(--muted)}
+.reading{display:grid;grid-template-columns:minmax(86px,1fr) minmax(75px,2.4fr) minmax(55px,auto);gap:13px;align-items:center;font-size:14px}
+.reading svg{width:100%;height:9px;display:block;border-radius:10px;background:#d9e1da}
+.reading strong{text-align:right}
+#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.blank button{display:block;margin-top:12px}.bottom{border-top:1px solid var(--line);padding-top:13px}
+.bottom button,.primary{min-height:40px}
+.primary:hover{color:var(--lime)}
+details.evidence{min-width:0}
+summary{padding:4px 0}
+summary:hover{color:var(--green)}
+details p{margin-top:7px}
+.record{font-size:14px;padding-top:8px}
+.record+.record{border-top:1px solid var(--line);margin-top:12px}
+code{font:12px/1.5 var(--mono);overflow-wrap:anywhere;word-break:break-word;color:#3a5f55}
+details code{display:block;margin-top:5px}
+.log{grid-template-columns:minmax(128px,.55fr) minmax(270px,1.6fr) minmax(120px,.7fr);align-items:start}
+.log p{margin-top:4px}
+.log h3{font-size:17px}
+.log details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:9px}
+.log .stamp{display:grid;gap:7px;justify-items:start}
+.log .stamp time{font-size:14px;font-weight:600}
+.log .right{text-align:right}
+#help{margin-top:23px;border-top:1px solid var(--line);padding-top:12px}
+#help p{max-width:83ch}
+footer{margin:20px 0}
+dialog{width:min(540px,94vw);max-height:94dvh;color:var(--ink);background:var(--paper);border:0;border-radius:16px;padding:22px}
+dialog::backdrop{background:#0c2926a6}
+dialog h2{font-size:23px}
+dialog form,dialog label{display:grid;gap:7px;min-width:0}
+dialog form{gap:15px;margin-top:14px}
+dialog label{font-size:14px;font-weight:600}
+dialog textarea,dialog select,dialog input{font-size:16px;width:100%;min-height:42px;font-weight:450}
+dialog textarea{resize:vertical}
+dialog code{background:var(--mist);padding:9px;display:block;margin-top:5px}
+dialog legend{font-weight:600}
+#saved{color:var(--green);font-weight:600}
+#error{color:var(--rust)}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:910px){
+ .panel,.blank{padding:16px}.stat{padding:13px}
+ .stat strong{font-size:30px}.figure-label{font-size:10.5px}
+ .reading{grid-template-columns:minmax(62px,1fr) minmax(48px,1.65fr) auto;gap:8px}
+ .bottom button,.bottom summary{font-size:13px}
+ .log{grid-template-columns:120px 1fr 130px}
+}
+@media(max-width:740px){
+ main{padding:20px 0}.top{gap:8px}.word{font-size:17px}
+ #scope{width:100%;gap:8px}#scope select{flex:1;max-width:none}
+ #stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 17px}
+ #content.grid,.log{grid-template-columns:minmax(0,1fr)}.log{gap:6px}.log .stamp{display:flex;align-items:center;flex-wrap:wrap}.log .right{text-align:left}
+ nav{display:grid;width:100%;grid-template-columns:repeat(6,1fr)}nav button{grid-column:span 2;font-size:13px;padding:9px 3px}
+ #heading{margin:18px 0 12px}
+ .stat{padding:11px;gap:4px}.stat .small{font-size:12px}.stat strong{font-size:27px}
+ .figure{padding:12px}
+ .bottom{gap:6px}
+ .eyebrow{font-size:11px}
+ .panel{gap:10px}
+}
+@media(max-width:430px){
+ .top .word{gap:6px}#brand{display:none}#scope select{font-size:13px;padding:7px}
+ .panel,.blank,dialog{padding:14px}h3{font-size:18px}.label{font-size:10px}.reading{font-size:13px}.figure{padding:10px}
+ .bottom button{padding:8px 10px}
+}
+@media(max-width:360px){
+ .word{font-size:15px}.word svg{width:20px}
+ .stat{padding:10px}.stat .small{font-size:11px}
+}
+#attention{padding:12px 16px;background:#fff1d6;color:#693e0a;margin-top:10px;border-radius:9px}
+#attention button{padding:4px 9px;margin-left:8px}
+.kpi-row{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0}
+.kpi-row div{display:grid;align-content:start;gap:3px}
+.kpi-row strong{font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:740px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:375px){nav button{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="word"><svg width="29" height="24" viewBox="0 0 32 22" aria-hidden="true"><path d="M2 10v2m5-7v12m6-16v20m6-17v14m6-11v8m5-5v2" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"/></svg>Creative Signal Kit <span id="brand"></span></div><span class="label" id="mode"></span></div></header>
+<main>
+<noscript>Enable JavaScript to inspect this local dashboard.</noscript>
+<div class="row">
+  <h1>Learning dashboard</h1>
+  <div id="scope" class="flex">
+    <select id="market" aria-label="Market"></select>
+    <select id="objective" aria-label="Objective"></select>
+  </div>
+</div>
+<p class="muted" id="period"></p>
+<p id="attention" hidden></p>
+<div id="stats" aria-label="Test results and next steps" role="group"></div>
+<nav aria-label="Learning views">
+  <button data-view="tests" aria-pressed="true">Next tests</button>
+  <button data-view="outcomes" aria-pressed="false">Outcomes</button>
+  <button data-view="decisions" aria-pressed="false">Decisions</button>
+  <button data-view="uses" aria-pressed="false">Memory use</button>
+  <button data-view="performance" aria-pressed="false">Performance</button>
+  <button data-view="imports" aria-pressed="false">Imports</button>
+</nav>
+<div class="row" id="heading">
+ <div><h2 id="title" tabindex="-1"></h2><p class="muted" id="subtitle"></p></div>
+ <select id="result" aria-label="Outcome" hidden></select>
+</div>
+<div id="content"></div>
+<p role="status" class="small" id="status"></p>
+<details id="help"><summary>How the memory works</summary>
+  <p>Import daily results and reviewer feedback into local history. The kit compares eligible ad versions and suggests what to investigate. A person records each outcome with a study reference.</p>
+  <p>When a later brief or draft uses this history, inspect <strong>Memory use</strong> for its scope. A recorded outcome does not approve a claim, prove a result for a different market or retrain a model.</p>
+  <p>This file is a dated snapshot. Filters change the display only. Share the file only with people who may see all included data.</p>
+</details>
+<footer id="footer"></footer>
+</main>
+<dialog id="record" aria-labelledby="record-title">
+  <div class="row"><h2 id="record-title">Record a decision</h2><button id="close" type="button">Close ×</button></div>
+  <p id="topic" class="muted"></p>
+  <form id="decision-form">
+    <label>Decision<select id="choice" required></select></label>
+    <label>Recorded on<input id="day" type="date" required></label>
+    <div id="study" hidden>
+      <label>Study reference<input id="reference" type="text" autocomplete="off" maxlength="71" placeholder="reviewed-test-one"></label>
+      <p class="small">Use an internal alias beginning with a lowercase letter. Only lowercase letters, numbers, dashes and underscores are allowed.</p>
+    </div>
+    <div id="reuse" hidden>
+      <label>Next creative direction (optional)<select id="direction" aria-describedby="direction-help"></select></label>
+      <p class="small" id="direction-help">Choose the action to take in a future ad. Only this choice can guide model requests. Your written takeaway stays local.</p>
+    </div>
+    <label id="takeaway" hidden>Reviewed takeaway (optional)<textarea id="lesson" rows="2" maxlength="240" placeholder="What did your team learn? Leave out identities and contact details."></textarea></label>
+    <p id="error" role="alert" hidden></p>
+    <div>
+      <p class="small">Download a file for an authorized reviewer. The dashboard stays unchanged until the reviewer imports it and refreshes this snapshot.</p>
+      <code>python kit.py --workspace private/brand learn decide FILE</code>
+    </div>
+    <div class="row"><button class="primary" type="submit">Download decision</button></div>
+    <p id="saved" role="status"></p>
+  </form>
+</dialog>
+<script type="application/json" id="snapshot">@data@</script>
+<script>
+@logic@
+</script>
+</body>
+</html>

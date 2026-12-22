@@ -19,6 +19,8 @@ For an existing portfolio, read [the inventory guide](docs/portfolio.md). Separa
 
 For [competitor watch](docs/watch.md), use approved dated observations and separate research files. Check the filters and available evidence. Listing counts and duration cannot establish another advertiser's performance. Keep all outside claims out of approved brand facts and all research material out of delivery history. The [Strategy field guide](docs/taxonomy.md) explains opening, speaker and proof labels.
 
+For [workspace learning](docs/learning.md), verify the source, metric, intended market and decision authority. The workspace automatically checks approved performance files before creative generation. Review the memory receipt and explicitly flag an empty, stale or disputed result. Never write a real study decision or activate a provider from example data. Never automatically send free-text takeaways. Verify provider permissions separately from access to local learning.
+
 ## Before saving a setup
 
 Offer a quick first brief or a deeper comparison of examples. Preview the customer question, proposed message, observable evidence and success measure. Show what changes from existing settings, flag conflicts and ask for confirmation. Use fresh private paths. A text-only assistant gives the reviewed JSON and commands and states what remains unrun.

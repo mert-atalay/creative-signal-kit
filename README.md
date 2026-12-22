@@ -1,9 +1,9 @@
 <p align="center">
   <img src="docs/wordmark.svg" width="440" alt="Creative Signal Kit">
 </p>
-<p align="center"><strong>Tag your ads, track competitors and decide what your designer should test next.</strong></p>
+<p align="center"><strong>Turn ad results and reviewed experiments into guidance for your next creative.</strong></p>
 <p align="center">
-  <a href="#quick-start">Try the demo</a> · <a href="docs/portfolio.md">Portfolio</a> · <a href="docs/taxonomy.md">Labels</a> · <a href="docs/watch.md">Competitors</a> · <a href="docs/create-ad.md">Create an ad</a> · <a href="skills/README.md">Skills</a> · <a href="LICENSE">MIT</a>
+  <a href="#quick-start">Try the demo</a> · <a href="docs/learning.md">Learning</a> · <a href="docs/portfolio.md">Portfolio</a> · <a href="docs/taxonomy.md">Labels</a> · <a href="docs/watch.md">Competitors</a> · <a href="docs/create-ad.md">Create an ad</a> · <a href="skills/README.md">Skills</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ## Quick start
@@ -27,6 +27,20 @@ One ad shows a bag. Another shows a replaceable zipper pull. The two click rates
 Both ads brought in inquiries for about USD 5.70 each. **67%** of the detail ad’s inquiries qualified, compared with **48%** for the whole bag. The photo, headline and call to action all changed. Pick one to test while keeping the original intact.
 
 [See the comparison dashboard](docs/comparison-preview.png) · [Reproduce the comparison](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
+
+## The next ad remembers your last test
+
+A new designer joins the team. Should they start with a question or show the product in use? In the fictional **Learning** example, Northport’s reviewer chose a demonstration. Lakeside’s team recorded that a question failed. A third market had no clear result. Each decision stays with the evidence behind it.
+
+**Your advantage is the history you build.** A new designer or AI assistant can use the same reviewed lessons and see where they came from. The kit keeps that history in your workspace.
+
+1. **Import results.** Drop completed performance exports into a local inbox. The watcher checks for new files. Workspace drafting checks again before it starts.
+2. **Record what held up.** Review the data and log a supported, contradicted or inconclusive outcome with a study reference. Choose what a future draft should repeat or avoid.
+3. **Inspect the next draft.** The kit looks for compatible evidence, flags conflicts and shows which guidance it used. Private reviewer notes stay local. With no relevant evidence it starts from the brief alone.
+
+[![Learning dashboard with evidence, reviewed outcomes and suggestions for the next test](docs/learning-preview.png)](docs/learning.md)
+
+Open **Learning → Outcomes**, then **Memory use**. The demo runs offline. For your own work, [set up performance imports](docs/performance-import.md), [try the complete learning loop](docs/learning.md) or [configure a read-only Meta source](docs/meta-refresh.md). This is human-reviewed memory. No model retraining, spending or publishing happens in the background.
 
 ## What the vision agent does
 

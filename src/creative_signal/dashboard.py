@@ -109,9 +109,10 @@ def _previews(data, batch, paths):
                 row["preview"] = base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def render(brand, batch, report, previews=()) -> str:
+def render(brand, batch, report, previews=(), *, advice=None) -> str:
     """Embed data as inert JSON. No input is interpolated into executable code."""
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
+    from .board import _attach_advice
     from .design import editor_config, editor_template
 
     template = editor_template(template)
@@ -134,6 +135,7 @@ def render(brand, batch, report, previews=()) -> str:
             for u in editable
         },
     )
+    _attach_advice(snapshot["design"], advice)
     if previews:
         _previews(snapshot, batch, previews)
     data = json.dumps(snapshot, allow_nan=False, separators=(",", ":"))

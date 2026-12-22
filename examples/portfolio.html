@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-f3jMjaVWJjEFRykFSZRDbb3J3xUT1Nlu6pF6FoW62sg='; script-src 'sha256-hsJQUNHL6tHdKF+wgvKU3cS/duoLxRd6qfzrhQsMJSM='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-tQoQqlsXtj1B96lV6shztUJuLzS/k8MkqCJf1ivi/x4='; script-src 'sha256-REIe+17+V/SRJE7YkklH6O9OH/fosJjHhTjwWds/Cb8='">
 <title>Creative portfolio · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--dark:#0d332e;--muted:#536d65;--lime:#c0f578;--bg:#f5f5ef;--rule:#d3ddd3;--white:#fffefa;--sea:#0b7258;--rust:#954416}
@@ -140,6 +140,12 @@ body:has(#studio[open]){overflow:hidden}
 #draft-picker{padding-bottom:16px;border-bottom:1px solid var(--rule)}
 #draft-picker label{flex:none}
 #fields #current-draft{margin:0;font-weight:600;flex:1}
+#fields #draft-memory{background:#e8f3eb;border:1px solid #c1daca;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+#fields #draft-memory[data-status=review]{background:#fff3d8;border-color:#e8c892}
+#fields #draft-memory details{border:0;padding:0 12px}
+#fields #draft-memory summary{padding:10px 0;font-size:13px}
+#draft-memory ul{font-size:14px;padding:0 4px 0 18px;margin:0 0 12px;color:var(--dark);line-height:1.45}
+#draft-memory li+li{margin-top:6px}
 #fields #apply-box{display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--rule);background:#f3f6ef;border-radius:9px;padding:10px}
 #fields #apply-box:has(input:checked){background:#e0f6cb;border-color:#84ab69}
 #apply-all{flex:none;cursor:pointer;margin:0;width:19px;height:19px}
@@ -257,6 +263,7 @@ python kit.py --workspace private/brand portfolio private/first/draft.json --out
   <section id="fields" aria-label="Draft settings">
    <div id="draft-picker"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
    <label id="apply-box"><input type="checkbox" id="apply-all"><span id="bulk-label">Apply new changes to all</span></label>
+   <div id="draft-memory" hidden></div>
    <label>Headline<input id="edit-headline" maxlength="180" required></label>
    <label>Primary text <span class="field-note">Post only</span><textarea rows="3" id="edit-primary" maxlength="2000" required></textarea></label>
    <div class="field-pair">
@@ -456,7 +463,7 @@ function planner(key){
     task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop a concept that answers the selected customer question. Show the proof and explain the closest existing approach.',
     workspace:data.workspace,as_of:data.as_of,market:u.location,objective:u.objective,
     taxonomy:data.taxonomy,policy:data.brand_version,inventory:data.inventory,simulated:data.simulated,
-    reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,control_post:u.copy,
+    reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,reference_format:u.format,control_post:u.copy,
     question_basis:task==='test'?(u.tags.need?'observed':'brief'):'selected_for_exploration',
     customer_question:data.needs[need],need,reference_revision:key,control_headline:u.headline,
     supported_control_tags:u.tags,opening:u.opening,control_action:u.cta,
@@ -599,14 +606,34 @@ function openStudio(keys,fromFile){
  options('edit-cta',uniq([...kit.actions,...working.map(x=>x.cta)]).map(x=>[x,x]));
  options('edit-location',Object.keys(kit.hosts).map(x=>[by(x),x]));
  options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x),x]));
- $('fields').querySelector('details').open=false;
+ for(const detail of $('fields').querySelectorAll('details'))detail.open=false;
  studio.showModal();populate();
  editorBody.scrollTop=0;$('fields').scrollTop=0;studio.scrollTop=0;
  $('jump-to-preview').textContent='Edit copy';
  $('studio-title').focus({preventScroll:true});
 }
+// The editor never copies memory into a working draft or a design download.
+function showMemory(d){
+ const slot=$('draft-memory'),source=names[d.source];
+ const hint=kit.advice&&Object.hasOwn(kit.advice,d.source)?kit.advice[d.source]:null;
+ if(!hint||d.location!==source.location||d.placement!==source.placement){
+  slot.replaceChildren();slot.hidden=true;delete slot.dataset.source;return
+ }
+ if(slot.dataset.source===d.source)return;
+ slot.dataset.source=d.source;
+ slot.dataset.status=hint.status;
+ const detail=document.createElement('details'),title=document.createElement('summary');
+ title.textContent=(hint.status==='review'?'Review before reuse':'Learning for this ad')+' · '+hint.as_of;
+ const list=document.createElement('ul');
+ for(const message of hint.summary){
+  const item=document.createElement('li');
+  item.textContent=message;list.append(item)
+ }
+ detail.append(title,list);slot.replaceChildren(detail);slot.hidden=false
+}
 function populate(){
  const d=current();
+ showMemory(d);
  $('current-draft').value=String(active);
  for(const k of ['headline','primary','cta','location','layout','placement'])$('edit-'+k).value=d[k];
  $('undo-edit').disabled=!historyStack.length;

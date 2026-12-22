@@ -58,14 +58,34 @@ function openStudio(keys,fromFile){
  options('edit-cta',uniq([...kit.actions,...working.map(x=>x.cta)]).map(x=>[x,x]));
  options('edit-location',Object.keys(kit.hosts).map(x=>[by(x),x]));
  options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x),x]));
- $('fields').querySelector('details').open=false;
+ for(const detail of $('fields').querySelectorAll('details'))detail.open=false;
  studio.showModal();populate();
  editorBody.scrollTop=0;$('fields').scrollTop=0;studio.scrollTop=0;
  $('jump-to-preview').textContent='Edit copy';
  $('studio-title').focus({preventScroll:true});
 }
+// The editor never copies memory into a working draft or a design download.
+function showMemory(d){
+ const slot=$('draft-memory'),source=names[d.source];
+ const hint=kit.advice&&Object.hasOwn(kit.advice,d.source)?kit.advice[d.source]:null;
+ if(!hint||d.location!==source.location||d.placement!==source.placement){
+  slot.replaceChildren();slot.hidden=true;delete slot.dataset.source;return
+ }
+ if(slot.dataset.source===d.source)return;
+ slot.dataset.source=d.source;
+ slot.dataset.status=hint.status;
+ const detail=document.createElement('details'),title=document.createElement('summary');
+ title.textContent=(hint.status==='review'?'Review before reuse':'Learning for this ad')+' · '+hint.as_of;
+ const list=document.createElement('ul');
+ for(const message of hint.summary){
+  const item=document.createElement('li');
+  item.textContent=message;list.append(item)
+ }
+ detail.append(title,list);slot.replaceChildren(detail);slot.hidden=false
+}
 function populate(){
  const d=current();
+ showMemory(d);
  $('current-draft').value=String(active);
  for(const k of ['headline','primary','cta','location','layout','placement'])$('edit-'+k).value=d[k];
  $('undo-edit').disabled=!historyStack.length;

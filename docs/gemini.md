@@ -61,3 +61,7 @@ Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` w
 ## Strategy profile
 
 With `strategy-v1`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.
+
+## Workspace memory
+
+Creative `packet` and `write` commands look up matching workspace memory automatically. Use `packet` first to inspect it locally. If the request would include creative guidance, `write` needs `--share-context` as well as `--allow-upload`. A connected `create-ad` uses the separate exact request preview and confirmation workflow. Its guidance is limited to controlled phrases. Free-text takeaways and the underlying delivery ledger stay local. A standalone explicit broader context request can include measurements and aliases. [Inspect the differences](learning.md).

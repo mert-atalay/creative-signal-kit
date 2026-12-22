@@ -22,6 +22,6 @@ The design uses the existing editorial style. Georgia headings distinguish the r
 - [Chart tests](../tests/trends_browser.cjs) compare the two daily cost series to the source CSV, check resizing, keyboard controls, touch, filtering, missing days, isolated observations and scope changes.
 - [Editor tests](../tests/studio_browser.cjs) exercise controls, bulk edits and focus on desktop and phone-sized viewports.
 - [Delivery checks](../tests/metrics_browser.cjs) verify the mobile tables, charts and disclosures.
-- [Accessibility checks](../tests/accessibility_browser.cjs) apply automated WCAG checks to 19 browser states at widths of 390 and 1366 CSS pixels. No violations were reported in the local scan. Browser interaction checks use Chromium. They do not certify accessibility or replace testing with assistive technologies and physical devices.
+- [Accessibility checks](../tests/accessibility_browser.cjs) now apply automated WCAG checks to 26 browser states, including the learning dashboard, at widths of 390 and 1366 CSS pixels. No violations were reported in the local scan. Browser interaction checks use Chromium. They do not certify accessibility or replace testing with assistive technologies and physical devices.
 
 See [the test commands](../CONTRIBUTING.md#test-and-package-a-release). Regenerate prior HTML snapshots from your permitted inputs to update the interface. Reports still contain all supplied data regardless of filters.
