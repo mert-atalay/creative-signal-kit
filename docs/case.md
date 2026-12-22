@@ -39,3 +39,15 @@ Open the [history example](../examples/context/index.html) locally and find Nort
 For a review before launch, open `examples/demo.html`. The headline-only change can go to a reviewer. The carousel needs a crop check. The video points to the wrong market. Each finding has a different remedy.
 
 [Use your own ad](first-ad.md) · [See the full board](board-preview.png) · [Workflow map](workflow-preview.png)
+
+## Why the combined result reverses
+
+Use the [separate campaign exercise](../examples/board/groups.html). Select **All groups**, then check Discovery and Returning separately. The [fictional daily export](../examples/board/groups.csv) covers 13–26 April 2026, reported through 2 May.
+
+| Campaign | Whole bag · outbound clicks / impressions | Close-up · outbound clicks / impressions |
+|---|---:|---:|
+| Discovery | 1,120 / 14,000 = 8% | 126 / 1,400 = 9% |
+| Returning | 14 / 1,400 = 1% | 280 / 14,000 = 2% |
+| Combined | 1,134 / 15,400 = 7.36% | 406 / 15,400 = 2.64% |
+
+The whole-bag ad received most of its impressions in Discovery, where both ads had higher click rates. The close-up led in both campaigns. Compare versions within each audience before choosing a control. This second exercise contains no qualification results. Keep the cost example above separate.

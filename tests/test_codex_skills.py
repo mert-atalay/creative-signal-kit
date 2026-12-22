@@ -1,4 +1,4 @@
-"""Exercise the optional Codex checkout helper without changing this checkout."""
+"""Exercise the Codex pointer generator without changing this checkout."""
 
 import json
 import os
@@ -79,6 +79,36 @@ class CodexSkills(TestCase):
         self.assertIn("Updated 1", self.invoke().stdout)
         self.assertIn("New description.", self.start.read_text(encoding="utf-8"))
         self.invoke("--check")
+
+    def test_windows_line_endings_preserve_digest_and_edit_guard(self):
+        source = self.source("start")
+        source.write_text(
+            source.read_text(encoding="utf-8"), encoding="utf-8", newline="\r\n"
+        )
+        self.invoke()
+        checked_out = self.start.read_bytes().replace(b"\n", b"\r\n")
+        self.start.write_bytes(checked_out)
+        self.invoke("--check")
+        self.assertIn("Updated 0", self.invoke().stdout)
+        self.assertEqual(self.start.read_bytes(), checked_out)
+        self.source("start", "Revised description.")
+        self.invoke("--check", status=1)
+        self.assertIn("Updated 1", self.invoke().stdout)
+        self.invoke("--check")
+        edited = checked_out.replace(b"Start a review.", b"Local edit.")
+        self.start.write_bytes(edited)
+        self.assertIn("Refusing to overwrite", self.invoke(status=1).stderr)
+        self.assertEqual(self.start.read_bytes(), edited)
+
+    def test_removed_skill_leaves_a_visible_conflict_without_deleting_files(self):
+        self.invoke()
+        original = self.start.read_bytes()
+        (self.root / "skills/start/SKILL.md").unlink()
+        self.source("compare")
+        for flags in (["--check"], []):
+            self.assertIn("No canonical skill", self.invoke(*flags, status=1).stderr)
+            self.assertEqual(self.start.read_bytes(), original)
+            self.assertFalse((self.output / "csk-compare").exists())
 
     def test_conflicts_abort_before_any_writes(self):
         self.invoke()

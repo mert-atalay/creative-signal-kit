@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 · 2026-12-22
+
+- [Try the demo](https://mert-atalay.github.io/creative-signal-kit/) to compare qualified inquiries, see a ranking reversal and trace a reviewed decision. The site uses reviewed fictional examples only.
+- Start with [five Markdown skills](skills/README.md#five-core-skills) or [your own CSV](docs/first-campaign.md). Four installed actions and 13 extended skills remain available. Codex checkout discovery includes all 22 shortcuts.
+- Route usage requests to the [assistant guide](docs/assistant-guide.md), organize the [documentation](docs/index.md) and show six core commands first in CLI help. Existing command names and engine behaviour are unchanged.
+- Validate demo folder and archive permissions, links, skill discovery and both marketplace manifests. Keep the demo deployment separate from private workspaces.
+
 ## 1.0.2 · 2026-12-22
 
 - Install Creative Signal Kit from one repository in [Claude Code or Codex](docs/agent-quickstart.md). Both load the same 22 canonical skills.

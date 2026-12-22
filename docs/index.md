@@ -1,0 +1,35 @@
+# Creative Signal Kit guides
+
+## Start here
+
+| You want to… | Start with |
+|---|---|
+| See why the choice of metric matters | [Interactive demo](https://mert-atalay.github.io/creative-signal-kit/) · [Worked calculation](case.md) |
+| Use a chat assistant with no installation | [Five Markdown skills](../skills/README.md#five-core-skills) · [Assistant guide](assistant-guide.md) |
+| Open the project in Claude Code or Codex | [Agent setup and commands](agent-quickstart.md) |
+| Compare your own ads | [First campaign](first-campaign.md) · [One image](first-ad.md) · [Brand setup](onboarding.md) |
+| Set up or upgrade a local project | [Install and run](commands.md) · [Check this computer](setup.md) · [Upgrade safely](history-upgrades.md) |
+
+## Core loop
+
+| Decision | How to check it |
+|---|---|
+| Which exact version ran? | [Match your CSV](import-wizard.md) · [Inventory and revisions](portfolio.md) · [Ongoing imports](performance-import.md) |
+| Can we trust the creative description? | [Review workflow](workflow.md) · [Label definitions](taxonomy.md) · [Observation rules](vision.md) · [Evidence checks](vision-audit.md) |
+| Does the ranking change by campaign? | [Performance board](board.md) · [Metrics and denominators](analytics.md) |
+| What should the next brief keep? | [Learning dashboard](learning.md) · [Decision history](ledger.md) · [Evidence for assistants](context.md) · [Test briefs](strategy-workflows.md) |
+
+## Optional modules
+
+Use these when the work calls for them. A local comparison needs no provider account.
+
+- **Design and production** · [Editable drafts](design.md), [ad generation](create-ad.md), [Figma](figma.md) and [Canva or PPTX](canva.md).
+- **Model-assisted review** · [Gemini](gemini.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
+- **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md).
+- **Data sources** · [Access checks](connections.md), [warehouse exports](connectors.md), [one Meta ad](meta.md) and [read-only refresh](meta-refresh.md).
+- **Method and research** · [Diversification](diversification.md), [Meta Andromeda](andromeda.md), [research](research.md), [field notes](field-research.md), [Motion comparison](motion-review.md) and [interface review](ui-audit.md).
+- **Maintainers** · [Contributing](../CONTRIBUTING.md), [demo releases and hosting](publishing.md), [privacy](../SECURITY.md) and [release history](../CHANGELOG.md).
+
+## Experimental
+
+[Competitor Watch](experimental/watch.md) works with dated observations supplied by the team. Start with the [walkthrough](watch.md), then see [capture](capture.md), [visual annotations](watch-from-vision.md), [refresh](watch-refresh.md) and the [EU archive reader](archive-export.md). Visible ads alone cannot establish competitor performance.

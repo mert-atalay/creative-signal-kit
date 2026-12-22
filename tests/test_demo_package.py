@@ -1,7 +1,10 @@
 """Offline releases must contain only reviewed inputs and working local links."""
 
 import hashlib
+import io
 import json
+import os
+import stat
 import posixpath
 import re
 from html.parser import HTMLParser
@@ -30,7 +33,34 @@ class DemoRelease(TestCase):
     def test_packaged_pages_and_docs_resolve_inside_the_zip(self):
         with TemporaryDirectory() as root:
             dest = Path(root) / "release"
-            archive = demo.build(dest)
+            original = os.umask(0o077)
+            try:
+                archive = demo.build(dest)
+            finally:
+                os.umask(original)
+            site = dest / "site"
+            if os.name == "posix":
+                for path in [site, *site.rglob("*")]:
+                    self.assertEqual(
+                        stat.S_IMODE(path.stat().st_mode),
+                        0o755 if path.is_dir() else 0o644,
+                        path,
+                    )
+            with ZipFile(io.BytesIO((site / "five-skills.zip").read_bytes())) as skills:
+                self.assertEqual(
+                    {f for f in skills.namelist() if f.endswith(".md")},
+                    {f"{name}.md" for name in demo.CORE_SKILLS},
+                )
+                for name in demo.CORE_SKILLS:
+                    text = skills.read(f"{name}.md").decode()
+                    self.assertIn(f"name: {name}\n", text)
+                    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+                        if not urlsplit(target).scheme:
+                            self.assertIn(urlsplit(target).path, skills.namelist())
+                case = json.loads(skills.read("examples/performance-diagnosis.txt"))
+                self.assertTrue(case["synthetic"])
+                self.assertIn(case["source"], skills.namelist())
+                self.assertIsNone(skills.testzip())
             checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
             self.assertEqual(
                 (dest / "SHA256SUMS").read_text().strip(),
@@ -39,7 +69,10 @@ class DemoRelease(TestCase):
             with ZipFile(archive) as zipped:
                 files = set(zipped.namelist())
                 self.assertEqual(
-                    files, set(demo.PAGES) | set(demo.REFERENCES) | {"START.txt"}
+                    files,
+                    set(demo.PAGES)
+                    | set(demo.REFERENCES)
+                    | {"START.txt", "five-skills.zip"},
                 )
                 self.assertTrue(
                     {

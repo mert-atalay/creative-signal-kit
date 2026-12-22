@@ -8,6 +8,7 @@ from src.creative_signal.review import review, policy, validate, fingerprint, ch
 from src.creative_signal.intake import prepare, bound_media, now, save
 from src.creative_signal.dashboard import render
 
+CORE_COMMANDS = ("launch", "onboard", "review", "board", "learn", "tag-batch")
 SKILLS = [
     "brief-synthesis",
     "concept-diversification",
@@ -58,25 +59,57 @@ def memory_options(a):
     )
 
 
+def command_guide(commands):
+    """Use each command's own description in the top-level help."""
+    lines = [
+        "Creative Signal Kit - review ads and compare results locally.",
+        "Try the offline demo with python kit.py launch",
+        "For inputs and flags, run python kit.py COMMAND --help",
+    ]
+    width = max(map(len, commands)) + 2
+    for title, names in (
+        (f"Core commands ({len(CORE_COMMANDS)})", CORE_COMMANDS),
+        ("Advanced / optional commands", sorted(commands.keys() - set(CORE_COMMANDS))),
+    ):
+        lines.extend(("", title))
+        lines.extend(f"  {name:<{width}}{commands[name].description}" for name in names)
+    return "\n".join(lines)
+
+
 def parser():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        usage="%(prog)s [options] COMMAND ...",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     p.add_argument(
         "--version", action="version", version="Creative Signal Kit " + __version__
     )
-    p.add_argument("--brand", type=Path)
-    p.add_argument("--taxonomy", type=Path)
-    p.add_argument("--workspace", type=Path, help="Folder created by onboard")
-    actions = p.add_subparsers(dest="action", required=True)
+    p.add_argument("--brand", type=Path, metavar="FILE", help="Brand rules in JSON")
+    p.add_argument(
+        "--taxonomy", type=Path, metavar="FILE", help="Label definitions in JSON"
+    )
+    p.add_argument(
+        "--workspace", type=Path, metavar="DIR", help="Folder created by onboard"
+    )
+    # Keep the full command list out of usage and each subcommand's prefix.
+    actions = p.add_subparsers(
+        dest="action",
+        required=True,
+        prog=p.prog,
+        metavar="COMMAND",
+        help=argparse.SUPPRESS,
+    )
     from src.creative_signal.learning import register
 
     register(actions)
+    actions.choices["learn"].description = "Sync results and review workspace evidence"
     a = actions.add_parser(
-        "labels", help="Browse the extended strategy field definitions offline"
+        "labels", description="Browse strategy label definitions offline"
     )
     output_cmd(a)
     a = actions.add_parser(
         "watch",
-        help="Compare authorized competitor snapshots without importing media or results",
+        description="Compare authorized competitor snapshots offline",
     )
     a.add_argument(
         "sources", nargs="*", type=Path, help="Watch or approved archive JSON files"
@@ -95,24 +128,24 @@ def parser():
     )
     output_cmd(a)
     a = actions.add_parser(
-        "watch-form", help="Build an offline form for manual competitor observations"
+        "watch-form", description="Create an offline competitor observation form"
     )
     output_cmd(a)
     a = actions.add_parser(
-        "watch-schema", help="Export a watch input contract for this taxonomy"
+        "watch-schema", description="Export the watch schema for this taxonomy"
     )
     output_cmd(a)
     a = actions.add_parser(
         "doctor",
-        help="Check local tools and optional settings without using credentials",
+        description="Check local tools and optional settings offline",
     )
     a.add_argument("--html", type=Path, help="Save a private setup report")
     actions.add_parser(
-        "launch", help="Open the offline workflow guide in the default browser"
+        "launch", description="Open the interactive offline demo in your browser"
     )
     a = actions.add_parser(
         "first-ad",
-        help="Review one still and save a draft with an optional local preview",
+        description="Review one still and save a local draft",
     )
     a.add_argument("image", type=Path)
     a.add_argument("--brief", type=Path)
@@ -132,19 +165,19 @@ def parser():
     output_cmd(a)
     a = actions.add_parser(
         "campaign-form",
-        help="Make a private, offline two-ad form for an existing workspace",
+        description="Make a two-ad form for a workspace",
     )
     output_cmd(a)
     a = actions.add_parser(
         "first-campaign",
-        help="Bind the two-ad form to its exact stills and review locally",
+        description="Match the form to two stills and review locally",
     )
     a.add_argument("plan", type=Path)
     media_cmd(a)
     output_cmd(a)
     a = actions.add_parser(
         "verify-inventory",
-        help="Preview a whole-market coverage confirmation separately from matching",
+        description="Preview or confirm whole-market inventory coverage",
     )
     a.add_argument("batch", type=Path)
     a.add_argument(
@@ -154,7 +187,7 @@ def parser():
     output_cmd(a)
     a = actions.add_parser(
         "match",
-        help="Preview delivery mappings and confirm the exact ad versions that ran",
+        description="Preview or confirm which ad versions ran",
     )
     a.add_argument("batch", type=Path)
     a.add_argument("csv", type=Path)
@@ -164,7 +197,7 @@ def parser():
     output_cmd(a)
     a = actions.add_parser(
         "portfolio",
-        help="Browse all supplied ads, tags, evidence and comparisons without delivery data",
+        description="Browse ads and evidence without delivery data",
     )
     a.add_argument("batch", type=Path, nargs="?")
     a.add_argument("--previews", type=Path, nargs="+")
@@ -176,13 +209,13 @@ def parser():
     output_cmd(a)
     a = actions.add_parser(
         "calibrate",
-        help="Check similarity thresholds on labelled development and test pairs",
+        description="Check similarity thresholds on labelled pairs",
     )
     a.add_argument("batch", type=Path)
     a.add_argument("labels", type=Path)
     a.add_argument("--html", type=Path)
     a = actions.add_parser(
-        "tag-batch", help="Preview optional vision requests for untagged revisions"
+        "tag-batch", description="Preview tagging requests offline (dry run by default)"
     )
     a.add_argument("batch", type=Path)
     media_cmd(a)
@@ -199,12 +232,16 @@ def parser():
         action="store_true",
         help="Include all audience and theme display names",
     )
-    a.add_argument("--allow-upload", action="store_true")
-    a.add_argument("--confirm")
+    a.add_argument(
+        "--allow-upload",
+        action="store_true",
+        help="Allow uploads to Gemini with --confirm. Provider charges may apply.",
+    )
+    a.add_argument("--confirm", help="Code from the reviewed dry run")
     output_cmd(a)
     a = actions.add_parser(
         "create-ad",
-        help="Make an editable static ad from an existing still, optionally with AI",
+        description="Draft a static ad from a still, optionally with AI",
     )
     a.add_argument("batch", type=Path)
     a.add_argument("spec", type=Path)
@@ -224,18 +261,18 @@ def parser():
     a.add_argument("--confirm")
     output_cmd(a)
     a = actions.add_parser(
-        "status", help="Validate a workspace and show outstanding checks"
+        "status", description="Validate a workspace and show outstanding checks"
     )
     a.add_argument("--html", type=Path)
     a = actions.add_parser(
-        "packet", help="Save the local skill and exact writing context for review"
+        "packet", description="Save a writing skill and its context for review"
     )
     a.add_argument("skill", choices=SKILLS)
     a.add_argument("assignment", type=Path, nargs="?")
     output_cmd(a)
     memory_options(a)
     a = actions.add_parser(
-        "apply-design", help="Rebind finished renders to fresh, unapproved drafts"
+        "apply-design", description="Attach finished renders to new, unapproved drafts"
     )
     a.add_argument("batch", type=Path)
     a.add_argument("design", type=Path)
@@ -243,7 +280,7 @@ def parser():
     output_cmd(a)
     a = actions.add_parser(
         "context",
-        help="Maintain local evidence, export context or evaluate a selection",
+        description="Manage local evidence and evaluate selections",
     )
     subs = a.add_subparsers(dest="operation", required=True)
     a = subs.add_parser("ingest")
@@ -270,65 +307,73 @@ def parser():
             a.add_argument("--recorded-on", required=True)
             a.add_argument("--decision", required=True)
             a.add_argument("--reference")
-    a = actions.add_parser("onboard", help="Guided brand setup without credentials")
+    a = actions.add_parser(
+        "onboard", description='Set up a private brand workspace (agent skill "start")'
+    )
     a.add_argument("directory", type=Path)
     a.add_argument("--answers", type=Path)
-    a = actions.add_parser("benchmark", help="Score private human-labelled comparisons")
+    a = actions.add_parser(
+        "benchmark", description="Score private human-labelled comparisons"
+    )
     a.add_argument("manifest", type=Path)
     a.add_argument("--html", type=Path)
     a = actions.add_parser(
-        "board", help="Build an interactive creative performance board"
+        "board", description="Compare ad performance on an interactive HTML board"
     )
     a.add_argument("batch", type=Path, nargs="?")
     a.add_argument("csv", type=Path, nargs="?")
     a.add_argument("--previews", type=Path, nargs="+")
     output_cmd(a)
-    actions.add_parser("demo", help="Review the synthetic fixture as JSON")
-    actions.add_parser("review", help="Review a local batch as JSON").add_argument(
-        "batch", type=Path
-    )
-    actions.add_parser("inspect", help="Fingerprint a local still").add_argument(
+    actions.add_parser("demo", description="Print the legacy demo review as JSON")
+    actions.add_parser(
+        "review", description="Check a local batch and print the review as JSON"
+    ).add_argument("batch", type=Path)
+    actions.add_parser("inspect", description="Fingerprint a local still").add_argument(
         "image", type=Path
     )
-    actions.add_parser("init", help="Create an editable private starter").add_argument(
-        "directory", type=Path
-    )
     actions.add_parser(
-        "schemas", help="Compile schema files for this brand"
+        "init", description="Create editable starter files"
     ).add_argument("directory", type=Path)
-    v = actions.add_parser("validate", help="Check a JSON contract")
+    actions.add_parser(
+        "schemas", description="Compile schema files for this brand"
+    ).add_argument("directory", type=Path)
+    v = actions.add_parser("validate", description="Check a JSON contract")
     v.add_argument(
         "type", choices=["run", "usage", "feedback", "vision", "batch", "brand"]
     )
     v.add_argument("file", type=Path)
-    a = actions.add_parser("prepare", help="Register one export or an ordered carousel")
+    a = actions.add_parser(
+        "prepare", description="Register one export or an ordered carousel"
+    )
     a.add_argument("brief", type=Path, nargs="?")
     media_cmd(a)
     a.add_argument("--append", type=Path)
     output_cmd(a)
-    a = actions.add_parser("report", help="Create a self-contained HTML review")
+    a = actions.add_parser("report", description="Create a self-contained HTML review")
     a.add_argument(
         "batch", nargs="?", type=Path, default=ROOT / "examples/driftloom.json"
     )
     a.add_argument("--previews", nargs="+", type=Path, default=[])
     output_cmd(a)
-    a = actions.add_parser("analyze", help="Split daily delivery from a local CSV")
+    a = actions.add_parser(
+        "analyze", description="Split daily delivery from a local CSV"
+    )
     a.add_argument("batch", type=Path)
     a.add_argument("csv", type=Path)
     a.add_argument("--split")
     a.add_argument("--html", type=Path)
     a = actions.add_parser(
-        "consistency", help="Compare field agreement across three tagged exports"
+        "consistency", description="Compare field agreement across three tagged exports"
     )
     a.add_argument("trials", type=Path, nargs=3)
     a.add_argument("--revision", required=True)
     for name in ["tag", "embed", "write"]:
         a = actions.add_parser(
             name,
-            help={
-                "tag": "Observe one unit using Gemini",
-                "embed": "Embed media, message and both with Gemini",
-                "write": "Apply one LLM skill with Gemini",
+            description={
+                "tag": "Tag one revision via live Gemini upload (opt-in)",
+                "embed": "Embed media and copy via Gemini upload (opt-in)",
+                "write": "Run a writing skill via Gemini upload (opt-in)",
             }[name],
         )
         if name == "write":
@@ -360,6 +405,7 @@ def parser():
             help="Authorize the selected content to be sent to Google. Provider charges may apply.",
         )
         output_cmd(a)
+    p.description = command_guide(actions.choices)
     return p
 
 

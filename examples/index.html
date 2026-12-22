@@ -3,163 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The next creative test · Creative Signal Kit</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-ISbi2Rf4017xKwJrDqnkbkCtfTm0QcyTk25zrIlGEII='; script-src 'sha256-nGE9RWN8SPIhWz2I41SmgpOeFKR3y0a3siorAyiyzKQ='">
+<title>Which ad would you test next? · Creative Signal Kit</title>
 <style>
 *{box-sizing:border-box}
-body{--ink:#113934;--muted:#526961;--line:#ccd9cf;--paper:#fffef9;--lime:#bcf684;--green:#146751;margin:0;color:var(--ink);background:#f5f5ee;font:16px/1.48 Arial,Helvetica,sans-serif}
+:root{--ink:#113934;--muted:#526961;--line:#ccd9cf;--paper:#fffef9;--lime:#bcf684;--green:#146751}
+body{margin:0;color:var(--ink);background:#f5f5ee;font:16px/1.48 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
 a{color:var(--green);font-weight:600;text-decoration-thickness:1px;text-underline-offset:4px}
-a:hover{color:#0b4031;text-decoration:underline}
+a:hover{color:#0b4031}
 :focus-visible{outline:3px solid #226fb0;outline-offset:3px}
 main,header{width:min(1144px,94%);margin:auto}
-header,nav,footer,.word,.actions,.choice,.readout{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header,footer,.readout{justify-content:space-between}
-header{padding:21px 0;border-bottom:1px solid var(--line)}
-.word{font-size:21px;letter-spacing:-.8px;font-weight:bold;gap:11px}
+header,nav,footer,.word,.actions,.choice,.learning{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,footer,.learning{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--line)}
+.word{font-size:21px;letter-spacing:-.8px;font-weight:700;gap:11px}
 .word svg{padding:6px 8px;background:var(--ink);color:var(--lime);border-radius:9px}
-nav{gap:22px;font-size:14px}nav a{text-decoration:none}
-main{padding:clamp(18px,4.5vw,56px) 0 0}
-.case{display:grid;grid-template-columns:1fr 1.32fr;gap:clamp(20px,3.8vw,52px);align-items:center}
-.eyebrow,.label{font:700 12px/1.4 ui-monospace,"Courier New",monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+nav{gap:24px;font-size:15px}
+nav a{text-decoration:none;padding:6px 0}
+nav a:hover,nav [aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;color:var(--ink)}
+main{padding-top:clamp(18px,2.5vw,32px)}
+.case,.mix{display:grid;grid-template-columns:1fr 1.32fr;gap:clamp(20px,3.8vw,52px);align-items:center}
+.eyebrow,.label{font:700 12px/1.4 ui-monospace,"Courier New",monospace;letter-spacing:1px;text-transform:uppercase;color:var(--green)}
 h1,h2,p{margin:0}
-h1{font:normal clamp(42px,4.45vw,59px)/1.04 Georgia,serif;letter-spacing:-2px;margin:18px 0}
-.intro{font-size:18px;line-height:1.5;color:var(--muted);max-width:39ch}
-.choice{display:flex;background:#e2e8df;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap;width:max-content;max-width:100%;margin:22px 0 14px}
-button{font:600 15px/1.35 Arial,sans-serif;color:var(--ink);padding:10px 17px;border:0;border-radius:9px;background:transparent;cursor:pointer}
+h1{font:normal clamp(42px,4.45vw,59px)/1.04 Georgia,serif;letter-spacing:-2px;margin:15px 0;text-wrap:balance}
+h2{font-size:clamp(23px,2.1vw,27px);line-height:1.2;letter-spacing:-.75px;margin:8px 0}
+.intro{font-size:18px;color:var(--muted);max-width:39ch}
+.choice{background:#e2e8df;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap;width:max-content;max-width:100%;margin:20px 0 14px}
+button{font:600 15px/1.35 Arial,sans-serif;color:var(--ink);padding:10px 16px;border:0;border-radius:9px;background:transparent;cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 button:hover{box-shadow:inset 0 0 0 1px var(--green)}
-#takeaway{min-height:5.9em}
-.actions{margin-top:9px;font-size:15px;gap:14px}
-.primary{background:var(--lime);padding:12px 15px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:bold}
-.primary:hover{background:#a5eb64;text-decoration:none}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-article{overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:18px;position:relative}
-article img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.card{padding:17px}
-h2{font-size:clamp(18px,1.8vw,23px);letter-spacing:-.65px}
-.card .label{display:block;letter-spacing:.4px;font-size:11px;color:var(--muted);margin:18px 0 3px}
-.value{font-size:clamp(26px,2.75vw,36px);font-weight:bold;line-height:1.2;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
-.bar{height:6px;border-radius:9px;background:#e1e8df;margin:11px 0}
+#takeaway{min-height:4.45em;max-width:46ch}
+.actions{margin-top:12px;font-size:15px}
+.primary,.open{display:inline-block;background:var(--lime);padding:12px 16px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:bold}
+.primary:hover,.open:hover{background:#a5eb64}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+article,.card{display:grid;grid-template-rows:subgrid;align-items:start}
+article{grid-row:span 6;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:18px}
+article img{display:block;width:100%;aspect-ratio:1.12;object-fit:cover}
+.card{grid-row:span 5;padding:16px}
+.card h2{font-size:clamp(18px,1.8vw,23px);margin:0}
+.card .label{letter-spacing:.45px;font-size:11px;color:var(--muted);margin:13px 0 3px}
+.value{font-size:clamp(26px,2.75vw,36px);font-weight:bold;line-height:1.2;letter-spacing:-1.2px}
+.bar{height:6px;border-radius:9px;background:#e1e8df;margin:10px 0}
 .bar i{display:block;height:100%;background:#2c8467;border-radius:9px}
+article+article i{width:99.1%}
+.cost article+article i{width:71.6%}
 .sub{font-size:14px;color:var(--muted)}
-.source{color:var(--muted);margin-top:13px;font-size:13px}
-.handoff{margin-top:clamp(26px,4.2vw,52px);background:var(--ink);border-radius:17px;display:grid;grid-template-columns:repeat(3,1fr);padding:24px 0}
-.handoff a{display:block;padding:0 25px;color:#f6fbf3;text-decoration:none}
-.handoff a+a{border-left:1px solid #427066}
-.handoff b{font-size:19px;letter-spacing:-.4px}
-.handoff span{display:block;font-size:15px;font-weight:400;color:#dcece0;margin-top:4px}
-.handoff a:hover b,.handoff a:focus-visible b{color:var(--lime)}
-footer{color:var(--muted);font-size:14px;margin:22px 0}
-details{margin-top:18px;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-summary{font-size:15px;cursor:pointer;font-weight:bold}
+.source{display:flex;gap:2px 12px;flex-wrap:wrap;color:var(--muted);margin-top:10px;font-size:13px}
+.source a{white-space:nowrap}
+.mix{grid-template-columns:1.12fr 1fr;margin-top:clamp(24px,2.4vw,32px);padding:clamp(20px,2.1vw,26px) clamp(20px,2.6vw,34px);border-radius:18px;background:var(--ink);color:var(--paper)}
+.mix .eyebrow,.mix strong{color:var(--lime)}
+.mix p,.mix th{color:#d7e8dd}
+.mix .open{margin-top:16px;font-size:15px}
+.mix :focus-visible{outline-color:var(--lime)}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:18px}
+th,td{border-bottom:1px solid #427066;padding:10px 8px}
+th{font-size:15px;font-weight:500}
+th:first-child{text-align:left}
+tr:last-child td,tbody tr:last-child th{border:none}
+.mix .source a{color:inherit}
+.learning{padding:30px 0}
+.learning p{max-width:72ch;color:var(--muted)}
+details{padding:15px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:bold}
 details p{max-width:90ch;font-size:15px;margin-top:8px}
-@media(max-width:960px){.case{grid-template-columns:1fr 1.2fr;gap:20px}.card{padding:12px}.intro{font-size:16px}.sub{font-size:13px}nav{gap:12px}.choice button{padding:9px 11px}.handoff a{padding:0 17px}}
-@media(max-width:800px){header,main{width:92%}header{gap:11px;padding:16px 0}h1{margin:8px 0 13px;font-size:clamp(35px,7vw,44px);letter-spacing:-1.3px}.case{display:contents}.story{display:contents}.intro{max-width:none}.choice{margin:15px 0;order:2}main{display:flex;flex-direction:column}#takeaway{order:4;margin-top:15px;min-height:auto}.actions{order:5;margin-top:14px}.cards{order:3}.handoff,details,footer{order:6}.handoff{grid-template-columns:1fr;gap:14px;padding:19px 0}.handoff a+a{border:0}.handoff span{margin-top:1px}.pair{gap:8px}.card{padding:11px 9px}.card .label{font-size:10px;letter-spacing:0;margin:11px 0 4px}.source{font-size:12px;line-height:1.4}.sub{font-size:12px}h2{font-size:16px;line-height:1.2;min-height:2.4em}.value{font-size:23px}.word{font-size:19px}nav{gap:8px 15px;font-size:13px}.actions{font-size:14px}footer{gap:10px}}
-@media(max-width:380px){.choice button{font-size:13px;padding:9px}.value{font-size:20px}h2{font-size:15px}.card{padding:9px}nav{gap:7px 11px}}
-@media(max-width:800px){
-  header{padding:11px 0;gap:9px}
-  nav{gap:6px 13px}
-  .intro{font-size:15px;line-height:1.38}
-  .card .label{margin-top:8px}
-  article img{aspect-ratio:1.24;object-position:50% 50%}
-  #takeaway{font-size:15px;min-height:0;margin-top:12px}
-  .actions{order:4;margin-top:11px}
-  .source{font-size:12px;margin-top:8px}.source a{white-space:nowrap}
-  .card h2{min-height:0}
-  .card{padding:10px}
-  .bar{margin:8px 0}
-  .choice{margin:12px 0}
-  .pair{align-items:stretch}
-  .pair article{display:grid;grid-row:span 6;grid-template-rows:subgrid}
-  .pair .card{display:grid;grid-row:span 5;grid-template-rows:subgrid;align-items:start}
-  .pair{row-gap:0}
+footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var(--line)}
+@media(max-width:960px){
+  .case,.mix{grid-template-columns:1fr 1.2fr;gap:20px}
+  .card{padding:12px}
+  .intro{font-size:16px}
+  .sub{font-size:13px}
+  button{padding:10px}
 }
-@media(max-width:440px){
-  main{padding-top:15px}
-  .eyebrow{font-size:11px;letter-spacing:.65px}
-  h1{font-size:33px}
-  .primary{padding:10px 11px}
+@media(max-width:800px){
+  header,main{width:92%}
+  header{gap:8px;padding:11px 0}
+  .word{font-size:19px}
+  nav{gap:18px;font-size:14px}
+  h1{margin:8px 0 12px;font-size:clamp(33px,7vw,44px);letter-spacing:-1.3px}
+  .case,.mix{grid-template-columns:1fr;gap:12px}
+  .story{display:contents}
+  .intro{max-width:none;font-size:15px;line-height:1.4}
+  .choice{margin:0}
+  .cards{grid-row:3}
+  #takeaway{font-size:15px;min-height:0;max-width:none}
+  .actions{font-size:14px;margin:0}
+  .pair{column-gap:8px}
+  .card{padding:10px}
+  .card h2{font-size:16px}
+  .card .label{font-size:11px;letter-spacing:0;margin:8px 0 4px}
+  article img{aspect-ratio:1.24}
+  .bar{margin:8px 0}
+  .value{font-size:23px}
+  .sub,.source{font-size:12px}
+  .source{margin-top:8px}
+  .mix,.learning{font-size:15px}
+  th,td{padding:9px 3px}
+  .learning{padding:24px 0}
+  footer{gap:10px}
+}
+@media(max-width:480px){
+  nav{width:100%;justify-content:space-between;gap:8px}
+  button{padding:11px 9px;font-size:14px}
+  .primary,.open{padding:11px 12px}
+  th{font-size:13px}
+  td{font-size:16px}
+}
+@media(max-width:360px){
+  button{font-size:13px;padding:10px 6px}
+  .actions{gap:9px;font-size:13px}
+  .eyebrow{font-size:11px;letter-spacing:.5px}
+  .value{font-size:20px}
+  .card{padding:9px}
+  .mix{padding:16px}
 }
 </style>
 </head>
 <body>
 <header>
   <div class="word"><svg aria-hidden="true" width="46" height="34" viewBox="0 0 32 22"><path d="M2 10v2m5-7v12m6-16v20m6-17v14m6-11v8m5-5v2" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"/></svg>Creative Signal Kit</div>
-  <nav aria-label="Examples"><a href="portfolio.html">Portfolio &amp; tags</a><a href="watch/index.html">Competitor watch</a><a href="board.html">Performance</a><a href="demo.html">Preflight</a><a href="learning/index.html">Learning</a><a href="start.html">Brand setup</a><a href="flow.html">Workflow map ↗</a></nav>
+  <nav aria-label="Examples">
+    <a href="index.html" aria-current="page">Demo</a>
+    <a href="board.html">Performance</a>
+    <a href="learning/index.html">Learning</a>
+    <a href="flow.html">More</a>
+  </nav>
 </header>
 <main>
-  <div class="case">
-    <section class="story">
-      <div class="eyebrow">Driftloom / Northport · Fictional case</div>
-      <h1>Which ad would you test next?</h1>
-      <p class="intro">One ad shows the whole bag. The other shows a replaceable zipper pull. The team wants more qualified inquiries from the same spend.</p>
+  <section class="case" aria-labelledby="question">
+    <div class="story">
+      <div>
+        <div class="eyebrow">Driftloom / Northport · Synthetic data</div>
+        <h1 id="question">Which ad would you test next?</h1>
+        <p class="intro">You want more qualified inquiries for the same spend. Compare the whole bag with a close-up of its zipper pull.</p>
+      </div>
       <div class="choice" role="group" aria-label="Compare a metric">
-        <button id="traffic" aria-pressed="true">Click rate</button>
+        <button id="traffic" aria-pressed="true">Click rate (CTR)</button>
         <button id="outcome" aria-pressed="false">Cost per qualified inquiry</button>
       </div>
-      <p id="takeaway" aria-live="polite">Click rates are almost tied. Switch to cost per qualified inquiry to see how the choice changes.</p>
+      <p id="takeaway" aria-live="polite">The click rates are nearly tied. Switch to cost per qualified inquiry to see how the choice changes.</p>
       <div class="actions"><a class="primary" href="board.html#compare-example">Compare both ads →</a><a href="board.html#edit-example">Edit the detail ad</a></div>
-    </section>
+    </div>
     <div class="cards">
       <div class="pair">
         <article>
           <img src="board/art/frame-0.webp" alt="Driftloom commuter bag in a studio">
-          <div class="card"><h2>The everyday carry.</h2><span class="label">Outbound click rate</span>
-          <div class="value">1.76%</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div><div class="sub">994 clicks / 56,572 impressions</div></div>
+          <div class="card"><h2>The everyday carry.</h2><span class="label">Outbound CTR</span>
+          <div class="value">1.76%</div><div class="bar" aria-hidden="true"><i></i></div><div class="sub">994 clicks / 56,572 impressions</div></div>
         </article>
         <article>
           <img src="board/art/frame-4.webp" alt="Close-up of a zipper pull on the bag">
-          <div class="card"><h2>Change the pull.</h2><span class="label">Outbound click rate</span>
-          <div class="value">1.74%</div><div class="bar" aria-hidden="true"><i style="width:99.1%"></i></div><div class="sub">755 clicks / 43,361 impressions</div></div>
+          <div class="card"><h2>Change the pull.</h2><span class="label">Outbound CTR</span>
+          <div class="value">1.74%</div><div class="bar" aria-hidden="true"><i></i></div><div class="sub">755 clicks / 43,361 impressions</div></div>
         </article>
       </div>
-      <p class="source">13–26 April 2026 · Data through 2 May 2026 · <a href="board/delivery.csv" download>Daily CSV</a> · <a href="board/batch.json">Ad inventory</a></p>
+      <p class="source"><span>13–26 April 2026 · Data through 2 May 2026</span><a href="board/delivery.csv" download>Daily CSV</a><a href="board/batch.json">Ad inventory</a></p>
     </div>
-  </div>
-  <div class="handoff">
-    <a href="demo.html"><b>Would you run it? ↗</b><span>Inspect a headline test, a risky crop and an ad pointing to the wrong market.</span></a>
-    <a href="benchmark.html"><b>Can you trust the tags? ↗</b><span>See where repeated AI labels disagree with a reviewer, field by field.</span></a>
-    <a href="learning/index.html"><b>What should the next ad remember? ↗</b><span>Review an experiment and trace its lesson to the next creative brief.</span></a>
-  </div>
-  <details><summary>How does the kit learn?</summary>
-  <p>Open <a href="learning/index.html">Learning</a>, then choose <strong>Outcomes</strong>. In Northport, the reviewer asked for a demonstration. In Lakeside, the team decided to avoid another question opening. Select <strong>Memory use</strong> to see what informed the Northport draft.</p>
-  <p>This separate fictional exercise uses sample decisions and data. Workspace commands can import approved files and refresh the dashboard. This browser example stays offline.</p>
+  </section>
+  <section class="mix" aria-labelledby="reversal">
+    <div>
+      <div class="eyebrow">Separate sample · Simpson’s paradox</div>
+      <h2 id="reversal">The ranking flips when you pool campaigns.</h2>
+      <p>The close-up leads in both campaigns. The whole bag ran mostly in Discovery, where click rates were higher. Choose <b>All groups</b> to see why the whole bag leads overall.</p>
+      <a class="open" href="board/groups.html">Compare by campaign →</a>
+    </div>
+    <div>
+      <table aria-label="Outbound click-through rates by campaign and combined">
+        <thead><tr><th scope="col">Outbound CTR</th><th scope="col">Whole bag</th><th scope="col">Zipper pull</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Discovery</th><td>8.00%</td><td><strong>9.00%</strong></td></tr>
+          <tr><th scope="row">Returning</th><td>1.00%</td><td><strong>2.00%</strong></td></tr>
+          <tr><th scope="row">Pooled</th><td><strong>7.36%</strong></td><td>2.64%</td></tr>
+        </tbody>
+      </table>
+      <p class="source"><span>13–26 April 2026 · Data through 2 May 2026</span><a href="board/groups.csv" download>Campaign CSV</a></p>
+    </div>
+  </section>
+  <section class="learning" aria-labelledby="brief">
+    <div>
+      <div class="eyebrow">Northport · Reviewer decision</div>
+      <h2 id="brief">What goes into the next brief?</h2>
+      <p>After a separate click-rate test, a reviewer chose the demonstration as the control for the next ad. Open <strong>Outcomes</strong>, then <strong>Memory use</strong>, to see how that decision shaped the next draft.</p>
+    </div>
+    <a href="learning/index.html">Trace the decision →</a>
+  </section>
+  <details><summary>Why did the cost per qualified inquiry differ?</summary>
+    <p>An inquiry cost USD 5.70 for the whole bag and USD 5.72 for the close-up. The difference came from the share that qualified. For the whole bag, 57 of 119 inquiries qualified (48%). For the close-up, 61 of 91 qualified (67%).</p>
+    <p>Divide each ad’s total spend by its qualified inquiries. Use <a href="board.html#compare-example">Northport and the last 14 days</a> to check the figures. The images, copy and calls to action differ, so the results alone cannot tell us which change mattered.</p>
   </details>
-  <details><summary>What are competitors showing?</summary>
-  <p>Open <a href="watch/index.html">Competitor watch</a>. Three fictional bag makers show a product test. Explore the evidence, see which sample was incomplete, and download an original brief. No competitor sales or spend are inferred.</p>
-  <p>Use the <a href="capture.html">observation form</a> to practise recording a public ad. Browse the <a href="labels.html">label guide</a> to distinguish a hook from the way an ad makes its case. The full toolkit can refresh reports when approved files arrive.</p>
+  <details><summary>How would you test a single change?</summary>
+    <p>Keep the close-up as the control. <a href="board.html#edit-example">Edit a copy</a> and change only the headline to “Swap the pull. Keep the bag.” Keep the image, post text, call to action and delivery conditions fixed. Agree on the test duration and how to measure cost per qualified inquiry before you start.</p>
   </details>
-  <details><summary>What does the vision agent see?</summary>
-  <p>Open the <a href="portfolio.html">tagged portfolio</a> and inspect “Change the pull.” Its message is about a repair. The close-up also appears in the second card of “What if the pull breaks?” The same photograph serves two different openings. Open <strong>Compare similar work</strong> to see which parts, tags and questions match.</p>
-  <p>Check a proposed tag against its evidence in the <a href="labels.html">field guide</a>. Then inspect the <a href="thresholds.html">threshold example</a> to see a false alarm and a missed match. All tags and scores here are synthetic.</p>
-  </details>
-  <details><summary>Try an editable ad</summary>
-  <p><a href="creation/design.json" download>Download the sample design</a>, open the <a href="portfolio.html">portfolio</a> and choose <strong>Import edits</strong>. Change the headline, image or layout and preview a PNG. The sample uses local copy and a fictional product image. Optional AI copy and background generation require the full kit, a supported model and separate confirmation.</p>
-  </details>
-  <details><summary>Why did the cost differ?</summary>
-  <p>It cost almost the same to get an inquiry from each ad. The whole-bag ad averaged USD 5.70 and the detail ad averaged USD 5.72. The share that qualified was 48% for the whole bag and 67% for the detail.</p>
-  <p><strong>Check the calculation.</strong> For each ad, divide total spend by qualified inquiries. To reproduce the comparison in the <a href="board.html#compare-example">board</a>, use Northport and the last 14 days. Open Daily results or expand a tag to check the source. Confirm how your team defines a qualified inquiry before using your own figures.</p>
-  </details>
-  <details><summary>How to run the next test</summary>
-  <p>Of the 91 inquiries from the detail ad, 61 qualified. For the whole bag, 57 of 119 qualified. The images, copy and calls to action differ. These figures alone cannot tell us which change mattered.</p>
-  <p>Use the detail ad as the control. <a href="board.html#edit-example">Edit a copy</a> and change only the headline to “Swap the pull. Keep the bag.” Keep the image, post text, call to action and delivery conditions fixed. Decide how you will compare cost per qualified inquiry before the test starts. Review the new export before publishing.</p>
-  <p>The <a href="context/index.html">history example</a> uses all four weeks and a click-rate objective. Its recommendations answer a different question. Keep the reporting window and metric visible when passing evidence to another person or an assistant.</p>
-  </details>
-  <footer><span>Offline sample · Synthetic results and tags · No ad account connected</span><a href="start.html">Set up a brand</a><a href="import.html">Import results</a><a href="flow.html">Bring your own work →</a></footer>
+  <footer><span>Fictional examples · No ad account connected</span><a href="flow.html">Explore more workflows →</a></footer>
 </main>
 <script>
 const traffic=document.querySelector('#traffic'), outcome=document.querySelector('#outcome');
+const initialTakeaway=document.querySelector('#takeaway').textContent;
 function switchView(cost) {
   traffic.setAttribute('aria-pressed',String(!cost));
   outcome.setAttribute('aria-pressed',String(cost));
-  document.querySelectorAll('article').forEach((card,i)=>{
-    card.querySelector('.label').textContent=cost?'Cost per qualified inquiry':'Outbound click rate';
+  document.querySelector('.pair').classList.toggle('cost',cost);
+  document.querySelectorAll('.pair article').forEach((card,i)=>{
+    card.querySelector('.label').textContent=cost?'Cost per qualified inquiry':'Outbound CTR';
     card.querySelector('.value').textContent=(cost?['USD 11.91','USD 8.53']:['1.76%','1.74%'])[i];
     card.querySelector('.sub').textContent=(cost?['USD 678.87 / 57 qualified','USD 520.32 / 61 qualified']:['994 clicks / 56,572 impressions','755 clicks / 43,361 impressions'])[i];
-    card.querySelector('i').style.width=(cost?['100%','71.6%']:['100%','99.1%'])[i];
   });
   document.querySelector('#takeaway').textContent=cost?
-    'The detail ad cost 28% less per qualified inquiry. More of its inquiries qualified. Inspect the numbers below, then test a single change.':
-    'Click rates are almost tied. Switch to cost per qualified inquiry to see how the choice changes.';
+    'The close-up cost 28% less per qualified inquiry. Of its inquiries, 67% qualified, compared with 48% for the whole bag.':initialTakeaway;
 }
 traffic.onclick=()=>switchView(false);
 outcome.onclick=()=>switchView(true);

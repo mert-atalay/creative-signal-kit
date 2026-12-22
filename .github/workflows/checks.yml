@@ -19,7 +19,7 @@ jobs:
           - {os: windows-latest, python: '3.12'}
           - {os: macos-latest, python: '3.13'}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONUTF8: '1'
     steps:
@@ -66,6 +66,7 @@ jobs:
             exceptions=(--ignore-vuln CVE-2026-137940)
           fi
           uvx pip-audit==2.10.0 --strict --disable-pip --require-hashes -r requirements-design.txt "${exceptions[@]}"
+      - run: python tools/codex_skills.py --check
       - run: python kit.py doctor
       - run: python -m unittest discover -s tests -v
       - run: python tools/package_demo.py dist/demo
@@ -73,7 +74,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 axe-core@4.11.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps --only-shell chromium
           node tests/tour_browser.cjs
           node tests/board_browser.cjs
           node tests/portfolio_browser.cjs

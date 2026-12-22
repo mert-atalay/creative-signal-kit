@@ -1,64 +1,60 @@
-# Creative Signal Kit skills
+# Choose a Creative Signal Kit skill
+
+Pick the decision you need to make. For a question in ChatGPT or Claude, use one of the five Markdown files below. For a local workspace, jump to the [four plugin actions](#main-quest). The [extended skills](#extended-skills) cover production, research and review.
+
+## Five core skills
+
+Open a skill, copy its full Markdown into your chat or attach the file, then give the assistant the inputs in that row. You can start with the fictional examples without installing anything. A chat assistant may need the contents of linked files supplied separately.
+
+| My question | Skill | Try it with | Ask for |
+|---|---|---|---|
+| Why do similar click rates hide a cost gap? | [Performance diagnosis](performance-diagnosis/SKILL.md) | [Two ads and their results](../examples/strategy/performance-diagnosis.txt) | Where the gap appears, a competing explanation and one check |
+| What should I change in the next ad? | [Controlled iteration](controlled-iteration/SKILL.md) | [A headline to test](../examples/strategy/controlled-iteration.txt) | One change, what stays fixed and when to call the test inconclusive |
+| How do I turn an idea into a brief? | [Brief synthesis](brief-synthesis/SKILL.md) | [Brand rules](../config/brand.example.json) and a goal, such as explaining which part a commuter can replace | A one-page brief with the allowed claim and a way to test understanding |
+| Which suggestions have enough evidence? | [Evidence selection](evidence-selection/SKILL.md) | [A dated packet](../examples/context/agent.json) and the [selection schema](../schemas/selection.schema.json) | JSON with traceable choices or an empty list. [Validate it locally](../docs/context.md#use-a-controlled-ai-loop) before review |
+| What can I actually see in this ad? | [Evidence tagging](evidence-tagging/SKILL.md) | [A still](../examples/board/art/frame-0.webp) and the [frame labels](../config/taxonomy.json) in a chat that accepts images | A table of visible details, their locations and uncertainty. Leave unseen parts unknown |
+
+**Try performance diagnosis first.** Paste the skill and the two-ad example, then ask the following.
+
+> Use just these two fictional ads. Where does the difference in cost per qualified inquiry appear? Show your calculations, name one thing we should verify and tell me what we still cannot conclude.
+
+Check the answer against the [worked case](../docs/case.md). The evidence selection exercise uses a different date range and metric. Keep those results separate.
 
 ## Main Quest
 
-Start with the question you have. The three steps use four actions. The two clients share the same `SKILL.md` files in this directory.
+These four actions guide a local project. Choose any starting point. [Set up Claude Code or Codex](../docs/agent-quickstart.md) or read the [assistant guide](../docs/assistant-guide.md).
 
-| Step | Action | Claude Code | Codex |
-|---|---|---|---|
-| 1 · Set up | [Start with a demo or a brand](start/SKILL.md) | `/creative-signal-kit:start` | `$creative-signal-kit:start` |
-| 2 · Review | [Preflight the creative](preflight/SKILL.md) | `/creative-signal-kit:preflight` | `$creative-signal-kit:preflight` |
-| 3 · Compare & learn | [Compare ads within campaigns](compare/SKILL.md) | `/creative-signal-kit:compare` | `$creative-signal-kit:compare` |
-| 3 · Compare & learn | [Trace a lesson into your next brief](learn/SKILL.md) | `/creative-signal-kit:learn` | `$creative-signal-kit:learn` |
+| Action | What you get | Claude Code plugin | Codex plugin | Codex checkout |
+|---|---|---|---|---|
+| [Start](start/SKILL.md) | A fictional walkthrough or a private brand workspace | `/creative-signal-kit:start` | `$creative-signal-kit:start` | `$csk-start` |
+| [Preflight](preflight/SKILL.md) | A verdict on the export, the first fix and a recheck | `/creative-signal-kit:preflight` | `$creative-signal-kit:preflight` | `$csk-preflight` |
+| [Compare](compare/SKILL.md) | A delivery preview or a comparison within campaigns | `/creative-signal-kit:compare` | `$creative-signal-kit:compare` | `$csk-compare` |
+| [Learn](learn/SKILL.md) | A next test grounded in a reviewed outcome | `/creative-signal-kit:learn` | `$creative-signal-kit:learn` | `$csk-learn` |
 
-[Install the plugin or run from a checkout](../docs/agent-quickstart.md) · [Shared instructions](../AGENTS.md)
+The checkout entries point to the same files as the plugins. If Codex also shows a plugin prefix, search for `csk-start` and select the displayed entry.
 
-## Advanced and optional skills
+## Extended skills
 
-These 18 specialists help with a specific task. You can read each file directly or invoke it by replacing `start` in the commands above with the skill's folder name. For example, use `/creative-signal-kit:hook-lab` or `$creative-signal-kit:hook-lab` to test alternative openings.
+These 13 skills cover narrower tasks. Use a file directly or substitute its folder name in a command above. For example, try `/creative-signal-kit:hook-lab`, `$creative-signal-kit:hook-lab` or `$csk-hook-lab`.
 
-| When you have… | Use | Take away |
-| --- | --- | --- |
-| A new brand or a messy vocabulary | [Brand onboarding](brand-onboarding/SKILL.md) | A guided interview, a private setup file and a testable first decision |
-| A dated agent packet and candidate tests | [Evidence selection](evidence-selection/SKILL.md) | A grounded, machine-checkable choice or abstention |
-| A goal and scattered notes | [Brief synthesis](brief-synthesis/SKILL.md) | A single audience need, a proposition and its evidence limits |
-| A brief but similar-looking ideas | [Concept diversification](concept-diversification/SKILL.md) | Different reasons to pay attention and a way to compare them |
-| A concept for an image or a sequence | [Still and carousel](still-carousel/SKILL.md) | A background prompt, a compositing plan and editable copy |
-| A concept for motion | [Video storyboard](video-storyboard/SKILL.md) | Timed shots, a production prompt and a sound-off edit plan |
-| Finished media and approved processing rights | [Evidence tagging](evidence-tagging/SKILL.md) | Controlled observations with frame, card or copy evidence |
-| A script, layout or finished cut | [Copy and claim review](copy-claim-review/SKILL.md) | A record of what the audience could infer and what needs a fix |
-| Customer evidence and objections | [Audience insight](audience-insight/SKILL.md) | A sourced customer question and an alternative interpretation |
-| A rival library to follow | [Competitor watch](competitor-watch/SKILL.md) | A dated baseline, changes and uncertain coverage |
-| A public observation | [Competitor analysis](competitor-analysis/SKILL.md) | An original test based on your own proof |
-| Several advertisers | [Market patterns](market-patterns/SKILL.md) | Repeated techniques, exceptions and evidence gaps |
-| A specific execution | [Ad breakdown](ad-breakdown/SKILL.md) | A time- or card-based explanation |
-| A message needing a stronger opening | [Hook lab](hook-lab/SKILL.md) | Different tactics and the strongest line to test |
-| A presenter | [Creator script](creator-script/SKILL.md) | A shootable story with evidence and permission checks |
-| A design before launch | [Creative critique](creative-critique/SKILL.md) | Priority fixes, proof and acceptance checks |
-| A change in performance | [Performance diagnosis](performance-diagnosis/SKILL.md) | A daily or weekly interpretation with alternatives |
-| A promising control | [Controlled iteration](controlled-iteration/SKILL.md) | A challenger and a single declared difference |
+| I need to… | Skill | What I get |
+|---|---|---|
+| Set up brand rules | [Brand onboarding](brand-onboarding/SKILL.md) | A guided interview and a private setup file |
+| Interpret customer research | [Audience insight](audience-insight/SKILL.md) | A sourced customer question and an alternative reading |
+| Go beyond variations on one idea | [Concept diversification](concept-diversification/SKILL.md) | Distinct concepts and a way to compare them |
+| Try stronger openings | [Hook lab](hook-lab/SKILL.md) | Different tactics and one line to test |
+| Plan an image or sequence | [Still and carousel](still-carousel/SKILL.md) | A background prompt, layout and editable copy |
+| Plan a video | [Video storyboard](video-storyboard/SKILL.md) | Timed shots and a sound-off edit plan |
+| Write for a presenter | [Creator script](creator-script/SKILL.md) | A script with evidence and permission checks |
+| Check wording and implications | [Copy and claim review](copy-claim-review/SKILL.md) | Unsupported claims and proposed fixes |
+| Prioritize design fixes | [Creative critique](creative-critique/SKILL.md) | Specific edits and acceptance checks |
+| Understand an existing ad | [Ad breakdown](ad-breakdown/SKILL.md) | An explanation by shot or card |
+| Track a rival library | [Competitor watch](competitor-watch/SKILL.md) | A dated baseline, changes and coverage gaps |
+| Learn from a public ad | [Competitor analysis](competitor-analysis/SKILL.md) | An original test based on your own evidence |
+| Compare several advertisers | [Market patterns](market-patterns/SKILL.md) | Repeated techniques, exceptions and evidence gaps |
 
-[Seven worked strategy assignments](../docs/strategy-workflows.md) · [Competitor exercise](../docs/watch.md) · [Label guide](../docs/taxonomy.md)
+[Seven worked assignments](../docs/strategy-workflows.md) · [Competitor exercise](../docs/watch.md) · [Label guide](../docs/taxonomy.md) · [Review your own ads](../docs/first-campaign.md)
 
-For a full project, start with the brief, choose a concept, then follow either or both production paths. Review the draft before spending time on production. Review the actual export again because a crop, edit or sound effect can change the meaning.
+## Before sharing work
 
-## Using a specialist on its own
-
-For a hands-on rehearsal with your own images, use [first campaign](../docs/first-campaign.md). [Gemini Vision](../docs/gemini.md) automatically loads the evidence-tagging skill when preparing an observation. Other strategy and production skills are available as separate workflows.
-
-1. Open [the example brand configuration](../config/brand.example.json). For your own project, work from a copy with your approved rules. Share only the parts cleared for your model.
-2. Give the model one skill file, the relevant brand rules and a short assignment. Input preflight happens separately. A successful preflight does not establish claim approval or asset rights.
-3. Carry the completed handoff and its evidence references to the next skill. These are working notes. You do not need to import them into the kit or match an application schema.
-
-Try this planning exercise with the fictional Driftloom example.
-
-> Follow brief-synthesis/SKILL.md using the supplied example brand configuration. Plan a concept for a commuter considering a bag. Explore how to explain replaceable zipper pulls. Pick one relevant configured need and one permitted next step. No campaign results, customer quotes or cleared product photos are supplied. Label assumptions, keep the plan internal and list what production will need.
-
-For the next step, give the model the resulting brief and the concept skill. Ask for three ways to make the feature understandable without expanding the claim. Pick a route by name and pass it into a production skill.
-
-## Keep the evidence with the work
-
-- A brand rule controls what you may say. A source can support a fact. An observation tells you what happened in a specific context. A hypothesis gives you something to test. Keep these roles separate.
-- Use short, non-sensitive source labels that an authorized reviewer can trace. Keep private source files, individual records, credentials and access links out of prompts and handoffs. Leave unavailable inputs marked missing.
-- Verify permission for each use, including sending first-party material to a model, editing it and distributing the result. You can plan from descriptions while rights are unresolved.
-- The examples describe creative choices. They imply no platform preference, performance result or permission to publish.
+Use only material cleared for that assistant. Exclude credentials, individual records, private links and restricted quotations. Keep dates and source labels with the evidence. An observation can suggest a test. A reviewer still decides whether claims, rights and results support the next step.

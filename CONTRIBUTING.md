@@ -24,14 +24,14 @@ The last command checks the pinned packages against public advisories. It can re
 
 Keep `skills/<name>/SKILL.md` canonical. The [Claude manifest](.claude-plugin/plugin.json) and [portable manifest](plugin.json) both use the standard `skills/` directory. Register the same root in the [Claude marketplace](.claude-plugin/marketplace.json) and [Codex marketplace](.agents/plugins/marketplace.json). A plugin update needs a matching new version in both manifests, the Python package, `pyproject.toml` and `uv.lock`.
 
-Use a plain two-field YAML header with a lowercase hyphenated name matching its folder and one descriptive sentence. Keep names within 60 characters to leave room for optional checkout shortcuts. Update the [skills index](skills/README.md) and its tested counts when changing the catalog. Every Main Quest action must point at [AGENTS.md](AGENTS.md) and the [agent guide](docs/agent-quickstart.md). Keep the root `CLAUDE.md` a one-line import.
+Use a plain two-field YAML header with a lowercase hyphenated name matching its folder and one descriptive sentence. Keep names within 60 characters to leave room for tracked Codex checkout shortcuts. Update the [skills index](skills/README.md) and its tested counts when changing the catalog. Every Main Quest action must point at the [assistant guide](docs/assistant-guide.md) and [agent quickstart](docs/agent-quickstart.md). Keep [AGENTS.md](AGENTS.md) focused on code and routing. Keep the root `CLAUDE.md` a one-line import.
 
 ```sh
 uv run --locked --extra plugin-check python -m unittest discover -s tests -p 'test_plugins.py' -v
 python -m unittest discover -s tests -p 'test_codex_skills.py' -v
 ```
 
-The first command includes the optional YAML parser. The standard suite also enforces the restricted header format without adding a runtime dependency. Cross-platform tests exercise the optional shortcut generator in temporary folders. Never run it against a real workspace during a release check.
+Run `python tools/codex_skills.py` after a skill change and commit the generated pointers. Check them with `python tools/codex_skills.py --check`. The first command includes the optional YAML parser. The standard suite also enforces the restricted header format without adding a runtime dependency. Cross-platform tests exercise the shortcut generator in temporary folders. Never run it against a real workspace during a release check.
 
 For a release, validate both clients against a clean extraction in isolated profiles. Check `claude plugin validate --strict .claude-plugin/marketplace.json` and `claude plugin validate .claude-plugin/plugin.json`. Claude may warn that an installed plugin does not load its root CLAUDE.md as project context. Verify all four entry skills read the shared guide themselves. Follow the [local install guide](docs/agent-quickstart.md) in each client. Check `claude plugin details creative-signal-kit@creative-signal` and `codex plugin list --marketplace creative-signal --json`, then try the local example from an unrelated working folder. Check for extra cache files and duplicate commands. Keep real authorizations and client data out of the rehearsal.
 

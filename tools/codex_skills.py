@@ -1,4 +1,4 @@
-"""Create local Codex skill entry points for clients without plugin support."""
+"""Refresh the checked-in Codex pointers from the canonical skills."""
 
 import argparse
 import hashlib
@@ -59,7 +59,8 @@ def plan():
     if not stat.S_ISDIR(mode(SOURCES)) or not stat.S_ISREG(mode(ROOT / "AGENTS.md")):
         raise ValueError("Expected skills/ and AGENTS.md in the checkout")
     mode(OUTPUT.parent)
-    mode(OUTPUT)
+    output_mode = mode(OUTPUT)
+    expected = set()
     for folder in sorted(SOURCES.iterdir()):
         if not stat.S_ISDIR(mode(folder)):
             continue
@@ -68,15 +69,28 @@ def plan():
             continue
         data = entry(source)
         target = OUTPUT / f"csk-{folder.name}" / "SKILL.md"
+        expected.add(target)
         mode(target.parent)
         old = None
         if target_mode := mode(target):
             if not stat.S_ISREG(target_mode):
                 raise ValueError(f"Expected a file at {target.relative_to(ROOT)}")
             old = target.read_bytes()
-            if old != generated(old.rpartition(MARKER)[0]):
+            # Git can check out the same pointer with CRLF. Check the original
+            # LF digest while keeping the raw bytes for the pre-write check.
+            normalized = old.replace(b"\r\n", b"\n")
+            if normalized != generated(normalized.rpartition(MARKER)[0]):
                 raise ValueError(f"Refusing to overwrite {target.relative_to(ROOT)}")
+            if normalized == data:
+                data = old
         yield target, old, data
+    # A removed or renamed skill must not leave a broken entry in the picker.
+    # Never delete a file automatically, even when it has a generated marker.
+    if stat.S_ISDIR(output_mode):
+        for folder in sorted(OUTPUT.glob("csk-*")):
+            path = folder / "SKILL.md"
+            if path not in expected and stat.S_ISDIR(mode(folder)) and mode(path):
+                raise ValueError(f"No canonical skill for {path.relative_to(ROOT)}")
 
 
 def main():

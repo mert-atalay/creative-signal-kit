@@ -1,13 +1,13 @@
 ---
 name: start
-description: Use when someone wants to try Creative Signal Kit, set up a brand, or resume a local workspace.
+description: Try the fictional ad comparison, set up a brand or resume a local Creative Signal Kit workspace.
 ---
 
-# Set up
+# Try the case or set up a brand
 
-Read [AGENTS.md](../../AGENTS.md) and the [agent quickstart](../../docs/agent-quickstart.md) relative to this installed SKILL.md. Use the guide’s command prefix and absolute paths. Keep private work outside the kit and plugin cache. Stay offline. Never request personal records, credentials or uploads.
+Read the [assistant guide](../../docs/assistant-guide.md) and [agent quickstart](../../docs/agent-quickstart.md) relative to this file. Use the quickstart’s command prefix and fresh, absolute paths for outputs outside the kit and plugin cache. Keep the work local. Never request personal records, credentials or uploads.
 
-**Just exploring?** Open the [fictional case](../../examples/index.html) locally. Compare click rate with cost per qualified inquiry. The ads drew similar click rates, yet the detail ad cost less per qualified inquiry. Ask what the team would test next. Keep examples out of real history.
+**Just exploring?** Open the [fictional case](../../examples/index.html) locally. Compare the two Northport stills in the [worked case](../../docs/case.md). They drew similar click rates. A larger share of inquiries qualified for the detail ad, which cost less per qualified inquiry. Check the qualification rule and follow-up window before proposing a test. Several creative elements changed together, so the cause remains open. Keep examples out of real history.
 
 **Already set up?** Run only the status check below on the supplied workspace. Check [history compatibility](../../docs/history-upgrades.md) before changing settings.
 

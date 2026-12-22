@@ -1,5 +1,7 @@
 # What changed in competitors’ ads?
 
+**[Experimental research workflow](experimental/watch.md)** · Keep external observations separate from owned ad results.
+
 Open `examples/watch/index.html` locally. The fictional example compares three advertisers across three dates. A local product team has to decide whether to film a repair demonstration.
 
 ![Competitor watch with a dated comparison and a specific test](watch-preview.png)

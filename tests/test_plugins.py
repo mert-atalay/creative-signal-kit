@@ -23,8 +23,16 @@ except ImportError:
 
 NAME = "creative-signal-kit"
 MARKET = "creative-signal"
-CORE = ("start", "preflight", "compare", "learn")
+ACTIONS = ("start", "preflight", "compare", "learn")
+CORE = (
+    "performance-diagnosis",
+    "controlled-iteration",
+    "brief-synthesis",
+    "evidence-selection",
+    "evidence-tagging",
+)
 SKILLS = ROOT / "skills"
+POINTERS = ROOT / ".agents/skills"
 
 
 def header(path):
@@ -37,7 +45,7 @@ def header(path):
     if not result:
         raise ValueError("Expected a two-field YAML header")
     name, desc, body = result.groups()
-    if name != path.parent.name or len(name) > 64 or not body.strip():
+    if name != path.parent.name or len(name) > 60 or not body.strip():
         raise ValueError("Invalid name, path or body")
     for value in (name, desc):
         if value.lower() in {"yes", "no", "true", "false", "on", "off", "null"}:
@@ -85,8 +93,8 @@ class PluginTests(TestCase):
         self.assertRegex(__version__, r"^\d+\.\d+\.\d+$")
         # Both hosts discover skills/*/SKILL.md implicitly. Do not silently
         # register another tree, an untested hook or an MCP process.
-        self.assertFalse((ROOT / "mcp.json").exists())
-        self.assertFalse((ROOT / ".mcp.json").exists())
+        for path in ("mcp.json", ".mcp.json", "hooks/hooks.json"):
+            self.assertFalse((ROOT / path).exists(), path)
         self.assertEqual(set(portable["extensions"]), {"com.openai"})
         meta = portable["extensions"]["com.openai"]
         self.assertEqual(set(meta), {"onboardingSkill", "interface"})
@@ -130,29 +138,48 @@ class PluginTests(TestCase):
         self.assertEqual(
             (ROOT / "CLAUDE.md").read_text(encoding="utf-8").strip(), "@AGENTS.md"
         )
-        rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        router = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("docs/assistant-guide.md", router)
+        rules = (ROOT / "docs/assistant-guide.md").read_text(encoding="utf-8")
         self.assertIn("Main Quest", rules)
         guide = (ROOT / "docs/agent-quickstart.md").read_text(encoding="utf-8")
         catalog = (SKILLS / "README.md").read_text(encoding="utf-8")
-        front = (ROOT / "README.md").read_text(encoding="utf-8")
-        for name in CORE:
+        for name in ACTIONS:
             _, _, body = header(SKILLS / name / "SKILL.md")
-            self.assertIn("../../AGENTS.md", body)
+            self.assertIn("../../docs/assistant-guide.md", body)
             self.assertIn("../../docs/agent-quickstart.md", body)
-            for text in (front, rules):
-                self.assertIn(f"skills/{name}/SKILL.md", text)
+            self.assertIn(f"../skills/{name}/SKILL.md", rules)
             for text in (catalog, guide):
                 self.assertIn(f"/{NAME}:{name}", text)
                 self.assertIn(f"${NAME}:{name}", text)
+                self.assertIn(f"$csk-{name}", text)
         self.assertIn("claude plugin marketplace add ./\n", guide)
         self.assertIn("codex plugin marketplace add .\n", guide)
-        self.assertIn(f"/plugin install {NAME}@{MARKET}", front)
-        self.assertIn(f"codex plugin add {NAME}@{MARKET}", front)
+        self.assertIn(f"/plugin install {NAME}@{MARKET}", guide)
+        self.assertIn(f"codex plugin add {NAME}@{MARKET}", guide)
+
+    def test_menu_groups_each_canonical_skill_once(self):
+        index = (SKILLS / "README.md").read_text(encoding="utf-8")
+        guide = (ROOT / "docs/agent-quickstart.md").read_text(encoding="utf-8")
+        sections = dict(
+            re.findall(r"^## (.+?)\n([\s\S]*?)(?=^## |\Z)", index, re.MULTILINE)
+        )
+
+        def links(text):
+            return re.findall(r"\]\(([a-z0-9-]+)/SKILL\.md\)", text)
+
+        self.assertCountEqual(links(sections["Five core skills"]), CORE)
+        self.assertCountEqual(links(sections["Main Quest"]), ACTIONS)
+        self.assertEqual(len(links(sections["Extended skills"])), 13)
+        self.assertCountEqual(
+            links(index), [p.parent.name for p in SKILLS.glob("*/SKILL.md")]
+        )
+        for name in CORE:
+            self.assertIn(f"(../skills/{name}/SKILL.md)", guide)
 
     def test_all_discovered_skills_and_local_references(self):
         dirs = sorted(p for p in SKILLS.iterdir() if p.is_dir())
-        index = (SKILLS / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(len(dirs), len(CORE) + 18)
+        self.assertEqual(len(dirs), len(ACTIONS) + len(CORE) + 13)
         self.assertEqual(set(SKILLS.rglob("SKILL.md")), {d / "SKILL.md" for d in dirs})
         names = set()
         for d in dirs:
@@ -162,7 +189,6 @@ class PluginTests(TestCase):
                 name, _, body = header(path)
                 self.assertNotIn(name, names)
                 names.add(name)
-                self.assertIn(f"({name}/SKILL.md)", index)
                 for match in re.findall(r"\]\(([^)\s]+)\)", body):
                     if match.startswith(("https://", "#")):
                         continue
@@ -192,7 +218,7 @@ class PluginTests(TestCase):
             with self.assertRaises(ValueError):
                 header(path)
 
-    def test_all_shortcuts_in_a_clean_cross_platform_checkout(self):
+    def test_checked_in_pointers_match_a_clean_cross_platform_build(self):
         with TemporaryDirectory(prefix="Plugin test space ") as tmp:
             root = Path(tmp)
             shutil.copytree(SKILLS, root / "skills")
@@ -207,13 +233,18 @@ class PluginTests(TestCase):
                     check=True,
                     capture_output=True,
                 )
-            pointers = list((root / ".agents/skills").glob("*/SKILL.md"))
-            self.assertEqual(len(pointers), len(list(SKILLS.glob("*/SKILL.md"))))
-            for shortcut in pointers:
+            expected = {f"csk-{d.parent.name}" for d in SKILLS.glob("*/SKILL.md")}
+            self.assertEqual(
+                set(POINTERS.rglob("SKILL.md")),
+                {POINTERS / name / "SKILL.md" for name in expected},
+            )
+            for shortcut in sorted(POINTERS.glob("*/SKILL.md")):
                 self.assertFalse(shortcut.is_symlink() or shortcut.parent.is_symlink())
                 name = shortcut.parent.name.removeprefix("csk-")
                 _, description, _ = header(SKILLS / name / "SKILL.md")
                 text = shortcut.read_text(encoding="utf-8")
+                rebuilt = root / shortcut.relative_to(ROOT)
+                self.assertEqual(text, rebuilt.read_text(encoding="utf-8"), name)
                 self.assertIn(f"name: csk-{name}\n", text)
                 self.assertEqual(
                     json.loads(text.splitlines()[2].split(": ", 1)[1]), description

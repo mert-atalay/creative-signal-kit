@@ -2,12 +2,26 @@
 
 For the first session, [prepare a pair](first-campaign.md), [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations. [Connection checks](connections.md) are optional.
 
+## Core commands
+
+After [installation](#install-the-cli), run `python kit.py launch` to try the fictional case offline. Use `python kit.py --help` for the full list, or `python kit.py board --help` for one command’s inputs and flags. Put global options such as `--workspace DIR` before the command.
+
+| Command | Use it to |
+|---|---|
+| `launch` | Open the [interactive demo](../examples/index.html) in your browser. |
+| `onboard` | Set up a [private brand workspace](onboarding.md). In an agent, choose [start](agent-quickstart.md#first-conversation). |
+| `review` | Check a [local batch](workflow.md#bring-your-own-exports) against the brief and print JSON. |
+| `board` | Build an [interactive HTML report](board.md) to compare ad performance. |
+| `learn` | Sync approved results and review [evidence for the next brief](learning.md) in a workspace. |
+| `tag-batch` | [Preview tagging requests](tag-batch.md#rehearse-with-a-fictional-ad) locally. The default dry run requires no key and sends nothing. |
+
+**Advanced / optional commands** appear alphabetically below the six core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
+
 ## Install the CLI
 
 From the extracted project, use `uv run --locked kit.py launch` for the offline tour. Replace `python kit.py` with `uv run --locked kit.py` for other commands. To include slide export and the full test suite, use `uv sync --locked --extra design`, then `uv run --locked --extra design python -m unittest discover -s tests`. The project lock is checked against `pyproject.toml`. Keep the checkout together.
 
 Alternatively, install one hashed dependency list with pip. The design export includes the core dependencies.
-
 
 Run these commands in the project folder with Python 3.11 or newer.
 

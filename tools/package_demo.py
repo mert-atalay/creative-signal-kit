@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import posixpath
 import re
@@ -42,7 +43,16 @@ PAGES = (
     "board/batch.json",
     "board/art/frame-0.webp",
     "board/art/frame-4.webp",
+    "strategy/performance-diagnosis.txt",
+    "strategy/controlled-iteration.txt",
     "design.pptx",
+)
+CORE_SKILLS = (
+    "performance-diagnosis",
+    "controlled-iteration",
+    "brief-synthesis",
+    "evidence-selection",
+    "evidence-tagging",
 )
 REFERENCES = (
     "LICENSE",
@@ -50,6 +60,11 @@ REFERENCES = (
     "docs/create-ad.md",
     "docs/portfolio.md",
     "docs/watch.md",
+    "docs/experimental/watch.md",
+    "docs/case.md",
+    "config/taxonomy.json",
+    "config/brand.example.json",
+    "schemas/selection.schema.json",
     "docs/tag-batch.md",
     "docs/first-ad.md",
     "docs/first-campaign.md",
@@ -57,7 +72,7 @@ REFERENCES = (
     "docs/history-upgrades.md",
     "docs/connections.md",
     "docs/gemini.md",
-    "skills/evidence-tagging/SKILL.md",
+    *(f"skills/{name}/SKILL.md" for name in CORE_SKILLS),
     "docs/meta.md",
     "docs/workflow.md",
     "docs/board.md",
@@ -152,8 +167,9 @@ def _relocate(source, data, paths):
         )
         text = _MARKDOWN.sub(markdown, text)
         if source.startswith("docs/"):
+            home = posixpath.relpath("index.html", posixpath.dirname(paths[source]))
             text = (
-                "> **[Offline demo](../index.html)** · Run commands from the full source checkout. "
+                f"> **[Offline demo]({home})** · Run commands from the full source checkout. "
                 "Items marked *full source* are available there.\n\n" + text
             )
         return text.encode("utf8")
@@ -212,8 +228,59 @@ def _payload(*, refresh=False):
     return payload
 
 
+def _add_file(archive, name, data):
+    info = ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = 0o100644 << 16
+    archive.writestr(info, data, compress_type=ZIP_DEFLATED)
+
+
+def _skills_zip(payload):
+    """Use only the already fingerprinted teaching material and five skill sources."""
+    assets = {
+        "strategy/performance-diagnosis.txt": "examples/performance-diagnosis.txt",
+        "strategy/controlled-iteration.txt": "examples/controlled-iteration.txt",
+        "config/brand.example.json": "examples/brand.example.json",
+        "context/agent.json": "examples/agent.json",
+        "schemas/selection.schema.json": "examples/selection.schema.json",
+        "config/taxonomy.json": "examples/taxonomy.json",
+        "board/art/frame-4.webp": "examples/detail.webp",
+        "board/delivery.csv": "examples/board/delivery.csv",
+        "LICENSE": "LICENSE",
+    }
+    assets.update({f"skills/{name}/SKILL.md": f"{name}.md" for name in CORE_SKILLS})
+    out = io.BytesIO()
+    with ZipFile(out, "w") as archive:
+        _add_file(
+            archive,
+            "START.txt",
+            (
+                "Five creative decisions · fictional examples only\n\n"
+                "Unzip first. In Claude or ChatGPT, attach one Markdown file and the corresponding "
+                "example files below. You can also paste their contents. Never send unapproved data.\n\n"
+                "1. performance-diagnosis.md + examples/performance-diagnosis.txt\n"
+                "Ask why the ads have different costs per qualified inquiry. Compare qualification shares. "
+                "You should see USD 11.91 versus USD 8.53 per qualified inquiry, about 28% less for the close-up. "
+                "These fictional figures cover 13–26 April 2026, reported through 2 May. They cannot show cause.\n"
+                "2. controlled-iteration.md + examples/controlled-iteration.txt — test one edit.\n"
+                "3. brief-synthesis.md + examples/brand.example.json — explain which part can be replaced.\n"
+                "4. evidence-selection.md + examples/agent.json and selection.schema.json — use this separate study on its own.\n"
+                "5. evidence-tagging.md + examples/detail.webp and taxonomy.json — describe visible evidence only.\n\n"
+                "A reference to the full source is optional further reading. No CLI or connection is required.\n"
+            ).encode("utf8"),
+        )
+        for source, name in assets.items():
+            # Links in the validated site already point to site-relative destinations.
+            data = payload[source]
+            if name.endswith(".md"):
+                data = _relocate(source, data, assets)
+            _add_file(archive, name, data)
+    return out.getvalue()
+
+
 def build(target):
     payload = _payload()
+    payload["five-skills.zip"] = _skills_zip(payload)
     payload["START.txt"] = (
         b"Open index.html in a browser. Keep these files together.\n"
         b"All examples are fictional. No keys, registration or uploads are needed.\n"
@@ -226,16 +293,21 @@ def build(target):
     if target.exists():
         raise ValueError("Choose a fresh output folder")
     folder.mkdir(parents=True)
+    # Reachable even under a restrictive maintainer umask. Only touch new,
+    # allowlisted synthetic output. Private workspaces keep their own modes.
+    target.chmod(0o755)
+    folder.chmod(0o755)
     with ZipFile(archive, "x") as demo:
         for name, data in sorted(payload.items()):
             path = folder / name
-            path.parent.mkdir(exist_ok=True, parents=True)
+            parent = folder
+            for part in Path(name).parts[:-1]:
+                parent = parent / part
+                parent.mkdir(exist_ok=True)
+                parent.chmod(0o755)
             path.write_bytes(data)
-            # Only the reviewed fictional release is intended for shared hosting.
-            info = ZipInfo(name)
-            info.create_system = 3
-            info.external_attr = 0o100644 << 16
-            demo.writestr(info, data, compress_type=ZIP_DEFLATED)
+            path.chmod(0o644)
+            _add_file(demo, name, data)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (target / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n", encoding="utf8")
     return archive

@@ -16,7 +16,7 @@ const header = 'Ad ID,Reporting starts,Reporting ends,Amount spent (USD),Impress
 const python = (...args) => execFileSync(process.env.PYTHON || 'python',args,{cwd:root,encoding:'utf8'});
 
 async function save(page,button,expected) {
-  const ready = page.waitForEvent('download');
+  const ready = page.waitForEvent('download', {timeout: 15000});
   await page.click(button);
   const file = await ready;
   assert.equal(file.suggestedFilename(),expected);

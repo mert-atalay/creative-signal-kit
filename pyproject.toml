@@ -1,6 +1,6 @@
 [project]
 name = "creative-signal-kit"
-version = "1.0.2"
+version = "1.0.3"
 description = "Local creative review, performance analysis and reviewed learning."
 requires-python = ">=3.11"
 readme = "README.md"
