@@ -1,0 +1,48 @@
+# Tag media or draft copy with Gemini
+
+Both commands below send content to Google and may incur charges. For local review, use `python kit.py review private/batch.json` instead.
+
+## Before sending anything
+
+1. Confirm permission to send the exact content for this purpose. Review your provider account's terms, retention and billing settings. Remove private metadata, signed links and unnecessary personal information **before** preparing a revision. The adapter sends the original bytes, including embedded metadata and audio.
+2. Have your secret manager supply `GEMINI_API_KEY` in the process environment. Keep it out of files, prompts and command arguments. The adapter reads only this variable and sends it in the `x-goog-api-key` header.
+3. Replace `MODEL_ID` with a bare model ID available to your account. For tagging choose a model that supports the supplied media, system instructions and JSON Schema output through [generateContent](https://ai.google.dev/api/generate-content). A model alias can change over time. The CLI records the requested ID with periods converted to hyphens.
+
+## Tag one prepared revision
+
+Use the same brand, revision and files you used for local preparation. Set `checks.rights` to `documented` only when you have verified those rights. The command checks the bytes against each recorded digest and writes a new batch.
+
+```sh
+python kit.py --brand private/brand.json tag private/batch.json \
+  --revision draft-a --model MODEL_ID --locale en \
+  --media private/ad.png --output private/tagged.json --allow-upload
+
+python kit.py --brand private/brand.json review private/tagged.json
+```
+
+The request includes the ordered files, headline, primary copy, CTA, part dimensions and durations, format, completeness, locale, tagging instructions and allowed label values. The CLI omits the target labels, destination field, past results and other revisions. Check the vocabulary for sensitive terms before upload.
+
+| Input | Local checks and limits |
+| --- | --- |
+| Still | One JPEG, PNG or WebP. The displayed dimensions must match the manifest. Animated images and images over 40 million pixels are rejected. |
+| Carousel | List every file after one `--media` flag, in original order. The batch limit is 128 parts. The chosen model can impose tighter limits. |
+| Video | Use a short MP4. Preparation requires `ffprobe`. The adapter recognizes an initial `ftyp` box with major brand `isom`, `iso2`, `mp41`, `mp42`, `avc1` or `M4V `. This check does not establish codec support. |
+
+The CLI accepts up to 15,000,000 raw bytes in total. The adapter caps the entire request at 20,000,000 bytes **after** base64 encoding and adding the instructions and schema. Leave room for this overhead. Prepare a new revision if you re-export the file. No file hosting or URL fetch is used. See Google's [image input](https://ai.google.dev/gemini-api/docs/image-understanding) and [video input](https://ai.google.dev/gemini-api/docs/video-understanding) guides.
+
+The adapter asks for named rows to keep the [structured output schema](https://ai.google.dev/gemini-api/docs/structured-output) small. It rejects repeated names and reconstructs the kit's tag maps. The host checks the full vocabulary, evidence references, timing and coverage. These checks cannot establish whether an observation is true. Video processing can miss short overlays and speech. Verify claims, labels, time spans and audio against the original. See the [vision review guide](vision.md).
+
+## Write a draft
+
+```sh
+python kit.py --brand private/brand.json write brief-synthesis private/assignment.txt \
+  --model MODEL_ID --allow-upload --output private/brief.md
+```
+
+This sends the selected skill, assignment and brand context as text. Review the brand name, voice, needs, palette, allowed CTAs, forbidden terms and **entire claims register** first. Treat returned Markdown as untrusted draft text. Check claims, links, approval scope and expiry before using it.
+
+## Handling errors
+
+Each invocation makes at most one direct HTTPS request to `generativelanguage.googleapis.com`. It uses a 120-second socket timeout and a 2 MiB response cap. The client follows no redirects and performs no automatic retries. Blocked, truncated, malformed or ambiguous replies fail the run. A timeout can occur after Google receives the request. Record the failed attempt and check your account before deciding to retry.
+
+Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` with an explicit authorization decision. Calling `observe` or `write` directly initiates a network request and bypasses CLI permission checks. The [offline tests](../tests/test_gemini.py) mock the transport. They do not establish live model compatibility or observation accuracy.

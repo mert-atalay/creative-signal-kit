@@ -1,0 +1,19 @@
+# Privacy and responsible use
+
+Creative Signal Kit runs on a trusted local machine. It does not authenticate operators, authorize a tenant, isolate untrusted files or host a secure review portal. The sample brand, aliases, marks, thresholds and evidence are fixtures only. An uploaded label, reviewed flag or matching digest cannot establish permission.
+
+## Data flow
+
+- Inspection, preparation, JSON validation, review, CSV analysis and HTML rendering run locally. Treat inputs as trusted, sanitized operator files. Keep image decoders and ffprobe patched. Use a sandbox if accepting external uploads. Do not expose this CLI as a public service.
+- The HTML reports contain human-readable material including copy, evidence and aggregate figures. The creative report can contain draft thumbnails if explicitly requested. Reports embed their own data. Anyone with a file can read it. Do not host private exports on a public website. A feedback file never grants approval.
+- The optional Gemini CLI transmits the selected content to Google with `--allow-upload`. See [tag and write](docs/gemini.md) and [embedding](docs/embeddings.md) for the exact boundary. The caller must separately verify provider terms, processing region and retention. Image metadata and audio can contain private information. Redact before creating hashes. An API key in an environment variable is still accessible to processes you run in that environment.
+- The [Insights exporter](docs/meta.md) reads an explicitly identified ad and account metadata. Give the connector only approved read access. Never place access tokens in URLs, files, prompts, screenshots, terminal history, issues or source control.
+- The kit does not follow links in ads. Treat model output, imported copy and transcripts as untrusted data. Check generated Markdown and links before rendering or opening. Do not let a model set rights, destinations, inventory, policy, workspace, asset binding or human approval.
+
+## Before sharing a fork
+
+Keep real material in a separate private working directory. The included ignore list is a convenience, not access control. Review the staged diff and all history. Scan examples, screenshots, PDFs, generated schemas, output tables and report files. In particular, compiling a private taxonomy into the tracked schemas directory can disclose internal values. Write custom contracts to a private path.
+
+Publish only content you can redistribute. Respect withdrawal and retention requests across copies, cached outputs, media, vectors and logs. Do not infer personal traits, identity or consent from imagery or audio.
+
+Report suspected exposure privately to the repository owner. Revoke affected credentials first. Use a minimal synthetic reproduction with no real customer material.

@@ -1,0 +1,2378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scoped creative batch",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "workspace_id": {
+      "const": "demo"
+    },
+    "brand_version": {
+      "const": "driftloom-1"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "captured_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "scope_verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "captured_at",
+        "complete",
+        "scope_verified"
+      ],
+      "additionalProperties": false
+    },
+    "overlaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "northport",
+                "lakeside"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          }
+        },
+        "required": [
+          "locations",
+          "valid_from",
+          "valid_to",
+          "evidence_ref"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 2048,
+      "uniqueItems": false
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "execution_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "revision_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "location_id": {
+            "type": "string",
+            "enum": [
+              "northport",
+              "lakeside"
+            ]
+          },
+          "parent_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "experiment": {
+            "type": "string",
+            "enum": [
+              "none",
+              "hook_test",
+              "visual_test",
+              "placement_variant",
+              "localization"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "recent",
+              "archived"
+            ]
+          },
+          "last_delivery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intent": {
+            "type": "object",
+            "properties": {
+              "need": {
+                "type": "string",
+                "enum": [
+                  "repair",
+                  "routine",
+                  "comparison"
+                ]
+              },
+              "objective": {
+                "type": "string",
+                "enum": [
+                  "awareness",
+                  "consideration",
+                  "conversion",
+                  "retention"
+                ]
+              },
+              "hypothesis": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "need",
+              "objective",
+              "hypothesis"
+            ],
+            "additionalProperties": false
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "vertical"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "static",
+              "carousel",
+              "video"
+            ]
+          },
+          "completeness": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "dynamic_pool"
+            ]
+          },
+          "copy": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              },
+              "headline": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              },
+              "cta": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              },
+              "host": {
+                "type": "string",
+                "pattern": "^[a-z0-9.-]+$"
+              },
+              "claim_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                },
+                "minItems": 0,
+                "maxItems": 80,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "primary",
+              "headline",
+              "cta",
+              "host",
+              "claim_refs"
+            ],
+            "additionalProperties": false
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "rights": {
+                "type": "string",
+                "enum": [
+                  "documented",
+                  "restricted",
+                  "unknown"
+                ]
+              },
+              "mark": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "claim_review": {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "needs_review",
+                  "rejected"
+                ]
+              }
+            },
+            "required": [
+              "rights",
+              "mark",
+              "claim_review"
+            ],
+            "additionalProperties": false
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "asset_id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                },
+                "media": {
+                  "type": "string",
+                  "enum": [
+                    "image",
+                    "video"
+                  ]
+                },
+                "sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dhash64": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{16}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "duration_ms": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "regions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "logo",
+                          "copy",
+                          "subtitle",
+                          "cta",
+                          "product"
+                        ]
+                      },
+                      "box": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "uniqueItems": false
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "layer",
+                          "human",
+                          "ocr",
+                          "model"
+                        ]
+                      },
+                      "start_ms": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end_ms": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "box",
+                      "source",
+                      "start_ms",
+                      "end_ms"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0,
+                  "maxItems": 2048,
+                  "uniqueItems": false
+                }
+              },
+              "required": [
+                "part",
+                "asset_id",
+                "media",
+                "sha256",
+                "dhash64",
+                "width",
+                "height",
+                "duration_ms",
+                "regions"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 128,
+            "uniqueItems": false
+          },
+          "vision": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "taxonomy_version": {
+                    "const": "signals-v1"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "model",
+                      "human",
+                      "synthetic"
+                    ]
+                  },
+                  "model_ref": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                  },
+                  "prompt_version": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                  },
+                  "observed_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "locale": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                        },
+                        "part": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "pixels",
+                            "ocr",
+                            "speech",
+                            "sound",
+                            "primary",
+                            "headline",
+                            "destination",
+                            "platform_cta",
+                            "sequence"
+                          ]
+                        },
+                        "box": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "minItems": 4,
+                              "maxItems": 4,
+                              "uniqueItems": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "start_ms": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "end_ms": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 220,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "part",
+                        "source",
+                        "box",
+                        "start_ms",
+                        "end_ms",
+                        "note"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 0,
+                    "maxItems": 5000,
+                    "uniqueItems": false
+                  },
+                  "segments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "part": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "start_ms": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "end_ms": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tags": {
+                          "$ref": "#/$defs/visual"
+                        }
+                      },
+                      "required": [
+                        "part",
+                        "start_ms",
+                        "end_ms",
+                        "tags"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 2048,
+                    "uniqueItems": false
+                  },
+                  "axes": {
+                    "type": "object",
+                    "properties": {
+                      "asset_type": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "product_demo",
+                              "testimonial",
+                              "creator_piece",
+                              "editorial",
+                              "animation",
+                              "graphic",
+                              "photo",
+                              "walkthrough",
+                              "mixed",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "visual_format": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "direct_to_camera",
+                              "macro_demo",
+                              "side_by_side",
+                              "step_sequence",
+                              "montage",
+                              "screen_recording",
+                              "stop_motion",
+                              "still_scene",
+                              "kinetic_type",
+                              "mixed",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "intended_audience": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "commuters",
+                              "existing_owners",
+                              "first_time_buyers",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "need": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "repair",
+                              "routine",
+                              "comparison",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "messaging_theme": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "small_repairs",
+                              "daily_carry",
+                              "part_comparison",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "angle": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "how_it_works",
+                              "benefit",
+                              "objection",
+                              "risk_reduction",
+                              "cost",
+                              "local_relevance",
+                              "identity",
+                              "discovery",
+                              "comparison",
+                              "proof",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "hook_tactic": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "question",
+                              "demonstration",
+                              "pattern_break",
+                              "number",
+                              "contradiction",
+                              "direct_address",
+                              "story",
+                              "problem",
+                              "result_first",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "headline_tactic": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "question",
+                              "feature",
+                              "benefit",
+                              "command",
+                              "specific_result",
+                              "comparison",
+                              "testimonial",
+                              "invitation",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "seasonality": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "evergreen",
+                              "season",
+                              "holiday",
+                              "event",
+                              "deadline",
+                              "launch",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "offer_type": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "price_reduction",
+                              "bundle",
+                              "trial",
+                              "gift",
+                              "service",
+                              "availability",
+                              "financing",
+                              "other",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "story_structure": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "one_idea",
+                              "problem_solution",
+                              "tutorial",
+                              "before_after",
+                              "list",
+                              "comparison",
+                              "objection_answer",
+                              "narrative",
+                              "demo_reveal",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "proof_type": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "demonstration",
+                              "test_result",
+                              "credential",
+                              "quoted_experience",
+                              "feature_detail",
+                              "local_detail",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "objection": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "price",
+                              "time",
+                              "fit",
+                              "effort",
+                              "trust",
+                              "complexity",
+                              "quality",
+                              "availability",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "benefit": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "functional",
+                              "economic",
+                              "emotional",
+                              "social",
+                              "convenience",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "call_to_action": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "learn",
+                              "shop",
+                              "visit",
+                              "request",
+                              "contact",
+                              "subscribe",
+                              "download",
+                              "none",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "first_reveal": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "opening",
+                              "middle",
+                              "closing",
+                              "throughout",
+                              "absent",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "audio_role": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "voiceover",
+                              "dialogue",
+                              "music",
+                              "ambient",
+                              "silent",
+                              "mixed",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "sound_off": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "complete",
+                              "partial",
+                              "unintelligible",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "sequence_logic": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "standalone",
+                              "ordered",
+                              "independent_cards",
+                              "loop",
+                              "mixed",
+                              "unclear",
+                              "inapplicable"
+                            ]
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                            },
+                            "minItems": 0,
+                            "maxItems": 16,
+                            "uniqueItems": true
+                          },
+                          "confidence": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "evidence_ids",
+                          "confidence"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "asset_type",
+                      "visual_format",
+                      "intended_audience",
+                      "need",
+                      "messaging_theme",
+                      "angle",
+                      "hook_tactic",
+                      "headline_tactic",
+                      "seasonality",
+                      "offer_type",
+                      "story_structure",
+                      "proof_type",
+                      "objection",
+                      "benefit",
+                      "call_to_action",
+                      "first_reveal",
+                      "audio_role",
+                      "sound_off",
+                      "sequence_logic"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "taxonomy_version",
+                  "source",
+                  "model_ref",
+                  "prompt_version",
+                  "observed_at",
+                  "locale",
+                  "evidence",
+                  "segments",
+                  "axes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vectors": {
+            "type": "object",
+            "properties": {
+              "visual": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "space": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": -1000000000.0,
+                          "maximum": 1000000000.0
+                        },
+                        "minItems": 1,
+                        "maxItems": 8192,
+                        "uniqueItems": false
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "values"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "message": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "space": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": -1000000000.0,
+                          "maximum": 1000000000.0
+                        },
+                        "minItems": 1,
+                        "maxItems": 8192,
+                        "uniqueItems": false
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "values"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "joint": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "space": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": -1000000000.0,
+                          "maximum": 1000000000.0
+                        },
+                        "minItems": 1,
+                        "maxItems": 8192,
+                        "uniqueItems": false
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "values"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "visual",
+              "message",
+              "joint"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "concept_id",
+          "execution_id",
+          "revision_id",
+          "location_id",
+          "parent_revision_id",
+          "experiment",
+          "status",
+          "last_delivery",
+          "intent",
+          "placement",
+          "format",
+          "completeness",
+          "copy",
+          "checks",
+          "parts",
+          "vision",
+          "vectors"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500,
+      "uniqueItems": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "workspace_id",
+    "brand_version",
+    "as_of",
+    "inventory",
+    "overlaps",
+    "units"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "visual": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "full_bleed",
+                "caption_band",
+                "grid",
+                "split",
+                "stacked",
+                "sparse",
+                "text_led",
+                "collage",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "subject": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "product",
+                "speaker",
+                "person_using_product",
+                "group",
+                "hands",
+                "location",
+                "diagram",
+                "text",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "setting": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "studio",
+                "home",
+                "outside",
+                "workplace",
+                "transport",
+                "retail",
+                "graphic",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "framing": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "macro",
+                "close",
+                "medium",
+                "wide",
+                "overhead",
+                "screen",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "camera": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "locked",
+                "handheld",
+                "pan",
+                "tilt",
+                "track",
+                "zoom",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "documentary",
+                "designed",
+                "illustration",
+                "cinematic",
+                "creator",
+                "screen",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "text_density": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "zero",
+                "light",
+                "moderate",
+                "heavy",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "brand_mark": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "clear",
+                "partial",
+                "absent",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "visible_cta": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "button",
+                "text",
+                "both",
+                "absent",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "action": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "reveal",
+                "demonstrate",
+                "compare",
+                "explain",
+                "interact",
+                "hold",
+                "none",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "attention_anchor": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "face",
+                "hand",
+                "object",
+                "headline",
+                "mark",
+                "motion",
+                "environment",
+                "multiple",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "contrast": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                "mixed",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "transition_in": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "start",
+                "cut",
+                "dissolve",
+                "wipe",
+                "graphic",
+                "continuous",
+                "swipe",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        },
+        "role": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "opening",
+                "context",
+                "problem",
+                "proof",
+                "instruction",
+                "payoff",
+                "action",
+                "multi",
+                "unclear",
+                "inapplicable"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "evidence_ids",
+            "confidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "layout",
+        "subject",
+        "setting",
+        "framing",
+        "camera",
+        "style",
+        "text_density",
+        "brand_mark",
+        "visible_cta",
+        "action",
+        "attention_anchor",
+        "contrast",
+        "transition_in",
+        "role"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

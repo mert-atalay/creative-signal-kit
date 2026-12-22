@@ -1,0 +1,20 @@
+{
+  "concept_id": "repair",
+  "execution_id": "detail",
+  "revision_id": "draft-a",
+  "location_id": "northport",
+  "placement": "portrait",
+  "intent": {
+    "need": "repair",
+    "objective": "consideration",
+    "hypothesis": "Showing the pull in close-up helps people name the replaceable part."
+  },
+  "copy": {
+    "primary": "Take a closer look at the pull on the zipper.",
+    "headline": "Replaceable zipper pulls",
+    "cta": "See the part",
+    "host": "northport.example",
+    "claim_refs": ["pull"]
+  },
+  "checks": {"rights": "unknown", "mark": null, "claim_review": "needs_review"}
+}

@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-@style-hash@'; script-src 'sha256-@script-hash@'">
+<title>Creative Signal Kit · Batch review</title>
+<style>
+:root{--ink:#133936;--muted:#536962;--lime:#c1f175;--line:#dcded6;--paper:#fffefa}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f2ea;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main,header>div{width:min(92%,1210px);margin:auto}
+header{background:var(--ink);color:var(--paper)}
+header>div,.spread,.row,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div,.spread{justify-content:space-between}
+header>div{padding:18px 0}
+.logo{font-size:18px;font-weight:650;letter-spacing:-.5px}
+svg{color:var(--lime)}
+.label,small,code{font:12px/1.45 ui-monospace,Menlo,monospace}
+.label{font-weight:bold;letter-spacing:1.1px;text-transform:uppercase}
+#source{background:var(--lime);color:var(--ink);padding:5px 11px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(40px,5.3vw,76px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:5px 0 12px}
+h2{font-size:25px;line-height:1.22;letter-spacing:-.8px}
+h3{font-size:17px;letter-spacing:-.3px;margin:20px 0 8px}
+.muted,footer,small,label{color:var(--muted);font-size:13px}
+.intro{padding:clamp(25px,4vw,55px) 0 30px;align-items:flex-end}
+.intro>div{flex:1 1 320px}
+.intro label{min-width:min(200px,100%)}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid transparent;border-radius:8px;padding:9px 12px;background:none}
+button{text-align:left}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #d47311;outline-offset:2px}
+label{font-weight:600;display:block;max-width:100%}
+select{display:block;width:100%;background:var(--paper);border-color:#b7c2b8;color:var(--ink);font-weight:600;font-size:15px;margin:5px 0}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.panel{padding:clamp(18px,2.2vw,32px);border-radius:20px;background:var(--paper);border:1px solid var(--line)}
+.panel>.label{display:block;color:var(--muted);margin-bottom:10px}
+.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dark label,.dark .muted{color:#cfdfd7}
+.dark .label{color:var(--lime)}
+.controls{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:22px 0 10px}
+.dark select{background:#254c48;color:white;border:1px solid #66837b;color-scheme:dark}
+.scroll{overflow:auto;padding:5px}
+table{width:100%;min-width:300px;border-spacing:4px;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:500;padding:4px 0;text-align:left}
+thead th:not(:first-child){text-align:center;width:18%}
+td{text-align:center;background:#214742;border-radius:7px;color:#a6beb6}
+td button{font-weight:bold;font-size:19px;background:#dcf5b5;color:var(--ink);width:100%;text-align:center}
+td button:hover,td button[aria-pressed=true]{background:var(--lime);box-shadow:0 0 0 2px var(--ink) inset,0 0 0 3px white inset}
+.dark p{margin-top:14px}
+#members button{width:100%;padding:11px 0;border-radius:0;border-top:1px solid #4d6c65;color:var(--lime)}
+#members button:hover{text-decoration:underline}
+.tabs{margin:20px 0 12px;gap:5px}
+.tabs button{font-size:14px;font-weight:600;border-color:var(--line);padding:8px 12px}
+.tabs button:hover,.entry:hover,summary:hover{background:#f0f4e8}
+.tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.entry{display:block;width:100%;border-top:1px solid var(--line);border-radius:0;padding:16px 2px}
+.entry strong{display:block;font-weight:600;font-size:18px;line-height:1.35;margin:6px 0}
+.entry .muted{display:block}
+.badge{display:inline-block;border-radius:5px;padding:3px 8px;background:#e4eae8;font-size:13px;font-weight:650}
+.Ready{background:#dcf5b5;color:#265333}
+.Refine{background:#ffe6ad;color:#70490a}
+.Hold{background:#ffd8cd;color:#882f24}
+footer{margin:26px 0;padding-top:15px;border-top:1px solid #cdd0c6}
+body:has(dialog[open]){overflow:hidden}
+dialog{width:min(720px,100%);max-width:100%;max-height:94dvh;border:0;border-radius:20px;background:var(--paper);padding:0;color:var(--ink)}
+dialog::backdrop{background:#061d1bb0}
+.bar{background:var(--ink);color:white;position:sticky;top:0;padding:14px 22px;z-index:1}
+.bar button{color:var(--lime);border-color:#739790;padding:5px 10px}
+#detail{padding:clamp(18px,3vw,32px)}
+#detail h2{font:normal 31px/1.15 Georgia,serif;margin:12px 0 8px;letter-spacing:-1px}
+#detail p{margin:6px 0}
+.finding,.part{padding:13px 16px;background:#f4f3ec;border-radius:10px;margin:9px 0}
+details{border-top:1px solid var(--line);padding:5px 0}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+summary .muted{font-weight:400}
+summary+p{padding-top:4px}
+blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:530px){
+  body{font-size:14px}
+  .intro{gap:15px}
+  .intro label{width:100%}
+  .tabs button{padding:7px;font-size:13px}
+  .controls{grid-template-columns:minmax(0,1fr);gap:5px}
+  .panel{padding:17px 14px}
+  .scroll{margin:0 -10px}
+  table{min-width:270px}
+  th{font-size:12px}
+  td button{padding:8px}
+  .entry strong{font-size:16px}
+}
+.feedback-save {padding:10px 12px;border:0;background:#183b36;color:white;border-radius:7px;cursor:pointer} .finding .row{flex-wrap:wrap}
+.thumb {float:right;width:72px;max-height:100px;object-fit:contain;margin:0 0 10px 12px;border-radius:6px} .preview{width:min(100%,340px);max-height:420px;object-fit:contain;display:block;margin:14px auto;border-radius:8px}
+</style>
+</head>
+<body>
+<header><div>
+  <span class="row logo">
+    <svg width="31" height="29" viewBox="0 0 31 29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 12v5M9 7v15M15 3v23M21 10v9M27 6v17"/>
+    </svg>Creative Signal Kit
+  </span>
+  <span id="source" class="label"></span>
+</div></header>
+<main>
+  <noscript>This report needs JavaScript enabled to view the embedded review.</noscript>
+  <section class="spread intro">
+    <div>
+      <p id="context" class="label"></p>
+      <h1>Creative review</h1>
+      <p id="scope"></p>
+    </div>
+    <label>Location<select id="market"></select></label>
+  </section>
+  <div class="grid">
+    <section class="panel dark" aria-labelledby="coverage">
+      <span class="label">01 / Inventory</span>
+      <h2 id="coverage">Concept coverage</h2>
+      <div class="controls">
+        <label>Group by<select id="axis"></select></label>
+        <label>Status<select id="state"></select></label>
+      </div>
+      <div id="matrix" class="scroll"></div>
+      <div id="members" aria-live="polite"></div>
+      <p class="muted">Each cell counts distinct concepts. Select a number to see its revisions. A dash means no matching records in this scope.</p>
+      <p id="threshold" class="muted"></p>
+    </section>
+    <section class="panel" aria-labelledby="reviews">
+      <span class="label">02 / Preflight</span>
+      <h2 id="reviews">Drafts for review</h2>
+      <div id="grades" class="tabs" role="group" aria-label="Filter drafts by review grade"></div>
+      <div id="queue" aria-live="polite"></div>
+      <p class="muted">Select a draft for findings, comparisons and evidence. Ready still requires human review.</p>
+    </section>
+  </div>
+  <footer class="spread"><span id="meaning"></span><span id="versions"></span></footer>
+</main>
+<dialog id="inspect" aria-labelledby="revision">
+  <div class="bar spread"><strong id="revision"></strong><button id="close" autofocus>Close ×</button></div>
+  <div id="detail"></div>
+</dialog>
+<script type="application/json" id="snapshot">@snapshot@</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('snapshot').textContent);
+const {report, units, minimum} = data;
+const revisions = new Map(units.map(u => [u.revision_id, u]));
+const results = new Map(report.results.map(r => [r.revision_id, r]));
+const local = units.filter(u => u.local);
+const market = byId('market'), axis = byId('axis'), state = byId('state');
+const unique = values => [...new Set(values)];
+const human = key => ({below_screen:'Below similarity thresholds',safe_rect:'Placement overlap',declared_headline_test:'Headline test',mark_visibility:'Mark visibility',video_review:'Video review'}[key] || key).replaceAll('_', ' ').replace(/^./, s => s.toUpperCase());
+const time = item => item.start_ms == null ? '' : ' · ' + item.start_ms/1000 + '–' + item.end_ms/1000 + ' s';
+const inLocation = u => u.location_id === market.value;
+
+// Append text nodes only. Keep source text out of markup, styles and event handlers.
+function el(tag, cls, ...children) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.append(...children);
+  return node;
+}
+const note = text => el('p', 'muted', text);
+const badge = grade => el('span', 'badge ' + grade, grade);
+function button(text, handler) {
+  const b = el('button', '', text);
+  b.addEventListener('click', handler);
+  return b;
+}
+function disclosure(title, ...body) {
+  return el('details', '', el('summary', '', title), ...body);
+}
+
+byId('source').textContent = data.demo ? 'Synthetic demo' :
+  units.some(u => u.vision?.source === 'synthetic') ? 'Includes synthetic evidence' : 'Offline report';
+byId('context').textContent = data.brand + '  /  ' + report.as_of.replace('T', ' ').replace('Z', ' UTC');
+byId('scope').textContent = report.inventory === 'scoped'
+  ? 'Scoped inventory · Drafts and eligible local peers'
+  : 'Batch only · Inventory unverified. Coverage includes drafts only.';
+byId('threshold').textContent = 'Missing tags and confidence below ' + minimum + ' appear as unclear.';
+byId('meaning').textContent = report.meaning;
+byId('versions').textContent = 'Policy ' + report.policy_version + ' · Taxonomy ' + report.taxonomy_version;
+for (const id of unique(local.map(u => u.location_id))) market.add(new Option(human(id), id));
+for (const field of unique(['angle', ...local.flatMap(u => Object.keys(u.vision?.axes || {}))])) {
+  axis.add(new Option(human(field), field));
+}
+
+function group(u) {
+  const tag = u.vision?.axes[axis.value];
+  if (!tag) return 'unclear';
+  if (tag.value === 'inapplicable' && axis.value !== 'angle') return tag.value;
+  return (tag.confidence ?? 0) >= minimum ? tag.value : 'unclear';
+}
+
+function matrix() {
+  const members = byId('members');
+  members.replaceChildren();
+  const table = el('table', '');
+  table.setAttribute('aria-label', 'Distinct concepts by ' + human(axis.value) + ' and format');
+  const formats = ['static', 'carousel', 'video'];
+  const headers = [axis.value, ...formats].map(k => el('th', '', human(k)));
+  table.append(el('thead', '', el('tr', '', ...headers)));
+  const items = local.filter(inLocation);
+  for (const status of state.value ? [state.value] : unique(items.map(u => u.status))) {
+    const rows = items.filter(u => u.status === status);
+    const body = el('tbody', '');
+    table.append(body);
+    for (const value of unique(rows.map(group))) {
+      const heading = el('th', '', human(value), el('br', ''), el('span', 'muted', human(status)));
+      heading.scope = 'row';
+      const row = el('tr', '', heading);
+      body.append(row);
+      for (const format of formats) {
+        const matches = rows.filter(u => u.format === format && group(u) === value);
+        if (!matches.length) {
+          row.append(el('td', '', '–'));
+          continue;
+        }
+        const count = unique(matches.map(u => u.concept_id)).length;
+        const label = [value, status, format].map(human).join(' · ');
+        const cell = button(count, () => {
+          const open = cell.getAttribute('aria-pressed') !== 'true';
+          table.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          members.replaceChildren();
+          if (!open) return;
+          cell.setAttribute('aria-pressed', 'true');
+          members.append(el('h3', '', label));
+          for (const u of matches) {
+            members.append(button(u.concept_id + ' / ' + u.revision_id + ' ↗', () => inspect(u)));
+          }
+        });
+        cell.setAttribute('aria-label', label + ' · ' + count + ' distinct concepts');
+        cell.setAttribute('aria-pressed', 'false');
+        row.append(el('td', '', cell));
+      }
+    }
+  }
+  byId('matrix').replaceChildren(table);
+}
+
+function thumbnail(part,css) {
+  const image=el('img',css);
+  image.src='data:image/jpeg;base64,'+part.preview;
+  image.alt='Draft preview, part '+part.part;
+  return image;
+}
+function queue() {
+  const items = report.results.filter(r => inLocation(revisions.get(r.revision_id)));
+  const grades = byId('grades'), list = byId('queue');
+  grades.replaceChildren();
+  function select(grade) {
+    for (const b of grades.children) b.setAttribute('aria-pressed', String(b.value === grade));
+    list.replaceChildren();
+    for (const r of items.filter(r => grade === 'All' || r.grade === grade)) {
+      const u = revisions.get(r.revision_id);
+      const line = el('span', 'spread', el('code', '', u.revision_id + ' / ' + human(u.format)), badge(r.grade));
+      const b = button(line, () => inspect(u));
+      b.className = 'entry';
+      if(u.parts[0]?.preview) b.append(thumbnail(u.parts[0],'thumb'));
+      const summary = unique(r.issues.map(i => human(i.code))).join(' · ') || 'No preflight flags';
+      b.append(el('strong', '', u.copy.headline), el('span', 'muted', summary + '  ↗'));
+      list.append(b);
+    }
+    if (!list.children.length) list.append(note('No matching drafts in this location.'));
+  }
+  for (const grade of ['All', 'Ready', 'Refine', 'Hold']) {
+    const n = grade === 'All' ? items.length : items.filter(r => r.grade === grade).length;
+    const b = button(grade + '  ' + n, () => select(grade));
+    b.value = grade;
+    grades.append(b);
+  }
+  select('All');
+}
+
+function feedback(result, issue) {
+  const menu = el('select', '');
+  menu.setAttribute('aria-label','Feedback on '+human(issue.code));
+  for (const v of ['accept','incorrect','intentional_variation','irrelevant','request_review']) menu.add(new Option(human(v), v));
+  const save = button('Save feedback', () => {
+    const record = {
+      workspace_id:data.workspace, event_id:'event-'+crypto.randomUUID(),
+      revision_id:result.revision_id, finding_id:issue.finding_id,
+      actor_ref:'local-reviewer', role:'reviewer', recorded_at:new Date().toISOString(),
+      policy_version:report.policy_version,taxonomy_version:report.taxonomy_version,response:menu.value
+    };
+    const blob = new Blob([JSON.stringify(record, null, 2)], {type:'application/json'});
+    const link = el('a','');
+    link.download = record.event_id + '.json';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href), 30000);
+  });
+  save.className='feedback-save';
+  return disclosure('Record feedback',el('div','row',menu,save),note('Downloads a local record. No approval or rule change.'));
+}
+
+function findings(container, result) {
+  container.append(el('h3', '', 'Findings'));
+  if (!result.issues.length) container.append(note('No preflight flags. A reviewer still needs to check this revision.'));
+  for (const i of result.issues) {
+    container.append(el('div', 'finding',
+      el('div', 'row', badge(i.level), el('strong', '', human(i.code))),
+      el('p', '', i.action), feedback(result, i)));
+  }
+  container.append(el('h3', '', 'Comparisons'));
+  if (!result.comparisons.length) container.append(note('No eligible peers in this review.'));
+  for (const c of result.comparisons) {
+    const peer = revisions.get(c.revision_id);
+    const scores = Object.entries(c.scores).map(([name, score]) =>
+      human(name) + ' ' + (score ?? 'unavailable') + (c.threshold_hits.includes(name) ? ' (threshold met)' : ''));
+    const title = human(c.relationship) + ' · ' + c.revision_id;
+    const d = disclosure(title,
+      note(human(peer.location_id) + ' · ' + human(peer.status) + ' · ' + human(peer.format)),
+      el('p', '', peer.copy.headline),
+      el('p', '', peer.copy.primary + ' · ' + peer.copy.cta),
+      note('Shared file ' + (c.shared_asset ? 'yes' : 'no') + ' · Same copy ' + (c.same_copy ? 'yes' : 'no')
+        + ' · Minimum dHash distance ' + (c.min_dhash_distance ?? 'unavailable')),
+      note('Cosine similarity · ' + scores.join(' · ')));
+    container.append(d);
+  }
+}
+
+function tagList(tags, anchors) {
+  const list = el('div', '');
+  const unknown = [];
+  for (const [key, tag] of Object.entries(tags)) {
+    const title = human(key) + ' · ' + human(tag.value);
+    if (tag.confidence === null && !tag.evidence_ids.length) {
+      unknown.push(title);
+      continue;
+    }
+    const confidence = tag.confidence === null ? '' :
+      ' · ' + tag.confidence + (tag.confidence < minimum ? ' (below threshold)' : '');
+    const row = disclosure(title + confidence);
+    for (const id of tag.evidence_ids) {
+      const a = anchors.get(id);
+      const locator = (a.part ? ' · Part ' + a.part : '') + time(a) + (a.box ? ' · [' + a.box.join(', ') + ']' : '');
+      row.append(el('blockquote', '', el('small', '', human(a.source) + ' / ' + id + locator), el('p', '', a.note)));
+    }
+    list.append(row);
+  }
+  if (unknown.length) list.append(disclosure('Unclear or inapplicable', ...unknown.map(note)));
+  return list;
+}
+
+function evidence(container, u) {
+  const v = u.vision;
+  const anchors = new Map(v?.evidence.map(a => [a.id, a]));
+  container.append(el('h3', '', 'Tags & evidence'));
+  if (v) {
+    container.append(note(human(v.source) + ' · ' + v.model_ref + ' · ' + v.observed_at),
+      note('Expand a tag to inspect its sources. Confidence is an estimate.'),
+      tagList(v.axes, anchors));
+  } else container.append(note('No observations supplied.'));
+  container.append(el('h3', '', 'Parts & placement'),
+    note(human(u.placement) + ' · Target ' + u.spec.width + ' × ' + u.spec.height
+      + ' · Safe rectangle [' + u.spec.safe_rect.join(', ') + ']'));
+  for (const p of u.parts) {
+    const title = (u.format === 'carousel' ? 'Card ' : 'Part ') + p.part + ' · ' + p.asset_id;
+    const info = human(p.media) + ' · ' + p.width + ' × ' + p.height + (p.duration_ms ? ' · ' + p.duration_ms/1000 + ' s' : '');
+    const block = el('div', 'part', el('strong', '', title), note(info));
+    if(p.preview)block.append(thumbnail(p,'preview'));
+    for (const r of p.regions) {
+      block.append(note(human(r.kind) + ' / ' + r.source + ' · [' + r.box.join(', ') + ']' + time(r)));
+    }
+    for (const segment of (v?.segments || []).filter(s => s.part === p.part)) {
+      block.append(disclosure('Visual tags' + time(segment), tagList(segment.tags, anchors)));
+    }
+    container.append(block);
+  }
+}
+
+function inspect(u) {
+  const modal = byId('inspect'), body = byId('detail');
+  const result = results.get(u.revision_id);
+  byId('revision').textContent = u.revision_id;
+  body.replaceChildren(
+    el('div', 'spread', el('code', '', [u.location_id, u.format, u.completeness].map(human).join(' / ')),
+      badge(result?.grade ?? human(u.status))),
+    el('h2', '', u.copy.headline), el('p', '', u.copy.primary),
+    note('CTA · ' + u.copy.cta + '  /  Destination · ' + u.copy.host),
+    note('Expected host · ' + u.expected_host),
+    note('Concept · ' + u.concept_id + '  /  Execution · ' + u.execution_id),
+    disclosure('Brief · ' + human(u.intent.need) + ' / ' + human(u.intent.objective), el('p', '', u.intent.hypothesis)));
+  for (const p of u.parts.filter(p => p.preview))body.append(thumbnail(p,'preview'));
+  if (result) findings(body, result);
+  else body.append(note('Inventory reference only. This revision has no draft review.'));
+  evidence(body, u);
+  modal.showModal();
+  modal.scrollTop = 0;
+}
+
+function refresh() {
+  state.replaceChildren(new Option('All statuses', ''));
+  for (const status of unique(local.filter(inLocation).map(u => u.status))) state.add(new Option(human(status), status));
+  matrix();
+  queue();
+}
+byId('close').onclick = () => byId('inspect').close();
+market.onchange = refresh;
+axis.onchange = state.onchange = matrix;
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private analysis receipt",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "output_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "model_revision": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "preprocessing_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "taxonomy_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "prompt_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "requested_sampling_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "effective_sampling_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "trial": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "partial",
+        "blocked",
+        "failed"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "images": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "sampled",
+            "missing",
+            "inapplicable"
+          ]
+        },
+        "frames": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "sampled",
+            "missing",
+            "inapplicable"
+          ]
+        },
+        "speech": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "sampled",
+            "missing",
+            "inapplicable"
+          ]
+        },
+        "copy": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "missing",
+            "inapplicable"
+          ]
+        }
+      },
+      "required": [
+        "images",
+        "frames",
+        "speech",
+        "copy"
+      ],
+      "additionalProperties": false
+    },
+    "vector_spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "visual",
+              "message",
+              "joint"
+            ]
+          },
+          "space": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "dimensions": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model_ref": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "pooling": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "normalization": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          }
+        },
+        "required": [
+          "view",
+          "space",
+          "dimensions",
+          "model_ref",
+          "pooling",
+          "normalization"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "human_status": {
+      "type": "string",
+      "enum": [
+        "unreviewed",
+        "disputed",
+        "reviewed",
+        "adjudicated"
+      ]
+    },
+    "retention_until": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "run_id",
+    "revision_id",
+    "input_digest",
+    "output_digest",
+    "model_ref",
+    "model_revision",
+    "provider",
+    "region",
+    "preprocessing_ref",
+    "taxonomy_digest",
+    "policy_digest",
+    "prompt_digest",
+    "requested_sampling_ref",
+    "effective_sampling_ref",
+    "trial",
+    "started_at",
+    "finished_at",
+    "status",
+    "coverage",
+    "vector_spaces",
+    "human_status",
+    "retention_until"
+  ],
+  "additionalProperties": false
+}

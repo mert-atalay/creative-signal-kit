@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Feedback event",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "finding_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "actor_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "designer",
+        "operator",
+        "reviewer"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "taxonomy_version": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "response": {
+      "type": "string",
+      "enum": [
+        "accept",
+        "incorrect",
+        "intentional_variation",
+        "irrelevant",
+        "request_review"
+      ]
+    }
+  },
+  "required": [
+    "workspace_id",
+    "event_id",
+    "revision_id",
+    "finding_id",
+    "actor_ref",
+    "role",
+    "recorded_at",
+    "policy_version",
+    "taxonomy_version",
+    "response"
+  ],
+  "additionalProperties": false
+}

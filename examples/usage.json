@@ -1,0 +1,18 @@
+{
+  "workspace_id": "demo",
+  "usage_id": "placement-a",
+  "platform": "example",
+  "account_ref": "regional",
+  "campaign_ref": "commute",
+  "ad_group_ref": "local",
+  "ad_ref": "pull-detail",
+  "creative_ref": "pull-close",
+  "location_id": "northport",
+  "placement": "portrait",
+  "revision_id": "control",
+  "combination": "verified",
+  "starts_at": "2026-04-02T00:00:00Z",
+  "ends_before": null,
+  "observed_at": "2026-04-03T10:30:00Z",
+  "provenance_ref": "fixture-export"
+}

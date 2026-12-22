@@ -1,0 +1,40 @@
+{
+  "version": "signals-v1",
+  "axes": {
+    "asset_type": ["product_demo","testimonial","creator_piece","editorial","animation","graphic","photo","walkthrough","mixed"],
+    "visual_format": ["direct_to_camera","macro_demo","side_by_side","step_sequence","montage","screen_recording","stop_motion","still_scene","kinetic_type","mixed"],
+    "intended_audience": "$audiences",
+    "need": "$needs",
+    "messaging_theme": "$themes",
+    "angle": ["how_it_works","benefit","objection","risk_reduction","cost","local_relevance","identity","discovery","comparison","proof"],
+    "hook_tactic": ["question","demonstration","pattern_break","number","contradiction","direct_address","story","problem","result_first","none"],
+    "headline_tactic": ["question","feature","benefit","command","specific_result","comparison","testimonial","invitation","none"],
+    "seasonality": ["evergreen","season","holiday","event","deadline","launch"],
+    "offer_type": ["none","price_reduction","bundle","trial","gift","service","availability","financing","other"],
+    "story_structure": ["one_idea","problem_solution","tutorial","before_after","list","comparison","objection_answer","narrative","demo_reveal"],
+    "proof_type": ["demonstration","test_result","credential","quoted_experience","feature_detail","local_detail","none"],
+    "objection": ["price","time","fit","effort","trust","complexity","quality","availability","none"],
+    "benefit": ["functional","economic","emotional","social","convenience","none"],
+    "call_to_action": ["learn","shop","visit","request","contact","subscribe","download","none"],
+    "first_reveal": ["opening","middle","closing","throughout","absent"],
+    "audio_role": ["voiceover","dialogue","music","ambient","silent","mixed"],
+    "sound_off": ["complete","partial","unintelligible"],
+    "sequence_logic": ["standalone","ordered","independent_cards","loop","mixed"]
+  },
+  "frames": {
+    "layout": ["full_bleed","caption_band","grid","split","stacked","sparse","text_led","collage","mixed"],
+    "subject": ["product","speaker","person_using_product","group","hands","location","diagram","text","mixed"],
+    "setting": ["studio","home","outside","workplace","transport","retail","graphic","mixed"],
+    "framing": ["macro","close","medium","wide","overhead","screen"],
+    "camera": ["locked","handheld","pan","tilt","track","zoom","mixed"],
+    "style": ["documentary","designed","illustration","cinematic","creator","screen","mixed"],
+    "text_density": ["zero","light","moderate","heavy"],
+    "brand_mark": ["clear","partial","absent"],
+    "visible_cta": ["button","text","both","absent"],
+    "action": ["reveal","demonstrate","compare","explain","interact","hold","none"],
+    "attention_anchor": ["face","hand","object","headline","mark","motion","environment","multiple"],
+    "contrast": ["high","medium","low","mixed"],
+    "transition_in": ["start","cut","dissolve","wipe","graphic","continuous","swipe"],
+    "role": ["opening","context","problem","proof","instruction","payoff","action","multi"]
+  }
+}

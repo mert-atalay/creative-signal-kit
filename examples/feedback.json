@@ -1,0 +1,12 @@
+{
+  "workspace_id": "demo",
+  "event_id": "note-one",
+  "revision_id": "sequence",
+  "finding_id": "flag-b67a44c12901626b5533",
+  "actor_ref": "reviewer-one",
+  "role": "designer",
+  "recorded_at": "2026-04-03T11:30:00Z",
+  "policy_version": "driftloom-1",
+  "taxonomy_version": "signals-v1",
+  "response": "request_review"
+}

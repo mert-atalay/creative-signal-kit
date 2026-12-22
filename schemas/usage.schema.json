@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historical placement binding",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "usage_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "platform": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "account_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "campaign_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "ad_group_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "ad_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "creative_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "location_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "placement": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    },
+    "revision_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "combination": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "ends_before": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "provenance_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "usage_id",
+    "platform",
+    "account_ref",
+    "campaign_ref",
+    "ad_group_ref",
+    "ad_ref",
+    "creative_ref",
+    "location_id",
+    "placement",
+    "revision_id",
+    "combination",
+    "starts_at",
+    "ends_before",
+    "observed_at",
+    "provenance_ref"
+  ],
+  "additionalProperties": false
+}

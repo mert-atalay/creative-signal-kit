@@ -1,0 +1,2025 @@
+{
+  "schema_version": "1.0",
+  "workspace_id": "demo",
+  "brand_version": "driftloom-1",
+  "as_of": "2026-04-03T11:00:00Z",
+  "inventory": {
+    "captured_at": "2026-04-03T10:30:00Z",
+    "complete": true,
+    "scope_verified": true
+  },
+  "overlaps": [],
+  "units": [
+    {
+      "revision_id": "control",
+      "concept_id": "detail",
+      "execution_id": "exec-detail",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": null,
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Viewers can name the part they can replace."
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Look closely at the pull on the zipper.",
+        "headline": "Replaceable zipper pulls",
+        "cta": "See the part",
+        "host": "northport.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": "np-lockup",
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "pull",
+          "media": "image",
+          "sha256": "d9202d2f17067b9412e51a5e2955ebac5bd2a3c30260c4bd0b5e751e48f3934b",
+          "dhash64": "00ff00ff00ff00ff",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-04-03T10:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "macro",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "h",
+            "source": "headline",
+            "note": "Replaceable zipper pulls",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "p",
+            "source": "primary",
+            "note": "Look closely at the pull on the zipper.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "cta",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0",
+            "source": "pixels",
+            "note": "Close view of the pull tab in the centre.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "visual_format": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "angle": {
+            "value": "how_it_works",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "headline_tactic": {
+            "value": "feature",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "seasonality": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "offer_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "story_structure": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "proof_type": {
+            "value": "feature_detail",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "evidence_ids": [
+              "cta"
+            ],
+            "confidence": 0.91
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sound_off": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": {
+          "space": "toy-visual-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "headline-test",
+      "concept_id": "detail",
+      "execution_id": "exec-detail",
+      "location_id": "northport",
+      "parent_revision_id": "control",
+      "experiment": "hook_test",
+      "status": "draft",
+      "last_delivery": null,
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Viewers can name the part they can replace."
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Look closely at the pull on the zipper.",
+        "headline": "Which part of this zipper can you replace?",
+        "cta": "See the part",
+        "host": "northport.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": "np-lockup",
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "pull",
+          "media": "image",
+          "sha256": "d9202d2f17067b9412e51a5e2955ebac5bd2a3c30260c4bd0b5e751e48f3934b",
+          "dhash64": "00ff00ff00ff00ff",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-04-03T10:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "macro",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "h",
+            "source": "headline",
+            "note": "Which part of this zipper can you replace?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "p",
+            "source": "primary",
+            "note": "Look closely at the pull on the zipper.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "cta",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0",
+            "source": "pixels",
+            "note": "Close view of the pull tab in the centre.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "visual_format": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "angle": {
+            "value": "how_it_works",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "headline_tactic": {
+            "value": "question",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "seasonality": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "offer_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "story_structure": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "proof_type": {
+            "value": "feature_detail",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "evidence_ids": [
+              "cta"
+            ],
+            "confidence": 0.91
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sound_off": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": {
+          "space": "toy-visual-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message-v1",
+          "values": [
+            0,
+            1,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "remote",
+      "concept_id": "detail",
+      "execution_id": "exec-detail",
+      "location_id": "lakeside",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": null,
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Viewers can name the part they can replace."
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Look closely at the pull on the zipper.",
+        "headline": "Which part of this zipper can you replace?",
+        "cta": "See the part",
+        "host": "lakeside.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": "ls-lockup",
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "remote-pull",
+          "media": "image",
+          "sha256": "b3d38bd9b92190de88e17c9d0858da5de90d8e50986162874b7b73fb89085b98",
+          "dhash64": "00ff00ff00ff00fe",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-04-03T10:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "macro",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "h",
+            "source": "headline",
+            "note": "Which part of this zipper can you replace?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "p",
+            "source": "primary",
+            "note": "Look closely at the pull on the zipper.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "cta",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0",
+            "source": "pixels",
+            "note": "Close view of the pull tab in the centre.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "visual_format": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "angle": {
+            "value": "how_it_works",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "headline_tactic": {
+            "value": "question",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "seasonality": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "offer_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "story_structure": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "proof_type": {
+            "value": "feature_detail",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "evidence_ids": [
+              "cta"
+            ],
+            "confidence": 0.91
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sound_off": {
+            "value": "inapplicable",
+            "confidence": null,
+            "evidence_ids": []
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": {
+          "space": "toy-visual-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "sequence",
+      "concept_id": "walkthrough",
+      "execution_id": "exec-walkthrough",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Viewers can name the part they can replace."
+      },
+      "format": "carousel",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Look closely at the pull on the zipper.",
+        "headline": "Replaceable zipper pulls",
+        "cta": "See the part",
+        "host": "northport.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": "np-lockup",
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "bag",
+          "media": "image",
+          "sha256": "925ba33148d146f97348e460fc77da29856eab65ac61a609e8df41211890b771",
+          "dhash64": "5555555555555555",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        },
+        {
+          "part": 2,
+          "asset_id": "strap",
+          "media": "image",
+          "sha256": "9b2abf346ede5b9f589fa5f37958db0f9a6d1eab7962f954070513d639da2fe5",
+          "dhash64": "aaaaaaaaaaaaaaaa",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            },
+            {
+              "kind": "copy",
+              "box": [
+                0.3,
+                0.88,
+                0.8,
+                0.98
+              ],
+              "source": "ocr",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-04-03T10:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          },
+          {
+            "part": 2,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-2-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "evidence_ids": [
+                  "part-2-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-2-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-2-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "proof",
+                "evidence_ids": [
+                  "part-2-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "h",
+            "source": "headline",
+            "note": "Replaceable zipper pulls",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "p",
+            "source": "primary",
+            "note": "Look closely at the pull on the zipper.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "cta",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0",
+            "source": "pixels",
+            "note": "The bag fills the middle of a tabletop shot.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-2-0",
+            "source": "pixels",
+            "note": "The bag fills the middle of a tabletop shot.",
+            "part": 2,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-2-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 2,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "visual_format": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "angle": {
+            "value": "how_it_works",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "headline_tactic": {
+            "value": "feature",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "seasonality": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "offer_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "story_structure": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "proof_type": {
+            "value": "feature_detail",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "evidence_ids": [
+              "cta"
+            ],
+            "confidence": 0.91
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": {
+          "space": "toy-visual-v1",
+          "values": [
+            0,
+            1,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message-v1",
+          "values": [
+            1,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint-v1",
+          "values": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "local-video",
+      "concept_id": "video",
+      "execution_id": "exec-video",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Viewers can name the part they can replace."
+      },
+      "format": "video",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Look at this part of the bag.",
+        "headline": "Which pull is replaceable?",
+        "cta": "See the part",
+        "host": "lakeside.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": "np-lockup",
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "opening",
+          "media": "video",
+          "sha256": "13674872e75f390608ef5376265bdea0281f49ada1e6df690fb0cfdcf7cbcb0a",
+          "dhash64": null,
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": 6000,
+          "regions": [
+            {
+              "kind": "logo",
+              "box": [
+                0.1,
+                0.1,
+                0.23,
+                0.2
+              ],
+              "source": "layer",
+              "start_ms": null,
+              "end_ms": null
+            }
+          ]
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-04-03T10:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": 0,
+            "end_ms": 2000,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-0-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "evidence_ids": [
+                  "part-1-0"
+                ],
+                "confidence": 0.91
+              }
+            }
+          },
+          {
+            "part": 1,
+            "start_ms": 2000,
+            "end_ms": 6000,
+            "tags": {
+              "layout": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "subject": {
+                "value": "product",
+                "evidence_ids": [
+                  "part-1-1"
+                ],
+                "confidence": 0.91
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "macro",
+                "evidence_ids": [
+                  "part-1-1"
+                ],
+                "confidence": 0.91
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "clear",
+                "evidence_ids": [
+                  "part-1-1-logo"
+                ],
+                "confidence": 0.91
+              },
+              "visible_cta": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "object",
+                "evidence_ids": [
+                  "part-1-1"
+                ],
+                "confidence": 0.91
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "proof",
+                "evidence_ids": [
+                  "part-1-1"
+                ],
+                "confidence": 0.91
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "h",
+            "source": "headline",
+            "note": "Which pull is replaceable?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "p",
+            "source": "primary",
+            "note": "Look at this part of the bag.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "cta",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "part-1-0",
+            "source": "pixels",
+            "note": "The bag fills the middle of a tabletop shot.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": 0,
+            "end_ms": 2000
+          },
+          {
+            "id": "part-1-0-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": 0,
+            "end_ms": 2000
+          },
+          {
+            "id": "part-1-1",
+            "source": "pixels",
+            "note": "Close view of the pull tab in the centre.",
+            "part": 1,
+            "box": [
+              0.25,
+              0.3,
+              0.75,
+              0.73
+            ],
+            "start_ms": 2000,
+            "end_ms": 6000
+          },
+          {
+            "id": "part-1-1-logo",
+            "source": "pixels",
+            "note": "A clear brand mark appears at top left.",
+            "part": 1,
+            "box": [
+              0.1,
+              0.1,
+              0.23,
+              0.2
+            ],
+            "start_ms": 2000,
+            "end_ms": 6000
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "visual_format": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "angle": {
+            "value": "how_it_works",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "evidence_ids": [
+              "p"
+            ],
+            "confidence": 0.91
+          },
+          "headline_tactic": {
+            "value": "question",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "seasonality": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "offer_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "story_structure": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "proof_type": {
+            "value": "feature_detail",
+            "evidence_ids": [
+              "h"
+            ],
+            "confidence": 0.91
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "evidence_ids": [
+              "cta"
+            ],
+            "confidence": 0.91
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": {
+          "space": "toy-visual-v1",
+          "values": [
+            0,
+            0,
+            1
+          ]
+        },
+        "message": {
+          "space": "toy-message-v1",
+          "values": [
+            0,
+            0,
+            1
+          ]
+        },
+        "joint": {
+          "space": "toy-joint-v1",
+          "values": [
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

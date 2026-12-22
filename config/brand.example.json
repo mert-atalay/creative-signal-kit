@@ -1,0 +1,39 @@
+{
+  "version": "driftloom-1",
+  "workspace_id": "demo",
+  "brand_name": "Driftloom",
+  "voice": ["Show the part in use", "Use everyday words", "State the limits of a repair"],
+  "palette": ["#173A39", "#FAF7EF", "#C1F175"],
+  "needs": {
+    "repair": "Which part can I replace?",
+    "routine": "Where does this fit in my commute?",
+    "comparison": "Which design detail should I compare?"
+  },
+  "themes": ["small_repairs", "daily_carry", "part_comparison"],
+  "audiences": ["commuters", "existing_owners", "first_time_buyers"],
+  "allowed_ctas": ["See the part", "Explore the bag"],
+  "forbidden_terms": ["indestructible", "lifetime guarantee", "guaranteed savings"],
+  "locations": {
+    "northport": {"host": "northport.example", "mark": "np-lockup"},
+    "lakeside": {"host": "lakeside.example", "mark": "ls-lockup"}
+  },
+  "claims": {
+    "pull": {
+      "text": "Replaceable zipper pulls",
+      "evidence_ref": "fictional-spec-r1",
+      "expires": "2027-06-30",
+      "locations": ["northport", "lakeside"]
+    }
+  },
+  "placements": {
+    "portrait": {"width": 1080, "height": 1350, "safe_rect": [0.04, 0.04, 0.96, 0.96]},
+    "vertical": {"width": 1080, "height": 1920, "safe_rect": [0.06, 0.16, 0.90, 0.77]}
+  },
+  "policy": {
+    "recent_days": 30,
+    "max_snapshot_age_hours": 48,
+    "similarity_candidates": {"visual": 0.9, "message": 0.88, "joint": 0.92},
+    "hash_distance": 4,
+    "minimum_confidence": 0.8
+  }
+}

@@ -1,0 +1,115 @@
+"""Build one offline HTML file from a validated batch and its review."""
+
+import base64
+import hashlib
+import json
+from pathlib import Path
+
+
+def _snapshot(brand, batch, report):
+    # Only reviewed drafts and their eligible peers can enter the file. A peer
+    # from another location may explain a comparison, never a local matrix cell.
+    units = {u["revision_id"]: u for u in batch["units"]}
+    covered = set()
+    included = set()
+    for result in report["results"]:
+        draft = units[result["revision_id"]]
+        covered.add(draft["revision_id"])
+        for comparison in result["comparisons"]:
+            peer = units[comparison["revision_id"]]
+            included.add(peer["revision_id"])
+            if draft["location_id"] == peer["location_id"]:
+                covered.add(peer["revision_id"])
+
+    items = []
+    for key, unit in units.items():
+        if key not in covered and key not in included:
+            continue
+        fields = ("revision_id", "location_id", "status", "format")
+        item = {k: unit[k] for k in fields}
+        item["local"] = key in covered
+        item["copy"] = {k: unit["copy"][k] for k in ("headline", "primary", "cta")}
+        if item["local"]:
+            fields = (
+                "concept_id",
+                "execution_id",
+                "placement",
+                "completeness",
+                "intent",
+                "vision",
+            )
+            item.update({k: unit[k] for k in fields})
+            item["copy"]["host"] = unit["copy"]["host"]
+            item["parts"] = [
+                {k: v for k, v in p.items() if k not in ("sha256", "dhash64")}
+                for p in unit["parts"]
+            ]
+            item["expected_host"] = brand["locations"][unit["location_id"]]["host"]
+            item["spec"] = brand["placements"][unit["placement"]]
+        items.append(item)
+    return {
+        "brand": brand["brand_name"],
+        "workspace": brand["workspace_id"],
+        "demo": batch["workspace_id"] == "demo",
+        "minimum": brand["policy"]["minimum_confidence"],
+        "units": items,
+        "report": report,
+    }
+
+
+def _previews(data, batch, paths):
+    # A preview is opt-in at export, never pulled from a network location.
+    from PIL import Image, ImageOps
+    from io import BytesIO
+    from .review import check
+
+    drafts = {
+        u["revision_id"]: u
+        for u in batch["units"]
+        if u["status"] == "draft" and u["checks"]["rights"] == "documented"
+    }
+    targets = {}
+    for item in data["units"]:
+        source = drafts.get(item["revision_id"])
+        if source:
+            for row, raw in zip(item["parts"], source["parts"]):
+                if raw["media"] == "image" and raw["sha256"]:
+                    targets.setdefault(raw["sha256"], []).append(row)
+    check(len(paths) <= 100, "Too many previews")
+    for path in paths:
+        check(
+            path.is_file() and path.stat().st_size <= 25_000_000,
+            "Select an eligible local image up to 25 MB",
+        )
+        raw = path.read_bytes()
+        key = hashlib.sha256(raw).hexdigest()
+        check(key in targets, "Preview requires matching, documented draft media")
+        with Image.open(BytesIO(raw), formats=("PNG", "JPEG", "WEBP")) as img:
+            check(
+                img.width * img.height <= 40_000_000
+                and not getattr(img, "is_animated", False),
+                "Unsupported preview",
+            )
+            pixels = ImageOps.exif_transpose(img).convert("RGB")
+            pixels.thumbnail((540, 720))
+            pixels.info.clear()
+            buf = BytesIO()
+            pixels.save(buf, "JPEG", quality=84)
+            for row in targets.pop(key):
+                row["preview"] = base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def render(brand, batch, report, previews=()) -> str:
+    """Embed data as inert JSON. No input is interpolated into executable code."""
+    template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
+    for tag in ("style", "script"):
+        content = template.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
+        digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
+        template = template.replace(f"@{tag}-hash@", digest)
+
+    snapshot = _snapshot(brand, batch, report)
+    if previews:
+        _previews(snapshot, batch, previews)
+    data = json.dumps(snapshot, allow_nan=False, separators=(",", ":"))
+    data = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    return template.replace("@snapshot@", data)

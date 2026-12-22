@@ -1,0 +1,35 @@
+# Creative Signal Kit skills
+
+Use these six Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
+
+## Choose a starting point
+
+| When you have… | Use | Take away |
+| --- | --- | --- |
+| A goal and scattered notes | [Brief synthesis](brief-synthesis/SKILL.md) | A single audience need, a proposition and its evidence limits |
+| A brief but similar-looking ideas | [Concept diversification](concept-diversification/SKILL.md) | Different reasons to pay attention and a way to compare them |
+| A concept for an image or a sequence | [Still and carousel](still-carousel/SKILL.md) | A background prompt, a compositing plan and editable copy |
+| A concept for motion | [Video storyboard](video-storyboard/SKILL.md) | Timed shots, a production prompt and a sound-off edit plan |
+| Finished media and approved processing rights | [Evidence tagging](evidence-tagging/SKILL.md) | Controlled observations with frame, card or copy evidence |
+| A script, layout or finished cut | [Copy and claim review](copy-claim-review/SKILL.md) | A record of what the audience could infer and what needs a fix |
+
+For a full project, start with the brief, choose a concept, then follow either or both production paths. Review the draft before spending time on production. Review the actual export again because a crop, edit or sound effect can change the meaning.
+
+## First run
+
+1. Open [the example brand configuration](../config/brand.example.json). For your own project, work from a copy with your approved rules. Share only the parts cleared for your model.
+2. Give the model one skill file, the relevant brand rules and a short assignment. Input preflight happens separately. A successful preflight does not establish claim approval or asset rights.
+3. Carry the completed handoff and its evidence references to the next skill. These are working notes. You do not need to import them into the kit or match an application schema.
+
+Try this planning exercise with the fictional Driftloom example.
+
+> Follow brief-synthesis/SKILL.md using the supplied example brand configuration. Plan a concept for a commuter considering a bag. Explore how to explain replaceable zipper pulls. Pick one relevant configured need and one permitted next step. No campaign results, customer quotes or cleared product photos are supplied. Label assumptions, keep the plan internal and list what production will need.
+
+For the next step, give the model the resulting brief and the concept skill. Ask for three ways to make the feature understandable without expanding the claim. Pick a route by name and pass it into a production skill.
+
+## Keep the evidence with the work
+
+- A brand rule controls what you may say. A source can support a fact. An observation tells you what happened in a specific context. A hypothesis gives you something to test. Keep these roles separate.
+- Use short, non-sensitive source labels that an authorized reviewer can trace. Keep private source files, individual records, credentials and access links out of prompts and handoffs. Leave unavailable inputs marked missing.
+- Verify permission for each use, including sending first-party material to a model, editing it and distributing the result. You can plan from descriptions while rights are unresolved.
+- The examples describe creative choices. They imply no platform preference, performance result or permission to publish.

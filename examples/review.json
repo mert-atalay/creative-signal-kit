@@ -1,0 +1,208 @@
+{
+  "as_of": "2026-04-03T11:00:00Z",
+  "policy_version": "driftloom-1",
+  "taxonomy_version": "signals-v1",
+  "inventory": "scoped",
+  "meaning": "For internal review only. No platform scoring or publishing.",
+  "coverage": [
+    {
+      "location_id": "northport",
+      "status": "active",
+      "angle": "how_it_works",
+      "format": "static",
+      "concepts": 1
+    },
+    {
+      "location_id": "northport",
+      "status": "draft",
+      "angle": "how_it_works",
+      "format": "carousel",
+      "concepts": 1
+    },
+    {
+      "location_id": "northport",
+      "status": "draft",
+      "angle": "how_it_works",
+      "format": "static",
+      "concepts": 1
+    },
+    {
+      "location_id": "northport",
+      "status": "draft",
+      "angle": "how_it_works",
+      "format": "video",
+      "concepts": 1
+    }
+  ],
+  "results": [
+    {
+      "revision_id": "headline-test",
+      "grade": "Ready",
+      "issues": [],
+      "comparisons": [
+        {
+          "revision_id": "control",
+          "relationship": "declared_headline_test",
+          "shared_asset": true,
+          "same_copy": false,
+          "min_dhash_distance": 0,
+          "threshold_hits": [
+            "visual",
+            "joint"
+          ],
+          "scores": {
+            "visual": 1.0,
+            "message": 0.0,
+            "joint": 1.0
+          }
+        },
+        {
+          "revision_id": "sequence",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": 32,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        },
+        {
+          "revision_id": "local-video",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": null,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "revision_id": "sequence",
+      "grade": "Refine",
+      "issues": [
+        {
+          "level": "Refine",
+          "code": "safe_rect",
+          "action": "Part 2. Check copy against the configured safe rectangle.",
+          "finding_id": "flag-b67a44c12901626b5533"
+        },
+        {
+          "level": "Refine",
+          "code": "repeated_message",
+          "action": "Compare with control. Try a different reason to care or show a different proof.",
+          "finding_id": "flag-76ce0283befb591288eb"
+        }
+      ],
+      "comparisons": [
+        {
+          "revision_id": "control",
+          "relationship": "repeated_message",
+          "shared_asset": false,
+          "same_copy": true,
+          "min_dhash_distance": 32,
+          "threshold_hits": [
+            "message"
+          ],
+          "scores": {
+            "visual": 0.0,
+            "message": 1.0,
+            "joint": 0.0
+          }
+        },
+        {
+          "revision_id": "headline-test",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": 32,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        },
+        {
+          "revision_id": "local-video",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": null,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "revision_id": "local-video",
+      "grade": "Hold",
+      "issues": [
+        {
+          "level": "Hold",
+          "code": "destination",
+          "action": "Use the approved destination host for this location.",
+          "finding_id": "flag-5bc4de72741d3566e5d3"
+        },
+        {
+          "level": "Refine",
+          "code": "video_review",
+          "action": "Check timing, audio and the complete clip manually.",
+          "finding_id": "flag-547c75a383c1626844b8"
+        }
+      ],
+      "comparisons": [
+        {
+          "revision_id": "control",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": null,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        },
+        {
+          "revision_id": "headline-test",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": null,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        },
+        {
+          "revision_id": "sequence",
+          "relationship": "below_screen",
+          "shared_asset": false,
+          "same_copy": false,
+          "min_dhash_distance": null,
+          "threshold_hits": [],
+          "scores": {
+            "visual": 0.0,
+            "message": 0.0,
+            "joint": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

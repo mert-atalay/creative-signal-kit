@@ -1,0 +1,76 @@
+"""An opt-in adapter seam. The caller selects the observer explicitly."""
+
+from copy import deepcopy
+from typing import Protocol
+from .contracts import ROOT, schemas
+from .review import validate, policy, verify_unit, ts, check
+
+
+class Observer(Protocol):
+    def observe(
+        self, *, instructions: str, schema: dict, media: tuple[bytes, ...], text: dict
+    ) -> dict:
+        """Return an already parsed object. Credential handling belongs to the caller."""
+        ...
+
+
+def annotate_unit(
+    *,
+    unit,
+    brand,
+    taxonomy,
+    observer: Observer,
+    media: tuple[bytes, ...],
+    model_ref,
+    prompt_version,
+    observed_at,
+    locale,
+    processing_authorized: bool = False,
+    synthetic: bool = False,
+):
+    """Use only under an external, scoped access decision. The example runs offline."""
+    from hashlib import sha256
+
+    check(processing_authorized is True, "Processing not authorized")
+    policy(brand)
+    check(unit["checks"]["rights"] == "documented", "Resolve rights first")
+    check(
+        len(media) == len(unit["parts"])
+        and all(
+            isinstance(raw, bytes) and raw and sha256(raw).hexdigest() == p["sha256"]
+            for p, raw in zip(unit["parts"], media)
+        ),
+        "Input bytes differ from bound version",
+    )
+    full = schemas(brand, taxonomy)["vision"]
+    model = deepcopy(full)
+    fields = ["evidence", "segments", "axes"]
+    model["properties"] = {k: model["properties"][k] for k in fields}
+    model["required"] = fields
+    text = {k: unit["copy"][k] for k in ["headline", "primary", "cta"]}
+    text.update(
+        locale=locale,
+        format=unit["format"],
+        completeness=unit["completeness"],
+        parts=[
+            {k: p[k] for k in ["part", "media", "width", "height", "duration_ms"]}
+            for p in unit["parts"]
+        ],
+    )
+    rules = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf-8")
+    reply = observer.observe(
+        instructions=rules, schema=deepcopy(model), media=media, text=text
+    )
+    validate(reply, model)
+    bound = dict(
+        **deepcopy(reply),
+        taxonomy_version=taxonomy["version"],
+        source="synthetic" if synthetic else "model",
+        model_ref=model_ref,
+        prompt_version=prompt_version,
+        observed_at=observed_at,
+        locale=locale,
+    )
+    validate(bound, full)
+    verify_unit({**unit, "vision": bound}, ts(observed_at))
+    return bound
