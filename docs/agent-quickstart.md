@@ -84,7 +84,7 @@ Workspace reports, boards, ad previews and writing packets can scan the approved
 
 ## Checkout without a plugin
 
-Open a clean checkout in either host and ask it to follow `AGENTS.md`. For Codex builds that discover only project skills, run `python tools/codex_skills.py` in that checkout and reopen it. Use `$csk-start` or another `$csk-…` shortcut. The generator creates small local pointers in `.agents/skills/` with relative links to the originals. Run it again after an update. Use `python tools/codex_skills.py --check` to detect drift. The shortcuts work without symlinks or administrator privileges. Choose this route or the native plugin to avoid redundant entries.
+Open a clean checkout in either host and ask it to follow `AGENTS.md`. For Codex builds that discover only project skills, run `python tools/codex_skills.py` in that checkout and reopen it. Search the skill picker for `csk-start` and select the displayed entry. A client that detects the root plugin manifest can show `$creative-signal-kit:csk-start`. Other builds can show `$csk-start`. This extra prefix applies only to generated checkout shortcuts. The generator creates small local pointers in `.agents/skills/` with relative links to the originals. Run it again after an update. Use `python tools/codex_skills.py --check` to detect drift. The shortcuts work without symlinks or administrator privileges. Choose this route or the native plugin to avoid redundant entries.
 
 ## Maintain the installation
 
