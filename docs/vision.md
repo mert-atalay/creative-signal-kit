@@ -1,5 +1,7 @@
 # Vision tagging that a reviewer can check
 
+[Browse the portfolio](portfolio.md) · [Tag several ads](tag-batch.md) · [Check the evidence](vision-audit.md) · [Calibrate similarity](calibration.md)
+
 A useful label answers three things. What did the ad show? Where can I see or hear it? Which decision would change if the label were wrong?
 
 The kit defines a portable **observation format**. A human, a vision model or a pipeline of specialist tools can populate it. The demo contains authored fixtures. Use the opt-in [Gemini adapter](gemini.md) or attach an observer implementing the same interface. Use [the annotation skill](../skills/evidence-tagging/SKILL.md), [the compiled contract](../schemas/vision.schema.json) and [the data dictionary](../config/taxonomy.json) together.

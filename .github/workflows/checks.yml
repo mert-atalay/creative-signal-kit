@@ -43,6 +43,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/tour_browser.cjs
           node tests/board_browser.cjs
+          node tests/portfolio_browser.cjs
           node tests/start_browser.cjs
           DEMO_ROOT=dist/demo/site node tests/tour_browser.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -36,3 +36,7 @@ Delivery groups keep platform, account, currency, objective, attribution, cutoff
 ## Keep the data private
 
 The database stores aliases, normalized metadata, assessment labels, evidence pointers, daily aggregate facts, event references and fingerprints. It omits ad copy, free-text hypotheses, evidence notes, reviewer aliases, raw media and vectors. Use sanitized opaque identifiers throughout. Fingerprints and aliases can still link records. The file has no built-in encryption or user authentication. Use trusted local storage and restrict access to the database, temporary files, backups and exports. Handle withdrawal by rebuilding from permitted sources and retiring affected copies under your retention rules. See [privacy and responsible use](../SECURITY.md).
+
+## Reading a history created before 0.6
+
+Older observation rows lack the evidence audit marker. Their tags are withheld from new summaries and suggestions. Look for `needs_evidence_reaudit`. Keep the old database and snapshots for reference. Use a **new SQLite file** and replay your permitted original batches, delivery and feedback in time order. Importing an unchanged observation into its original database is idempotent and will not replace that record. Check the resulting evidence and decisions before using them again.

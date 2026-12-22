@@ -329,6 +329,9 @@ def matching_guidance(cfg, brief, unit, minimum, *, brand=None):
     )
     findings = []
     if applies and unit["vision"]:
+        from .vision_audit import audit_unit
+
+        eligible = audit_unit(unit, minimum)["eligible_axes"]
         for key, axis in [
             ("theme", "messaging_theme"),
             ("audience", "intended_audience"),
@@ -336,7 +339,7 @@ def matching_guidance(cfg, brief, unit, minimum, *, brand=None):
             tag = unit["vision"]["axes"].get(axis)
             if not cfg[key] or not tag:
                 continue
-            if tag["value"] != cfg[key] or (tag["confidence"] or 0) < minimum:
+            if eligible.get(axis) != cfg[key]:
                 label = _selected_labels(cfg, brand or {}).get(key + "_label", cfg[key])
                 findings.append(
                     dict(

@@ -1,0 +1,249 @@
+"""Read-only evidence checks after schema and inventory validation.
+
+These checks cannot establish that a model inspected a frame, read a word
+correctly or saw a complete audio track. They constrain how labels are reused.
+"""
+
+from collections import Counter, defaultdict
+
+VISUAL = {"pixels", "ocr"}
+AUDIO = {"sound", "speech"}
+CONTENT = VISUAL | AUDIO | {"primary", "headline"}
+# A button or destination alone cannot substantiate a customer motivation.
+CONTENT_AXES = {
+    "need",
+    "messaging_theme",
+    "intended_audience",
+    "angle",
+    "objection",
+    "benefit",
+    "proof_type",
+    "hook_tactic",
+    "seasonality",
+    "offer_type",
+}
+TEMPORAL_AXES = {
+    "first_reveal",
+    "story_structure",
+    "sequence_logic",
+    "audio_role",
+    "sound_off",
+}
+# These claims require the visual itself, even when OCR is available.
+PIXELS_REQUIRED = {
+    "framing",
+    "camera",
+    "style",
+    "action",
+    "contrast",
+    "setting",
+    "brand_mark",
+}
+ABSTENTIONS = {"unclear", "inapplicable"}
+
+
+def _coverage(part, intervals):
+    """Union of declared half-open intervals. Sampling telemetry is unavailable."""
+    duration = part["duration_ms"]
+    row = {
+        "part": part["part"],
+        "duration_ms": duration,
+        "sampled_ms": None,
+        "opening_annotated": None,
+        "ending_annotated": None,
+        "segments": len(intervals),
+        "gaps_ms": [],
+        "annotated_ms": None,
+    }
+    if duration is None:
+        return row
+    cursor = 0
+    for start, end in sorted(intervals):
+        if start > cursor:
+            row["gaps_ms"].append([cursor, start])
+        cursor = max(cursor, end)
+    if cursor < duration:
+        row["gaps_ms"].append([cursor, duration])
+    row["annotated_ms"] = duration - sum(b - a for a, b in row["gaps_ms"])
+    row["opening_annotated"] = not row["gaps_ms"] or row["gaps_ms"][0][0] != 0
+    row["ending_annotated"] = not row["gaps_ms"] or row["gaps_ms"][-1][1] != duration
+    return row
+
+
+def _tag_issue(tag, anchors, minimum):
+    if tag["value"] in ABSTENTIONS:
+        return tag["value"]
+    ids = tag.get("evidence_ids", [])
+    if not ids or any(k not in anchors or not anchors[k]["note"].strip() for k in ids):
+        return "missing_evidence"
+    if tag["confidence"] is None or tag["confidence"] < minimum:
+        return "low_confidence"
+    return None
+
+
+def _axis_issue(name, value, evidence, video, gap):
+    sources = {e["source"] for e in evidence}
+    if name == "headline_tactic" and "headline" not in sources:
+        return "needs_headline"
+    if name in ("asset_type", "visual_format") and not sources & VISUAL:
+        return "needs_visual"
+    if name in CONTENT_AXES and not sources & CONTENT:
+        return "needs_content"
+    if name == "hook_tactic" and not any(
+        e["source"] in {"headline", "primary"} or e["part"] == 1 for e in evidence
+    ):
+        return "needs_opening"
+    if name == "call_to_action" and not sources & (CONTENT | {"platform_cta"}):
+        return "needs_action_cue"
+    if name == "first_reveal" and not sources & (VISUAL | AUDIO):
+        return "needs_part_evidence"
+    if name == "story_structure" and not sources & (CONTENT | {"sequence"}):
+        return "needs_content"
+    if name == "sequence_logic" and not sources & (VISUAL | AUDIO | {"sequence"}):
+        return "needs_sequence"
+    if name == "audio_role":
+        if not video:
+            return "needs_video"
+        if value in {"dialogue", "voiceover"} and "speech" not in sources:
+            return "needs_speech"
+        if value in {"music", "ambient", "silent"} and "sound" not in sources:
+            return "needs_sound"
+        if not sources & AUDIO:
+            return "needs_audio"
+    if name == "sound_off":
+        if not video:
+            return "needs_video"
+        if not sources & VISUAL:
+            return "needs_visual"
+        if not sources & AUDIO:
+            return "needs_audio"
+    if gap and name in TEMPORAL_AXES:
+        return "annotation_gap"
+    return None
+
+
+def _segment_issue(name, value, anchors, segment, video):
+    for e in anchors:
+        if e["part"] != segment["part"] or e["source"] not in VISUAL:
+            return "needs_matching_visual"
+        if video and not (
+            segment["start_ms"] <= e["start_ms"] < e["end_ms"] <= segment["end_ms"]
+        ):
+            return "outside_interval"
+    if name == "camera" and not video:
+        return "needs_video"
+    needs_pixels = (
+        name in PIXELS_REQUIRED
+        or (name == "visible_cta" and value in {"button", "both", "absent"})
+        or (name == "subject" and value != "text")
+    )
+    if needs_pixels and not any(e["source"] == "pixels" for e in anchors):
+        return "needs_pixels"
+    return None
+
+
+def audit_unit(unit, minimum):
+    """Return eligible values plus exact reasons for all withheld labels.
+
+    Supply one validated batch unit and the brand's confidence floor. The input
+    remains intact. An eligible label is still an observation, never an approval.
+    """
+    if (
+        isinstance(minimum, bool)
+        or not isinstance(minimum, (int, float))
+        or not 0 <= minimum <= 1
+    ):
+        raise ValueError("Expected a confidence floor between 0 and 1")
+    vision = unit.get("vision") or {}
+    anchors = {e["id"]: e for e in vision.get("evidence", [])}
+    declared = defaultdict(list)
+    for s in vision.get("segments", []):
+        declared[s["part"]].append((s["start_ms"], s["end_ms"]))
+    coverage = [_coverage(p, declared[p["part"]]) for p in unit["parts"]]
+    videos = {p["part"] for p in unit["parts"] if p["media"] == "video"}
+    warnings = []
+    if not vision:
+        warnings.append(
+            "No vision labels. Tag this version before comparing its content."
+        )
+    elif unit["completeness"] != "full":
+        warnings.append("Partial creative. Only supported part labels can be reused.")
+    gap = False
+    for c in coverage if vision else ():
+        if c["gaps_ms"]:
+            gap = True
+            first = c["gaps_ms"][0]
+            warnings.append(
+                f"Part {c['part']} lacks annotations from {first[0]} to {first[1]} ms. "
+                "Check all gaps against the original clip."
+            )
+        elif not c["segments"]:
+            warnings.append(f"Part {c['part']} has no annotation.")
+    if videos:
+        warnings.append(
+            "Video intervals describe annotations. Actual frame and audio sampling are unknown."
+        )
+
+    eligible, issues, segments = {}, {}, []
+    for name, tag in vision.get("axes", {}).items():
+        problem = _tag_issue(tag, anchors, minimum)
+        if not problem and unit["completeness"] != "full":
+            problem = "partial_creative"
+        if not problem:
+            evidence = [anchors[k] for k in tag["evidence_ids"]]
+            problem = _axis_issue(name, tag["value"], evidence, bool(videos), gap)
+        if problem:
+            issues[name] = problem
+        else:
+            eligible[name] = tag["value"]
+
+    counts = Counter(issues.values())
+    for s in vision.get("segments", []):
+        part_tags, part_issues = {}, {}
+        for name, tag in s["tags"].items():
+            problem = _tag_issue(tag, anchors, minimum)
+            if not problem:
+                evidence = [anchors[k] for k in tag["evidence_ids"]]
+                problem = _segment_issue(
+                    name, tag["value"], evidence, s, s["part"] in videos
+                )
+            if problem:
+                part_issues[name] = problem
+                counts[problem] += 1
+            else:
+                part_tags[name] = tag["value"]
+        segments.append(
+            {
+                "part": s["part"],
+                "start_ms": s["start_ms"],
+                "end_ms": s["end_ms"],
+                "eligible_tags": part_tags,
+                "tag_issues": part_issues,
+            }
+        )
+
+    if vision and not eligible and unit["completeness"] == "full":
+        warnings.append("No whole-ad label cleared the evidence checks.")
+    if any(not s["eligible_tags"] for s in segments):
+        warnings.append("At least one annotation has no eligible visual labels.")
+    if counts["low_confidence"]:
+        warnings.append(
+            f"Labels below the confidence floor · {counts['low_confidence']}"
+        )
+    unsupported = sum(
+        n
+        for reason, n in counts.items()
+        if reason
+        not in ABSTENTIONS | {"low_confidence", "partial_creative", "annotation_gap"}
+    )
+    if unsupported:
+        warnings.append(f"Labels needing better source evidence · {unsupported}")
+    return {
+        "warnings": warnings,
+        "withheld_axes": sorted(issues),
+        "eligible_axes": eligible,
+        "axis_issues": issues,
+        "segments": segments,
+        "coverage": coverage,
+        "issue_counts": dict(sorted(counts.items())),
+    }

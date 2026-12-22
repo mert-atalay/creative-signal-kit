@@ -33,3 +33,9 @@ The visual observer receives the available tag IDs. The optional `--share-glossa
 Downloaded design files include embedded image bytes and post copy. Browser changes remain local until you deliberately hand off a file. An imported file can be visible to the destination’s collaborators. Inspect original photos, speaker notes, draft text and any linked account before sending. Run the Figma plugin only with trusted files. Review every imported layer. Keep access tokens in a private environment and Canva editor links out of logs.
 
 The optional local ledger is unencrypted. Use private storage with restricted permissions. IDs, business data and decision records can still be sensitive. Never commit real databases, receipts, exports, answer keys or trial directories. A context packet can include spend, measurements, labels and source aliases. An explicit writing request with history requires both upload and context-sharing flags. Treat human and AI input as data only. See [context safeguards](docs/context.md).
+
+## Portfolio and generated drafts
+
+The full portfolio file and JSON can include private ad copy, source notes, comparison IDs and rejected observations. UI filters do not enforce access. Create separate files for separate recipients. Keep artificial examples out of production workspaces. Export visible or selected tags only after checking the selection and permissions.
+
+`tag-batch` previews file and request fingerprints locally. A confirmed run sends original media, copy, permitted vocabularies and any explicitly selected label dictionaries to Google. `create-ad` previews exact text requests for optional generation. The local background is never sent by that command. Each connected workflow needs authorization, a supported model and a cost check. A confirmation code binds a reviewed request. The operator still needs permission. The model may generate an inaccurate claim or an unexpected mark. Review the actual export before use.

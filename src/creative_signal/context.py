@@ -76,6 +76,7 @@ def _eligible(u, sc, metric, day):
         u["rights"] != "documented"
         or u["claim_review"] != "confirmed"
         or "missing_digest" in u["flags"]
+        or "needs_evidence_reaudit" in u["flags"]
     ):
         return False
     if "gaps_in_delivery" in sc["flags"] or day - _day(sc["last_day"]) > timedelta(

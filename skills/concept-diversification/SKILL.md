@@ -21,6 +21,12 @@ Use sanitized references and material approved for this model and intended use. 
 4. Remove styling, layout, channel and headline wording from the descriptions. Compare every pair. If both the reason to care and the way the idea becomes clear are the same, combine them. Change the story or the evidence on the next attempt. Return fewer routes if the evidence cannot support more.
 5. Select a first draft by claim clarity, relevance and production feasibility. Explain the tradeoff. Offer a comparison that holds placement, audience, offer and action steady where practical. If entire stories differ, results apply to the stories as a whole. Use a later single-variable test to isolate a hook or image.
 
+## If the assignment comes from the portfolio
+
+Read the selected task first. For a headline test return one challenger and the unchanged control. Do not convert this into a demand for three new stories. For a concept exploration, compare each route to the closest supplied example. Separate the customer question, the promise, the proof and the way the first moment is shown. Hold recognisable brand cues fixed. Identify which field changed and why a customer would care. If a different question has no supported answer, name the evidence needed and stop there.
+
+Treat the supplied IDs and classifications as observations. Do not infer market demand from an empty topic, a new idea from a fresh revision ID, or success from visual distance. Missing, uncertain or unreviewed inputs stay visible.
+
 ## Handoff
 
 Begin with the constants and source labels. Then give one row per route.

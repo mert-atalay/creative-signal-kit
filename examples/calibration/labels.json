@@ -1,0 +1,185 @@
+{
+  "workspace_id": "demo",
+  "rubric_version": "illustration-v1",
+  "synthetic": true,
+  "criteria": {
+    "min_pairs_per_class": 2,
+    "min_families_per_class": 2,
+    "min_class_coverage": 0.95,
+    "min_precision": 0.9,
+    "min_recall": 0.9,
+    "max_false_positive_rate": 0.05,
+    "false_alarm_cost": 1,
+    "miss_cost": 2
+  },
+  "grid": {
+    "visual": [
+      0.55,
+      0.75,
+      0.9
+    ],
+    "message": [
+      0.55,
+      0.75,
+      0.9
+    ],
+    "joint": [
+      0.55,
+      0.75,
+      0.9
+    ],
+    "hash_distance": [
+      3,
+      6,
+      10
+    ]
+  },
+  "families": {
+    "development-a": "development-a",
+    "development-b": "development-a",
+    "development-c": "development-c",
+    "development-d": "development-c",
+    "development-e": "development-e",
+    "development-f": "development-e",
+    "test-a": "test-a",
+    "test-b": "test-a",
+    "test-c": "test-c",
+    "test-d": "test-c",
+    "test-e": "test-e",
+    "test-f": "test-e"
+  },
+  "pairs": [
+    {
+      "left": "development-a",
+      "right": "development-b",
+      "split": "development",
+      "labels": {
+        "visual": true,
+        "message": true,
+        "joint": true,
+        "hash_distance": true
+      }
+    },
+    {
+      "left": "development-c",
+      "right": "development-d",
+      "split": "development",
+      "labels": {
+        "visual": true,
+        "message": false,
+        "joint": false,
+        "hash_distance": true
+      }
+    },
+    {
+      "left": "development-e",
+      "right": "development-f",
+      "split": "development",
+      "labels": {
+        "visual": false,
+        "message": true,
+        "joint": true,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "development-a",
+      "right": "development-c",
+      "split": "development",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "development-a",
+      "right": "development-e",
+      "split": "development",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "development-c",
+      "right": "development-e",
+      "split": "development",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": null
+      }
+    },
+    {
+      "left": "test-a",
+      "right": "test-b",
+      "split": "test",
+      "labels": {
+        "visual": true,
+        "message": true,
+        "joint": true,
+        "hash_distance": true
+      }
+    },
+    {
+      "left": "test-c",
+      "right": "test-d",
+      "split": "test",
+      "labels": {
+        "visual": true,
+        "message": false,
+        "joint": false,
+        "hash_distance": true
+      }
+    },
+    {
+      "left": "test-e",
+      "right": "test-f",
+      "split": "test",
+      "labels": {
+        "visual": false,
+        "message": true,
+        "joint": true,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "test-a",
+      "right": "test-c",
+      "split": "test",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "test-a",
+      "right": "test-e",
+      "split": "test",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": false
+      }
+    },
+    {
+      "left": "test-c",
+      "right": "test-e",
+      "split": "test",
+      "labels": {
+        "visual": false,
+        "message": false,
+        "joint": false,
+        "hash_distance": null
+      }
+    }
+  ]
+}

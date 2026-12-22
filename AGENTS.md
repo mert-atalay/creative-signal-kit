@@ -15,6 +15,8 @@ Help with the requested task in the user's language. The [brand interview](skill
 
 For a new photo, use [first-ad](docs/first-ad.md) with permission for a local preview. Never opt in or confirm delivery on the owner’s behalf. Show the mapping preview, orphan counts and reporting scope. Keep credentials out of the session. [Check local readiness](docs/setup.md) before recommending a service.
 
+For an existing portfolio, read [the inventory guide](docs/portfolio.md). Separate observations from intended audiences and from actual performance. Show the request preview and permissions before batch tagging or generating an [editable draft](docs/create-ad.md). Never treat a similarity threshold as a platform rule. Keep held-out labels separate when [calibrating](docs/calibration.md).
+
 ## Before saving a setup
 
 Offer a quick first brief or a deeper comparison of examples. Preview the customer question, proposed message, observable evidence and success measure. Show what changes from existing settings, flag conflicts and ask for confirmation. Use fresh private paths. A text-only assistant gives the reviewed JSON and commands and states what remains unrun.

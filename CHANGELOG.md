@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 · 2026-12-21
+
+- Browse all supplied ads by topic, opening and market. Inspect evidence, export a selection and create a scoped brief before an ad has delivery data.
+- Check observations for missing intervals and incompatible evidence. Compare the actual message, proof, opening and reused cards. Test thresholds on labelled pairs without changing policy.
+- Preview and confirm opt-in Gemini tagging for a batch. Create editable static designs from local inputs or optional generated copy and backgrounds.
+- Rebuild old reports to use the current evidence checks. For legacy observation history [replay original inputs into a new database](docs/ledger.md#reading-a-history-created-before-06). Keep synthetic observations in the demo workspace.
+
 ## 0.5.0 · 2026-12-21
 
 ### Try it

@@ -122,6 +122,9 @@ def brand_schema():
             ),
         ),
     )
+    schema["properties"]["policy"]["properties"]["similarity_spaces"] = obj(
+        visual=SLUG, message=SLUG, joint=SLUG
+    )
     # Keep existing workspaces valid. Only IDs enter the observation enums.
     for field in DISPLAY_LABELS:
         schema["properties"][field] = mapping(TEXT, 0)

@@ -106,6 +106,12 @@ python kit.py benchmark private/benchmark-demo/manifest.json --html private/benc
 
 The deliberate errors in the demo show why stability and accuracy are different. [Run a controlled model comparison](model-runs.md) with your own approved examples. It previews the call count locally by default and requires explicit authorization and a call limit to send anything.
 
+## Portfolio and creation
+
+- [Build a portfolio](portfolio.md) with or without performance data. [Tag multiple versions](tag-batch.md) or add your own observations.
+- [Create an editable static ad](create-ad.md) using local inputs or AI-generated copy and artwork.
+- [Evaluate thresholds](calibration.md) on labelled pairs. Inspect a separate test report before changing any setting.
+
 ## Optional connections
 
 Run `python kit.py doctor` to check local components. See [setup status and tested boundaries](setup.md).
@@ -114,7 +120,7 @@ The demo and offline reports need no keys. Each optional connector has a separat
 
 | Integration | Supply | Capability |
 |---|---|---|
-| [Gemini vision and writing](gemini.md) | `GEMINI_API_KEY` and an available model ID | Tag a revision with evidence, or run a writing skill. |
+| [Gemini vision and writing](gemini.md) | `GEMINI_API_KEY` and an available model ID | Tag a revision or batch, run a writing skill or generate a draft with a supported copy or image model. |
 | [Gemini Embedding 2](embeddings.md) | `GEMINI_API_KEY` | Build separate visual, message and combined vectors for eligible stills and image carousels. |
 | [Meta Insights](meta.md) | `META_ACCESS_TOKEN`, `META_AD_ID` and supported API version | Read daily delivery for a single explicitly mapped ad. No publishing or budget changes. |
 | [Figma](figma.md) | Local development plugin and a design JSON | Create editable layers on the selected page after confirmation. |

@@ -9,6 +9,8 @@ from hashlib import sha256
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image, ImageOps
 from .contracts import DISPLAY_LABELS, brand_schema, schemas
+from .vision_audit import audit_unit
+from .diversity import signature, explain
 
 
 def check(condition, reason):
@@ -251,8 +253,12 @@ def cosine(x, y):
     return sum(i * j for i, j in zip(a, b)) / (math.hypot(*a) * math.hypot(*b))
 
 
-def compare(a, b, policy):
+def compare(a, b, policy, *, signatures=None):
     scores = {k: cosine(v, b["vectors"][k]) for k, v in a["vectors"].items()}
+    spaces = policy.get("similarity_spaces", {})
+    for channel, expected in spaces.items():
+        if (a["vectors"][channel] or {}).get("space") != expected:
+            scores[channel] = None
     hits = [
         k
         for k, s in scores.items()
@@ -266,12 +272,14 @@ def compare(a, b, policy):
         clean(a["copy"][k]) == clean(b["copy"][k])
         for k in ("primary", "headline", "cta")
     )
+    # Uniform fingerprints can be identical for very different flat images.
+    flat = {None, "0" * 16, "f" * 16}
     dist = min(
         (
             (int(x["dhash64"], 16) ^ int(y["dhash64"], 16)).bit_count()
             for x in a["parts"]
             for y in b["parts"]
-            if x["dhash64"] and y["dhash64"]
+            if x["dhash64"] not in flat and y["dhash64"] not in flat
         ),
         default=None,
     )
@@ -308,7 +316,28 @@ def compare(a, b, policy):
     )
     if paired:
         kind = "declared_headline_test"
-    return {
+    elif (
+        a["experiment"] == "visual_test"
+        and a["parent_revision_id"] == b["revision_id"]
+        and all(
+            u["completeness"] == "full" and u["vision"] and u["format"] == "static"
+            for u in (a, b)
+        )
+        and all(
+            a[k] == b[k]
+            for k in ("concept_id", "copy", "checks", "location_id", "placement")
+        )
+        and all(a["intent"][k] == b["intent"][k] for k in ("need", "objective"))
+        and all(f + g)
+        and not same
+        and dist != 0
+        and (
+            scores["visual"] is None
+            or not math.isclose(scores["visual"], 1.0, abs_tol=1e-10, rel_tol=0)
+        )
+    ):
+        kind = "declared_visual_test"
+    result = {
         "revision_id": b["revision_id"],
         "relationship": kind,
         "shared_asset": shared,
@@ -317,6 +346,8 @@ def compare(a, b, policy):
         "threshold_hits": hits,
         "scores": {k: None if s is None else round(s, 5) for k, s in scores.items()},
     }
+    result["diagnosis"] = explain(a, b, result, policy, signatures)
+    return result
 
 
 def findings(u, brand, batch, ready, peers):
@@ -417,23 +448,38 @@ def findings(u, brand, batch, ready, peers):
     if not v:
         add("Refine", "missing_tags", "Add evidence before comparing concepts.")
     else:
-        if v["source"] == "synthetic" and brand["workspace_id"] != "demo":
-            add("Refine", "synthetic", "Replace synthetic evidence before review.")
-        need = v["axes"]["need"]
-        if (
-            need["value"] != u["intent"]["need"]
-            or (need["confidence"] or 0) < brand["policy"]["minimum_confidence"]
+        audit = audit_unit(u, brand["policy"]["minimum_confidence"])
+        if any(part["gaps_ms"] for part in audit["coverage"]):
+            add(
+                "Refine",
+                "timeline_gap",
+                "Inspect unannotated intervals in the original video.",
+            )
+        if any(
+            k
+            not in {
+                "unclear",
+                "inapplicable",
+                "low_confidence",
+                "partial_creative",
+                "annotation_gap",
+            }
+            for k in audit["issue_counts"]
         ):
+            add(
+                "Refine",
+                "vision_evidence",
+                "Check the source of unsupported labels in the portfolio.",
+            )
+        if audit["eligible_axes"].get("need") != u["intent"]["need"]:
             add(
                 "Refine",
                 "intent",
                 "Check whether the observed benefit answers the brief.",
             )
         if any(
-            seg["tags"]["brand_mark"]["value"] != "clear"
-            or (seg["tags"]["brand_mark"]["confidence"] or 0)
-            < brand["policy"]["minimum_confidence"]
-            for seg in v["segments"]
+            seg["eligible_tags"].get("brand_mark") != "clear"
+            for seg in audit["segments"]
         ):
             add(
                 "Refine",
@@ -448,12 +494,16 @@ def findings(u, brand, batch, ready, peers):
         )
     for peer in peers:
         label = peer["relationship"]
-        if label not in ["below_screen", "declared_headline_test"]:
+        if label not in [
+            "below_screen",
+            "declared_headline_test",
+            "declared_visual_test",
+        ]:
             guidance = {
                 "incomplete": "Supply comparable inputs before judging novelty.",
                 "repeated_message": "Try a different reason to care or show a different proof.",
                 "same_art_and_copy": "Check if both exports are needed for the same placement.",
-                "shared_asset": "Confirm the controlled variable or show a new subject.",
+                "shared_asset": peer["diagnosis"]["action"],
                 "review_similarity": "Check the matching feature before changing the design.",
             }
             add(
@@ -461,6 +511,14 @@ def findings(u, brand, batch, ready, peers):
                 label,
                 "Compare with " + peer["revision_id"] + ". " + guidance[label],
             )
+    if u["experiment"] == "visual_test" and not any(
+        p["relationship"] == "declared_visual_test" for p in peers
+    ):
+        add(
+            "Refine",
+            "control",
+            "Check the matched still and confirm only the artwork changed.",
+        )
     if u["experiment"] == "hook_test" and not any(
         p["relationship"] == "declared_headline_test" for p in peers
     ):
@@ -478,6 +536,11 @@ def validate_inventory(brand, tax, batch):
     now = ts(batch["as_of"])
     units = batch["units"]
     ready = current(batch, brand)
+    check(
+        batch["workspace_id"] == "demo"
+        or not any((u["vision"] or {}).get("source") == "synthetic" for u in units),
+        "Keep synthetic observations in a separate demo workspace",
+    )
     check(len({u["revision_id"] for u in units}) == len(units), "Duplicate revision")
     check(
         all(o["valid_from"] <= o["valid_to"] for o in batch["overlaps"]),
@@ -518,6 +581,10 @@ def validate_inventory(brand, tax, batch):
 
 def review(brand, tax, batch, *, workspace=None):
     now, units, ready = validate_inventory(brand, tax, batch)
+    signatures = {
+        u["revision_id"]: signature(u, brand["policy"]["minimum_confidence"])
+        for u in units
+    }
     coverage = defaultdict(set)
     results = []
     for a in units:
@@ -527,17 +594,13 @@ def review(brand, tax, batch, *, workspace=None):
         for b in eligible + [a]:
             if b["location_id"] != a["location_id"]:
                 continue
-            tag = b["vision"]["axes"]["angle"] if b["vision"] else None
-            angle = (
-                tag["value"]
-                if tag
-                and (tag["confidence"] or 0) >= brand["policy"]["minimum_confidence"]
-                else "unclear"
-            )
+            angle = signatures[b["revision_id"]].get("angle", "unclear")
             coverage[b["location_id"], b["status"], angle, b["format"]].add(
                 b["concept_id"]
             )
-        peers = [compare(a, b, brand["policy"]) for b in eligible]
+        peers = [
+            compare(a, b, brand["policy"], signatures=signatures) for b in eligible
+        ]
         issues = findings(a, brand, batch, ready, peers)
         checks = []
         if workspace:

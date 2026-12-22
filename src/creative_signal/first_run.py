@@ -300,6 +300,8 @@ def readiness(cfg=None):
             for file in (
                 "index.html",
                 "flow.html",
+                "portfolio.html",
+                "thresholds.html",
                 "board.html",
                 "demo.html",
                 "context/index.html",

@@ -21,6 +21,15 @@ def _snapshot(brand, batch, report):
             if draft["location_id"] == peer["location_id"]:
                 covered.add(peer["revision_id"])
 
+    from copy import deepcopy
+    from .vision_audit import audit_unit
+
+    report = deepcopy(report)
+    for result in report["results"]:
+        for pair in result["comparisons"]:
+            if pair["revision_id"] not in covered:
+                detail = pair["diagnosis"]
+                pair["diagnosis"] = {k: detail[k] for k in ("reason", "action")}
     items = []
     for key, unit in units.items():
         if key not in covered and key not in included:
@@ -30,6 +39,7 @@ def _snapshot(brand, batch, report):
         item["local"] = key in covered
         item["copy"] = {k: unit["copy"][k] for k in ("headline", "primary", "cta")}
         if item["local"]:
+            item["audit"] = audit_unit(unit, brand["policy"]["minimum_confidence"])
             fields = (
                 "concept_id",
                 "execution_id",

@@ -1,0 +1,882 @@
+{
+  "schema_version": "1.0",
+  "workspace_id": "demo",
+  "brand_version": "driftloom-1",
+  "as_of": "2026-04-03T11:00:00Z",
+  "inventory": {
+    "captured_at": null,
+    "complete": false,
+    "scope_verified": false
+  },
+  "overlaps": [],
+  "units": [
+    {
+      "revision_id": "development-a",
+      "concept_id": "development-a",
+      "execution_id": "development-a",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Pack for your commute",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-a",
+          "part": 1,
+          "media": "image",
+          "sha256": "efee9421c62efdccf8ead10c052adff633742d57bca8a3bb960cd3e3fa9c864a",
+          "dhash64": "5500550055005500",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "development-b",
+      "concept_id": "development-a",
+      "execution_id": "development-b",
+      "location_id": "northport",
+      "parent_revision_id": "development-a",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Carry it to work",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-b",
+          "part": 1,
+          "media": "image",
+          "sha256": "f601c45036e0a594d8ff86ae550ad64e0e68f32f3e2b49098f9776ea9b885d86",
+          "dhash64": "5500550055005503",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            4,
+            0,
+            0,
+            3
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            4,
+            0,
+            0,
+            3
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            4,
+            0,
+            0,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "development-c",
+      "concept_id": "development-c",
+      "execution_id": "development-c",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Count the pockets",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-c",
+          "part": 1,
+          "media": "image",
+          "sha256": "53208fc2e1a1c39d7e0366c90eb43f51375a3fbde9e02958e997e70316d1096f",
+          "dhash64": "aa00aa00aa00aa00",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "development-d",
+      "concept_id": "development-c",
+      "execution_id": "development-d",
+      "location_id": "northport",
+      "parent_revision_id": "development-c",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Replace the pull",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-d",
+          "part": 1,
+          "media": "image",
+          "sha256": "18dab8fc5566ee7263f717a44709872c3677c1a05bafef3859311f0ce076796d",
+          "dhash64": "aa00aa00aa00aa3f",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            12,
+            0,
+            5
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            3,
+            0,
+            4
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            3,
+            0,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "development-e",
+      "concept_id": "development-e",
+      "execution_id": "development-e",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Choose a colour",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-e",
+          "part": 1,
+          "media": "image",
+          "sha256": "c8931f778e974da268bd31340539570c1285337251fd1149c404db3585016d62",
+          "dhash64": "a5a5a5a5a5a5a5a5",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "development-f",
+      "concept_id": "development-e",
+      "execution_id": "development-f",
+      "location_id": "northport",
+      "parent_revision_id": "development-e",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Three colours",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "development-f",
+          "part": 1,
+          "media": "image",
+          "sha256": "da367bd1e05d16979ac47feb728cb3dd7b258d6671cb18f8d6ffe5057d4dd693",
+          "dhash64": "a5a5a5a5a5a5a65a",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            0,
+            3,
+            4
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            0,
+            12,
+            5
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            0,
+            12,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "test-a",
+      "concept_id": "test-a",
+      "execution_id": "test-a",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "See the zipper tab",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-a",
+          "part": 1,
+          "media": "image",
+          "sha256": "d7ef9a39720870db13b85251d2f81938233b8417e9ef596c773638c5d38fd60c",
+          "dhash64": "6633663366336633",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "test-b",
+      "concept_id": "test-a",
+      "execution_id": "test-b",
+      "location_id": "northport",
+      "parent_revision_id": "test-a",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "A replaceable tab",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-b",
+          "part": 1,
+          "media": "image",
+          "sha256": "afba2a391fafa9cdf6ca56f8efe1d251dcc3829546026c10f2694c0b2c759a32",
+          "dhash64": "663366336633662c",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            12,
+            0,
+            0,
+            5
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            12,
+            0,
+            0,
+            5
+          ]
+        },
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "test-c",
+      "concept_id": "test-c",
+      "execution_id": "test-c",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Compare the straps",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-c",
+          "part": 1,
+          "media": "image",
+          "sha256": "dd3dc2ed2e4c04cd357da0c28881ae0b193c64f1b2c6efab07f0a5534468a34f",
+          "dhash64": "9933993399339933",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "test-d",
+      "concept_id": "test-c",
+      "execution_id": "test-d",
+      "location_id": "northport",
+      "parent_revision_id": "test-c",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Get packing",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-d",
+          "part": 1,
+          "media": "image",
+          "sha256": "c0a73dbdf52645d93a58506b5a61ab3d6e8ea2b4f82c1e166ff53ead775350b6",
+          "dhash64": "9933993399339934",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            2,
+            0,
+            3
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            3,
+            0,
+            4
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            3,
+            0,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "test-e",
+      "concept_id": "test-e",
+      "execution_id": "test-e",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "Choose a size",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-e",
+          "part": 1,
+          "media": "image",
+          "sha256": "014273a1a1fe57ae17d55ad2d6362277e04d38c5fb94f994c520a5392cc5f4fd",
+          "dhash64": "9696969696969696",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "revision_id": "test-f",
+      "concept_id": "test-e",
+      "execution_id": "test-f",
+      "location_id": "northport",
+      "parent_revision_id": "test-e",
+      "experiment": "none",
+      "status": "draft",
+      "last_delivery": null,
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Synthetic exercise only."
+      },
+      "copy": {
+        "headline": "See the sizes",
+        "primary": "Explore the sample bag.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "unknown",
+        "mark": null,
+        "claim_review": "needs_review"
+      },
+      "parts": [
+        {
+          "asset_id": "test-f",
+          "part": 1,
+          "media": "image",
+          "sha256": "d504b14912847bb0593edfb83fcbc829e8421c2ea4ea03f50977c3dd8d5c2048",
+          "dhash64": "9696969696969669",
+          "width": 1080,
+          "height": 1350,
+          "duration_ms": null,
+          "regions": []
+        }
+      ],
+      "vision": null,
+      "vectors": {
+        "visual": {
+          "space": "toy-visual",
+          "values": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "message": {
+          "space": "toy-message",
+          "values": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "joint": {
+          "space": "toy-joint",
+          "values": [
+            0,
+            0,
+            4,
+            3
+          ]
+        }
+      }
+    }
+  ]
+}

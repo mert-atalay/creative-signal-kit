@@ -47,7 +47,7 @@ def render_setup(report):
     optional = [
         provider(
             "gemini",
-            "AI review and writing",
+            "AI tagging and ad drafts",
             "Select a supported model, inspect the inputs and confirm permission before an upload.",
             "docs/gemini.md",
         ),

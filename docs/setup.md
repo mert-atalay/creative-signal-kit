@@ -20,6 +20,10 @@ The check reads local prerequisites and the presence of selected environment var
 
 | Task | What you supply | What the project tests |
 |---|---|---|
+| [Portfolio](portfolio.md) | A batch with any delivery status | Offline gallery, source checks, filters, scoped downloads and draft editing |
+| [Batch vision](tag-batch.md) | Exact permitted files and a supported Gemini model | Local planning, simulated provider responses and interruption recovery |
+| [Static creation](create-ad.md) | A static source, copy or direction, optional local photo or image generation | Real local design import, mocked AI copy and image generation |
+| [Similarity](calibration.md) | Independently labelled pairs | Separate development and held-out measurements. No automatic policy changes |
 | [Local review](first-ad.md) | A brief, rules and permitted stills | Real file intake, rights choices, review and preview binding |
 | [Video review](workflow.md) | MP4, ffprobe and manual inspection | Metadata and review rules. Check motion and sound separately |
 | [CSV or warehouse](connectors.md#use-a-warehouse-export) | Verified inventory and aggregate daily export | Matching, reporting scope and excluded rows. No automatic warehouse sync |

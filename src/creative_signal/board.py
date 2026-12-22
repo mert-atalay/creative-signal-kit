@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from .metrics import _read, _totals, SCOPE
 from .review import validate_inventory, check
+from .vision_audit import audit_unit
 
 
 def _covers(paths, eligible):
@@ -67,15 +68,12 @@ def snapshot(brand, tax, batch, path, previews):
             continue
         labels = {}
         if u["vision"]:
+            audit = audit_unit(u, brand["policy"]["minimum_confidence"])
             for name, item in u["vision"]["axes"].items():
-                val = item["value"]
-                if (
-                    val != "inapplicable"
-                    and (item["confidence"] or 0)
-                    < brand["policy"]["minimum_confidence"]
-                ):
-                    val = "unclear"
-                labels[name] = val
+                default = (
+                    "inapplicable" if item["value"] == "inapplicable" else "unclear"
+                )
+                labels[name] = audit["eligible_axes"].get(name, default)
         notes = {}
         if u["vision"]:
             anchors = {e["id"]: e for e in u["vision"]["evidence"]}

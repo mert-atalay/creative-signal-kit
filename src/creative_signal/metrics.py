@@ -9,6 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .contracts import SLUG
+from .vision_audit import audit_unit
 
 DIMENSIONS = {
     "revision_id",
@@ -214,7 +215,11 @@ def _group(unit, split, minimum=0):
     if split in DIMENSIONS:
         return "mapped", unit[split]
     tag = (unit["vision"] or {}).get("axes", {}).get(split)
-    if tag and tag["value"] != "inapplicable" and (tag["confidence"] or 0) < minimum:
+    if (
+        tag
+        and tag["value"] != "inapplicable"
+        and split not in audit_unit(unit, minimum)["eligible_axes"]
+    ):
         return "mapped", "unclear"
     return ("mapped", tag["value"]) if tag else ("missing_annotation", None)
 
@@ -240,11 +245,12 @@ def analyze(batch: dict, path: Path, split: str, *, minimum=0, known_axes=()) ->
     scopes = defaultdict(list)
     for row in records:
         scopes[tuple(row[key] for key in SCOPE)].append(row)
+    labels = {k: _group(u, split, minimum) for k, u in units.items()}
     results = []
     for key, rows in sorted(scopes.items()):
         groups = defaultdict(list)
         for row in rows:
-            groups[_group(units.get(row["revision_id"]), split, minimum)].append(row)
+            groups[labels.get(row["revision_id"], ("unmatched", None))].append(row)
         results.append(
             dict(
                 **dict(zip(SCOPE, key)),

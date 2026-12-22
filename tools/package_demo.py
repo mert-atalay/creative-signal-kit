@@ -14,6 +14,9 @@ from src.creative_signal import __version__  # noqa: E402
 # No directory walks, environment files or working reports.
 PAGES = (
     "index.html",
+    "portfolio.html",
+    "thresholds.html",
+    "creation/design.json",
     "board.html",
     "flow.html",
     "demo.html",
@@ -33,6 +36,9 @@ PAGES = (
 REFERENCES = (
     "LICENSE",
     "docs/analytics.md",
+    "docs/create-ad.md",
+    "docs/portfolio.md",
+    "docs/tag-batch.md",
     "docs/first-ad.md",
     "docs/meta.md",
     "docs/workflow.md",

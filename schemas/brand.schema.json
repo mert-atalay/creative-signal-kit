@@ -251,6 +251,29 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "similarity_spaces": {
+          "type": "object",
+          "properties": {
+            "visual": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+            },
+            "message": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+            },
+            "joint": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+            }
+          },
+          "required": [
+            "visual",
+            "message",
+            "joint"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

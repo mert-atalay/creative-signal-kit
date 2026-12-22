@@ -1,0 +1,50 @@
+# Tag a portfolio without sending the whole folder
+
+Use `tag-batch` to add observations to untagged ads. Each request contains **one creative revision**. The default command prepares every eligible request locally and prints a checklist. It sends nothing, creates no files and requires no key.
+
+The model receives the supplied copy, CTA, allowed tag values and original files. It never sees performance or the intended label. The optional `--share-glossary` flag includes all customer questions and `--share-labels` includes the complete theme and audience label dictionaries. Check their contents before allowing either. A changed option requires a fresh confirmation.
+
+## Rehearse with a fictional ad
+
+Run these commands from the project folder after [installation](commands.md#install-the-cli). Choose fresh output names. The included sample photo permits the local preview.
+
+```sh
+python kit.py first-ad examples/board/art/frame-0.webp --brief examples/board/first-ad.json --preview --output private/tag-practice
+python kit.py tag-batch private/tag-practice/draft.json --model gemini-example --media examples/board/art/frame-0.webp --output private/tag-preview
+```
+
+Expect one eligible revision, `field`, one planned call and zero attempts. The example model name is a placeholder. Stop here to stay offline.
+
+## Preview your files
+
+Prepare a [batch](workflow.md#bring-your-own-exports) or use an existing verified inventory. The command includes every status, including historical ads. Select only the exact files you may process.
+
+```sh
+python kit.py --workspace private/my-brand tag-batch private/batch.json \
+  --model YOUR_MODEL --locale en --media private/a.jpg private/b.png \
+  --output private/tag-run
+```
+
+Replace `YOUR_MODEL` with your provider model ID before previewing. To narrow the set, repeat `--revision ID` for each chosen version. Supply up to 512 files explicitly. File hashes determine the matches and the batch determines card order. One source file may serve multiple revisions. Check each revision's rights separately.
+
+- **Eligible** requires documented rights, a complete untagged revision and all matching original files. Verify the ad and copy in the source batch before authorizing anything.
+- **Skipped** includes existing tags, unresolved or restricted rights, incomplete revisions and missing files. Skipped units stay in the output. Existing labels are preserved.
+- **Limits** allow up to 20 eligible requests per run. An empty or over-limit set has no confirmation code. Use smaller groups as needed. Preview counts are calls, not a price estimate. [Media and request limits](gemini.md#tag-one-prepared-revision) apply per revision.
+
+## Authorize only the reviewed requests
+
+If authorized, supply `GEMINI_API_KEY` through your private process environment. Repeat the exact preview command and append `--allow-upload --confirm CODE` using its confirmation code. Provider charges may apply.
+
+The preview contains IDs, rights, file digests, match indicators and request fingerprints. An **authorized request** includes original media bytes with embedded metadata or audio, headline, primary copy, call to action, part information, locale, tagging instructions and allowed vocabulary. It omits delivery results, other ads, audience display names and the optional need glossary. Use [single-ad tagging](gemini.md) if a different recipe is required.
+
+The kit validates all planned inputs locally before the first call, then checks each request again before sending. A changed selection, request or batch requires a new preview. The code binds the inputs to your review. It cannot verify consent or account permissions.
+
+## Review or recover
+
+The new private folder contains `batch.json` with the full inventory and `receipt.json` with request fingerprints, attempts and completed IDs. Successful observations are checkpointed one at a time. A failure stops the run without retries. If it stops or you interrupt it, inspect both files and check provider activity for any in-flight ID before authorizing more calls. A failed or interrupted request may have been billed. Preview the saved `batch.json` again with a fresh output folder to skip completed observations.
+
+```sh
+python kit.py --workspace private/my-brand portfolio private/tag-run/batch.json --output private/portfolio.html
+```
+
+Open the portfolio locally. Inspect the [evidence for labels](vision-audit.md) and check disputed tags manually. To include images, supply only permitted files via `--previews`. For another group, always start from the most recent batch so you keep previous results.

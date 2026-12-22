@@ -37,6 +37,7 @@ npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1
 npx playwright install chromium
 node tests/tour_browser.cjs
 node tests/board_browser.cjs
+node tests/portfolio_browser.cjs
 node tests/start_browser.cjs
 python tools/package_demo.py dist/preview
 ```

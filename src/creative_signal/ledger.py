@@ -12,6 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .contracts import SLUG, schemas, vocab
+from .vision_audit import audit_unit
 from .metrics import SCOPE, _day, _group, _read, _totals
 from .review import check, ts, validate, validate_inventory
 
@@ -125,8 +126,28 @@ def _latest(con, kind, until):
         yield ref, json.loads(payload)
 
 
-def _observe(vision):
+def _observe(unit):
+    # Store only supported values. Keep the confidence gate at read time.
+    from copy import deepcopy
+
+    vision = deepcopy(unit["vision"])
+    audit = audit_unit(unit, 0)
+    for tags, issues in [
+        (vision["axes"], audit["axis_issues"]),
+        *[
+            (part["tags"], verdict["tag_issues"])
+            for part, verdict in zip(vision["segments"], audit["segments"])
+        ],
+    ]:
+        for field, reason in issues.items():
+            if reason not in ("unclear", "inapplicable"):
+                tags[field] = {
+                    "value": "unclear",
+                    "confidence": None,
+                    "evidence_ids": [],
+                }
     return dict(
+        audit_version="evidence-v1",
         observation=_pick(
             vision,
             "source",
@@ -213,7 +234,7 @@ def _unit(con, unit, batch, ready, added):
             "observation",
             rid,
             _instant(vision["observed_at"]),
-            _observe(vision),
+            _observe(unit),
             identity=vision,
         )
 
@@ -420,7 +441,10 @@ def snapshot(
         }
         for rid, observation in _latest(con, "observation", until):
             if rid in revisions:
-                revisions[rid].update(observation)
+                if observation.pop("audit_version", None) != "evidence-v1":
+                    revisions[rid]["flags"].append("needs_evidence_reaudit")
+                else:
+                    revisions[rid].update(observation)
         for _, event in _latest(con, "feedback", until):
             rid = event["revision_id"]
             if rid in revisions and _instant(event["recorded_at"]) < until:

@@ -26,6 +26,12 @@ Use the exact supplied vocabulary. Locate the main payoff and the feature that s
 
 Use the anchor before the judgment. For example, on-art “Explore” is evidence of a visible CTA. A platform button below an image is not. If you have only a partial crop, do not claim the whole image contains no CTA. For sound-off comprehension, check whether the central claim and qualifications remain in the muted version.
 
+## Check for plausible wrong interpretations
+
+Before returning a substantive field, look for an alternative interpretation. A commuting bag in a studio can support a product label. It takes additional narrative or copy to support a commuting benefit. Showing a replacement part does not prove that replacing it is quick or easy. An ad can contain a persuasion tactic without persuading anyone.
+
+Anchor a headline tactic to the headline and a visual format to visual evidence. Anchor the opening to the initial material, not a later card. An on-screen button needs visual evidence. Anchor dialogue to speech and muted comprehension to both the audio and visual record. Unknown sampling, missing audio and clipped frames are reasons to abstain on dependent labels. Never fill a gap by extending a scene you did not inspect.
+
 ## Output contract
 
 For the adapter use only the provided response schema. Return one JSON object with `evidence`, `segments` and `axes`. The application supplies all provenance. Emit every required field. Do not add commentary outside JSON. If the input cannot be inspected at all, report a failure to the operator outside the structured run so the operator can record a missing response.

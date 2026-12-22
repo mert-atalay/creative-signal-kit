@@ -1,9 +1,9 @@
 <p align="center">
   <img src="docs/wordmark.svg" width="440" alt="Creative Signal Kit">
 </p>
-<p align="center"><strong>See which ads drove qualified inquiries. Check the evidence. Design the next test.</strong></p>
+<p align="center"><strong>Tag your ad portfolio, see which ideas repeat and turn the evidence into editable ads.</strong></p>
 <p align="center">
-  <a href="#quick-start">Try the demo</a> · <a href="docs/first-ad.md">Use your own ad</a> · <a href="docs/setup.md">Integrations</a> · <a href="skills/README.md">AI skills</a> · <a href="CHANGELOG.md">Releases</a> · <a href="LICENSE">MIT</a>
+  <a href="#quick-start">Try the demo</a> · <a href="docs/portfolio.md">Tag your ads</a> · <a href="docs/create-ad.md">Create an ad</a> · <a href="docs/setup.md">Integrations</a> · <a href="skills/README.md">AI skills</a> · <a href="CHANGELOG.md">Releases</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ## Quick start
@@ -30,9 +30,19 @@ Was it the photo? The headline? Both changed, along with the call to action. Ope
 
 [Work through the numbers and see the stills](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
 
-## Why use it?
+## What the vision agent does
 
-A strategist can challenge the numbers. A designer can see exactly what needs to change. A data team can reproduce the decision from the same files.
+When you authorize a tagging run, the vision agent sends the selected stills, carousels or videos and copy to Gemini. It records the customer need, message, opening, proof and visual treatment. Open a label to see the supporting headline, card or video interval. Unsupported labels stay out of comparisons. The kit keeps performance data and the intended answer out of that request.
+
+**One photo can do two jobs.** In the demo a zipper close-up opens one ad and answers a question on the second card of another. The kit finds the shared photo, explains how the stories differ and shows where the evidence runs out.
+
+[![The same photo used as a standalone opening and a second carousel card, with an explanation of what matches and what changes](docs/portfolio-comparison.png)](docs/portfolio.md)
+
+Open **Portfolio & tags** in the demo. Search all supplied versions, including drafts without delivery. Group ads by topic, review uncertain labels and download a brief for a headline test or a different concept. The example uses authored tags. Your own ads can use human observations or [opt-in batch tagging](docs/tag-batch.md).
+
+[How evidence is checked](docs/vision-audit.md) · [Calibrate your thresholds](docs/calibration.md) · [Research behind the method](docs/diversification.md)
+
+## Why use it?
 
 | When someone asks… | Show them |
 |---|---|
@@ -46,15 +56,16 @@ A strategist can challenge the numbers. A designer can see exactly what needs to
 
 Keep a project board like [Notion](https://www.notion.com/en-gb/help/guides/project-management-that-evolves-with-your-team) for owners and approvals. [Motion](https://help.motionapp.com/en/articles/8022621-getting-started-with-custom-tagging-in-motion) supports custom creative tags and reporting.
 
-**The reason to run this kit is control over how a decision is made.** Define what “qualified” means in your data. Specify which markets can share a template. Inspect a model’s evidence, change the review rule, and rerun it against the same ads. Your team owns the files and maintains the data mapping.
+**The reason to run this kit is control over how a decision is made.** Define what “qualified” means in your data. Specify which markets can share a template. Inspect a model’s evidence, change the review rule, and rerun it against the same ads. Your team owns the files and maintains the data mapping. The [diversification guide](docs/diversification.md) explains what Meta publishes about Andromeda and why these checks cannot predict who will see an ad.
 
 ## Bring your own work
 
+- [Generate an editable static ad](docs/create-ad.md) with your own photo, AI-generated copy or an optional AI background. Add the real logo and check the final export.
 - [Start with a brief](docs/onboarding.md) or use any of the [eight standalone skills](skills/README.md).
 - [Review one ad and match it to results](docs/first-ad.md). A warehouse export works. Scheduled synchronization needs your own connector.
 - [Edit a batch](docs/design.md), optionally continue in Figma or Canva, then check the final artwork again.
 
-The demo needs no credentials. Connected services are optional. The kit cannot approve rights, publish campaigns, train itself or predict a platform’s ranking decisions. The writing skills produce briefs, copy and production instructions. Your team supplies the final media.
+The demo needs no credentials. Connected services are optional. The kit cannot approve rights, publish campaigns, train itself or predict a platform’s ranking decisions. Video workflows produce storyboards, tagging and review guidance. Final footage and publishing stay with your team.
 
 [Command guide](docs/commands.md) · [Architecture and compatibility](docs/setup.md) · [Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 

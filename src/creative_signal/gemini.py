@@ -149,7 +149,13 @@ def _encode(prompt, parts, wire=None):
     return body
 
 
-def _post(model, body):
+def _post(model, body, *, max_response=None):
+    if max_response is None:
+        max_response = _MAX_RESPONSE
+    check(
+        isinstance(max_response, int) and 0 < max_response <= 16 * 1024 * 1024,
+        "Invalid Gemini response limit",
+    )
     key = os.environ.get("GEMINI_API_KEY", "")
     check(re.fullmatch(r"[!-~]{1,512}", key), "Set a valid GEMINI_API_KEY")
     # Direct TLS connection. HTTP redirects and proxy environment settings
@@ -170,12 +176,12 @@ def _post(model, body):
         if length is not None:
             check(
                 re.fullmatch(r"[0-9]{1,10}", length)
-                and 0 < int(length) <= _MAX_RESPONSE,
+                and 0 < int(length) <= max_response,
                 "Invalid Gemini response size",
             )
-        raw = response.read(_MAX_RESPONSE + 1)
+        raw = response.read(max_response + 1)
         check(
-            0 < len(raw) <= _MAX_RESPONSE
+            0 < len(raw) <= max_response
             and (length is None or int(length) == len(raw)),
             "Oversized, empty or incomplete Gemini response",
         )

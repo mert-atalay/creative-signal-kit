@@ -86,6 +86,60 @@ def parser():
     a.add_argument("--previews", type=Path, nargs="+", default=[])
     output_cmd(a)
     a = actions.add_parser(
+        "portfolio",
+        help="Browse all supplied ads, tags, evidence and comparisons without delivery data",
+    )
+    a.add_argument("batch", type=Path, nargs="?")
+    a.add_argument("--previews", type=Path, nargs="+")
+    a.add_argument(
+        "--json",
+        action="store_true",
+        help="Write a structured portfolio without images instead of the HTML view",
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "calibrate",
+        help="Check similarity thresholds on labelled development and test pairs",
+    )
+    a.add_argument("batch", type=Path)
+    a.add_argument("labels", type=Path)
+    a.add_argument("--html", type=Path)
+    a = actions.add_parser(
+        "tag-batch", help="Preview optional vision requests for untagged revisions"
+    )
+    a.add_argument("batch", type=Path)
+    media_cmd(a)
+    a.add_argument("--revision", action="append")
+    a.add_argument("--model", required=True)
+    a.add_argument("--locale", default="en")
+    a.add_argument(
+        "--share-glossary",
+        action="store_true",
+        help="Include all need definitions in each request",
+    )
+    a.add_argument(
+        "--share-labels",
+        action="store_true",
+        help="Include all audience and theme display names",
+    )
+    a.add_argument("--allow-upload", action="store_true")
+    a.add_argument("--confirm")
+    output_cmd(a)
+    a = actions.add_parser(
+        "create-ad",
+        help="Make an editable static ad from an existing still, optionally with AI",
+    )
+    a.add_argument("batch", type=Path)
+    a.add_argument("spec", type=Path)
+    a.add_argument("--source", required=True)
+    a.add_argument("--photo", type=Path)
+    a.add_argument("--photo-rights", action="store_true")
+    a.add_argument("--copy-model")
+    a.add_argument("--image-model")
+    a.add_argument("--allow-upload", action="store_true")
+    a.add_argument("--confirm")
+    output_cmd(a)
+    a = actions.add_parser(
         "status", help="Validate a workspace and show outstanding checks"
     )
     a.add_argument("--html", type=Path)
@@ -315,6 +369,75 @@ def execute(args):
         brand = read(args.brand or ROOT / "config/brand.example.json")
         tax = read(args.taxonomy or ROOT / "config/taxonomy.json")
     policy(brand)
+    if cmd == "portfolio":
+        from src.creative_signal.portfolio import portfolio, render as render_portfolio
+
+        check(
+            args.batch or not (cfg or args.brand or args.taxonomy or args.previews),
+            "Supply a batch for your workspace or media.",
+        )
+        check(not (args.json and args.previews), "The JSON portfolio excludes media.")
+        base = ROOT / "examples/board"
+        batch = read(args.batch or base / "batch.json")
+        snap = portfolio(brand, tax, batch)
+        previews = args.previews or (
+            [] if args.batch else sorted((base / "art").glob("*.webp"))
+        )
+        save(
+            args.output,
+            encoded(snap)
+            if args.json
+            else render_portfolio(brand, batch, snap, previews),
+        )
+        return {
+            "saved": "private portfolio",
+            "revisions": len(snap["names"]),
+            "network": False,
+            "notice": "Includes all supplied revisions, even when filtered.",
+        }
+    if cmd == "calibrate":
+        from src.creative_signal.calibration import calibrate
+
+        report = calibrate(brand, tax, read(args.batch), read(args.labels))
+        if args.html:
+            from src.creative_signal.calibration_html import render_calibration
+
+            save(args.html, render_calibration(report))
+        return report
+    if cmd == "tag-batch":
+        from src.creative_signal.tag_batch import tag_batch
+
+        return tag_batch(
+            brand,
+            tax,
+            read(args.batch),
+            args.media,
+            args.model,
+            args.output,
+            revisions=args.revision,
+            locale=args.locale,
+            allow_upload=args.allow_upload,
+            share_labels=args.share_labels,
+            share_glossary=args.share_glossary,
+            confirm=args.confirm,
+        )
+    if cmd == "create-ad":
+        from src.creative_signal.create_ad import create_ad
+
+        return create_ad(
+            brand,
+            tax,
+            read(args.batch),
+            args.source,
+            read(args.spec),
+            args.output,
+            photo=args.photo,
+            photo_rights=args.photo_rights,
+            copy_model=args.copy_model,
+            image_model=args.image_model,
+            allow_upload=args.allow_upload,
+            confirm=args.confirm,
+        )
     if cmd == "first-ad":
         from src.creative_signal.first_run import first_ad
 
@@ -600,7 +723,7 @@ def execute(args):
                 media=media,
                 observer=GeminiObserver(args.model),
                 model_ref=args.model.replace(".", "-"),
-                prompt_version="evidence-v2"
+                prompt_version="evidence-v3"
                 + ("-glossary" if args.share_glossary else "")
                 + ("-labels" if args.share_labels else ""),
                 share_glossary=args.share_glossary,

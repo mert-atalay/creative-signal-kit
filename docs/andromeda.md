@@ -6,6 +6,8 @@ Meta describes Andromeda as the retrieval stage that selects eligible candidates
 
 **The useful lever is what the viewer experiences.** Our metadata helps a team design and test different creative. The kit never sends tags to Meta, writes hidden image metadata or claims that naming, keywords or a distance threshold will unlock delivery. It cannot reconstruct Meta’s retrieval decisions. No universal diversity quota, Andromeda score or similarity penalty is assumed.
 
+Read [the diversification research](diversification.md) for platform guidance, evidence and limits. [Open the portfolio](portfolio.md) to see how one shared photograph can serve two distinct stories.
+
 ## Follow the idea across exports
 
 `workspace → concept → execution → revision → ordered assets`
@@ -31,6 +33,10 @@ Keep a stable private lookup for platform IDs. An ad ID can outlive an edit. A s
 4. **Find exact reuse.** Match ordered asset digests separately from a canonical revision digest. Include normalized copy, CTA, localized destination, offer, placement and ordered file hashes in the private revision key. Detect same artwork with a different reason to care. Preserve exact repeats before any approximate search. A duplicate filter on global top results can hide the closest eligible local example.
 5. **Compare three representations.** Gather a shortlist independently per channel and union by revision. Keep the matching part, raw distance, best evidence, scope and limitations. Check if joint search adds useful matches over the other two. Never average distances as a substitute for interpretation.
 6. **Decide.** Show the nearest example with a concrete reason, how the new ad differs and one meaningful change. The designer can log a deliberate experiment. Human review owns exceptions. Similarity by itself never blocks an ad.
+
+## What runs today
+
+The review uses exact file identities, text comparisons, a perceptual hash and any compatible supplied embeddings. The portfolio adds [evidence-checked comparisons](vision-audit.md) of need, theme, persuasion and opening treatment. The built-in embedding command uses stills or image cards plus supplied post text, headline and CTA. The extended comparison designs below cover optional external preprocessing such as video interval embeddings, transcripts, OCR and masked copy. They require additional inputs and engineering.
 
 ## Three views of similarity
 

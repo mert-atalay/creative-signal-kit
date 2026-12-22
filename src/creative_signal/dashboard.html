@@ -182,7 +182,7 @@ byId('context').textContent = data.brand + '  /  ' + report.as_of.replace('T', '
 byId('scope').textContent = report.inventory === 'scoped'
   ? 'Scoped inventory · Drafts and eligible local peers'
   : 'Batch only · Inventory unverified. Coverage includes drafts only.';
-byId('threshold').textContent = 'Missing tags and confidence below ' + minimum + ' appear as unclear.';
+byId('threshold').textContent = 'Unsupported tags, missing tags and confidence below ' + minimum + ' appear as unclear.';
 byId('meaning').textContent = report.meaning;
 byId('versions').textContent = 'Policy ' + report.policy_version + ' · Taxonomy ' + report.taxonomy_version;
 for (const id of unique(local.map(u => u.location_id))) market.add(new Option(human(id), id));
@@ -194,7 +194,7 @@ function group(u) {
   const tag = u.vision?.axes[axis.value];
   if (!tag) return 'unclear';
   if (tag.value === 'inapplicable' && axis.value !== 'angle') return tag.value;
-  return (tag.confidence ?? 0) >= minimum ? tag.value : 'unclear';
+  return u.audit.eligible_axes[axis.value] ?? 'unclear';
 }
 
 function matrix() {
@@ -327,12 +327,19 @@ function findings(container, result) {
       el('p', '', peer.copy.primary + ' · ' + peer.copy.cta),
       note('Shared file ' + (c.shared_asset ? 'yes' : 'no') + ' · Same copy ' + (c.same_copy ? 'yes' : 'no')
         + ' · Minimum dHash distance ' + (c.min_dhash_distance ?? 'unavailable')),
-      note('Cosine similarity · ' + scores.join(' · ')));
+      note('Cosine similarity · ' + scores.join(' · ')),
+      el('strong','', c.diagnosis.reason),note(c.diagnosis.action));
+    if (peer.local) for (const [name, lens] of Object.entries(c.diagnosis.lenses)){
+      const same=Object.keys(lens.same).map(human);
+      const changes=Object.keys(lens.changed).map(human);
+      d.append(note(human(name)+' · '+lens.compared+' of '+lens.possible+' comparable'
+        +(same.length?' · Shared '+same.join(', '):'')+(changes.length?' · Changed '+changes.join(', '):'')));
+    }
     container.append(d);
   }
 }
 
-function tagList(tags, anchors) {
+function tagList(tags, anchors, withheld) {
   const list = el('div', '');
   const unknown = [];
   for (const [key, tag] of Object.entries(tags)) {
@@ -343,7 +350,8 @@ function tagList(tags, anchors) {
     }
     const confidence = tag.confidence === null ? '' :
       ' · ' + tag.confidence + (tag.confidence < minimum ? ' (below threshold)' : '');
-    const row = disclosure(title + confidence);
+    const problem=Object.hasOwn(withheld,key)?' · Withheld · '+human(withheld[key]):'';
+    const row = disclosure(title + confidence+problem);
     for (const id of tag.evidence_ids) {
       const a = anchors.get(id);
       const locator = (a.part ? ' · Part ' + a.part : '') + time(a) + (a.box ? ' · [' + a.box.join(', ') + ']' : '');
@@ -362,7 +370,7 @@ function evidence(container, u) {
   if (v) {
     container.append(note(human(v.source) + ' · ' + v.model_ref + ' · ' + v.observed_at),
       note('Expand a tag to inspect its sources. Confidence is an estimate.'),
-      tagList(v.axes, anchors));
+      tagList(v.axes, anchors,u.audit.axis_issues));
   } else container.append(note('No observations supplied.'));
   container.append(el('h3', '', 'Parts & placement'),
     note(human(u.placement) + ' · Target ' + u.spec.width + ' × ' + u.spec.height
@@ -376,7 +384,7 @@ function evidence(container, u) {
       block.append(note(human(r.kind) + ' / ' + r.source + ' · [' + r.box.join(', ') + ']' + time(r)));
     }
     for (const segment of (v?.segments || []).filter(s => s.part === p.part)) {
-      block.append(disclosure('Visual tags' + time(segment), tagList(segment.tags, anchors)));
+      block.append(disclosure('Visual tags' + time(segment), tagList(segment.tags, anchors,u.audit.segments[v.segments.indexOf(segment)].tag_issues)));
     }
     container.append(block);
   }

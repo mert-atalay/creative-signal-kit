@@ -54,6 +54,61 @@
             "visual": 1.0,
             "message": 0.0,
             "joint": 1.0
+          },
+          "diagnosis": {
+            "pattern": "controlled_headline",
+            "reason": "Same artwork and post. Only the headline changes.",
+            "action": "Keep the control. Count this as one headline test.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "question",
+                    "feature"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product",
+                  "framing": "macro"
+                },
+                "changed": {},
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 1.0
+              }
+            },
+            "shared_parts": [
+              [
+                1,
+                1
+              ]
+            ],
+            "shared_part_count": 1,
+            "same_opening_file": true,
+            "same_ordered_media": true,
+            "same_concept_id": true,
+            "same_execution_id": true,
+            "same_format": true
           }
         },
         {
@@ -67,6 +122,60 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "question",
+                    "feature"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "macro",
+                    "wide"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         },
         {
@@ -80,6 +189,56 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address",
+                  "headline_tactic": "question"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 1.0
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "macro",
+                    "wide"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         }
       ]
@@ -115,6 +274,56 @@
             "visual": 0.0,
             "message": 1.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address",
+                  "headline_tactic": "feature"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 1.0
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "wide",
+                    "macro"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         },
         {
@@ -128,6 +337,60 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "feature",
+                    "question"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "wide",
+                    "macro"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         },
         {
@@ -141,6 +404,56 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Try another customer question or demonstrate a different benefit.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "feature",
+                    "question"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product",
+                  "framing": "wide"
+                },
+                "changed": {},
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 1.0
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         }
       ]
@@ -174,6 +487,60 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "question",
+                    "feature"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "wide",
+                    "macro"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         },
         {
@@ -187,6 +554,56 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Check whether the new treatment adds a different kind of proof.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address",
+                  "headline_tactic": "question"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 1.0
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product"
+                },
+                "changed": {
+                  "framing": [
+                    "wide",
+                    "macro"
+                  ]
+                },
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 0.3333
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         },
         {
@@ -200,6 +617,56 @@
             "visual": 0.0,
             "message": 0.0,
             "joint": 0.0
+          },
+          "diagnosis": {
+            "pattern": "same_idea_signals",
+            "reason": "The customer need, theme and angle match.",
+            "action": "Try another customer question or demonstrate a different benefit.",
+            "lenses": {
+              "message": {
+                "same": {
+                  "need": "repair",
+                  "messaging_theme": "small_repairs",
+                  "angle": "how_it_works"
+                },
+                "changed": {},
+                "compared": 3,
+                "possible": 5,
+                "jaccard": 1.0
+              },
+              "proof": {
+                "same": {
+                  "proof_type": "feature_detail",
+                  "hook_tactic": "direct_address"
+                },
+                "changed": {
+                  "headline_tactic": [
+                    "question",
+                    "feature"
+                  ]
+                },
+                "compared": 3,
+                "possible": 4,
+                "jaccard": 0.5
+              },
+              "treatment": {
+                "same": {
+                  "subject": "product",
+                  "framing": "wide"
+                },
+                "changed": {},
+                "compared": 2,
+                "possible": 7,
+                "jaccard": 1.0
+              }
+            },
+            "shared_parts": [],
+            "shared_part_count": 0,
+            "same_opening_file": false,
+            "same_ordered_media": false,
+            "same_concept_id": false,
+            "same_execution_id": false,
+            "same_format": false
           }
         }
       ]
