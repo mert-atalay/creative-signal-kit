@@ -22,7 +22,23 @@ codex plugin add creative-signal-kit@creative-signal
 
 Start a new session and select `$creative-signal-kit:start` or ask for Creative Signal Kit by name. Use `codex plugin list --marketplace creative-signal --json` to check that it is enabled. If your build lacks plugin commands, use the checkout route below. Install in the environment where the agent runs. A Windows shell and WSL may have different home directories.
 
-**Clean ZIP alternative** · Extract the full source ZIP in a fresh folder. Open a terminal there. Replace the marketplace command with `claude plugin marketplace add .` or `codex plugin marketplace add .`, then use the corresponding install command above. Keep that folder available. Local installers can copy the entire directory, including ignored files. Never register a working directory containing client data, .env files, credentials or local databases. The smaller demo ZIP contains no plugin or CLI.
+**Clean ZIP alternative** · Extract the full source ZIP in a fresh folder. Open a terminal there. Use the matching pair below. Keep the trailing slash in Claude’s command.
+
+**Claude Code from the extracted folder**
+
+```sh
+claude plugin marketplace add ./
+claude plugin install creative-signal-kit@creative-signal
+```
+
+**Codex from the extracted folder**
+
+```sh
+codex plugin marketplace add .
+codex plugin add creative-signal-kit@creative-signal
+```
+
+Keep that folder available. Local installers can copy the entire directory, including ignored files. Never register a working directory containing client data, .env files, credentials or local databases. The smaller demo ZIP contains no plugin or CLI.
 
 ## First conversation
 

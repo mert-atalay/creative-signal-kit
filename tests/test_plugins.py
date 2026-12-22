@@ -144,6 +144,8 @@ class PluginTests(TestCase):
             for text in (catalog, guide):
                 self.assertIn(f"/{NAME}:{name}", text)
                 self.assertIn(f"${NAME}:{name}", text)
+        self.assertIn("claude plugin marketplace add ./\n", guide)
+        self.assertIn("codex plugin marketplace add .\n", guide)
         self.assertIn(f"/plugin install {NAME}@{MARKET}", front)
         self.assertIn(f"codex plugin add {NAME}@{MARKET}", front)
 
