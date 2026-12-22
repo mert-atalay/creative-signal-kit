@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-dRNv6PebBsWRmVqMp+UYPOO0lDDVVlqJ5sXPFZdJKgo='; script-src 'sha256-2TzXqqmYcxECsjq4gbSVAmJs60GSk/sAh3jJX9yhLJg='">
+<title>Import ad results · Creative Signal Kit</title>
+<style>
+:root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+header,main,footer{width:min(94%,1040px);margin:auto}
+header,.row,.brand,.offline,.actions,nav button{display:flex;align-items:center;gap:10px}
+header,.actions{justify-content:space-between}
+header{padding:25px 0}
+.brand{font-size:20px;font-weight:650;letter-spacing:-.8px}
+.offline,.cap{font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+.offline{color:var(--sea);gap:6px}
+main{display:grid;grid-template-columns:275px minmax(0,1fr);border-radius:22px;background:var(--paper);box-shadow:0 7px 28px #12382a0d,0 0 0 1px var(--line)}
+aside{background:var(--spruce);border-radius:22px 0 0 22px;padding:35px 26px;color:white;display:flex;flex-direction:column}
+aside .cap{color:var(--lime)}
+nav{margin:21px 0 32px;display:grid;gap:6px}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;font-weight:600;border-radius:10px;padding:11px 16px;min-height:44px}
+button:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+nav button{padding:7px 10px;text-align:left;font-size:15px;gap:13px}
+nav button:disabled{cursor:default;color:#aec4bc;font-weight:400}
+nav button[aria-current]{background:#254c42}
+nav b{width:28px;height:28px;border-radius:50%;display:grid;place-content:center;border:1px solid #77998b;font-size:13px}
+[aria-current] b{background:var(--lime);color:var(--spruce);border:0}
+.try{border-top:1px solid #46695f;margin-top:auto;padding-top:18px;color:#d2e3db;font-size:14px}
+.try p{color:#d2e3db}.try svg{display:block;width:154px;margin:0 0 10px;color:var(--lime)}
+.try button{border:1px solid #82a59b;margin-top:14px;color:white;padding:9px 14px}
+form{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;min-width:0}
+form .cap{color:var(--sea)}
+h1{font:400 clamp(34px,4.4vw,49px)/1.08 Georgia,serif;letter-spacing:-.052em;margin:10px 0}
+h2{font-size:18px;margin:21px 0 7px;letter-spacing:-.02em}
+p{margin:0;color:var(--muted)}
+.fields{display:grid;gap:17px;margin-top:24px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label,legend{display:block;font-weight:600;font-size:15px;min-width:0}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;background:white;padding:10px 12px;border:1px solid #aebfb5;border-radius:9px;margin-top:6px;font-weight:400;font-size:16px;min-height:45px}
+input::placeholder,textarea::placeholder{color:#687970}
+textarea{resize:vertical}
+small,.hint{font-weight:400;color:var(--muted);font-size:14px}
+.hint{margin-top:6px}
+*:focus-visible{outline:3px solid #d27b15;outline-offset:3px}
+h1:focus{outline:none}
+details{font-size:15px}
+summary{color:var(--sea);font-weight:600;padding:7px 0}
+details[open] summary{margin-bottom:6px}
+fieldset{padding:0;border:0;margin:0;min-width:0}
+legend{padding:0}
+.choices{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:5px}
+.choices label{display:flex;align-items:center;gap:7px;min-height:32px;font-weight:400}
+input[type=checkbox]{accent-color:var(--sea);width:18px;height:18px;margin:0}
+.actions{border-top:1px solid var(--line);margin-top:25px;padding-top:20px;flex-wrap:wrap}
+#next{background:var(--lime);color:var(--spruce);padding:12px 23px;margin-left:auto}
+#back{padding-left:3px}
+#alert{color:#982f17;margin-top:12px}
+[aria-invalid]{border-color:#982f17!important}
+dl{display:grid;grid-template-columns:120px minmax(0,1fr);font-size:15px;gap:9px 15px;margin:20px 0}
+dt{color:var(--muted)}dd{margin:0;font-weight:550;white-space:pre-line}
+pre{padding:14px;background:var(--cream);border-radius:10px;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+#preview{max-height:280px;overflow:auto}
+footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
+@media(max-width:780px){
+  header{padding:16px 3px}.brand{font-size:17px}.offline{font-size:11px}
+  main{grid-template-columns:minmax(0,1fr);border-radius:16px}
+  aside{border-radius:16px 16px 0 0;padding:13px 16px;display:grid;grid-template-columns:1fr auto;align-items:center}
+  nav{grid-row:2;grid-column:1/-1;grid-template-columns:repeat(4,1fr);margin:12px 0 0;gap:3px}
+  nav button{flex-direction:column;justify-content:center;font-size:12px;gap:4px;padding:5px 0}
+  nav b{width:23px;height:23px;font-size:12px}
+  .try{padding:0;border:0;margin:0}.try p,.try svg{display:none}.try button{padding:6px 9px;margin:0;font-size:13px;min-height:38px}
+  form{padding:22px}.fields{margin-top:18px}
+}
+@media(max-width:540px){
+  .pair{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
+  form{padding:20px 16px}.actions{gap:4px}#next{padding:11px 13px;font-size:15px}.brand{gap:5px}
+}
+
+input[type=file]{padding:7px;font-size:14px}
+input::file-selector-button{margin-right:9px;border:0;border-radius:5px;background:#e5eee7;color:var(--ink);font-weight:600;cursor:pointer;padding:9px 12px}
+.files{background:var(--cream);border:1px dashed #76948b;padding:18px;border-radius:13px}
+.files p,.note{font-size:14px;margin-top:6px}
+.links{display:flex;flex-wrap:wrap;gap:3px 20px}
+.links button{color:var(--sea);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.note{background:#eef4e4;color:var(--ink);padding:13px 15px;border-radius:9px}
+#columns,.scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#columns{margin-top:20px}
+#uses{display:grid;gap:13px;margin-top:16px}
+#uses fieldset{padding:14px;border:1px solid var(--line);border-radius:13px}
+#uses legend{font:600 14px/1.45 ui-monospace,Menlo,monospace;padding:0 6px;max-width:100%;overflow-wrap:anywhere}
+#uses .hint{margin:0 0 9px}
+.check{display:flex;align-items:flex-start;gap:9px;margin-top:13px;font-size:14px;line-height:1.4}
+.check input{flex:none;margin-top:1px}
+#totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px;padding:17px;color:white;background:var(--spruce);border-radius:12px}
+#totals small{display:block;color:#c3d7ce;font-size:13px}
+#totals strong{font-weight:600;font-size:21px;letter-spacing:-.04em}
+#review{border-top:1px solid var(--line)}
+#review div{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+#review span{text-align:right}
+#preview{font-size:12px}
+input:disabled{background:#f1f2ee!important}
+[aria-invalid=true]{border-color:#982f17!important}
+button:disabled{cursor:default}
+@media(max-width:540px){#columns,.scope{grid-template-columns:1fr}#totals{grid-template-columns:repeat(2,minmax(0,1fr))}.files{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="28" height="27" viewBox="0 0 31 29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="M3 12v5M9 7v15M15 3v23M21 10v9M27 6v17"/></svg>Creative Signal Kit</div>
+  <div class="offline"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="10" rx="2"/><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M8 11v2"/></svg>Offline</div>
+</header>
+<noscript>Enable JavaScript for this offline tool. You can also prepare a daily CSV using the analytics guide.</noscript>
+<main hidden>
+  <aside>
+    <div class="cap">Results import</div>
+    <nav aria-label="Import steps">
+      <button><b>1</b>File</button>
+      <button><b>2</b>Columns</button>
+      <button><b>3</b>Versions</button>
+      <button><b>4</b>Review</button>
+    </nav>
+    <div class="try">
+      <svg viewBox="0 0 158 81" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <rect x="5" y="14" width="62" height="51" rx="7"/><path d="M5 28h62M5 40h62M5 52h62M28 28v37M53 28v37M74 40h17m-6-6 6 6-6 6"/>
+        <rect x="98" y="5" width="54" height="71" rx="8"/><path d="M108 48h35m-30 0V35h6v13m4 0V22h6v26m4 0V30h6v18M108 57h33m-33 7h20"/>
+      </svg>
+      <p id="sample-note">Walk through a week of results for two fictional ads.</p>
+      <button id="switch">Try sample</button>
+    </div>
+  </aside>
+  <form id="wizard" autocomplete="off" novalidate spellcheck="false">
+    <div id="counter" class="cap"></div>
+    <section>
+      <h1 tabindex="-1">Bring your results.</h1>
+      <p>Turn a daily ad export into a file for your creative board. Start with one account, objective and currency.</p>
+      <div class="fields">
+        <div class="files">
+          <label>Daily CSV<input type="file" id="csv" accept=".csv,text/csv"></label>
+          <p id="source-note">One row per ad per day. Include ad ID, day, spend, impressions and outbound clicks. Remove totals and breakdowns.</p>
+        </div>
+        <label>Creative batch JSON <small>Optional</small><input id="batch" type="file" accept=".json,application/json"></label>
+        <p>Use a draft or verified batch to check version IDs. Keep customer records, contact information and keys out of both files.</p>
+        <details><summary>How should I export my data?</summary>
+          <p>Use UTF-8 with comma separators. Export dates as YYYY-MM-DD and amounts with a decimal point. Choose daily reporting at ad level. In Ads Manager include <b>Outbound clicks</b>. Link clicks and all clicks measure different actions. Keep each source ID as text.</p>
+        </details>
+        <div class="links"><button type="button" id="blank">Download blank CSV</button><button type="button" id="example">Download sample CSV</button></div>
+      </div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">Match the columns.</h1>
+      <p id="file-summary"></p>
+      <div id="columns"></div>
+      <p class="hint">Only map inquiries if they are deduplicated and assigned to the correct ad and click day. Empty outcomes stay unknown.</p>
+      <h2>Reporting details</h2>
+      <div class="scope">
+        <label>Workspace ID<input id="workspace_id" placeholder="kilnleaf"></label>
+        <label>Account alias<input id="account_ref" placeholder="regional"></label>
+        <label>Platform<input id="platform" placeholder="meta"></label>
+        <label>Objective<select id="objective"><option value="">Choose objective</option><option value="awareness">Awareness</option><option value="consideration">Consideration</option><option value="conversion">Conversion</option><option value="retention">Retention</option></select></label>
+        <label>Currency code<input id="currency" placeholder="USD"></label>
+        <label>Reporting timezone<input id="timezone" placeholder="America/Vancouver" list="zones"></label>
+        <label>Data through<input type="date" id="data_through"></label>
+        <label>Attribution policy ID<input id="attribution" placeholder="click7-v1"></label>
+      </div>
+      <datalist id="zones"><option value="UTC"></option></datalist>
+      <p class="hint">Use stable local aliases. Match the workspace and objective in your brief. “Data through” is the last date covered by your report. The policy ID names your attribution rules and window.</p>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">Which version ran?</h1>
+      <p>Give each delivery a private alias and link it to the exact revision from your batch. Reuse that alias in future exports. Source IDs stay here.</p>
+      <p class="note" id="scope-note"></p>
+      <div id="uses"></div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">Check your totals.</h1>
+      <p id="period"></p>
+      <div id="totals"></div>
+      <dl id="summary"></dl>
+      <div id="review"></div>
+      <p id="exclusions" class="note"></p>
+      <details><summary>Preview the first five rows</summary><pre id="preview" tabindex="0"></pre></details>
+      <label class="check"><input id="confirmed" type="checkbox">I checked the totals, dates, metric definitions and ad versions against the source.</label>
+      <div class="note" id="next-step"></div>
+    </section>
+    <p id="alert" tabindex="-1" role="alert"></p>
+    <div class="actions"><button type="button" id="back">← Back</button><button type="submit" id="next">Continue →</button></div>
+    <p id="status" class="hint" role="status"></p>
+  </form>
+</main>
+<footer>Local processing only. Closing this tab clears your work. Keep downloaded files private.</footer>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const slug = /^[a-z][a-z0-9_-]{0,70}$/;
+const zonePattern = /^[A-Za-z][A-Za-z_+-]{0,34}(?:\/[A-Za-z0-9_+-]{1,35}){0,2}$/;
+const limit = 32*1024*1024;
+const header = "workspace_id,platform,account_ref,usage_id,day,revision_id,currency,objective,attribution,data_through,spend,impressions,outbound_clicks,inquiries,qualified_inquiries,timezone";
+const sampleHeader = "Ad ID,Reporting starts,Reporting ends,Amount spent (USD),Impressions,Outbound clicks,Inquiries,Qualified inquiries";
+// Fictional excerpt from the example board. No live advertiser data.
+const sample = [sampleHeader,
+  "demo-one,2026-04-20,2026-04-20,47.14,3928,67,8,4",
+  "demo-one,2026-04-21,2026-04-21,45.29,3774,72,8,4",
+  "demo-one,2026-04-22,2026-04-22,48.55,4046,69,7,4",
+  "demo-one,2026-04-23,2026-04-23,49.56,4130,70,10,4",
+  "demo-one,2026-04-24,2026-04-24,52.52,4377,84,11,5",
+  "demo-one,2026-04-25,2026-04-25,50.28,4190,82,12,6",
+  "demo-one,2026-04-26,2026-04-26,45.28,3773,65,9,5",
+  "demo-two,2026-04-20,2026-04-20,36.77,3064,50,6,4",
+  "demo-two,2026-04-21,2026-04-21,39.61,3301,57,5,3",
+  "demo-two,2026-04-22,2026-04-22,38.36,3197,56,8,6",
+  "demo-two,2026-04-23,2026-04-23,36.72,3060,53,8,5",
+  "demo-two,2026-04-24,2026-04-24,34.07,2839,50,5,3",
+  "demo-two,2026-04-25,2026-04-25,36.31,3026,52,6,4",
+  "demo-two,2026-04-26,2026-04-26,39.48,3290,60,7,5",
+  ""
+].join("\r\n");
+const labels = [
+  ["source","Source ad ID",/^(ad id|ad identifier|usage id)$/],
+  ["day","Delivery day",/^(day|date|reporting starts|date start)$/],
+  ["spend","Spend",/^(amount spent|spend)( \([a-z]{3}\))?$/],
+  ["impressions","Impressions",/^impressions$/],
+  ["outbound_clicks","Outbound clicks",/^outbound clicks$/],
+  ["inquiries","Inquiries · Optional",/^inquiries$/,true],
+  ["qualified_inquiries","Qualified inquiries · Optional",/^qualified inquiries$/,true],
+  ["revision","Version ID · Optional",/^revision id$/,true]
+];
+const scopeKeys = ["workspace_id","account_ref","platform","currency","objective","attribution","data_through","timezone"];
+const nav = [...document.querySelectorAll("nav button")];
+const sections = [...document.querySelectorAll("section")];
+let current = 0, demo = false, busy = false, data, scope, uses, output, previous = "";
+function el(tag,text,parent){
+  const node=document.createElement(tag);
+  if(text!=null)node.textContent=text;
+  if(parent)parent.append(node);
+  return node;
+}
+class InputError extends Error {}
+function check(ok,message,target) {
+  if(ok)return;
+  if(target)target.setAttribute("aria-invalid","true");
+  throw new InputError(message);
+}
+function download(body,name) {
+  const link=el("a",null,document.body);
+  link.href=URL.createObjectURL(new Blob([body],{type:"text/csv;charset=utf-8"}));
+  link.download=name;
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+function validDay(value) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
+  const day=new Date(value+"T00:00:00Z");
+  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(value);
+}
+function validZone(value){
+  if(!zonePattern.test(value))return false;
+  if(value==="UTC")return true;
+  try{
+    const canonical=new Intl.DateTimeFormat("en",{timeZone:value}).resolvedOptions().timeZone;
+    return canonical===value||(/^([A-Z][A-Za-z_+-]+\/){1,2}[A-Z][A-Za-z_0-9+-]+$/.test(value));
+  }
+  catch{return false;}
+}
+// Strict comma CSV. Preserve quoted commas, line breaks, doubled quotes and IDs as text.
+function csv(text) {
+  const records=[];
+  let row=[],value="",quoted=false,closed=false,cells=0;
+  const endField=()=>{
+    check(++cells<=2000000&&row.length<128,"Reduce the export to 128 columns and two million cells.");
+    row.push(value.trim());value="";closed=false;
+  };
+  const endRow=()=>{
+    if(!row.length&&!value&&!closed)return;
+    endField();
+    check(!records.length||row.length===records[0].length,"Wrong number of fields in record "+(records.length+1)+". Check quoting and comma separators.");
+    check(records.length<=100000,"Split exports larger than 100,000 rows.");
+    records.push(row);row=[];
+  };
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c!=='"')value+=c;
+      else if(text[i+1]==='"'){value+='"';i++;}
+      else{quoted=false;closed=true;}
+    }else if(c===',')endField();
+    else if(c==='\r'||c==='\n'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      endRow();
+    }else if(c==='"'&&!value&&!closed)quoted=true;
+    else{
+      check(!closed&&c!=='"',"Check quotation marks in record "+(records.length+1)+".");
+      value+=c;
+    }
+    check(value.length<=32768,"A field exceeds 32,768 characters. Remove unused columns.");
+  }
+  check(!quoted,"The last quoted field is incomplete.");
+  endRow();
+  check(records.length>1&&records[0].length>=5,"Use a comma-separated CSV with a header and at least one daily row.");
+  const fields=records.shift(), keys=fields.map(h=>h.toLowerCase().replace(/[_\s]+/g," "));
+  check(new Set(keys).size===keys.length&&fields.every(h=>h&&h.length<=160&&!/[\x00-\x1f]/.test(h)),"Use distinct, short, nonempty column names.");
+  check(!keys.some(k=>/^(access token|api key|password|phone|phone number|e-?mail|email address|customer id)$/.test(k)),"Remove private contact, credential or customer columns before importing.");
+  return {fields,keys,records};
+}
+async function read(file){
+  check(file&&file.size>0&&file.size<=limit,"Choose a nonempty file of up to 32 MiB.");
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());}
+  catch{throw new InputError("Choose a readable UTF-8 file.");}
+}
+function inventory(text) {
+  let batch;
+  try{batch=JSON.parse(text);}catch{throw new InputError("Check the batch JSON file.");}
+  check(batch&&typeof batch.workspace_id==="string"&&slug.test(batch.workspace_id)&&
+    Array.isArray(batch.units)&&batch.units.length>0&&batch.units.length<=10000,
+    "Choose the batch JSON containing workspace_id and up to 10,000 ad versions.");
+  const ids=new Map();
+  for(const unit of batch.units){
+    check(unit&&typeof unit.revision_id==="string"&&slug.test(unit.revision_id)&&
+      !ids.has(unit.revision_id)&&unit.intent&&typeof unit.intent.objective==="string",
+      "Each ad in the batch needs its own revision ID and an objective.");
+    ids.set(unit.revision_id,{objective:unit.intent.objective,status:unit.status});
+  }
+  return {workspace:batch.workspace_id,ids};
+}
+function sharedValues(table) {
+  const known={};
+  for(const [i,key] of table.keys.entries()) {
+    const name=key.replaceAll(" ","_");
+    const scopeField=scopeKeys.includes(name);
+    if(!scopeField&&!["account_id","account_name","attribution_setting","account_currency","reporting_time_zone","campaign_objective"].includes(name))continue;
+    const value=table.records[0][i];
+    check(value&&table.records.every(row=>row[i]===value),"Use one "+key+" throughout the report. Split mixed exports.");
+    if(!scopeField&&name!=="account_currency")continue;
+    const field=name==="account_currency"?"currency":name;
+    if(field==="objective"&&![...get("objective").options].some(option=>option.value===value))continue;
+    if(known[field])check(known[field]===value,"Check conflicting "+field+" columns.");
+    known[field]=value;
+  }
+  if(table.batch){
+    check(!known.workspace_id||table.batch.workspace===known.workspace_id,"The CSV and batch belong to different workspaces.");
+    known.workspace_id=table.batch.workspace;
+  }
+  return known;
+}
+async function load(){
+  if(data)return;
+  const table=csv(demo?sample:await read(get("csv").files[0]));
+  if(get("batch").files.length)table.batch=inventory(await read(get("batch").files[0]));
+  const fixed=sharedValues(table);
+  const mapObjective=table.keys.includes("objective")&&!fixed.objective;
+  const preset=demo?{
+    workspace_id:"demo",account_ref:"regional",platform:"example",objective:"consideration",
+    attribution:"closed-5d",timezone:"UTC",data_through:"2026-05-02"
+  }:{};
+  if(table.batch){
+    const objectives=new Set([...table.batch.ids.values()].map(v=>v.objective));
+    if(objectives.size===1&&!mapObjective)preset.objective=[...objectives][0];
+  }
+  get("columns").replaceChildren();
+  for(const [name,title,pattern,optional] of labels){
+    const label=el("label",title,get("columns")), select=el("select",null,label);
+    select.id="col-"+name;
+    select.add(new Option(optional?"Leave blank":"Choose a column",""));
+    table.fields.forEach((field,i)=>select.add(new Option(field,String(i))));
+    const matches=table.keys.flatMap((k,i)=>pattern.test(k)?[i]:[]);
+    if(matches.length===1)select.value=String(matches[0]);
+  }
+  const column=get("col-spend").value;
+  const code=table.fields[column]?.match(/\(([a-z]{3})\)$/i);
+  if(code)preset.currency=code[1].toUpperCase();
+  if(!demo&&table.keys.includes("ad id")&&table.keys.includes("amount spent ("+preset.currency?.toLowerCase()+")")&&table.keys.includes("outbound clicks"))
+    preset.platform="meta";
+  for(const key of scopeKeys){
+    const field=get(key);
+    field.value=fixed[key]??preset[key]??"";
+    field.disabled=Object.hasOwn(fixed,key)||(demo&&["workspace_id","platform"].includes(key));
+  }
+  get("file-summary").textContent=table.records.length.toLocaleString("en")+" daily rows · "+table.fields.length+" columns. Check the suggested matches before continuing."+
+    (mapObjective?" Choose the brief objective that matches your platform objective.":"");
+  data=table;
+}
+function readScope() {
+  const result={};
+  for(const key of scopeKeys){
+    const field=get(key),value=field.value.trim();
+    const name=field.parentNode.firstChild.textContent;
+    if(key==="data_through"){
+      check(validDay(value)&&value<=new Date().toISOString().slice(0,10),"Choose a valid reporting cutoff through today.",field);
+    }else if(key==="currency"){
+      check(/^[A-Z]{3}$/.test(value),"Use a three-letter uppercase currency code.",field);
+    }else if(key==="timezone"){
+      check(validZone(value),"Choose UTC or a recognized reporting timezone such as America/Vancouver.",field);
+    }else{
+      check(slug.test(value),name+" must start with a lowercase letter. Use up to 71 lowercase letters, numbers, underscores or hyphens.",field);
+    }
+    result[key]=value;
+  }
+  return result;
+}
+function mappings(){
+  const byKey={},seen=new Set();
+  for(const [name,title,,optional] of labels){
+    const field=get("col-"+name);
+    if(!field.value){check(optional,"Choose a column for "+title+".",field);continue;}
+    const i=Number(field.value);
+    check(!seen.has(i),"Each column can only be used once.",field);
+    seen.add(i);
+    byKey[name]=i;
+  }
+  check(byKey.qualified_inquiries===undefined||byKey.inquiries!==undefined,"Choose the inquiries column to report qualified inquiries.",get("col-inquiries"));
+  const spendCode=data.fields[byKey.spend].match(/\(([a-z]{3})\)$/i);
+  check(!spendCode||scope.currency===spendCode[1].toUpperCase(),"The spend column currency differs from the reporting currency.",get("currency"));
+  const clickName=data.keys[byKey.outbound_clicks];
+  check(!/^(link clicks|clicks|clicks \(all\)|all clicks|unique outbound clicks|results|ctr|outbound ctr|cost per outbound click)$/.test(clickName),
+    "Choose outbound clicks. Other click types, rates and results measure different things.",get("col-outbound_clicks"));
+  return byKey;
+}
+function groups(columns) {
+  const result=new Map();
+  const bounds=data.keys.flatMap((key,i)=>/^(reporting starts|reporting ends|date start|date stop|date end|day)$/.test(key)?[i]:[]);
+  for(const [i,row] of data.records.entries()){
+    const line="Record "+(i+2)+". ";
+    const at=key=>row[columns[key]]??"";
+    const source=at("source"),day=at("day"),spend=at("spend"),revision=at("revision");
+    check(source.length>0&&source.length<=150&&!/^(total|grand total|totals|all|summary)$/i.test(source)&&
+      !/[\x00-\x1f@]/.test(source)&&!/^\d+(\.\d+)?e[+-]?\d+$/i.test(source),
+      line+"Use an exact source ID as text. Remove totals, personal details and rounded IDs.");
+    check(validDay(day)&&day<=scope.data_through,line+"Use a valid day in YYYY-MM-DD format on or before the reporting cutoff.");
+    check(bounds.every(k=>row[k]===day),line+"Export one day at a time. The reporting start and end must both match the day.");
+    check(/^\d{1,12}(?:\.\d{1,6})?$/.test(spend),line+"Use nonnegative spend with a decimal point and no symbols or thousands separators.");
+    for(const key of ["impressions","outbound_clicks","inquiries","qualified_inquiries"]){
+      if((key==="inquiries"||key==="qualified_inquiries")&&!at(key))continue;
+      check(/^\d{1,10}$/.test(at(key)),line+"Use whole numbers for "+key.replaceAll("_"," ")+".");
+    }
+    check(!Number(at("outbound_clicks"))||Number(at("impressions")),line+"Clicks require impressions.");
+    check(!at("qualified_inquiries")||(at("inquiries")&&Number(at("qualified_inquiries"))<=Number(at("inquiries"))),
+      line+"Qualified inquiries cannot exceed reported inquiries.");
+    if(!result.has(source)){
+      check(result.size<250,"Split the file into batches of at most 250 source ads.");
+      result.set(source,{source,revision,days:new Set(),rows:[]});
+    }
+    const group=result.get(source);
+    check(!group.days.has(day),line+"A source ad appears twice on one day. Remove breakdowns and duplicates.");
+    check(group.revision===revision,line+"A source ad changed version. Split the uses and give each its own source key.");
+    group.days.add(day);
+    group.rows.push({day,spend,impressions:at("impressions"),outbound_clicks:at("outbound_clicks"),
+      inquiries:at("inquiries"),qualified_inquiries:at("qualified_inquiries")});
+  }
+  return [...result.values()];
+}
+function versions(){
+  scope=readScope();
+  const columns=mappings();
+  const signature=JSON.stringify([scope,columns]);
+  if(signature===previous)return;
+  const nextUses=groups(columns);
+  get("scope-note").textContent=nextUses.length+(nextUses.length===1?" source ad · ":" source ads · ")+scope.workspace_id+" · "+scope.objective+" · "+
+    (data.batch?"Only versions with the same objective appear.":"Find revision_id in your draft or verified batch.");
+  const ids=data.batch?[...data.batch.ids].filter(([,v])=>v.objective===scope.objective).map(([id])=>id):null;
+  check(!ids||ids.length,"No versions in this batch have that objective. Check the batch and reporting details.");
+  get("uses").replaceChildren();
+  if(ids){
+    const list=el("datalist",null,get("uses"));
+    list.id="batch-ids";
+    for(const id of ids)list.append(new Option(id,id));
+  }
+  for(const [i,use] of nextUses.entries()){
+    const group=el("fieldset",null,get("uses"));
+    el("legend",use.source,group);
+    const note=el("p",use.days.size+(use.days.size===1?" daily row":" daily rows"),group);
+    note.className="hint";
+    const pair=el("div",null,group);
+    pair.className="pair";
+    use.alias=el("input",null,el("label","Delivery alias",pair));
+    use.alias.id="alias-"+i;
+    use.alias.placeholder="west-run-a";
+    const supplied=data.keys[columns.source]==="usage id";
+    if(supplied&&slug.test(use.source))use.alias.value=use.source;
+    use.version=el("input",null,el("label","Revision ID",pair));
+    use.version.id="version-"+i;
+    use.version.placeholder=ids?"Choose or type":"draft-a";
+    if(ids)use.version.setAttribute("list","batch-ids");
+    if(slug.test(use.revision)&&use.revision!==use.source)use.version.value=use.revision;
+    if(demo){
+      use.version.value=i===0?"field":"detail";
+      use.alias.value="use-"+use.version.value;
+    }
+    const label=el("label",null,group);
+    label.className="check";
+    use.skip=el("input",null,label);
+    use.skip.type="checkbox";
+    label.append("Version unknown. Keep these rows separate.");
+    use.skip.onchange=()=>{use.version.disabled=use.skip.checked;};
+  }
+  uses=nextUses;
+  previous=signature;
+}
+// Sum exact millionths, including deliberate zeros. A missing outcome is unknown.
+function micros(amount){
+  const [whole,fraction=""]=amount.split(".");
+  return BigInt(whole+fraction.padEnd(6,"0"));
+}
+function money(n){
+  const decimals=(n%1000000n).toString().padStart(6,"0").replace(/0+$/,"").padEnd(2,"0");
+  return scope.currency+" "+(n/1000000n).toLocaleString("en")+"."+decimals;
+}
+function review(){
+  const names=new Set(),lines=[header];
+  let minimum=scope.data_through,maximum="",excluded=0,spend=0n,unmatched=0n;
+  const totals={impressions:0,outbound_clicks:0,inquiries:0,qualified_inquiries:0};
+  const statuses=new Set();
+  get("review").replaceChildren();
+  for(const use of uses){
+    const alias=use.alias.value.trim(),id=use.skip.checked?"":use.version.value.trim();
+    check(slug.test(alias),"Use a local delivery alias starting with a lowercase letter.",use.alias);
+    check(!names.has(alias),"Each delivery needs a unique local alias.",use.alias);
+    check(data.keys[Number(get("col-source").value)]==="usage id"||alias!==use.source,
+      "Choose a private alias different from the source ID.",use.alias);
+    names.add(alias);
+    check(use.skip.checked||slug.test(id),"Enter the exact local revision ID or mark this version unknown.",use.version);
+    check(data.keys[Number(get("col-source").value)]==="usage id"||id!==use.source,
+      "Choose a local revision ID different from the source ID.",use.version);
+    if(id&&data.batch){
+      const unit=data.batch.ids.get(id);
+      check(unit&&unit.objective===scope.objective,"Choose a revision from this batch with the same objective.",use.version);
+      statuses.add(unit.status==="draft"?"draft":"existing");
+    }
+    let subtotal=0n;
+    for(const row of use.rows){
+      if(row.day<minimum)minimum=row.day;
+      if(row.day>maximum)maximum=row.day;
+      subtotal+=micros(row.spend);
+      for(const k of Object.keys(totals)){
+        totals[k]=row[k]===""||totals[k]===null?null:totals[k]+Number(row[k]);
+      }
+      // Only validated numeric fields, local slugs, ISO dates, currency and timezone.
+      lines.push([scope.workspace_id,scope.platform,scope.account_ref,alias,row.day,id,
+        scope.currency,scope.objective,scope.attribution,scope.data_through,row.spend,
+        row.impressions,row.outbound_clicks,row.inquiries,row.qualified_inquiries,scope.timezone].join(","));
+    }
+    spend+=subtotal;
+    if(!id){unmatched+=subtotal;excluded+=use.rows.length;}
+    const line=el("div",null,get("review"));
+    el("b",alias+" → "+(id||"Unknown"),line);
+    el("span",use.rows.length+" rows · "+money(subtotal),line);
+  }
+  check(statuses.size<=1,"Split new drafts and existing versions into separate exports for matching and reporting.");
+  get("period").textContent=minimum+" to "+maximum+" · "+scope.timezone+" · All source rows";
+  get("totals").replaceChildren();
+  const metric=(title,value)=>{
+    const node=el("div",null,get("totals"));
+    el("small",title,node);
+    el("strong",value===null?"Unknown":value.toLocaleString("en"),node);
+  };
+  metric("Spend",money(spend));metric("Impressions",totals.impressions);
+  metric("Outbound clicks",totals.outbound_clicks);metric("Daily rows",data.records.length);
+  metric("Inquiries",totals.inquiries);metric("Qualified",totals.qualified_inquiries);
+  const details=get("summary");
+  details.replaceChildren();
+  for(const [title,value] of [
+    ["Workspace",scope.workspace_id+" · "+scope.objective],
+    ["Source",scope.platform+" · "+scope.account_ref],
+    ["Attribution",scope.attribution+" · through "+scope.data_through]
+  ]){
+    el("dt",title,details);el("dd",value,details);
+  }
+  get("exclusions").textContent=excluded?
+    excluded+" rows ("+money(unmatched)+") have no revision. The CSV retains them with blank IDs. They won’t count toward a creative.":
+    "All rows have a revision ID. Verify the exact artwork and delivery history before matching.";
+  get("preview").textContent=lines.slice(0,6).join("\n");
+  output=lines.join("\r\n")+"\r\n";
+  check(output.length<=limit,"The output exceeds 32 MiB. Split the export into smaller files.");
+  get("confirmed").checked=false;
+  const handoff=get("next-step");
+  handoff.replaceChildren();
+  if(demo)handoff.textContent="Keep the sample separate. Save delivery.csv in private/ and try this in the full checkout.";
+  else handoff.textContent="Save delivery.csv outside your learning inbox. Check excluded rows before confirming. "+(
+    excluded?"Resolve unknown versions before using the learning inbox.":
+    statuses.has("draft")?"Use kit.py match to preview the draft mappings.":
+    statuses.has("existing")?"Open your results with kit.py board.":
+    "Preview new mappings with kit.py match. Use kit.py board for verified versions.");
+  if(demo)el("pre","python kit.py board examples/board/batch.json private/delivery.csv --output private/sample.html",handoff);
+}
+function reset(){
+  data=scope=uses=output=null;previous="";
+  for(const id of ["uses","columns","review","preview","totals","summary","file-summary","period","scope-note","exclusions","next-step"])
+    get(id).replaceChildren();
+  for(const key of scopeKeys){get(key).disabled=false;get(key).value="";}
+  clearError();
+}
+function clearError(){
+  get("alert").textContent="";
+  document.querySelectorAll("[aria-invalid]").forEach(field=>field.removeAttribute("aria-invalid"));
+}
+function show(index,focus=true){
+  current=index;
+  clearError();
+  sections.forEach((section,i)=>{
+    section.hidden=index!==i;
+    nav[i].disabled=i>index;
+    if(i===index)nav[i].setAttribute("aria-current","step");
+    else nav[i].removeAttribute("aria-current");
+  });
+  get("counter").textContent="Step "+(index+1)+" of 4"+(demo?" · Fictional example":"");
+  get("next").textContent=["Choose columns →","Map versions →","Review totals →","Download delivery.csv"][index];
+  get("back").hidden=index===0;
+  get("status").textContent="";
+  if(focus){sections[index].querySelector("h1").focus({preventScroll:true});window.scrollTo(0,0);}
+}
+get("switch").onclick=()=>{
+  if(busy)return;
+  if(!demo&&(get("csv").files.length||get("batch").files.length)&&!window.confirm("Clear the selected files and try the sample?"))return;
+  get("wizard").reset();reset();
+  demo=!demo;
+  get("csv").disabled=get("batch").disabled=demo;
+  get("switch").textContent=demo?"Start blank":"Try sample";
+  get("source-note").textContent=demo?"Sample loaded. Two fictional ads, 20–26 April 2026.":"One row per ad per day. Include ad ID, day, spend, impressions and outbound clicks. Remove totals and breakdowns.";
+  get("sample-note").textContent=demo?"Use Start blank to import your own files.":"Walk through a week of results for two fictional ads.";
+  show(0);
+};
+get("wizard").oninput=clearError;
+get("csv").onchange=get("batch").onchange=reset;
+get("back").onclick=()=>show(current-1);
+get("blank").onclick=()=>download("Ad ID,Day,Spend,Impressions,Outbound clicks,Inquiries,Qualified inquiries\r\n","daily-template.csv");
+get("example").onclick=()=>download(sample,"sample-ads.csv");
+nav.forEach((button,i)=>button.onclick=()=>{if(!busy)show(i);});
+get("wizard").onsubmit=async event=>{
+  event.preventDefault();
+  if(busy)return;
+  busy=true;
+  clearError();
+  get("status").textContent="";
+  try{
+    if(current===0){
+      get("csv").disabled=get("batch").disabled=true;
+      get("status").textContent="Checking files locally…";
+      await load();
+    }else if(current===1)versions();
+    else if(current===2)review();
+    else{
+      check(get("confirmed").checked,"Check the source and confirm before downloading.",get("confirmed"));
+      download(output,"delivery.csv");
+      get("status").textContent="Download requested. Your workspace has not changed.";
+      return;
+    }
+    show(current+1);
+  }catch(error){
+    get("alert").textContent=error instanceof InputError?error.message:"Could not prepare this file. Check the format and retry.";
+    get("status").textContent="";
+    const field=document.querySelector("[aria-invalid]:not(:disabled)");
+    (field||get("alert")).focus();
+  }finally{
+    get("csv").disabled=get("batch").disabled=demo;
+    busy=false;
+  }
+};
+for(const zone of Intl.supportedValuesOf?.("timeZone")||[])get("zones").append(new Option(zone,zone));
+show(0,false);
+document.querySelector("main").hidden=false;
+</script>
+</body>
+</html>

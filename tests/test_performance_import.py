@@ -247,7 +247,7 @@ class DeliveryPoll(TestCase):
                 self.poll()
             setattr(self, field, prior)
         self.poll()
-        self.brand["voice"] = ["Changed voice"]
+        self.brand["forbidden_terms"] = ["Changed rule"]
         with self.assertRaisesRegex(ValueError, "settings"):
             self.poll()
         with self.assertRaisesRegex(ValueError, "settings"):

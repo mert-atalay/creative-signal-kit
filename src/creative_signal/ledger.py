@@ -11,7 +11,7 @@ from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
-from .contracts import SLUG, schemas, vocab
+from .contracts import DISPLAY_LABELS, SLUG, schemas, vocab
 from .vision_audit import audit_unit
 from .metrics import SCOPE, _day, _group, _read, _totals
 from .review import check, ts, validate, validate_inventory
@@ -37,6 +37,11 @@ def _instant(value):
 
 
 def _settings(brand, tax):
+    # Only IDs enter past observations. Display labels and writing style affect
+    # the next draft, while the underlying vocabulary and policy stay pinned.
+    pinned = {
+        k: v for k, v in brand.items() if k not in DISPLAY_LABELS and k != "voice"
+    }
     return dict(
         schema_version="ledger-v1",
         workspace_id=brand["workspace_id"],
@@ -44,6 +49,7 @@ def _settings(brand, tax):
         taxonomy_version=tax["version"],
         minimum_confidence=brand["policy"]["minimum_confidence"],
         settings_digest=_digest([brand, tax]),
+        policy_digest=_digest([pinned, tax]),
     )
 
 
@@ -88,7 +94,29 @@ def _connect(path, workspace_id, *, create=False, settings=None):
             saved = json.loads(row[0])
             check(saved["schema_version"] == "ledger-v1", "Unknown ledger format")
             check(saved["workspace_id"] == workspace_id, "Wrong ledger workspace")
-            check(settings is None or saved == settings, "Ledger settings have changed")
+            if settings is not None:
+                if "policy_digest" not in saved:
+                    # Earlier releases stored only an all-or-nothing fingerprint.
+                    # Never infer compatibility without the original settings.
+                    original = {
+                        k: v for k, v in settings.items() if k != "policy_digest"
+                    }
+                    check(
+                        original == saved,
+                        "Ledger settings have changed. Restore the original brand and "
+                        "taxonomy, run learn sync once, then reapply voice or label edits. "
+                        "For policy changes see docs/history-upgrades.md.",
+                    )
+                    if create:
+                        saved = settings.copy()
+                        con.execute("UPDATE settings SET config=?", (_encode(saved),))
+                else:
+                    check(
+                        {**saved, "settings_digest": settings["settings_digest"]}
+                        == settings,
+                        "Ledger settings have changed. Restore the original settings or "
+                        "start a new workspace version. See docs/history-upgrades.md.",
+                    )
             yield con, saved
             con.commit()
     except (sqlite3.Error, OSError):
@@ -352,10 +380,44 @@ def _scope(scope, rows):
     )
 
 
-def _join(con, until, revisions, delivery_objective):
+def _prior_cutoffs(con, bindings, as_of):
+    # A backfill can arrive after the review with an earlier source date.
+    # The original cutoff must exist for every row, including the first.
+    ref, current = bindings[0]
+    for (stamp,) in con.execute(
+        "SELECT stamp FROM history WHERE kind='delivery' AND ref=? AND stamp<=? "
+        "AND stamp<? ORDER BY stamp DESC",
+        (ref, as_of, current["data_through"]),
+    ):
+        yield stamp
+
+
+def _prior_scope(con, bindings, cutoff):
+    """Rebuild one earlier measurement only if every use/day is unchanged.
+
+    The caller also checks the original fact ID (including the prior row count).
+    """
+    previous = []
+    for ref, current in bindings:
+        record = con.execute(
+            "SELECT payload FROM history WHERE kind='delivery' AND ref=? AND stamp=?",
+            (ref, cutoff),
+        ).fetchone()
+        if not record:
+            return None
+        row = json.loads(record[0])
+        row["day"] = _day(row["day"])
+        row["spend"] = Decimal(row["spend"])
+        if row != {**current, "data_through": cutoff}:
+            return None
+        previous.append(row)
+    return _scope(tuple(previous[0][k] for k in (*SCOPE, "timezone")), previous)
+
+
+def _join(con, until, revisions, delivery_objective, delivery_bindings=None):
     groups = defaultdict(list)
     cutoffs = set()
-    for _, row in _latest(con, "delivery", until):
+    for ref, row in _latest(con, "delivery", until):
         # Filter after resolving corrections and before measuring coverage.
         if delivery_objective is not None and row["objective"] != delivery_objective:
             continue
@@ -364,6 +426,10 @@ def _join(con, until, revisions, delivery_objective):
         status, rid = _group(revisions.get(row["revision_id"]), "revision_id")
         scope = tuple(row[k] for k in (*SCOPE, "timezone"))
         groups[status, rid, scope].append(row)
+        if delivery_bindings is not None and status == "mapped":
+            # Private transient input for checking re-exports. Never include
+            # usage keys or raw daily rows in snapshots or agent packets.
+            delivery_bindings.setdefault((rid, scope), []).append((ref, row))
         cutoffs.add(row["data_through"])
     unmatched = []
     for (status, rid, scope), rows in sorted(groups.items()):
@@ -416,6 +482,7 @@ def snapshot(
     brand: dict | None = None,
     tax: dict | None = None,
     delivery_objective: str | None = None,
+    _delivery_bindings=None,
 ) -> dict:
     """Read facts as of a date. A delivery filter leaves the inventory intact."""
     check(isinstance(as_of, str), "Expected a valid YYYY-MM-DD date")
@@ -451,12 +518,15 @@ def snapshot(
                 counts = revisions[rid]["feedback"]
                 key = event["response"]
                 counts[key] = counts.get(key, 0) + 1
-        unmatched, flags = _join(con, until, revisions, delivery_objective)
+        unmatched, flags = _join(
+            con, until, revisions, delivery_objective, _delivery_bindings
+        )
     for unit in revisions.values():
         _flag(unit, revisions, settings["minimum_confidence"])
     if not revisions:
         flags.append("missing_inventory")
     settings.pop("settings_digest")
+    settings.pop("policy_digest", None)
     return dict(
         settings,
         as_of=as_of,

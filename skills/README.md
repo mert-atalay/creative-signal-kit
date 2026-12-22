@@ -31,6 +31,8 @@ For a full project, start with the brief, choose a concept, then follow either o
 
 ## First run
 
+For a hands-on rehearsal with your own images, use [first campaign](../docs/first-campaign.md). [Gemini Vision](../docs/gemini.md) automatically loads the evidence-tagging skill when preparing an observation. Other strategy and production skills are available as separate workflows.
+
 1. Open [the example brand configuration](../config/brand.example.json). For your own project, work from a copy with your approved rules. Share only the parts cleared for your model.
 2. Give the model one skill file, the relevant brand rules and a short assignment. Input preflight happens separately. A successful preflight does not establish claim approval or asset rights.
 3. Carry the completed handoff and its evidence references to the next skill. These are working notes. You do not need to import them into the kit or match an application schema.

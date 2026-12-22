@@ -1,6 +1,31 @@
 # Tag media or draft copy with Gemini
 
-Both commands below send content to Google and may incur charges. For local review, use `python kit.py review private/batch.json` instead.
+## What powers the vision agent
+
+The [adapter](../src/creative_signal/provider.py) reads the [evidence-tagging skill](../skills/evidence-tagging/SKILL.md) for each observation. It combines the instructions with the workspace vocabulary and [Gemini response contract](../src/creative_signal/gemini.py). The built-in Strategy taxonomy also includes its [field guide](../config/strategy-guide.json). The model gets one ad at a time, without its intended labels or performance. The host checks the response, evidence IDs, vocabulary and media coverage. Review the actual words and images to judge accuracy.
+
+## Try it without a key
+
+From an [installed checkout](commands.md#install-the-cli), run the following in a fresh folder under `private/`. The supplied asset is fictional. The demo alias `gemini-example` exercises the adapter locally. Replace it with a real bare model ID before checking access or planning a live run. No requests are sent.
+
+```sh
+python tools/check_connections.py
+python kit.py first-ad examples/board/art/frame-0.webp --brief examples/board/first-ad.json --preview --output private/vision-practice
+python kit.py tag-batch private/vision-practice/draft.json --media examples/board/art/frame-0.webp --model gemini-example --output private/vision-preview
+```
+
+Expect one planned request and zero attempts. The preview shows file and request fingerprints. The [batch guide](tag-batch.md) covers the explicit upload step and reading the output.
+
+**Check access separately.** With the correct `GEMINI_API_KEY` in your process environment, `python tools/check_connections.py gemini --model MODEL_ID --allow-read` checks [model metadata](connections.md#gemini) only. If the key is rejected, verify it through your provider and replace it in the local environment. Never paste keys into the terminal command, a chat or a project file. A metadata check cannot verify output quality or permission to generate.
+
+## Go from two ads to a reviewed label
+
+1. Follow [First campaign](first-campaign.md). For the model route, leave manual tags blank for those ads. Confirm file rights independently.
+2. Preview [tag-batch](tag-batch.md) with the reviewed files, selected revisions, locale and taxonomy. Confirm all provider costs and permissions before enabling an upload. Use the same options for the real run.
+3. Open the new batch in the [portfolio](portfolio.md), review labels and evidence and keep observations separate from approvals. Check an independent sample using the [calibration playbook](calibration-playbook.md). Repeat with the same inputs and record disagreement before relying on tags.
+4. Pass the reviewed batch to `match`. If a need is missing, disputed or does not match the brief, check the source before expecting the next draft to reuse it.
+
+The single-ad `tag` and `write` examples below send content to Google and may incur charges. Use `review`, `packet` and the unconfirmed `tag-batch` for local work.
 
 ## With a brand workspace
 

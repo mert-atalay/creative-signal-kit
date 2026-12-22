@@ -2,7 +2,6 @@
 
 import json
 from collections import defaultdict
-from datetime import timedelta
 from pathlib import Path
 from . import ledger
 from .contracts import SLUG, arr, obj, enum, doc
@@ -65,33 +64,91 @@ def _lessons(db, brand, tax, day):
         return {key: val for key, val in ledger._latest(con, "decision", day + "T24")}
 
 
-def _eligible(u, sc, metric, day):
-    # Reliability screen, never a claim of lift. Stale or missing data stays visible.
-    totals = sc["totals"]
-    if u["status"] not in ("active", "recent") or u["completeness"] != "full":
-        return False
-    if sc["objective"] != u["intent"]["objective"] or not u["inventory_verified"]:
-        return False
-    if (
-        u["rights"] != "documented"
-        or u["claim_review"] != "confirmed"
-        or "missing_digest" in u["flags"]
-        or "needs_evidence_reaudit" in u["flags"]
-    ):
-        return False
-    if "gaps_in_delivery" in sc["flags"] or day - _day(sc["last_day"]) > timedelta(
-        days=30
-    ):
-        return False
-    if day - _day(u["batch_as_of"][:10]) > timedelta(days=30):
-        return False
-    if totals["days"] < 7 or totals["impressions"] < 1000 or totals[metric] is None:
-        return False
-    if metric in HINTS and totals[HINTS[metric][1]] < 10:
-        return False
-    return not any(
-        u["feedback"].get(k) for k in ("incorrect", "request_review", "irrelevant")
+def _measurement(identity, scope):
+    return dict(
+        identity=identity,
+        scope={k: scope[k] for k in BASE_SCOPE},
+        totals=scope["totals"],
+        flags=scope["flags"],
     )
+
+
+def _observations(row):
+    return tuple(key for key in row["evidence"] if key.startswith("obs-"))
+
+
+def _same_test(con, signal, facts, bindings, prior):
+    # Compare individual days even when two sets of totals are equal.
+    refs = list(_observations(signal))
+    cutoff = None
+    for key in signal["evidence"]:
+        if key in refs:
+            continue
+        identity = facts[key]["identity"]
+        scope = tuple(facts[key]["scope"][k] for k in (*SCOPE, "timezone"))
+        rows = bindings[identity["revision"], scope]
+        dates = (
+            (cutoff,)
+            if cutoff
+            else ledger._prior_cutoffs(con, rows, prior["evidence_through"])
+        )
+        for stamp in dates:
+            old = ledger._prior_scope(con, rows, stamp)
+            if old:
+                ref = _id("fact", _measurement(identity, old))
+                if ref in prior["evidence"]:
+                    cutoff = stamp
+                    refs.append(ref)
+                    break
+        else:
+            return False
+
+    replay = _signal(
+        signal["kind"], signal["market"], refs, signal["question"], signal["comparison"]
+    )
+    return (
+        replay["signal_id"] == prior["signal_id"]
+        and replay["evidence"] == prior["evidence"]
+    )
+
+
+def _relink_reexports(db, brand, tax, signals, facts, decisions, bindings):
+    """Keep a reviewed test when only the reporting cutoff advanced.
+
+    Reconstruct the original v0.9 signal from the earlier daily evidence. Both
+    arms must still be independently eligible in a single current scope. Never
+    merge reporting periods, mix cutoffs, or change stored decisions.
+    """
+    candidates = defaultdict(list)
+    for decision in decisions.values():
+        if decision["kind"] == "compare_treatments":
+            candidates[_observations(decision), decision["metric"]].append(decision)
+    if not candidates:
+        return
+    with ledger._connect(
+        db, brand["workspace_id"], settings=ledger._settings(brand, tax)
+    ) as (con, _):
+        for signal in signals:
+            if not signal["comparison"] or signal["signal_id"] in decisions:
+                continue
+            key = _observations(signal), signal["comparison"]["metric"]
+            matches = [
+                prior
+                for prior in candidates.get(key, [])
+                if _same_test(con, signal, facts, bindings, prior)
+            ]
+            if len(matches) == 1:
+                # Keep the decision key so a pending test can still receive
+                # its outcome. Only this view uses the current evidence IDs.
+                prior = matches[0]
+                signal["signal_id"] = prior["signal_id"]
+                prior["evidence"] = signal["evidence"]
+
+
+def _eligible(u, sc, metric, day):
+    from .readiness import ineligibility
+
+    return not ineligibility(u, sc, metric, day, HINTS)
 
 
 def build(
@@ -100,6 +157,8 @@ def build(
     check(metric in KPI, "Choose a supported primary metric")
     check(location is None or location in brand["locations"], "Unknown location")
     day = _day(as_of)
+    decisions = _lessons(db, brand, tax, as_of)
+    bindings = {} if decisions and metric in HINTS else None
     # An ad may have been delivered under other objectives too. Apply both
     # constraints before building the evidence shared by every export.
     snap = ledger.snapshot(
@@ -109,6 +168,7 @@ def build(
         brand=brand,
         tax=tax,
         delivery_objective=objective,
+        _delivery_bindings=bindings,
     )
     records = [
         u
@@ -173,12 +233,7 @@ def build(
                 )
             )
         for sc in u["scopes"]:
-            measure = dict(
-                identity=identity,
-                scope={k: sc[k] for k in BASE_SCOPE},
-                totals=sc["totals"],
-                flags=sc["flags"],
-            )
+            measure = _measurement(identity, sc)
             key = _id("fact", measure)
             facts[key] = measure
             if metric in HINTS and _eligible(u, sc, metric, day):
@@ -229,7 +284,8 @@ def build(
                 hypothesis,
             )
         )
-    decisions = _lessons(db, brand, tax, as_of)
+    if bindings:
+        _relink_reexports(db, brand, tax, signals, facts, decisions, bindings)
     for suggestion in signals:
         suggestion["decision"] = decisions.get(suggestion["signal_id"])
         relevant = sorted(
@@ -314,6 +370,18 @@ def decide(db, brand, tax, snap, signal_id, decision, recorded_on, reference=Non
     with ledger._connect(
         db, brand["workspace_id"], create=True, settings=ledger._settings(brand, tax)
     ) as (con, _):
+        # A result entered after a re-export still belongs to the reviewed
+        # comparison. Keep the original references for historical replay.
+        if signal["decision"]:
+            previous = con.execute(
+                "SELECT payload FROM history WHERE kind='decision' AND ref=? AND stamp=?",
+                (signal_id, signal["decision"]["recorded_on"]),
+            ).fetchone()
+            check(previous, "Reopen the original review history")
+            source = json.loads(previous[0])
+            row.update(
+                evidence=source["evidence"], evidence_through=source["evidence_through"]
+            )
         added = ledger._append(con, "decision", signal_id, recorded_on, row)
     return {"added": added, "decision": decision, "approval": False}
 

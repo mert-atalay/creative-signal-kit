@@ -5,6 +5,8 @@ Help with the requested task in the user's language. The [brand interview](skill
 ## Choose a starting point
 
 - **Set up a brand or decide what to tag.** Read the interview, [answer format](docs/onboarding.md#answer-format) and [fictional example](examples/onboarding.json). Reuse prior answers and material the owner has cleared for this assistant and market. Ask one missing question at a time, starting with the decision that would change the next brief.
+- **Bring a first pair.** Walk through [first campaign](docs/first-campaign.md) and [CSV mapping](docs/import-wizard.md). Treat file rights, the match and the subsequent full inventory check as separate human decisions. Check [history upgrades](docs/history-upgrades.md) before changing settings.
+- **Check a provider.** Start with [offline checks](docs/connections.md). Never assume a present key is valid. Read checks require authorization. A successful check cannot authorize content transfer.
 - **See what the kit does.** Open [the offline case](examples/index.html) or the [example board](examples/board.html) locally. The images and results are synthetic.
 - **Plan or review creative.** Choose a task in the [skills index](skills/README.md). Keep approved facts, observations and hypotheses distinct.
 - **Compare ads.** Check scope, dates, denominators, outcome coverage and revision mapping before using the [board guide](docs/board.md). Describe differences. A causal claim needs a valid experiment.

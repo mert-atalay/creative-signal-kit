@@ -390,6 +390,38 @@ function performanceRow([id,entry]){
   );
   return block
 }
+function showReadiness(visible, noTests) {
+  const area=$('checks'), report=data.readiness;
+  area.replaceChildren();
+  area.hidden=!visible || !report;
+  if (area.hidden) return;
+  const items=report.checks.filter(item=>inScope({revisions:[item.revision]}));
+  if(!items.length) {area.hidden=true;return;}
+  const needsWork=items.filter(item=>item.reasons.length).length;
+  const title=report.reporting_only ? 'Reporting only · Choose a rate or cost to compare ads' :
+    needsWork ? 'Readiness · '+needsWork+' of '+items.length+' checks need attention' :
+    'Readiness · '+count(items.length,'measurement group')+' checked';
+  const panel=nodes('details','', nodes('summary','',title));
+  panel.open=noTests && (report.reporting_only || needsWork>0);
+  if (report.reporting_only) {
+    panel.append(text(metric(data.primary_metric)+' measures volume. For a fairer comparison, choose outbound CTR or cost per click, inquiry or qualified inquiry.'));
+    panel.append(key('python kit.py --workspace private/my-brand learn sync --metric outbound_ctr_pct'));
+    panel.append(note('Replace the workspace path. This command changes the current view. Set primary_metric in workspace.json to use a different metric for future drafts.'));
+  }
+  for(const item of items){
+    const scope=item.scope;
+    const label=join([item.revision,scope && words(scope.platform),scope?.account_ref,scope?.currency,
+      scope?.attribution,scope?.timezone,scope && stamp(scope.first_day)+' – '+stamp(scope.last_day),scope && 'Through '+stamp(scope.data_through)]);
+    const block=nodes('div','record',nodes('strong','',label));
+    if(item.reasons.length) block.append(nodes('ul','',...item.reasons.map(reason=>nodes('li','',reason))));
+    else if(!report.reporting_only)block.append(text('Meets the comparison checks. Only the strongest and weakest distinct concepts in a group are proposed.'));
+    if(item.memory)block.append(note(item.memory));
+    panel.append(block);
+  }
+  panel.append(note('Use the same market, format, placement, objective, account, currency, attribution, dates, time zone and reporting cutoff. Comparisons are ideas to test.'));
+  area.append(panel);
+}
+
 function draw() {
   const scoped = proposals.filter(inScope);
   const pending = scoped.filter(open),
@@ -433,7 +465,7 @@ function draw() {
       count(running.length, 'planned test'),
     ]);
     empty =
-      'No open items in this selection. Check your filters and coverage or import more comparable delivery.';
+      'No open tests here. Check readiness and previous decisions for this selection.';
     add([...pending, ...running], testCard);
   } else if (view === 'outcomes') {
     title = 'Reviewed outcomes';
@@ -466,6 +498,7 @@ function draw() {
         : 'No automatic imports have been logged yet.';
     add(data.imports || [], importRow);
   }
+  showReadiness(view==='tests'||view==='performance', view==='tests' && !dest.childElementCount);
   $('title').textContent = title;
   $('subtitle').textContent = subtitle;
   $('status').textContent = '';

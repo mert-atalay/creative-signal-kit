@@ -79,7 +79,7 @@ class RecallTests(TestCase):
             self.assertEqual(build.call_count, 5)
             self.recall()
             self.assertEqual(build.call_count, 6)
-            self.brand["voice"].append("Changed")
+            self.brand["forbidden_terms"].append("Changed")
             with self.assertRaisesRegex(ValueError, "settings"):
                 self.recall(snapshot_cache=cache)
             self.assertEqual(build.call_count, 7)
@@ -114,7 +114,7 @@ class RecallTests(TestCase):
         self.assertEqual(
             self.recall(need=None, placement=None, format=None), self.recall()
         )
-        self.brand["voice"].append("A new version.")
+        self.brand["forbidden_terms"].append("A new version.")
         with self.assertRaisesRegex(ValueError, "settings"):
             self.recall()
         self.brand["workspace_id"] = "different"

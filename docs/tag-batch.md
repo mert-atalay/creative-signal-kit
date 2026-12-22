@@ -21,11 +21,11 @@ Prepare a [batch](workflow.md#bring-your-own-exports) or use an existing verifie
 
 ```sh
 python kit.py --workspace private/my-brand tag-batch private/batch.json \
-  --model YOUR_MODEL --locale en --media private/a.jpg private/b.png \
+  --model your-model-id --locale en --media private/a.jpg private/b.png \
   --output private/tag-run
 ```
 
-Replace `YOUR_MODEL` with your provider model ID before previewing. To narrow the set, repeat `--revision ID` for each chosen version. Supply up to 512 files explicitly. File hashes determine the matches and the batch determines card order. One source file may serve multiple revisions. Check each revision's rights separately.
+Replace `your-model-id` with your provider model ID before previewing. To narrow the set, repeat `--revision ID` for each chosen version. Supply up to 512 files explicitly. File hashes determine the matches and the batch determines card order. One source file may serve multiple revisions. Check each revision's rights separately.
 
 - **Eligible** requires documented rights, a complete untagged revision and all matching original files. Verify the ad and copy in the source batch before authorizing anything.
 - **Skipped** includes existing tags, unresolved or restricted rights, incomplete revisions and missing files. Skipped units stay in the output. Existing labels are preserved.

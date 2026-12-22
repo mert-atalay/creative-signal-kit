@@ -8,7 +8,16 @@
 
 ## Quick start
 
-Choose **Code → Download ZIP**, extract it and open `examples/index.html`. In the smaller demo ZIP, open `index.html`. The fictional examples run offline without an account.
+Choose **Code → Download ZIP**, extract the project and open **`examples/index.html`**. Try a side-by-side comparison, edit a draft and inspect the evidence behind the next test. The examples are fictional and work offline without an account.
+
+| I want to… | Start here |
+|---|---|
+| Use my own ads | [First campaign](docs/first-campaign.md) · Set up a brand, add two images and make a review with the exact copy. |
+| Bring a spreadsheet | [Import guide](docs/import-wizard.md) · Open `examples/import.html` locally. Try the sample or map an ad-level daily CSV. Preview totals and download a checked file. |
+| Try Gemini Vision | [Vision setup](docs/gemini.md) · Inspect the actual tagging skill and preview a request without uploading anything. |
+| Continue an older workspace | [Upgrade first](docs/history-upgrades.md) · Back up your files and run `learn sync` with the original settings before editing them. |
+
+**For your own data**, you’ll need Python 3.11+ or uv and a local folder. The browser forms work offline. Use the CLI to bind actual files, confirm delivery, refresh reports and record decisions. No hosted dashboard or ad account is required.
 
 With uv installed, one command opens the tour and installs the CLI dependencies.
 
@@ -34,15 +43,19 @@ A new designer joins the team. Should they start with a question or show the pro
 
 **Your advantage is the history you build.** A new designer or AI assistant can use the same reviewed lessons and see where they came from. The kit keeps that history in your workspace.
 
-1. **Import results.** Drop completed performance exports into a local inbox. The watcher checks for new files. Workspace drafting checks again before it starts.
+1. **Import results.** Map ad versions and daily results in the [CSV wizard](docs/import-wizard.md). The local watcher imports normalized files while running. New drafts check the inbox again. An optional Meta reader handles one mapped ad per run. Supply reconciled inquiry data separately.
 2. **Record what held up.** Review the data and log a supported, contradicted or inconclusive outcome with a study reference. Choose what a future draft should repeat or avoid.
 3. **Inspect the next draft.** The kit looks for compatible evidence, flags conflicts and shows which guidance it used. Private reviewer notes stay local. With no relevant evidence it starts from the brief alone.
 
 [![Learning dashboard with evidence, reviewed outcomes and suggestions for the next test](docs/learning-preview.png)](docs/learning.md)
 
+**Readiness** explains why a comparison is missing, down to the ad, reporting period and metric. An unchanged re-export keeps the reviewed lesson. A real correction triggers another check, even when overall totals look the same.
+
 Open **Learning → Outcomes**, then **Memory use**. The demo runs offline. For your own work, [set up performance imports](docs/performance-import.md), [try the complete learning loop](docs/learning.md) or [configure a read-only Meta source](docs/meta-refresh.md). This is human-reviewed memory. No model retraining, spending or publishing happens in the background.
 
 ## What the vision agent does
+
+The adapter reads the [evidence-tagging skill](skills/evidence-tagging/SKILL.md) on each run. Strategy mode adds the [field definitions](config/strategy-guide.json). The kit checks the resulting labels against your vocabulary and their evidence before using them. [See the code](src/creative_signal/provider.py) · [Check a connection](docs/connections.md) · [Try a local rehearsal](docs/tag-batch.md#rehearse-with-a-fictional-ad)
 
 When you authorize a tagging run, the agent sends selected ads and copy to Gemini. It looks for the customer question, how the ad earns attention, the argument it makes and the evidence it shows. It sees neither campaign results nor the intended answer from the brief.
 

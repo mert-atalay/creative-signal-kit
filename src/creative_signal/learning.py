@@ -192,8 +192,11 @@ def dashboard_data(files, brand, tax, day, metric, location=None, objective=None
     status = {}
     for receipt in imports:
         status.setdefault(receipt["source"], receipt["status"])
+    from .readiness import readiness_report
+
     return dict(
         snap,
+        readiness=readiness_report(snap),
         brand=brand["brand_name"],
         uses=uses[::-1],
         imports=imports,
@@ -400,7 +403,7 @@ def decision_import(files, brand, tax, event):
             record["direction"] = event["direction"]
         ledger._append(con, "decision", key, day, record)
         ledger._append(con, "decision_detail", key, day, detail)
-    return {"decision": action, "approval": False}
+    return {"decision": action, "saved": True, "approval": False}
 
 
 def run_learning(args):
@@ -444,6 +447,17 @@ def run_learning(args):
             return dict(network=False, context_id=data["context_id"], as_of=day)
         report = poll(files, brand, tax)
         if args.operation == "decide":
+            if report["rejected_files"]:
+                # Valid imports may have landed. Never accept a reviewer action
+                # against a partial scan, even if its old context still matches.
+                report.update(refresh(files, brand, tax, day, metric))
+                return dict(
+                    report,
+                    saved=False,
+                    valid=False,
+                    next="No decision saved. Resolve the rejected imports, sync, "
+                    "then review the current dashboard before retrying.",
+                )
             check(
                 args.file.is_file()
                 and not args.file.is_symlink()
@@ -451,7 +465,20 @@ def run_learning(args):
                 "Use a downloaded decision JSON",
             )
             report.update(decision_import(files, brand, tax, read(args.file)))
-        report.update(refresh(files, brand, tax, day, metric))
+        try:
+            report.update(refresh(files, brand, tax, day, metric))
+        except (OSError, ValueError):
+            if not report.get("saved"):
+                raise
+            # A dashboard write can fail after the SQLite transaction committed.
+            # State exactly what succeeded and never advise a second import.
+            return {
+                **report,
+                "status": "decision_saved_refresh_failed",
+                "valid": False,
+                "next": "Decision saved. Check report access, then run learn sync to "
+                "refresh the dashboard. Do not import this decision again.",
+            }
         report["valid"] = not report["rejected_files"]
         return report
 

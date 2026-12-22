@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-mmFHWf0t85+QEwfMcJ1kdgVmyY8CXygl0LWu90gOeq0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-xAcq2pZzWb6X6ygF68dZlNm55lfZ+4MVCKT4yfKTn4Y='; script-src 'sha256-qbTaEDzD1gIbvU50hHdCqo74WMi5qL595pUhDagvtdk='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -80,6 +80,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
   .pair{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
   form{padding:20px 16px}.actions{gap:4px}#next{padding:11px 13px;font-size:15px}.brand{gap:5px}
 }
+a{color:#075b47}
 </style>
 </head>
 <body>
@@ -194,7 +195,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
           <textarea required id="hypothesis" rows="2" placeholder="After seeing the route, a new visitor can describe where class begins."></textarea>
         </label>
         <div class="pair">
-          <label>Primary metric <small>Optional</small><select id="primary_metric">
+          <label>Primary metric <small>Optional</small><select id="primary_metric" aria-describedby="metricHelp">
             <option value="">Leave open</option>
             <option value="outbound_ctr_pct">Outbound click-through rate</option>
             <option value="cost_per_outbound_click">Cost per outbound click</option>
@@ -210,6 +211,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
             <option value="strategy">Strategy · hooks, mechanics, voice and format</option>
           </select></label>
         </div>
+        <p class="hint" id="metricHelp" role="status"></p>
         <details><summary>Reporting and integrations <small>Optional</small></summary>
           <div class="fields">
             <fieldset id="report_by"><legend>Compare by</legend>
@@ -249,7 +251,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
       <h2>Build the starter after download</h2>
       <p>Save <code>answers.json</code> in the kit’s <code>private</code> folder. Create that folder if needed. From the project root, run this with a fresh output folder.</p>
       <pre>python kit.py onboard private/my-brand --answers private/answers.json</pre>
-      <p>Open <code>private/my-brand/index.html</code> for a summary. Use <code>--workspace private/my-brand</code> to carry the same choices into the kit.</p>
+      <p>Open <code>private/my-brand/index.html</code> to check your settings. Select <strong>Prepare two ads</strong> there, then use <a href="import.html">Import results</a> to match daily performance.</p>
     </section>
     <div id="alert" role="alert"></div>
     <div class="actions">
@@ -528,11 +530,23 @@ get("switch").onclick = () => {
     }
   }
   updateChoices(sample ? example : {});
+  metricHelp();
   dirty = false;
   get("sampleNote").textContent = sample ? "You’re trying a fictional studio. Clear the example before entering brand details." : "Walk through a first ad for a fictional pottery studio.";
   get("switch").textContent = sample ? "Start blank" : "Try pottery example";
   show(0);
 };
+function metricHelp() {
+  const defaults={awareness:"impressions",consideration:"outbound_ctr_pct",conversion:"inquiries",retention:"outbound_clicks"};
+  const value=get("primary_metric").value||defaults[get("objective").value];
+  const countOnly=["impressions","outbound_clicks","inquiries","qualified_inquiries"].includes(value);
+  const label=Array.from(get("primary_metric").options).find(o=>o.value===value)?.text;
+  get("metricHelp").textContent=!value ? "For test suggestions, choose outbound click-through rate or cost per result." :
+    countOnly ? label+" measures volume. For test suggestions, choose outbound click-through rate or cost per result. Cost per inquiry needs verified inquiry counts." :
+    label+" supports test suggestions when comparable ads have enough data.";
+}
+for(const name of ["primary_metric","objective"])get(name).addEventListener("change",metricHelp);
+metricHelp();
 steps.forEach((button, index) => button.onclick = () => show(index));
 get("setup").oninput = () => { dirty = true; clearError(); };
 get("back").onclick = () => show(current - 1);

@@ -244,7 +244,7 @@ class LedgerTests(TestCase):
         with self.assertRaisesRegex(ValueError, "workspace"):
             self.load()
         self.brand["workspace_id"] = self.batch["workspace_id"] = "demo"
-        self.brand["voice"] = ["Changed under the same version"]
+        self.brand["forbidden_terms"] = ["Changed under the same version"]
         with self.assertRaisesRegex(ValueError, "settings"):
             self.load()
         with self.assertRaisesRegex(ValueError, "settings"):

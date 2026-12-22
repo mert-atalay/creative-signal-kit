@@ -132,6 +132,12 @@ body:has(dialog[open]){overflow:hidden}
 .kpi-row strong{font-size:18px;font-variant-numeric:tabular-nums}
 @media(max-width:740px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:375px){nav button{font-size:12px}}
+#checks details{border:1px solid var(--line);background:var(--paper);border-radius:12px;margin:0 0 14px;padding:0 16px}
+#checks summary{padding:13px 0;color:var(--green)}
+#checks summary:hover{text-decoration:underline}
+#checks details[open]{padding-bottom:14px}
+#checks .record{border-top:1px solid var(--line);margin-top:12px;padding:10px 0 0;font-size:14px}
+#checks ul{padding-left:20px;margin:6px 0}#checks p{margin:6px 0}
 </style>
 </head>
 <body>
@@ -160,6 +166,7 @@ body:has(dialog[open]){overflow:hidden}
  <div><h2 id="title" tabindex="-1"></h2><p class="muted" id="subtitle"></p></div>
  <select id="result" aria-label="Outcome" hidden></select>
 </div>
+<div id="checks" hidden></div>
 <div id="content"></div>
 <p role="status" class="small" id="status"></p>
 <details id="help"><summary>How the memory works</summary>

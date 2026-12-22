@@ -16,7 +16,7 @@ Keep real material in a separate private working directory. The included ignore 
 
 Publish only content you can redistribute. Respect withdrawal and retention requests across copies, cached outputs, media, vectors and logs. Do not infer personal traits, identity or consent from imagery or audio.
 
-Report suspected exposure privately to the repository owner. Revoke affected credentials first. Use a minimal synthetic reproduction with no real customer material.
+On GitHub, use **Security → Report a vulnerability** if available. Otherwise contact the repository owner through an existing private channel. If none is available, request a private contact route in a blank issue without describing the vulnerability or sharing any files. Revoke affected credentials first. Use a minimal synthetic reproduction with no real customer material.
 
 ## Sharing a performance board or benchmark
 

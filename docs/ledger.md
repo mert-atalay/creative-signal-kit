@@ -6,7 +6,7 @@ Use the [context commands](context.md) to import a batch, daily delivery and rev
 
 | Record | Identity | How to update |
 |---|---|---|
-| Workspace | Workspace ID plus a fingerprint of the complete brand and taxonomy | Keep one settings snapshot per file. Start a new file for changed settings and preserve the old inputs. Use lowercase identifier labels in the vocabulary. |
+| Workspace | Workspace ID plus a fingerprint of the policy and taxonomy | Voice and stable-ID display edits are compatible. For other changes follow the [upgrade guide](history-upgrades.md). Keep the old files for audit. |
 | Revision | Revision ID | Assign a new revision for changed copy, intent, concept, execution, market, parent, experiment, format, placement, completeness or ordered media. Reusing a file or execution must agree with its earlier metadata. Missing parents are flagged and cycles are rejected. |
 | Review state | Revision and batch timestamp | Use a later batch for status, last delivery date, rights, claim review or verified inventory state. Verification applies at that batch time. |
 | Observation | Revision and observation timestamp | Supply a new observation time for a different assessment. The latest eligible observation supplies all labels together. Missing vision in a later batch leaves prior observations intact. |

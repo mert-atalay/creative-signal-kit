@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 · 2026-12-22
+
+- Start a [two-ad campaign](docs/first-campaign.md) with original files, manual evidence or optional Gemini tagging. Review coverage separately from delivery. Inspect missing evidence on the learning dashboard.
+- [Map daily CSVs](docs/import-wizard.md) locally, reconcile totals and inspect excluded rows before importing. [Check connections](docs/connections.md) without generating creative.
+- Retain reviewed guidance across unchanged re-exports. Daily corrections, stale evidence and differing scopes still require review. Rejected imports block decision writes. Receipts distinguish a saved decision from a failed dashboard refresh.
+- Correct display labels and voice without invalidating history. [Upgrade an earlier workspace](docs/history-upgrades.md) before editing its original settings.
+- Check offline demo links and verify packaged content against a reviewed manifest. Existing local HTML files need regeneration to display new controls.
+
 ## 0.9.0 · 2026-12-21
 
 - Automatically import daily exports from a local workspace folder, deduplicate repeated inputs and preserve source corrections. A separate optional read-only Meta command can feed verified delivery.

@@ -40,6 +40,8 @@ node tests/board_browser.cjs
 node tests/portfolio_browser.cjs
 node tests/watch_browser.cjs
 node tests/start_browser.cjs
+node tests/campaign_browser.cjs
+node tests/import_browser.cjs
 node tests/trends_browser.cjs
 node tests/metrics_browser.cjs
 node tests/studio_browser.cjs
@@ -50,6 +52,8 @@ python tools/package_demo.py dist/preview
 ```
 
 Set `PYTHON` to the interpreter in your environment if it is not named `python`. To use an installed Chrome browser set `CHROME_CHANNEL=chrome`. Point `DEMO_ROOT` at `dist/preview/site` and rerun the tour test to exercise the package.
+
+After reviewing changed fictional inputs and outputs, use `python tools/package_demo.py --refresh-manifest`. Inspect the diff in `tools/demo_manifest.json` before committing. A mismatch requires manual inspection. Never refresh it just to make CI pass.
 
 Build from a clean checkout. The packager copies an explicit list of synthetic pages, media, inputs, references and the license. Review these files and their embedded content before distribution. Open `dist/preview/site/index.html` or extract the ZIP. Each build requires a new destination. Publishing and hosting are separate actions.
 

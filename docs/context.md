@@ -32,7 +32,7 @@ Open `private/snapshot/index.html`. The example compares two treatments within e
 
 Re-run the first command with identical data. Every added count should be zero. To add feedback, supply the exact batch and pass `--feedback private/event-a.json private/event-b.json` with verified events downloaded from the review. Feedback belongs to a finding, not an approval. A same-key conflict rolls back the entire increment. See [ledger semantics](ledger.md) for when a correction supersedes an earlier fact.
 
-**Your brand.** Put `--workspace private/my-brand` before `context` for all commands, and replace example data with material from that workspace. Use a separate database per workspace and settings version. Export again to a fresh directory when data changes. Filtering a packet is not access control. Restrict input data and storage permissions to the intended team before processing.
+**Your brand.** Put `--workspace private/my-brand` before `context` for all commands, and replace example data with material from that workspace. Use a separate database per workspace and [policy version](history-upgrades.md). Export again to a fresh directory when data changes. Filtering a packet is not access control. Restrict input data and storage permissions to the intended team before processing.
 
 ## Trace a recommendation
 
@@ -90,7 +90,11 @@ python kit.py packet concept-diversification examples/assignment.txt \
   --location northport --objective consideration --output private/next-brief.md
 ```
 
-In workspace mode the brief supplies the market and objective. An override cannot silently broaden them. A normal `write` command never reads the ledger by default. To send a scoped history packet to Gemini, use the same arguments with `write`, a fresh output, an available `--model`, **both** `--share-context` and `--allow-upload` and your own approved credential. The selected evidence, aliases, dates, financial aggregates and decision references leave the machine. Recheck the packet if anything changed. Fees may apply.
+**Workspace drafting.** Creative `packet` and `write` tasks check local history automatically. The brief sets the market, objective and customer need. Overrides cannot broaden them. The workspace adds only matching preset guidance to the writing request. Private history notes and financial results stay local. Review the full packet, including any assignment text you supplied.
+
+**Standalone drafting.** The example above uses `--context-db` without a workspace. It includes a fuller evidence packet with selected aliases, dates, financial aggregates and decision references. Without an explicit database a standalone writing command reads no history.
+
+To send history guidance or an explicit context packet to Gemini, use `write` with a fresh output, an available `--model`, **both** `--share-context` and `--allow-upload` and your own approved credential. Recheck the packet if anything changed. Fees may apply.
 
 ## Incremental learning discipline
 

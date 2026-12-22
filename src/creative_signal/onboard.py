@@ -202,6 +202,7 @@ def onboard(directory: Path, answers: dict | None = None):
     }
     from .workspace import EXTRA, assignment, profile, metric
     from .workspace_html import render_workspace
+    from .campaign import campaign_form
     from .benchmark import validate_criteria
 
     extra = {}
@@ -284,6 +285,7 @@ def onboard(directory: Path, answers: dict | None = None):
     files = {
         "workspace.json": cfg,
         "index.html": render_workspace(brand, tax, cfg, brief, criteria),
+        "campaign.html": campaign_form(brand, tax, brief),
         "criteria.json": criteria,
         "brand.json": brand,
         "taxonomy.json": tax,
@@ -300,5 +302,5 @@ def onboard(directory: Path, answers: dict | None = None):
     return {
         "created": [*files, "learning"],
         "network": False,
-        "next": "Open index.html. Check brief.json, then run learn sync to initialize the learning dashboard.",
+        "next": "Open index.html to check your settings, then campaign.html to prepare a pair of ads. See docs/first-campaign.md.",
     }

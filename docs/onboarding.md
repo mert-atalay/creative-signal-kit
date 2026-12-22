@@ -46,6 +46,10 @@ The command checks the answers before creating the output directory. It reads no
 
 ### Connect your results
 
+Follow [your first campaign](first-campaign.md) to review two ads, then use the [import wizard](import-wizard.md) to map your export columns. Confirm your brand rules before your first draft or sync. To update an existing setup, check [history compatibility](history-upgrades.md) first.
+
+**Choose the right measure.** Counts show volume. A test suggestion needs outbound click-through rate, cost per outbound click, cost per inquiry or cost per qualified inquiry. Choose a measure your export supports. You can keep a volume measure as your default and run a separate comparison with `learn sync --metric outbound_ctr_pct` when clicks are the question.
+
 Setup creates `learning/inbox/` with no remote connections. Use [workspace learning](learning.md) to bind a verified inventory and choose how exports arrive. After selecting the primary metric, keep that workspace and settings together for future drafts. The [import guide](performance-import.md) covers adopting an existing ledger.
 
 ## Answer format
@@ -70,7 +74,7 @@ Start from [the core example](../examples/onboarding.json) or [the extended answ
 
 ### Keep the same IDs across languages
 
-The browser saves the original names and generates short IDs. Changing the order of the names keeps the same IDs. To translate or correct a display name later, edit its value in the existing label map in `brand.json`. Keep the IDs used by previous reports. Only reuse an ID when the meaning stays the same.
+The browser saves the original names and generates short IDs. Changing the order of the names keeps the same IDs. To translate or correct a display name later, edit its value in the existing label map in `brand.json`. Keep the IDs used by previous reports. Only reuse an ID when the meaning stays the same. For an older workspace, [upgrade the ledger](history-upgrades.md) before your first edit. Regenerate the campaign form when the wording changes.
 
 The workspace lists the names and IDs together. The writing packet includes the selected display names. Inspect the packet before sharing it. A label can be sensitive even when the ID looks anonymous.
 
@@ -90,8 +94,7 @@ Use original, maintained materials where possible. A documented policy can infor
 
 - **index.html** is your local overview. Open it to check the message, KPI, sources, brand checks and gaps. It is a snapshot. Regenerate it after editing your settings.
 - **workspace.json** keeps the strategy, local notes, manual reviews and reporting preferences. The live input for a customer question is the selected need in brief.json and its definition in brand.json.
-
-
+- **campaign.html** prepares a comparison using the current workspace settings. Regenerate this snapshot after changing them.
 - **brand.json** contains the rules for one market. Verify placement dimensions, safe rectangles and review thresholds before production. The claims register starts empty. Add claims privately only after checking exact wording, evidence reference, expiry and allowed markets.
 - **taxonomy.json** contains the chosen tag set. Compact, Full and Strategy use different versions and some different labels. Compare work tagged with the same version. The kit resolves `$needs`, `$themes` and `$audiences` from the paired brand file. [Generate schemas](workflow.md) to see the actual choices.
 - **brief.json** selects the first draft's intent, destination and CTA. Replace the primary text and headline. Leave rights unknown, the actual mark unset and claims pending until a reviewer has evidence.

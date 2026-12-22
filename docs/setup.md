@@ -6,6 +6,8 @@ Start with the task you have. Every example opens from the extracted repository.
 
 ## Check this machine
 
+[Bring your first pair of ads](first-campaign.md) · [Map a daily CSV](import-wizard.md) · [Check individual connections](connections.md) · [Upgrade an older workspace](history-upgrades.md)
+
 ```sh
 uv run kit.py doctor --html private/setup.html
 ```

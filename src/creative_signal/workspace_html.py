@@ -14,6 +14,8 @@ h1{font:normal clamp(36px,5vw,60px)/1.05 Georgia,serif;letter-spacing:-.045em;ma
 p{margin:7px 0}ul{margin:5px 0;padding-left:19px}li{margin:5px 0}
 section,details{border:1px solid #d7e2da;border-radius:15px;background:#fffefa;padding:22px;margin-top:15px}
 section.key{background:#123831;color:white;border:0}section.key small{color:#bef378}section.key h2{font-size:25px}
+section.key a{display:inline-block;margin-top:10px;padding:11px 16px;border-radius:8px;background:#bef378;color:#143934;font-size:15px;font-weight:650;text-decoration:none}
+section.key a:focus-visible{outline:3px solid white;outline-offset:3px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
 .chip{display:inline-block;border-radius:6px;background:#e9f0e5;font-size:13px;padding:4px 9px;margin:4px 3px 0 0}
 small+div{margin-top:5px}.muted{color:#53706a;font-size:14px}
@@ -55,6 +57,10 @@ def render_workspace(brand, tax, cfg, brief, criteria):
             else chips([f[field]])
         )
     focus += chips([f["objective"]])
+    from .context import HINTS
+    help_text = ("This metric supports comparisons when enough data is available."
+                 if s["reporting"]["primary_metric"] in HINTS else
+                 "This metric reports volume. Choose outbound CTR or cost per result to suggest tests.")
     h = [
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -66,13 +72,13 @@ def render_workspace(brand, tax, cfg, brief, criteria):
 <p>{e(cfg["product"] or f["location"])}</p>
 <div>{focus}</div>
 <section class="key"><small>Customer question</small><h2>{e(f["question"])}</h2>
-<small>Message to test</small><p>{e(cfg["message"] or brief["intent"]["hypothesis"])}</p></section>
+<small>Message to test</small><p>{e(cfg["message"] or brief["intent"]["hypothesis"])}</p><a href="campaign.html">Prepare two ads →</a></section>
 <div class="grid"><section><small>Creative direction</small><h3>{e(cfg["decision"] or "First decision")}</h3>
 <p>{e(brief["intent"]["hypothesis"])}</p><div>{chips([brief["placement"]])} <span class="chip">{e(brief["copy"]["cta"])}</span></div></section>
 <section><small>Performance</small><h3>{pretty(s["reporting"]["primary_metric"])}</h3>
 <p>Group results by {pretty(s["reporting"]["report_by"][0]).lower()}.</p>
-<p class="muted">{"Selected during setup." if s["metric_explicit"] else "Suggested from the objective. Please confirm."} A missing outcome stays unknown.</p></section>
-<section><small>Creative memory</small><h2>What informs the next ad?</h2><p>Place verified daily exports in learning/inbox and run learn sync. Open learning/index.html for suggested tests, outcomes and memory use.</p><p class="muted">New drafts check for updated local evidence. No network connection is started.</p></section>
+<p class="muted">{"Selected during setup." if s["metric_explicit"] else "Suggested from the objective. Please confirm."} {help_text}</p></section>
+<section><small>Creative memory</small><h2>What informs the next ad?</h2><p>Map your daily results in examples/import.html. Check which ads ran, confirm inventory coverage and run learn sync. Open learning/index.html to see what qualifies and why.</p><p class="muted">Follow docs/first-campaign.md in the kit folder. Everything starts offline.</p></section>
 <section><small>Before first use</small><h2>Open decisions</h2>{bullets(s["open_items"])}</section>
 <section><small>Human review</small><h2>What to look for</h2>{bullets(cfg["visual_rules"] + cfg["manual_checks"])}</section></div>"""
     ]

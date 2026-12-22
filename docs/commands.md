@@ -1,6 +1,6 @@
 # Installation and command reference
 
-For the first session, [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations.
+For the first session, [prepare a pair](first-campaign.md), [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations. [Connection checks](connections.md) are optional.
 
 ## Install the CLI
 

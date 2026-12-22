@@ -2,6 +2,8 @@
 
 Connect a private workspace to a folder of approved daily results. Your existing export job or the [optional single-ad Meta reader](meta-refresh.md) supplies finished files. The kit imports changed files, records what it accepted or rejected and updates local history. It never signs in to an ad account, edits a campaign or schedules a system service.
 
+New here? [Prepare your first campaign](first-campaign.md) and [map the columns of a daily export](import-wizard.md) before putting data in the inbox. Moving an existing workspace to version 1.0? [Run the one-time compatibility check](history-upgrades.md) before editing your brand settings.
+
 ## Set up once
 
 After [installation](commands.md#install-the-cli) and [brand setup](onboarding.md), run from the project folder. Replace `private/brand` with your own workspace.
@@ -26,7 +28,7 @@ python kit.py --workspace private/brand learn init \
   --db private/state/history.sqlite
 ```
 
-The binding applies to this workspace only. Keep those paths available for later runs. Use a separate database for each workspace and settings version. Keep it outside the inbox. Store aggregate results under local aliases, with no customer, contact or credential fields. Protect the files and reports as private business records.
+The binding applies to this workspace only. Keep those paths available for later runs. Use a separate database for each workspace and policy version. Keep it outside the inbox. Store aggregate results under local aliases, with no customer, contact or credential fields. Protect the files and reports as private business records.
 
 ## Publish a completed export to the inbox
 
@@ -57,7 +59,7 @@ The listener checks the inbox every minute in this example. Only visible CSV fil
 
 Every scan reports added records, duplicate rows within an export, skipped files and any rejected files. The database retains a timestamped receipt for each changed import or changed rejection. An unchanged valid file is skipped. A persistent rejection is still reported on each scan without adding a duplicate log entry. A receipt's UTC time records the import attempt. Its `data_through` is the latest reporting cutoff in the accepted CSV.
 
-The scan status is `updated` after a new import, `unchanged` for a replay or `empty` with no CSV inputs. A `rejected` scan has only failed files. A `partial` scan includes failed files alongside accepted or unchanged ones. Check the errors before relying on incomplete evidence.
+The scan status is `updated` after a new import, `unchanged` for a replay or `empty` with no CSV inputs. A `rejected` scan has only failed files. A `partial` scan includes failed files alongside accepted or unchanged ones. Check the errors before relying on incomplete evidence. If any file fails this scan, `learn decide` leaves the decision unsaved. Resolve the errors and run `learn sync` before reviewing the dashboard again.
 
 A file's receipt alias stays stable when its contents change. To locate the matching file privately, calculate the alias from the original filename on your machine.
 
@@ -70,6 +72,7 @@ An invalid file contributes no revisions, annotations or delivery. Valid files i
 ## Corrections and retention
 
 - Repeating the same delivery records never adds their values twice. The tool cannot detect the same real delivery given two different use aliases.
+- A later cutoff with otherwise identical daily evidence preserves an eligible reviewed comparison. [See when a lesson needs review](history-upgrades.md#what-a-new-daily-export-changes).
 - Correct an existing day under the same usage and revision with a **later** `data_through` date. A conflicting value at the original cutoff rejects that file. Use a fresh use alias when the delivered ad changes.
 - A revised inventory starts a new review state only if the batch timestamp changes. Keep prior versions in the shared inventory while their CSVs remain in the inbox, or pair each CSV with its own inventory.
 - Archiving or removing an export from the inbox leaves accepted records in the ledger. A late backfill can change a previously calculated snapshot. Archive reviewed results if you need to reproduce them exactly.

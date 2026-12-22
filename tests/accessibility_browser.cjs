@@ -9,6 +9,7 @@ const { pathToFileURL } = require('node:url');
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
   try {
     const errors = [];
+    let scans=0;
     for (const width of [1366, 390]) {
       const page = await browser.newPage({ offline: true, viewport: { width, height: 844 } });
       page.setDefaultTimeout(8000);
@@ -17,6 +18,7 @@ const { pathToFileURL } = require('node:url');
         if (/^https?:/.test(r.url())) errors.push('Unexpected external request');
       });
       const scan = async (name) => {
+        scans++;
         const findings = await page.evaluate(async () => {
           await document.fonts.ready;
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -31,7 +33,7 @@ const { pathToFileURL } = require('node:url');
         if (findings.length) errors.push({ width, name, findings });
       };
       for (const name of ['board','portfolio','index','metrics','context/index','benchmark','demo','flow',
-                          'start','workspace','labels','capture','watch/index','thresholds','learning/index']) {
+                          'start','campaign','import','workspace','labels','capture','watch/index','thresholds','learning/index']) {
         await page.goto(pathToFileURL(resolve(process.env.DEMO_ROOT || 'examples', name + '.html')).href);
         await page.evaluate(axe.source);
         await scan(name);
@@ -65,7 +67,7 @@ const { pathToFileURL } = require('node:url');
       await page.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Automated accessibility checks passed on 26 views at both widths.');
+    console.log('Automated accessibility checks passed on '+(scans/2)+' views at both widths.');
   } finally {
     await browser.close();
   }

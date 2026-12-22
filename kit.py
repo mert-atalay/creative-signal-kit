@@ -121,6 +121,21 @@ def parser():
     )
     output_cmd(a)
     a = actions.add_parser(
+        "campaign-form", help="Make a private, offline two-ad form for an existing workspace"
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "first-campaign", help="Bind the two-ad form to its exact stills and review locally"
+    )
+    a.add_argument("plan", type=Path)
+    media_cmd(a)
+    output_cmd(a)
+    a = actions.add_parser("verify-inventory", help="Preview a whole-market coverage confirmation separately from matching")
+    a.add_argument("batch", type=Path)
+    a.add_argument("--captured-at", required=True, help="UTC timestamp or now for a current review")
+    a.add_argument("--confirm", help="Code from the reviewed inventory preview")
+    output_cmd(a)
+    a = actions.add_parser(
         "match",
         help="Preview delivery mappings and confirm the exact ad versions that ran",
     )
@@ -592,6 +607,20 @@ def execute(args):
         )
         return session.finish(
             cmd, result, source=args.source, revision=result["draft"], shared=shared
+        )
+    if cmd in {"campaign-form", "first-campaign", "verify-inventory"}:
+        from src.creative_signal import campaign
+
+        check(cfg, "Use --workspace FOLDER before the campaign command.")
+        if cmd == "campaign-form":
+            save(args.output, campaign.campaign_form(brand, tax, brief))
+            return {"network": False, "saved": "local campaign form"}
+        if cmd == "verify-inventory":
+            return campaign.verify_inventory(
+                brand, tax, read(args.batch), args.captured_at, args.confirm, args.output
+            )
+        return campaign.first_campaign(
+            brand, tax, cfg, brief, read(args.plan), args.media, args.output
         )
     if cmd == "first-ad":
         from src.creative_signal.first_run import first_ad

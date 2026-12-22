@@ -44,6 +44,8 @@ The preview sends nothing. Read the two request bodies and the separate local `m
 
 ## Set it up for your team
 
+If you already have history, [upgrade safely](history-upgrades.md) before changing settings. For a new brand, follow [your first campaign](first-campaign.md) with the [CSV wizard](import-wizard.md). Under **Next tests** or **Performance**, expand **Readiness** for each ad’s reporting window, eligibility checks and any missing evidence needed for a future draft. The report uses the same eligibility rules as the recommendation engine.
+
 Start from a [brand workspace](onboarding.md). New workspaces include `learning/inbox/`. Existing workspaces can use the same commands. The default paths are local. If you already have a **compatible** history database, use `learn init --db PATH` before creating another history. Keep settings and history versioned together.
 
 ```sh
