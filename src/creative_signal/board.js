@@ -227,7 +227,7 @@ function compareState() {
     : 'Edit drafts';
   $('tray-count').textContent = selected.length + ' selected';
   $('tray-compare').disabled = selected.length !== 2;
-  $('tray').hidden = !selected.length || toolbarInView;
+  updateTray();
   $('select-visible').disabled = !visibleKeys.length;
   $('select-visible').textContent =
     selected.length && selected.length === visibleKeys.length ? 'Clear selection' : 'Select all';
@@ -806,11 +806,21 @@ $('tray-reset').onclick = () => {
   draw();
   $('select-visible').focus();
 };
-const toolbarWatcher = new IntersectionObserver(([entry]) => {
-  toolbarInView = entry.isIntersecting || entry.boundingClientRect.top > 0;
-  $('tray').hidden = toolbarInView || !selected.length;
-});
-toolbarWatcher.observe(document.querySelector('.toolbar'));
+// A resize or a page jump can move the toolbar from below the viewport to
+// above it without crossing an intersection threshold. Check actual position.
+const toolbar = document.querySelector('.toolbar');
+let trayFrame = 0;
+function updateTray() {
+  trayFrame = 0;
+  toolbarInView = toolbar.getBoundingClientRect().bottom > 0;
+  $('tray').hidden = toolbarInView || selected.length === 0;
+}
+function scheduleTray() {
+  if (!trayFrame) trayFrame = requestAnimationFrame(updateTray);
+}
+window.addEventListener('scroll', scheduleTray, { passive: true });
+window.addEventListener('resize', scheduleTray);
+new ResizeObserver(scheduleTray).observe(toolbar);
 $('close').onclick = () => $('dialog').close();
 $('dialog').addEventListener('close', () => charts.release($('detail')));
 $('close-art').onclick = () => $('art').close();

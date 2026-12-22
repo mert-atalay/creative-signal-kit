@@ -185,7 +185,13 @@ const visibleFit = async (p, width) => {
     await p.locator('.row-check').nth(1).check();
     assert.ok(await p.locator('#compare').isEnabled());
     await p.setViewportSize({ width: 375, height: 667 });
-    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await p.waitForFunction(() => innerWidth === 375 && innerHeight === 667);
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await p.waitForFunction(() => document.querySelector('.toolbar').getBoundingClientRect().bottom <= 0);
     await p.waitForSelector('#tray:not([hidden])');
     await p.click('#tray-compare');
     await waitPlot('#detail');
