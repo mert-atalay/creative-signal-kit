@@ -7,7 +7,7 @@
 1. Use a token authorized to read the chosen ad's insights and its account's reporting currency and time zone. Supply it as `META_ACCESS_TOKEN` and the numeric ad ID as `META_AD_ID` through your secret manager or a private process environment. Keep both out of arguments, shell history, version control and shared outputs. The tool does not load `.env` files.
 2. Choose an API version supported by your app. Put the version string, including the leading `v`, in `META_API_VERSION` for the shell example below. The command requires `--api-version` explicitly.
 3. In your own records verify the account, objective, ad, creative revision and dates. Use the workspace and revision aliases from your reviewed batch. Pick a stable private alias for the account and a unique usage alias for the ad. Never encode provider IDs in aliases or file names. Map only a period when one known revision and its reported dimensions apply to all delivery. Split at changes. Exclude mixed days and unresolved dynamic combinations.
-4. Choose one to 31 completed UTC days, inclusive. The account must report in UTC. The exporter checks a short list of fixed UTC zone names. A region that observes seasonal time changes is unsupported even if its current offset is zero.
+4. Choose one to 31 completed account calendar days, inclusive. Pass the account’s exact IANA timezone with <code>--timezone America/Vancouver</code>, for example. Default UTC accepts only verified fixed UTC aliases. If the zone differs, the export stops. The output includes a timezone column.
 
 ## Run from the project root
 
@@ -19,7 +19,7 @@ python3 tools/meta_export.py \
   --api-version "${META_API_VERSION:?Select a supported Graph API version}" \
   --since 2025-02-01 --until 2025-02-07 \
   --workspace local --account-ref shop --usage bag-one \
-  --revision control --objective traffic --confirm-mapping \
+  --revision draft-a --objective consideration --confirm-mapping \
   --output private/delivery.csv
 ```
 

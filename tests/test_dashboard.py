@@ -87,5 +87,7 @@ class DashboardTests(TestCase):
         self.assertNotIn("unsafe-inline", html)
         for tag in ("style", "script"):
             content = html.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
-            digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
+            digest = base64.b64encode(
+                hashlib.sha256(content.encode()).digest()
+            ).decode()
             self.assertIn(f"{tag}-src 'sha256-{digest}'", html)

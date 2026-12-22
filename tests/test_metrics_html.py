@@ -20,8 +20,14 @@ class MetricsHtmlTests(TestCase):
     def test_scope_and_weekly_views(self):
         page = render_metrics(self.report)
         for text in (
-            "Performance by messaging theme", "small_repairs", "USD",
-            "2026-04-30", "595.00", "+0.250 pp", "1.375%", "56,000",
+            "Performance by messaging theme",
+            "small_repairs",
+            "USD",
+            "2026-04-30",
+            "595.00",
+            "+0.250 pp",
+            "1.375%",
+            "56,000",
         ):
             self.assertIn(text, page)
         self.assertEqual(page.count("<table>"), 3)

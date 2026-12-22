@@ -81,7 +81,7 @@ def _table(label, columns, rows, totals=None):
 
     headers = "".join(f'<th scope="col">{title}</th>' for title, _ in columns)
     body = "".join(row(name, values) for name, values in rows)
-    foot = f'<tfoot>{row("All rows", totals)}</tfoot>' if totals else ""
+    foot = f"<tfoot>{row('All rows', totals)}</tfoot>" if totals else ""
     return (
         '<div class="scroll" tabindex="0"><table>'
         f'<thead><tr><th scope="col">{escape(label)}</th>{headers}</tr></thead>'
@@ -89,19 +89,23 @@ def _table(label, columns, rows, totals=None):
     )
 
 
-def _section(scope, label):
+def _section(scope, label, zone):
     currency = escape(scope["currency"])
     groups = scope["groups"]
     rows = [
-        (g["value"] if g["value"] is not None else "• " + g["status"].replace("_", " "),
-         g["totals"])
+        (
+            g["value"]
+            if g["value"] is not None
+            else "• " + g["status"].replace("_", " "),
+            g["totals"],
+        )
         for g in groups
     ]
     parts = [
-        f'<section><small>{escape(scope["platform"])} · {escape(scope["account_ref"])}</small>',
-        f'<h2>{escape(scope["first_day"])} to {escape(scope["last_day"])} · {currency}</h2>',
-        f'<p>{escape(scope["objective"])} · {escape(scope["attribution"])} · '
-        f'Data through {escape(scope["data_through"])} UTC</p>',
+        f"<section><small>{escape(scope['platform'])} · {escape(scope['account_ref'])}</small>",
+        f"<h2>{escape(scope['first_day'])} to {escape(scope['last_day'])} · {currency}</h2>",
+        f"<p>{escape(scope['objective'])} · {escape(scope['attribution'])} · "
+        f"Data through {escape(scope['data_through'])} {escape(zone)}</p>",
         f"<h3>Delivery · {currency}</h3>",
         _table(label, _DELIVERY, rows, scope["totals"]),
         f"<h3>Outcomes · {currency}</h3>",
@@ -114,7 +118,10 @@ def _section(scope, label):
         weekly = [
             (
                 week["monday"] + ("" if week["balanced"] else " · partial"),
-                dict(week["totals"], outbound_ctr_change_pp=week["outbound_ctr_change_pp"]),
+                dict(
+                    week["totals"],
+                    outbound_ctr_change_pp=week["outbound_ctr_change_pp"],
+                ),
             )
             for week in group["weeks"]
         ]
@@ -131,7 +138,10 @@ def render_metrics(report: dict) -> str:
     """Escape all dynamic labels. The only permitted embedded resource is the CSS."""
     digest = base64.b64encode(hashlib.sha256(_STYLE.encode()).digest()).decode()
     label = report["split"].replace("_", " ")
-    sections = "".join(_section(scope, label.capitalize()) for scope in report["scopes"])
+    sections = "".join(
+        _section(scope, label.capitalize(), report["timezone"])
+        for scope in report["scopes"]
+    )
     return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">

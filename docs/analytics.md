@@ -24,12 +24,12 @@ Overall response rose by 0.25 percentage points while Northport’s rate fell. L
 
 ## Prepare a delivery file
 
-Use the exact header names from the example. The command accepts UTF-8 CSV up to 32 MiB and 100,000 data rows. Each row covers **one delivery use for one UTC day**. Supply a single reconciled export, excluding totals, breakdown subtotals, cards, individual events, contact details and credentials. Use local aliases for accounts. Keep both the JSON and HTML private. They include these aliases and creative labels.
+Use the header names from the example, optionally adding a single <code>timezone</code> column with the same IANA identifier on every row. UTC is the default. Mixed reporting zones are rejected. The command accepts UTF-8 CSV up to 32 MiB and 100,000 data rows. Each row covers **one delivery use for one account day**. Supply a single reconciled export, excluding totals, breakdown subtotals, cards, individual events, contact details and credentials. Use local aliases for accounts. Keep both the JSON and HTML private. They include these aliases and creative labels.
 
 | Fields | What to supply |
 | --- | --- |
 | `workspace_id`, `platform`, `account_ref`, `usage_id` | The batch workspace and stable local identifiers. A use refers to one delivery assignment. Two placements need separate uses. |
-| `day`, `data_through` | UTC calendar dates in YYYY-MM-DD form. The reporting cutoff includes the delivery day or falls later. |
+| `day`, `data_through` | Reporting calendar dates in YYYY-MM-DD form. The reporting cutoff includes the delivery day or falls later. |
 | `revision_id` | Exact batch revision at delivery. Leave blank for mixed or unresolved assignments. |
 | `currency`, `spend` | Three uppercase letters and a nonnegative amount in currency units with at most 12 integer digits and six decimal places. |
 | `objective`, `attribution` | Objective and versioned reporting policy. Change the policy label when the event, source, window or counting rules change. |

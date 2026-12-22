@@ -6,18 +6,37 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .contracts import SLUG
 
 DIMENSIONS = {
-    "revision_id", "location_id", "placement", "format", "execution_id", "concept_id"
+    "revision_id",
+    "location_id",
+    "placement",
+    "format",
+    "execution_id",
+    "concept_id",
 }
 SCOPE = (
-    "platform", "account_ref", "currency", "objective", "attribution", "data_through"
+    "platform",
+    "account_ref",
+    "currency",
+    "objective",
+    "attribution",
+    "data_through",
 )
 COLUMNS = {
-    *SCOPE, "workspace_id", "usage_id", "revision_id", "day", "spend",
-    "impressions", "outbound_clicks", "inquiries", "qualified_inquiries",
+    *SCOPE,
+    "workspace_id",
+    "usage_id",
+    "revision_id",
+    "day",
+    "spend",
+    "impressions",
+    "outbound_clicks",
+    "inquiries",
+    "qualified_inquiries",
 }
 
 
@@ -37,7 +56,12 @@ def _parse(row, workspace):
     if row["workspace_id"] != workspace:
         raise ValueError("Delivery outside the batch workspace")
     for key in (
-        "platform", "account_ref", "usage_id", "objective", "attribution", "revision_id"
+        "platform",
+        "account_ref",
+        "usage_id",
+        "objective",
+        "attribution",
+        "revision_id",
     ):
         if key == "revision_id" and not row[key]:
             continue
@@ -73,11 +97,31 @@ def _read(path, workspace):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         header = reader.fieldnames or []
-        if set(header) != COLUMNS or len(header) != len(COLUMNS):
+        if set(header) not in (COLUMNS, COLUMNS | {"timezone"}) or len(header) != len(
+            set(header)
+        ):
             raise ValueError("Expected exactly the delivery.csv columns")
+        zone = None
         for n, row in enumerate(reader, 1):
             if n > 100_000:
                 raise ValueError("Delivery exceeds 100000 rows")
+            z = row.pop("timezone", "UTC")
+            if (
+                not isinstance(z, str)
+                or not re.fullmatch(
+                    r"[A-Za-z][A-Za-z_+-]{0,34}(?:/[A-Za-z0-9_+-]{1,35}){0,2}", z
+                )
+                or (zone and z != zone)
+            ):
+                raise ValueError("Supply one valid IANA timezone per report")
+            if zone is None and z != "UTC":
+                try:
+                    ZoneInfo(z)
+                except (KeyError, ValueError):
+                    raise ValueError(
+                        "Invalid or unavailable reporting timezone"
+                    ) from None
+            zone = z
             _parse(row, workspace)
             # Changing currency, revision or attribution cannot create new delivery.
             key = (row["platform"], row["account_ref"], row["usage_id"], row["day"])
@@ -89,7 +133,7 @@ def _read(path, workspace):
                 unique[key] = row
     if not unique:
         raise ValueError("No delivery rows")
-    return unique.values(), duplicates
+    return unique.values(), duplicates, zone
 
 
 def _rate(numerator, denominator, scale=1):
@@ -181,7 +225,7 @@ def analyze(batch: dict, path: Path, split: str) -> dict:
     ):
         raise ValueError("Choose a creative dimension or vision axis in the batch")
     try:
-        records, duplicates = _read(path, batch["workspace_id"])
+        records, duplicates, zone = _read(path, batch["workspace_id"])
     except (OSError, csv.Error, UnicodeError):
         raise ValueError("Unable to read delivery as UTF-8 CSV") from None
 
@@ -212,7 +256,7 @@ def analyze(batch: dict, path: Path, split: str) -> dict:
         )
     return dict(
         split=split,
-        timezone="UTC",
+        timezone=zone,
         coverage="supplied_rows_only",
         interpretation="Descriptive. Coverage and attribution are unverified.",
         duplicate_rows=duplicates,
