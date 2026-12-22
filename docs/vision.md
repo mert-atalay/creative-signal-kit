@@ -1,6 +1,28 @@
-# Vision tagging that a reviewer can check
+# The vision agent
 
 [Browse the portfolio](portfolio.md) · [Tag several ads](tag-batch.md) · [Check the evidence](vision-audit.md) · [Calibrate similarity](calibration.md)
+
+The numbers tell you which ad did better, but not what was in it. The vision agent looks at one ad at a time and labels what it shows. It never sees the results. Every label points to the part of the picture, or the words, that it came from, so a person can check it.
+
+[![A bike ad with boxes around the bag and the hand on the handlebar, next to the labels the vision agent gave it. Two of the labels are marked Not sure.](vision-agent.png)](https://mert-atalay.github.io/creative-signal-kit/#vision)
+
+## Three ways to run it
+
+| Way | You need | API key? |
+|---|---|---|
+| **In an AI chat.** Paste [the short prompt](../examples/vision/prompt.txt) and attach the ad’s picture. | An AI chat that takes pictures, such as Claude or ChatGPT | No |
+| **By hand.** Fill in **Label the message by hand** in the [campaign form](first-campaign.md). | The kit on your computer | No |
+| **With Gemini.** [Preview and label several ads](tag-batch.md). | The kit on your computer, and a Gemini API key | Yes |
+
+Leave the results out of every one of them. Knowing which ad won can sway the labels. An answer from a chat stays in that chat, because the kit can’t import it yet. The Gemini route hasn’t been tried with a real Gemini account yet, only with simulated replies.
+
+### What was tested
+
+The bike ad is made up. [Its labels](../examples/vision/bike.json) are a real reply from Claude Opus 5.6, which was given the kit’s `evidence-v4` instructions on 22 December 2026. The kit’s own checks accepted the reply. The model was less than 80% sure of 4 of its 13 labels, so the kit leaves those out until a person checks them. Two more separate runs gave the same 13 labels and were unsure about the same 4. So the answer repeats for this ad. That doesn’t mean every label is right.
+
+The short prompt was tried on two of the made-up ads with two smaller Claude models. All four replies answered every question and named something the words promise but the picture doesn’t show. It hasn’t been tried in ChatGPT yet.
+
+## What makes a label useful
 
 A useful label answers three things. What did the ad show? Where can I see or hear it? Which decision would change if the label were wrong?
 

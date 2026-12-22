@@ -43,7 +43,10 @@ PAGES = (
     "board/groups.csv",
     "board/batch.json",
     "board/art/frame-0.webp",
+    "board/art/frame-1.webp",
     "board/art/frame-4.webp",
+    "vision/bike.json",
+    "vision/prompt.txt",
     "strategy/performance-diagnosis.txt",
     "strategy/controlled-iteration.txt",
     "design.pptx",
@@ -247,6 +250,7 @@ def _skills_zip(payload):
         "config/taxonomy.json": "examples/taxonomy.json",
         "board/art/frame-4.webp": "examples/detail.webp",
         "board/delivery.csv": "examples/board/delivery.csv",
+        "vision/prompt.txt": "look-at-one-ad.txt",
         "LICENSE": "LICENSE",
     }
     assets.update({f"skills/{name}/SKILL.md": f"{name}.md" for name in CORE_SKILLS})
@@ -269,6 +273,8 @@ def _skills_zip(payload):
                 "3. brief-synthesis.md + examples/brand.example.json — explain which part can be replaced.\n"
                 "4. evidence-selection.md + examples/agent.json and selection.schema.json — use this separate study on its own.\n"
                 "5. evidence-tagging.md + examples/detail.webp and taxonomy.json — describe visible evidence only.\n\n"
+                "Only want to look at one of your own ads? Paste look-at-one-ad.txt into a chat that takes pictures "
+                "and attach the ad. It needs no other file.\n\n"
                 "A reference to the full source is optional further reading. No CLI or connection is required.\n"
             ).encode("utf8"),
         )

@@ -5,6 +5,7 @@
 | You want to… | Start with |
 |---|---|
 | See why the choice of metric matters | [Interactive demo](https://mert-atalay.github.io/creative-signal-kit/) · [Worked calculation](case.md) |
+| See what’s in one ad | [Vision agent on a sample ad](https://mert-atalay.github.io/creative-signal-kit/#vision) · [Three ways to run it](vision.md) |
 | Use a chat assistant with no installation | [Five Markdown skills](../skills/README.md#five-core-skills) · [Assistant guide](assistant-guide.md) |
 | Open the project in Claude Code or Codex | [Agent setup and commands](agent-quickstart.md) |
 | Compare your own ads | [First campaign](first-campaign.md) · [One image](first-ad.md) · [Brand setup](onboarding.md) |
@@ -25,7 +26,7 @@
 Use these when the work calls for them. A local comparison needs no provider account.
 
 - **Design and production** · [Editable drafts](design.md), [ad generation](create-ad.md), [Figma](figma.md) and [Canva or PPTX](canva.md).
-- **Model-assisted review** · [Gemini](gemini.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
+- **Model-assisted review** · [Vision agent](vision.md), [Gemini](gemini.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
 - **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md).
 - **Data sources** · [Access checks](connections.md), [warehouse exports](connectors.md), [one Meta ad](meta.md) and [read-only refresh](meta-refresh.md).
 - **Method and research** · [Diversification](diversification.md), [Meta Andromeda](andromeda.md), [research](research.md), [field notes](field-research.md), [Motion comparison](motion-review.md) and [interface review](ui-audit.md).

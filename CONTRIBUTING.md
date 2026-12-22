@@ -59,7 +59,7 @@ Contributions must be original or licensed for inclusion under the repository's 
 
 Use the instructions in [Creative board](docs/board.md) and [Benchmark](docs/benchmark.md). Keep real content out of all tracked HTML, images and manifests. The fixture generator uses six supplied AI-generated stills for the fictional brand. Never submit working credentials, real customer photographs or external report data as examples.
 
-After a change to `examples/index.html` or `src/creative_signal/chance.js`, run `python tools/front_page.py`. It copies the tested calculation into the front page and renews the hashes that allow its script and style.
+After a change to `examples/index.html`, `examples/vision/prompt.txt` or `src/creative_signal/chance.js`, run `python tools/front_page.py`. It copies the tested calculation and the prompt into the front page and renews the hashes that allow its script and style.
 
 Check both a desktop browser and a phone-width viewport. Exercise the period, location, format, sort direction, grouped results, comparison controls and evidence drawer. Test missing metrics and a draft linked in error. The example benchmark is a teaching fixture with intentional disagreements. Never convert it to a public reliability claim.
 

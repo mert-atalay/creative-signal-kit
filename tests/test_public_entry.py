@@ -61,10 +61,11 @@ class EntryChecks(TestCase):
             ["13.77", "16.15"],
         )
 
-    def test_front_page_uses_the_tested_chance_code(self):
+    def test_front_page_uses_the_tested_chance_code_and_prompt(self):
         page = (ROOT / "examples/index.html").read_text(encoding="utf8")
         source = (ROOT / "src/creative_signal/chance.js").read_text(encoding="utf8")
-        self.assertEqual(front_page.render(page, source), page)
+        prompt = (ROOT / "examples/vision/prompt.txt").read_text(encoding="utf8")
+        self.assertEqual(front_page.render(page, source, prompt), page)
 
     def test_public_pages_say_who_made_them_and_where_the_code_is(self):
         for name in ("index.html", "flow.html"):
@@ -124,6 +125,16 @@ class EntryChecks(TestCase):
         self.assertEqual(
             set(re.findall(r"\]\(([a-z-]+)/SKILL.md\)", menu)), set(CORE_SKILLS)
         )
+
+    def test_logo_has_no_version_that_can_go_stale(self):
+        logo = (ROOT / "docs/wordmark.svg").read_text(encoding="utf8")
+        self.assertIsNone(re.search(r">[^<]*\bv?\d+\.\d+[^<]*<", logo))
+
+    def test_readme_says_where_to_get_the_kit(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        local = readme.split("## Run locally")[1].split("\n## ")[0]
+        self.assertIn("Download ZIP", local)
+        self.assertIn("https://docs.astral.sh/uv/getting-started/installation/", local)
 
     def test_only_the_demo_can_be_deployed(self):
         workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")

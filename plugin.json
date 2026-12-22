@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "creative-signal-kit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Review ads, compare performance within each campaign and use reviewed results to plan the next creative test.",
   "author": { "name": "Yigit Mert Atalay" },
   "license": "MIT",

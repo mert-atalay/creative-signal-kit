@@ -46,10 +46,21 @@ class DemoRelease(TestCase):
                         0o755 if path.is_dir() else 0o644,
                         path,
                     )
-            for name in ("share.png", "board/art/frame-0.webp"):
+            for name in (
+                "share.png",
+                "board/art/frame-0.webp",
+                "board/art/frame-1.webp",
+            ):
                 self.assertEqual(
                     (site / name).read_bytes(),
                     (demo.ROOT / "examples" / name).read_bytes(),
+                    name,
+                )
+            # Git gives text files Windows line endings there, so compare the text.
+            for name in ("vision/bike.json", "vision/prompt.txt"):
+                self.assertEqual(
+                    (site / name).read_text(encoding="utf8"),
+                    (demo.ROOT / "examples" / name).read_text(encoding="utf8"),
                     name,
                 )
             with ZipFile(io.BytesIO((site / "five-skills.zip").read_bytes())) as skills:
@@ -63,6 +74,13 @@ class DemoRelease(TestCase):
                     for target in re.findall(r"\]\(([^)\s]+)\)", text):
                         if not urlsplit(target).scheme:
                             self.assertIn(urlsplit(target).path, skills.namelist())
+                self.assertEqual(
+                    skills.read("look-at-one-ad.txt").decode(),
+                    (demo.ROOT / "examples/vision/prompt.txt").read_text(
+                        encoding="utf8"
+                    ),
+                )
+                self.assertIn("look-at-one-ad.txt", skills.read("START.txt").decode())
                 case = json.loads(skills.read("examples/performance-diagnosis.txt"))
                 self.assertTrue(case["synthetic"])
                 self.assertIn(case["source"], skills.namelist())

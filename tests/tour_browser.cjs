@@ -98,10 +98,48 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
    await p.click('#example');
    assert.equal(await p.inputValue('#b-leads'),'91');assert.match(await answer(),/^Ad B probably brings better leads/);
+   // Vision agent. Both boxes sit on the picture, and the way to run it is one click away.
+   const shot=await p.locator('.shot').boundingBox();
+   assert.ok(await p.locator('.shot img').evaluate(i=>i.naturalWidth>0));
+   assert.ok(Math.abs(shot.width-shot.height)<2);
+   assert.equal(await p.locator('.spot').count(),2);
+   for(const spot of await p.locator('.spot').all()){
+    const box=await spot.boundingBox();
+    assert.ok(box.width>30&&box.height>30);
+    assert.ok(box.x>=shot.x-1&&box.y>=shot.y-1&&box.x+box.width<=shot.x+shot.width+1&&box.y+box.height<=shot.y+shot.height+1);
+   }
+   await p.click('.next a[href="#own-ad"]');
+   assert.ok(await p.locator('#own-ad').evaluate(n=>{const y=n.getBoundingClientRect().top;return y>=0&&y<innerHeight/2}));
+   const prompt=fs.readFileSync(resolve(process.env.DEMO_ROOT || 'examples','vision/prompt.txt'),'utf8').replaceAll('\r\n','\n');
+   assert.equal(await p.locator('#prompt').evaluate(t=>t.value),prompt);
+   assert.ok(await p.locator('#prompt').isHidden());
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.copied=t}}}));
+   await p.focus('#copy');await p.keyboard.press('Enter');
+   await p.waitForFunction(()=>document.querySelector('#copied').textContent);
+   assert.match(await p.innerText('#copied'),/^Copied\./);
+   assert.equal(await p.evaluate(()=>window.copied),prompt);
+   assert.ok(await p.locator('#prompt').isHidden());
+   // A blocked or missing clipboard must still leave the visitor with the text selected.
+   for(const value of ['blocked','missing']){
+    await p.reload();
+    await p.evaluate(kind=>{
+     document.execCommand=()=>false;
+     Object.defineProperty(navigator,'clipboard',{configurable:true,value:kind==='missing'?undefined:{writeText:async()=>{throw new Error('blocked')}}});
+    },value);
+    await p.click('#copy');
+    await p.waitForFunction(()=>document.querySelector('#copied').textContent);
+    assert.match(await p.innerText('#copied'),/Press Ctrl or Cmd \+ C/);
+    assert.ok(await p.locator('#prompt').isVisible());
+    assert.ok(await p.locator('#prompt').evaluate(t=>document.activeElement===t&&t.selectionStart===0&&t.selectionEnd===t.value.length));
+   }
+   await p.click('.actions a[href="#start"]');
+   assert.ok(await p.locator('#bring').evaluate(n=>n.getBoundingClientRect().top<innerHeight/2));
+   assert.equal(await p.locator('.need tbody tr').count(),4);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
    await p.click('.primary'); await p.waitForSelector('#dialog[open]');
    const content=await p.locator('#detail').innerText();
    assert.match(content,/11\.91/);assert.match(content,/8\.53/);
-   await visit('index'); await p.click('.actions a:last-child');await p.waitForSelector('#studio[open]');
+   await visit('index'); await p.click('.actions a[href="board.html#edit-example"]');await p.waitForSelector('#studio[open]');
    assert.equal(await p.inputValue('#edit-headline'),'Change the pull.');
    await visit('index');await visit('learning/index','.learning a');
    await p.click('[data-view=outcomes]');

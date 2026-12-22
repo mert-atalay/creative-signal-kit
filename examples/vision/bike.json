@@ -1,0 +1,233 @@
+{
+  "evidence": [
+    {
+      "id": "e1",
+      "part": 1,
+      "source": "pixels",
+      "box": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "start_ms": null,
+      "end_ms": null,
+      "note": "One photo runs to all four edges. No lettering, logo, button, caption band or overlay is visible anywhere in the frame."
+    },
+    {
+      "id": "e2",
+      "part": 1,
+      "source": "pixels",
+      "box": [
+        0.13,
+        0.02,
+        0.99,
+        1.0
+      ],
+      "start_ms": null,
+      "end_ms": null,
+      "note": "Person seen from behind riding a bicycle with the orange backpack on their back."
+    },
+    {
+      "id": "e3",
+      "part": 1,
+      "source": "pixels",
+      "box": [
+        0.14,
+        0.2,
+        0.67,
+        0.76
+      ],
+      "start_ms": null,
+      "end_ms": null,
+      "note": "Orange backpack with lime zipper pulls, in sharp focus and the largest object in the frame. No logo or wording is visible on it."
+    },
+    {
+      "id": "e4",
+      "part": 1,
+      "source": "pixels",
+      "box": [
+        0.72,
+        0.86,
+        0.99,
+        1.0
+      ],
+      "start_ms": null,
+      "end_ms": null,
+      "note": "Hand on a bicycle handlebar at the lower right."
+    },
+    {
+      "id": "e5",
+      "part": 1,
+      "source": "pixels",
+      "box": [
+        0.0,
+        0.0,
+        0.13,
+        1.0
+      ],
+      "start_ms": null,
+      "end_ms": null,
+      "note": "Greenery, railing and wall beside the rider are streaked by motion blur, which suggests the bicycle is moving."
+    },
+    {
+      "id": "e6",
+      "part": null,
+      "source": "primary",
+      "box": null,
+      "start_ms": null,
+      "end_ms": null,
+      "note": "\"For people who ride to work.\" Opening line of the post. It names the group the ad is for."
+    },
+    {
+      "id": "e7",
+      "part": null,
+      "source": "primary",
+      "box": null,
+      "start_ms": null,
+      "end_ms": null,
+      "note": "\"What do you carry on your morning route?\" Asks \"you\" about carrying things on a regular trip."
+    },
+    {
+      "id": "e8",
+      "part": null,
+      "source": "headline",
+      "box": null,
+      "start_ms": null,
+      "end_ms": null,
+      "note": "\"From bike lane to desk.\" Links the ride and the workplace. Implies one bag suits both, but states no feature, figure or terms."
+    },
+    {
+      "id": "e9",
+      "part": null,
+      "source": "platform_cta",
+      "box": null,
+      "start_ms": null,
+      "end_ms": null,
+      "note": "\"Explore the bag\" Platform button outside the picture. It asks for a look at the product and states no price, discount, gift or trial."
+    }
+  ],
+  "segments": [
+    {
+      "part": 1,
+      "start_ms": null,
+      "end_ms": null,
+      "tags": {
+        "layout": {
+          "value": "full_bleed",
+          "evidence_ids": [
+            "e1"
+          ],
+          "confidence": 0.97
+        },
+        "subject": {
+          "value": "person_using_product",
+          "evidence_ids": [
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "confidence": 0.93
+        },
+        "brand_mark": {
+          "value": "absent",
+          "evidence_ids": [
+            "e1",
+            "e3"
+          ],
+          "confidence": 0.92
+        },
+        "text_density": {
+          "value": "zero",
+          "evidence_ids": [
+            "e1"
+          ],
+          "confidence": 0.98
+        },
+        "visible_cta": {
+          "value": "absent",
+          "evidence_ids": [
+            "e1"
+          ],
+          "confidence": 0.98
+        },
+        "role": {
+          "value": "context",
+          "evidence_ids": [
+            "e2",
+            "e4",
+            "e5"
+          ],
+          "confidence": 0.6
+        }
+      }
+    }
+  ],
+  "axes": {
+    "need": {
+      "value": "routine",
+      "evidence_ids": [
+        "e6",
+        "e7",
+        "e8"
+      ],
+      "confidence": 0.9
+    },
+    "messaging_theme": {
+      "value": "daily_carry",
+      "evidence_ids": [
+        "e7",
+        "e3"
+      ],
+      "confidence": 0.93
+    },
+    "angle": {
+      "value": "identity",
+      "evidence_ids": [
+        "e6",
+        "e2"
+      ],
+      "confidence": 0.76
+    },
+    "hook_tactic": {
+      "value": "direct_address",
+      "evidence_ids": [
+        "e6",
+        "e7"
+      ],
+      "confidence": 0.58
+    },
+    "intended_audience": {
+      "value": "commuters",
+      "evidence_ids": [
+        "e6",
+        "e8"
+      ],
+      "confidence": 0.96
+    },
+    "offer_type": {
+      "value": "none",
+      "evidence_ids": [
+        "e1",
+        "e6",
+        "e7",
+        "e8",
+        "e9"
+      ],
+      "confidence": 0.96
+    },
+    "headline_tactic": {
+      "value": "benefit",
+      "evidence_ids": [
+        "e8"
+      ],
+      "confidence": 0.6
+    }
+  },
+  "taxonomy_version": "focus-v1",
+  "source": "model",
+  "model_ref": "claude-opus-5-6",
+  "prompt_version": "evidence-v4",
+  "observed_at": "2026-12-22T21:14:26Z",
+  "locale": "en"
+}

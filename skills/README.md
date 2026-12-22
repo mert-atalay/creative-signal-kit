@@ -14,6 +14,8 @@ Open a skill, copy its full Markdown into your chat or attach the file, then giv
 | Which suggestions have enough evidence? | [Evidence selection](evidence-selection/SKILL.md) | [A dated packet](../examples/context/agent.json) and the [selection schema](../schemas/selection.schema.json) | JSON with traceable choices or an empty list. [Validate it locally](../docs/context.md#use-a-controlled-ai-loop) before review |
 | What can I actually see in this ad? | [Evidence tagging](evidence-tagging/SKILL.md) | [A still](../examples/board/art/frame-0.webp) and the [frame labels](../config/taxonomy.json) in a chat that accepts images | A table of visible details, their locations and uncertainty. Leave unseen parts unknown |
 
+**Only want to look at one ad?** Paste the [short vision agent prompt](../examples/vision/prompt.txt) and attach the ad’s picture. It needs no other file. Evidence tagging holds the vision agent’s full instructions.
+
 **Try performance diagnosis first.** Paste the skill and the two-ad example, then ask the following.
 
 > Use just these two fictional ads. Where does the difference in cost per qualified inquiry appear? Show your calculations, name one thing we should verify and tell me what we still cannot conclude.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 · 2026-12-22
+
+- See what the [vision agent](https://mert-atalay.github.io/creative-signal-kit/#vision) found in an ad, and where. The front page shows a real AI reply for one made-up ad, with boxes on the picture, a quote for each label and a mark on the ones it wasn’t sure about. The [saved reply](examples/vision/bike.json) passes the kit’s own checks.
+- Try it on your own ad without an API key. [Copy one prompt](examples/vision/prompt.txt) into an AI chat that takes pictures. It asks for the same 13 labels, and a test keeps its choices the same as the kit’s. The five-skill pack includes it.
+- The front page and README list [what you need](README.md#what-you-need) for four ways to use the kit. Three of them need no API key.
+
 ## 1.1.0 · 2026-12-22
 
 - Check two ads for luck on the [front page](https://mert-atalay.github.io/creative-signal-kit/#check). Type in spend, leads and qualified leads to see how often two identical ads would give a result that unusual, and how many leads would settle it. Everything is calculated in the browser.

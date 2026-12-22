@@ -17,15 +17,28 @@ Two ads can earn almost the same click rate and bring in very different customer
 
 Two separate [worked examples](docs/case.md), 13–26 April 2026, reported through 2 May. The [campaign breakdown](https://mert-atalay.github.io/creative-signal-kit/board/groups.html) lets you check the reversal yourself.
 
-## Choose how to start
+## What you need
 
-**Two ads, one minute.** [Type in spend and leads](https://mert-atalay.github.io/creative-signal-kit/#check) to see if your winner is real or just lucky. Your numbers stay in your browser.
+| You want to | You need | API key? |
+|---|---|---|
+| [Check if a winner is real](https://mert-atalay.github.io/creative-signal-kit/#check) | Spend and leads for two ads | No |
+| [See what’s in an ad](https://mert-atalay.github.io/creative-signal-kit/#own-ad) | The ad’s picture, and an AI chat that takes pictures, such as Claude or ChatGPT | No |
+| [Compare your ads side by side](docs/first-campaign.md) | Your ads’ pictures and words, a CSV of their daily results, and the kit on your computer | No |
+| [Label many ads automatically](docs/tag-batch.md) | Your ads’ pictures and words, the kit on your computer, and a Gemini API key | Yes |
 
-**No code.** Try the demo, or give Claude or ChatGPT one of the [five core Markdown skills](skills/README.md#five-core-skills) and its sample inputs. [Download the five-skill pack](https://mert-atalay.github.io/creative-signal-kit/five-skills.zip) to keep a local copy.
+At minimum, you need a browser and the numbers for two ads. Those numbers stay in your browser, and you never have to connect your ad account. For the last two rows, ask [Claude Code or Codex](docs/agent-quickstart.md) to set up the kit or [install it yourself](docs/commands.md#install-the-cli). For more help in a chat, use one of the [five core Markdown skills](skills/README.md#five-core-skills), or [download all five](https://mert-atalay.github.io/creative-signal-kit/five-skills.zip).
 
-**Your own ads and CSVs.** Follow [your first campaign](docs/first-campaign.md). Match real files and daily results locally, check the comparison, then record a reviewed outcome. Use [Claude Code or Codex](docs/agent-quickstart.md) for guided setup or run the CLI below.
+![Switch from click rate to cost per qualified inquiry, check the gap for luck, see what the vision agent found in an ad, then watch the winner flip when campaigns are added together](docs/walkthrough.gif)
 
-![Switch from click rate to cost per qualified inquiry, check the gap for luck, then see the winner flip when campaigns are added together](docs/walkthrough.gif)
+## What did the AI see, and where?
+
+The numbers tell you which ad did better, but not what was in it. The vision agent looks at one ad at a time and never sees the results. Every label points to the spot it came from, so you can check it.
+
+[![A bike ad with boxes around the bag and the hand on the handlebar, next to the labels the vision agent gave it. Two of the labels are marked Not sure.](docs/vision-agent.png)](https://mert-atalay.github.io/creative-signal-kit/#vision)
+
+The ad is made up. The labels and quotes are from [a real AI reply](examples/vision/bike.json) on 22 December 2026. It gave 13 labels and wasn’t sure about 4, so the kit leaves those 4 out until a person checks them. An AI can be sure and still be wrong, so look at the spot and decide if you agree.
+
+To try it on your own ad, paste [this prompt](examples/vision/prompt.txt) into an AI chat that takes pictures and attach the ad. No API key needed. [How the agent works](docs/vision.md)
 
 ## Ask your assistant
 
@@ -35,7 +48,7 @@ Open this project in your assistant or install the plugin. Paste the following i
 
 ## Run locally
 
-Extract the source ZIP and open `examples/index.html` to explore offline. With uv installed, run these commands from the project folder.
+On this page, click the green **Code** button, then **Download ZIP**. Extract it and open `examples/index.html` to explore offline. To run the commands below from that folder, first install [uv](https://docs.astral.sh/uv/getting-started/installation/), a free tool that sets up Python for you.
 
 ```sh
 uv run --locked kit.py launch
@@ -47,7 +60,7 @@ Use the [CSV wizard](docs/import-wizard.md) to map delivery to the exact version
 ## What the kit can tell you
 
 - **Compare.** See where results differ across matching campaigns, ad sets and audiences, and how often luck alone would do the same. A difference gives you a question to test. Establishing cause takes a controlled study.
-- **Label.** An AI vision agent looks at one ad at a time and labels what it shows. Each label points to the part of the picture or text that supports it. The agent says “unclear” when it can’t tell, and it never sees the results. [How it works](docs/vision.md)
+- **Label.** The vision agent labels what each ad shows and points to the part of the picture or text that supports it. It says “unclear” when it can’t tell. [How it works](docs/vision.md)
 - **Remember.** A person records the outcome. A later brief can reuse that decision with its evidence. Corrections, conflicts and rejected imports can pause guidance.
 - **Review.** Local labels help your team spot repeated arguments and missing proof. The kit never sends those labels to Meta or controls Andromeda targeting.
 - **Stay in control.** Your files and history stay local unless you choose to share them. The kit does not buy or publish ads. Gemini and Meta integrations are tested with simulated replies. Verify access and calibrate on your own material before relying on them.
