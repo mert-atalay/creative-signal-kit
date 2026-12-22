@@ -1,14 +1,14 @@
 <p align="center">
   <img src="docs/wordmark.svg" width="440" alt="Creative Signal Kit">
 </p>
-<p align="center"><strong>Trace an ad result back to the creative. Turn it into a test your designer can edit.</strong></p>
+<p align="center"><strong>See which ads drove qualified inquiries. Check the evidence. Design the next test.</strong></p>
 <p align="center">
   <a href="#quick-start">Try the demo</a> · <a href="docs/first-ad.md">Use your own ad</a> · <a href="docs/setup.md">Integrations</a> · <a href="skills/README.md">AI skills</a> · <a href="CHANGELOG.md">Releases</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ## Quick start
 
-**No install.** Download the project ZIP, extract it and open `examples/index.html` in a browser. The demo runs offline with fictional ads. GitHub shows the source of HTML files.
+**Try it offline.** Choose **Code → Download ZIP**, extract it and open `examples/index.html`. If you have the smaller demo ZIP, open `index.html` instead. No account or keys required.
 
 **With uv**, run this in the project folder to open the demo with the CLI dependencies installed.
 
@@ -20,17 +20,19 @@ uv run kit.py launch
 
 ## Two ads look tied. Which would you test next?
 
-A bag brand shows the entire bag in one ad and a replaceable zipper pull in another. Click rates are almost identical. Switch to **cost per qualified inquiry** and the detail ad costs **28% less** per qualified inquiry.
+A bag brand shows the entire bag in one ad and a replaceable zipper pull in another. Click rates are almost identical. Yet the detail ad costs **28% less per qualified inquiry**.
 
 [![The fictional campaign in action. Switch metrics, compare ads and edit a headline while keeping the original results intact.](docs/walkthrough.gif)](docs/case.md)
 
-The difference appears after the inquiry. More people qualified. The ads also used different images, copy and calls to action. You can check the underlying counts, open the detail ad as a draft and change only its headline for the next test.
+Both ads brought in inquiries for about USD 5.70 each. The difference came later. **67%** of the detail ad’s inquiries qualified, compared with **48%** for the whole bag.
+
+Was it the photo? The headline? Both changed, along with the call to action. Open the detail ad as a draft and change only its headline. Keep the evidence attached to the original.
 
 [Work through the numbers and see the stills](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
 
 ## Why use it?
 
-For creative strategists, designers and the people responsible for the data behind their decisions.
+A strategist can challenge the numbers. A designer can see exactly what needs to change. A data team can reproduce the decision from the same files.
 
 | When someone asks… | Show them |
 |---|---|
@@ -40,7 +42,11 @@ For creative strategists, designers and the people responsible for the data behi
 | “What changed since the original?” | An [editable draft](docs/design.md) with its own revision. Keep the original results attached to the ad that actually ran. |
 | “Where did that recommendation come from?” | A [dated evidence trail](docs/context.md#trace-a-recommendation) people can read and an assistant can check. |
 
-**How it fits your stack.** Keep a project board like [Notion](https://www.notion.com/en-gb/help/guides/project-management-that-evolves-with-your-team) for owners and approvals. [Motion](https://help.motionapp.com/en/articles/8022621-getting-started-with-custom-tagging-in-motion) also supports custom creative tags. Choose this kit when you want to inspect and change the tagging rules, reproduce a calculation from your own exports, or hand a reviewer and an AI assistant the same evidence. Your team maintains the data mapping and decides what runs.
+## Where it fits
+
+Keep a project board like [Notion](https://www.notion.com/en-gb/help/guides/project-management-that-evolves-with-your-team) for owners and approvals. [Motion](https://help.motionapp.com/en/articles/8022621-getting-started-with-custom-tagging-in-motion) supports custom creative tags and reporting.
+
+**The reason to run this kit is control over how a decision is made.** Define what “qualified” means in your data. Specify which markets can share a template. Inspect a model’s evidence, change the review rule, and rerun it against the same ads. Your team owns the files and maintains the data mapping.
 
 ## Bring your own work
 

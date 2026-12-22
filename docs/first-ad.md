@@ -24,7 +24,7 @@ No output folder is written yet. Look for these facts in the preview.
 |---|---|
 | Revision, use and market | `field`, `use-field`, Northport |
 | Account period | 30 March–26 April 2026, UTC, USD, data through 2 May |
-| Matched | 28 daily rows |
+| Matched | 28 daily rows, USD 1,365.18 |
 | Excluded | 140 rows for five other revisions, USD 5,610.74 |
 | Action | A confirmation code for these inputs |
 
