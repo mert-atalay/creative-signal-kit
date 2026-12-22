@@ -1,0 +1,2169 @@
+{
+  "schema_version": "1.0",
+  "workspace_id": "demo",
+  "brand_version": "driftloom-1",
+  "as_of": "2026-05-02T12:00:00Z",
+  "inventory": {
+    "captured_at": "2026-05-02T10:00:00Z",
+    "complete": true,
+    "scope_verified": true
+  },
+  "overlaps": [],
+  "units": [
+    {
+      "revision_id": "field",
+      "concept_id": "field",
+      "execution_id": "field-one",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "routine",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Where does this fit in my commute?"
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "A clean silhouette for the commute. Look closer at the Field bag.",
+        "headline": "The everyday carry.",
+        "cta": "Explore the bag",
+        "host": "northport.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-0",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "5a674e126eb69c0e8804756ba43de681ae0de324b1b53eed05f9d42b60b88d6e",
+          "dhash64": "67052c2c2d0c1850",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "The everyday carry.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "A clean silhouette for the commute. Look closer at the Field bag.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "Explore the bag",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "Green bag with contrasting tabs on a lime plinth.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "still_scene",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "routine",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "daily_carry",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "discovery",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "feature",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "one_idea",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "bike",
+      "concept_id": "bike",
+      "execution_id": "bike-one",
+      "location_id": "lakeside",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "routine",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Where does this fit in my commute?"
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "For people who ride to work. What do you carry on your morning route?",
+        "headline": "From bike lane to desk.",
+        "cta": "Explore the bag",
+        "host": "lakeside.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-1",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "a71fda926ccdba164ab88b7bc110ca6de20e5105d9c33a88646178709e5ea309",
+          "dhash64": "83c7437323269810",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "person_using_product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "medium",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "From bike lane to desk.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "For people who ride to work. What do you carry on your morning route?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "Explore the bag",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "A rider carrying an orange bag on a city street.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "still_scene",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "routine",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "daily_carry",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "identity",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "direct_address",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "invitation",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "one_idea",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "pull",
+      "concept_id": "pull",
+      "execution_id": "pull-one",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Which part can I replace?"
+      },
+      "format": "carousel",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Replaceable zipper pulls. Look closely at the part you can change.",
+        "headline": "What if the pull breaks?",
+        "cta": "See the part",
+        "host": "northport.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-2",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "7fa5005ec8224c1567857e84f3b5ad0134deeedae8269fff82f25a7d967594db",
+          "dhash64": "34ea9851d29349e4",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "part": 2,
+          "asset_id": "sample-4",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "b1c9e76400d7eaed32e8b3641cd4b9dba329414f58c68ea2e88ee3eec3914698",
+          "dhash64": "164e27c2ca300838",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "macro",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          },
+          {
+            "part": 2,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "subject": {
+                "value": "hands",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "close",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "context",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "What if the pull breaks?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "Replaceable zipper pulls. Look closely at the part you can change.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "Close view of the pull loop against blue fabric.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-2",
+            "source": "pixels",
+            "note": "A hand holds the pull next to a zipper.",
+            "part": 2,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "step_sequence",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "small_repairs",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "objection",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "problem",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "question",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "one_idea",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "pack",
+      "concept_id": "pack",
+      "execution_id": "pack-one",
+      "location_id": "lakeside",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "routine",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Where does this fit in my commute?"
+      },
+      "format": "carousel",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "A notebook, a bottle, headphones. See a weekday packing layout.",
+        "headline": "What’s in your bag?",
+        "cta": "Explore the bag",
+        "host": "lakeside.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-3",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "c6efaa665401e570999519289420a9fd6361ee044ba8441d3ee4559dda721fd6",
+          "dhash64": "63615148494d4352",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "part": 2,
+          "asset_id": "sample-1",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "a71fda926ccdba164ab88b7bc110ca6de20e5105d9c33a88646178709e5ea309",
+          "dhash64": "83c7437323269810",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "overhead",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          },
+          {
+            "part": 2,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "subject": {
+                "value": "person_using_product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "medium",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "context",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "What’s in your bag?",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "A notebook, a bottle, headphones. See a weekday packing layout.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "Explore the bag",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "A flat lay of the bag, notebook and bottle.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-2",
+            "source": "pixels",
+            "note": "A rider carrying an orange bag on a city street.",
+            "part": 2,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "step_sequence",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "routine",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "daily_carry",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "how_it_works",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "question",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "question",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "one_idea",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "detail",
+      "concept_id": "detail",
+      "execution_id": "detail-one",
+      "location_id": "northport",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "repair",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Which part can I replace?"
+      },
+      "format": "static",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "A small detail worth a second look. Replaceable zipper pulls.",
+        "headline": "Change the pull.",
+        "cta": "See the part",
+        "host": "northport.example",
+        "claim_refs": [
+          "pull"
+        ]
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-4",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "b1c9e76400d7eaed32e8b3641cd4b9dba329414f58c68ea2e88ee3eec3914698",
+          "dhash64": "164e27c2ca300838",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "hands",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "close",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "Change the pull.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "A small detail worth a second look. Replaceable zipper pulls.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "See the part",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "A hand holds the pull next to a zipper.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "still_scene",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "repair",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "part_comparison",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "proof",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "demonstration",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "command",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "one_idea",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    },
+    {
+      "revision_id": "studio",
+      "concept_id": "studio",
+      "execution_id": "studio-one",
+      "location_id": "lakeside",
+      "parent_revision_id": null,
+      "experiment": "none",
+      "status": "active",
+      "last_delivery": "2026-04-26",
+      "intent": {
+        "need": "comparison",
+        "objective": "consideration",
+        "hypothesis": "Test whether this opening answers the customer question: Which design detail should I compare?"
+      },
+      "format": "carousel",
+      "placement": "portrait",
+      "completeness": "full",
+      "copy": {
+        "primary": "Blue or green? Compare the bags side by side.",
+        "headline": "Choose your colour.",
+        "cta": "Explore the bag",
+        "host": "lakeside.example",
+        "claim_refs": []
+      },
+      "checks": {
+        "rights": "documented",
+        "mark": null,
+        "claim_review": "confirmed"
+      },
+      "parts": [
+        {
+          "part": 1,
+          "asset_id": "sample-5",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "907e8d2ec7d24002728f681894906fb8c4a8984c4abc64fdf37714143a8e5267",
+          "dhash64": "abde872b86064c08",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "part": 2,
+          "asset_id": "sample-0",
+          "media": "image",
+          "duration_ms": null,
+          "regions": [],
+          "sha256": "5a674e126eb69c0e8804756ba43de681ae0de324b1b53eed05f9d42b60b88d6e",
+          "dhash64": "67052c2c2d0c1850",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "vision": {
+        "taxonomy_version": "signals-v1",
+        "source": "synthetic",
+        "model_ref": "fictional",
+        "prompt_version": "demo-v1",
+        "observed_at": "2026-03-25T12:00:00Z",
+        "segments": [
+          {
+            "part": 1,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "subject": {
+                "value": "product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "opening",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-1"
+                ]
+              }
+            }
+          },
+          {
+            "part": 2,
+            "start_ms": null,
+            "end_ms": null,
+            "tags": {
+              "layout": {
+                "value": "full_bleed",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "subject": {
+                "value": "product",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "setting": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "framing": {
+                "value": "wide",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "camera": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "style": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "text_density": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "brand_mark": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "visible_cta": {
+                "value": "absent",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              },
+              "action": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "attention_anchor": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "contrast": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "transition_in": {
+                "value": "unclear",
+                "evidence_ids": [],
+                "confidence": null
+              },
+              "role": {
+                "value": "context",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "card-2"
+                ]
+              }
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "id": "headline",
+            "source": "headline",
+            "note": "Choose your colour.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "promise",
+            "source": "primary",
+            "note": "Blue or green? Compare the bags side by side.",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "button",
+            "source": "platform_cta",
+            "note": "Explore the bag",
+            "part": null,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-1",
+            "source": "pixels",
+            "note": "Blue bag resting on an orange chair.",
+            "part": 1,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          },
+          {
+            "id": "card-2",
+            "source": "pixels",
+            "note": "Green bag with contrasting tabs on a lime plinth.",
+            "part": 2,
+            "box": null,
+            "start_ms": null,
+            "end_ms": null
+          }
+        ],
+        "locale": "en",
+        "axes": {
+          "asset_type": {
+            "value": "photo",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "visual_format": {
+            "value": "step_sequence",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "card-1"
+            ]
+          },
+          "intended_audience": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "need": {
+            "value": "comparison",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "messaging_theme": {
+            "value": "part_comparison",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "angle": {
+            "value": "comparison",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "hook_tactic": {
+            "value": "question",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "headline_tactic": {
+            "value": "command",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "headline"
+            ]
+          },
+          "seasonality": {
+            "value": "evergreen",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "offer_type": {
+            "value": "none",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "story_structure": {
+            "value": "comparison",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "promise"
+            ]
+          },
+          "proof_type": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "objection": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "benefit": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "call_to_action": {
+            "value": "learn",
+            "confidence": 0.95,
+            "evidence_ids": [
+              "button"
+            ]
+          },
+          "first_reveal": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "audio_role": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sound_off": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          },
+          "sequence_logic": {
+            "value": "unclear",
+            "evidence_ids": [],
+            "confidence": null
+          }
+        }
+      },
+      "vectors": {
+        "visual": null,
+        "message": null,
+        "joint": null
+      }
+    }
+  ]
+}

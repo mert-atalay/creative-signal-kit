@@ -17,3 +17,7 @@ Keep real material in a separate private working directory. The included ignore 
 Publish only content you can redistribute. Respect withdrawal and retention requests across copies, cached outputs, media, vectors and logs. Do not infer personal traits, identity or consent from imagery or audio.
 
 Report suspected exposure privately to the repository owner. Revoke affected credentials first. Use a minimal synthetic reproduction with no real customer material.
+
+## Sharing a performance board or benchmark
+
+A performance board includes all supplied reporting scopes even when the viewer selects one. A thumbnail is still creative material. Prepare separate exports for different audiences. The benchmark HTML shows aggregate results, method aliases and field goals. Run folders and raw JSON may contain protected material. Use only your own, trusted benchmark configurations. A dry run reads files and validates permissions locally. A live run transmits selected media, instructions, examples and copy to the configured provider and can incur charges. Review permissions, destinations, retention and provider limits before enabling upload.

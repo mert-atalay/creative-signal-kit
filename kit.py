@@ -33,6 +33,19 @@ def parser():
     p.add_argument("--brand", type=Path, default=ROOT / "config/brand.example.json")
     p.add_argument("--taxonomy", type=Path, default=ROOT / "config/taxonomy.json")
     actions = p.add_subparsers(dest="action", required=True)
+    a = actions.add_parser("onboard", help="Guided brand setup without credentials")
+    a.add_argument("directory", type=Path)
+    a.add_argument("--answers", type=Path)
+    a = actions.add_parser("benchmark", help="Score private human-labelled comparisons")
+    a.add_argument("manifest", type=Path)
+    a.add_argument("--html", type=Path)
+    a = actions.add_parser(
+        "board", help="Build an interactive creative performance board"
+    )
+    a.add_argument("batch", type=Path, nargs="?")
+    a.add_argument("csv", type=Path, nargs="?")
+    a.add_argument("--previews", type=Path, nargs="+")
+    output_cmd(a)
     actions.add_parser("demo", help="Review the synthetic fixture as JSON")
     actions.add_parser("review", help="Review a local batch as JSON").add_argument(
         "batch", type=Path
@@ -107,6 +120,24 @@ def encoded(v):
 
 def execute(args):
     cmd = args.action
+    if cmd == "onboard":
+        from src.creative_signal.onboard import onboard
+
+        answers = read(args.answers) if args.answers else None
+        check(
+            not args.answers or isinstance(answers, dict),
+            "Onboarding requires an object",
+        )
+        return onboard(args.directory, answers)
+    if cmd == "benchmark":
+        from src.creative_signal.benchmark import benchmark
+
+        scores = benchmark(args.manifest)
+        if args.html:
+            from src.creative_signal.benchmark_html import show
+
+            save(args.html, show(scores))
+        return scores
     if cmd == "inspect":
         return fingerprint(args.image)
     if hasattr(args, "output"):
@@ -126,6 +157,25 @@ def execute(args):
     brand = read(args.brand)
     tax = read(args.taxonomy)
     policy(brand)
+    if cmd == "board":
+        from src.creative_signal.board import board
+
+        base = ROOT / "examples/board"
+        check(
+            bool(args.batch) == bool(args.csv),
+            "Supply both a batch and a delivery CSV or neither",
+        )
+        previews = args.previews or (
+            sorted((base / "art").glob("*.webp")) if not args.batch else []
+        )
+        batch = read(args.batch or base / "batch.json")
+        html = board(brand, tax, batch, args.csv or base / "delivery.csv", previews)
+        save(args.output, html)
+        return {
+            "saved": "Performance board",
+            "network": False,
+            "sensitive": "Includes local data. Only share approved exports.",
+        }
     if cmd == "consistency":
         from src.creative_signal.consistency import compare_trials
 
@@ -191,7 +241,12 @@ def execute(args):
         save(args.output, encoded(batch))
         return {"saved": "batch", "network": False}
     batch = read(ROOT / "examples/driftloom.json" if cmd == "demo" else args.batch)
-    result = review(brand, tax, batch)
+    if cmd == "analyze":
+        from src.creative_signal.review import validate_inventory
+
+        validate_inventory(brand, tax, batch)
+    else:
+        result = review(brand, tax, batch)
     if cmd == "report":
         save(args.output, render(brand, batch, result, args.previews))
         return {
@@ -230,7 +285,7 @@ def execute(args):
                 media=media,
                 observer=GeminiObserver(args.model),
                 model_ref=args.model.replace(".", "-"),
-                prompt_version="evidence-v1",
+                prompt_version="evidence-v2",
                 observed_at=now(),
                 locale=args.locale,
                 processing_authorized=True,

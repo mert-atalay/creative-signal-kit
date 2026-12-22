@@ -1,11 +1,12 @@
 # Creative Signal Kit skills
 
-Use these six Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
+Use these seven Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
 
 ## Choose a starting point
 
 | When you have… | Use | Take away |
 | --- | --- | --- |
+| A new brand or a messy vocabulary | [Brand onboarding](brand-onboarding/SKILL.md) | A guided interview, a private setup file and a testable first decision |
 | A goal and scattered notes | [Brief synthesis](brief-synthesis/SKILL.md) | A single audience need, a proposition and its evidence limits |
 | A brief but similar-looking ideas | [Concept diversification](concept-diversification/SKILL.md) | Different reasons to pay attention and a way to compare them |
 | A concept for an image or a sequence | [Still and carousel](still-carousel/SKILL.md) | A background prompt, a compositing plan and editable copy |

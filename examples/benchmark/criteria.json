@@ -1,0 +1,36 @@
+{
+  "fields": {
+    "geometry.text_area": {
+      "kind": "measured",
+      "goal": "Check the fraction of a still covered by supplied text bounds before revising its layout."
+    },
+    "frames.brand_mark": {
+      "kind": "judged",
+      "goal": "Spot absent or hard-to-see marks for manual review against the approved artwork."
+    },
+    "frames.visible_cta": {
+      "kind": "judged",
+      "goal": "Distinguish an on-art action from the platform button when checking the next step."
+    },
+    "frames.text_density": {
+      "kind": "judged",
+      "goal": "Prioritize dense layouts for a small-screen readability check."
+    },
+    "axes.angle": {
+      "kind": "judged",
+      "goal": "Group work by its main reason to care and identify ideas worth varying."
+    },
+    "frames.style": {
+      "kind": "descriptive",
+      "goal": "Give reviewers a way to browse examples without using style as an acceptance test."
+    }
+  },
+  "gates": {
+    "min_families": 30,
+    "coverage": 0.9,
+    "supported_accuracy": 0.95,
+    "stability": 0.95,
+    "justified_abstention": 0.95,
+    "correct_skip": 0.99
+  }
+}

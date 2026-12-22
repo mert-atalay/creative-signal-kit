@@ -1,0 +1,13 @@
+{
+  "plan": "plan.json",
+  "locale": "en",
+  "methods": {
+    "candidate-a": {"model": "gemini-replace-a"},
+    "candidate-b": {"model": "gemini-replace-b"}
+  },
+  "media": {
+    "spotlight": ["media/spotlight.png"],
+    "tutorial": ["media/tutorial.png"],
+    "offer": ["media/offer.png"]
+  }
+}

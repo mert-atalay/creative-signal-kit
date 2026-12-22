@@ -55,3 +55,16 @@ Show these alongside objective, location and format. Custom groupings should be 
 ## Product decisions
 
 A reviewer should be able to answer “Why this finding?”, “What would change the decision?” and “Who can clear it?” Pair the exact asset or time span with an explanation, an evidence state, and a suggested next test. Missing evidence earns an explicit unknown. A campaign owner can challenge the tool without silently retraining it. These checks guide evaluation. See the [benchmark protocol](evaluation.md) and [metric definitions](analytics.md).
+
+## How the reference repositories informed this kit
+
+The comparison below reflects the public repositories reviewed on 21 December 2026. These are independent implementations of workflow ideas. No reference source, sample advertisements, logos or vendor screenshots are included.
+
+| Reference | What was useful | How to try the corresponding idea here |
+|---|---|---|
+| [Google Marketing Solutions · ABCDs Detector](https://github.com/google-marketing-solutions/abcds-detector) | The README distinguishes computed features from model judgements and uses an architecture diagram to explain how they fit. The feature repository separates the criteria from the runner. | Change one [field goal](../examples/benchmark/criteria.json), then inspect the measured geometry separately from the model comparison in [the benchmark](benchmark.md). |
+| [Creative Asset Generator](https://github.com/itallstartedwithaidea/creative-asset-generator) | A navigable module catalogue and a placement-validation workflow make a large tool easier to approach. Its README identifies the project as proprietary. | Set independent placement dimensions and safe rectangles in [your brand profile](workflow.md). Decoded facts, supplied geometry and estimates are treated differently. No rules or code from this project are bundled. |
+| [GoMarble · AI Ads OS](https://github.com/gomarble-ai/ai-ads-os) | Natural-language entry points and individual tasks are a good way to help a first-time user. The [fatigue workflow](https://github.com/gomarble-ai/ai-ads-os/blob/main/commands/meta-creative-fatigue-detection.md) considers more than one indicator. | Start with the [interview](../skills/brand-onboarding/SKILL.md). Look for a paired-window review flag on the [board](board.md). The flag uses signals available here and cannot identify the cause of a decline. |
+| [Ads Creative Analyzer](https://github.com/harshal-nelge/Ads-Creative-Analyzer) | A short setup path and an explicit distinction between prompts and analysis logic help developers attach another model. | Use the [observer interface](../src/creative_signal/provider.py). Inspect the evidence behind individual tags rather than relying on a single overall score. |
+
+The kit adds original screenshots from working reports. Everything shown in this repository uses fictional examples. The [creative board](board.md) and the [calibration guide](calibration-playbook.md) are the shortest paths to reproduce those reports.

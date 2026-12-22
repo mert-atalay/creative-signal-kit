@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 86" width="548" height="86" role="img" aria-labelledby="title">
+<title id="title">Creative Signal Kit</title>
+<rect x="1" y="1" rx="18" width="546" height="84" fill="#113934"/>
+<path d="M28 38v10m9-20v30m9-37v44m9-33v22m9-26v30m9-21v12" fill="none" stroke-linecap="round" stroke-width="5.5" stroke="#baf57e"/>
+<text font-family="Arial,Helvetica,sans-serif" x="95" y="55.5" letter-spacing="-1.8" font-size="38" font-weight="700" fill="#fffefa">Creative Signal Kit</text>
+<rect x="430" y="28" width="92" height="30" rx="7" fill="#baf57e"/>
+<text x="476" y="48" font-family="monospace" font-weight="bold" text-anchor="middle" font-size="14" fill="#113934">MIT / v0.2</text>
+</svg>

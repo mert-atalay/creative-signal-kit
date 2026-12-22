@@ -69,3 +69,9 @@ A production adapter should preserve finer evidence (language, transcript offset
 The provider should see allowed tags, sanitized source material and an opaque job reference. Generate a smaller provider-specific schema when needed. Use the full [batch contract](../schemas/batch.schema.json) after assembly. Enforce IDs, part order, time intervals, coverage and allowed values before comparison. Model output must never control scope, rights, publication or destinations.
 
 Keep the [analysis receipt](../schemas/run.schema.json) for each attempt, including failed ones. Compare three independent runs with the same actual inputs. Freeze preprocessing, model version, region, prompt, parameter support, taxonomy, transformations and aggregation. A prompt correction creates a new series. Keep raw historical classifications for reproducibility. Evaluate the changed method on families untouched by tuning. [Evaluation plan](evaluation.md)
+
+## Choose the smallest useful taxonomy
+
+The [compact profile](../config/focus.json) uses seven whole-ad fields and six visual fields. Its angle choices are defined by the [decision guide](calibration-playbook.md). The [full profile](../config/taxonomy.json) preserves 19 whole-unit and 14 frame fields. Both include abstention states. The number of fields alone cannot establish tagging quality.
+
+Use the same taxonomy file when preparing, tagging, comparing, evaluating and exporting the board. Onboarding supplies this file alongside the brand configuration. Keep private needs and audience descriptions out of model prompts unless cleared for processing. The adapter supplies the approved vocabulary keys, so use meaningful and non-identifying identifiers.

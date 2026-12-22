@@ -1,0 +1,56 @@
+# The creative performance board
+
+[Open the example file after download](../examples/board.html) · [Preview the layout](board-preview.png) · [Inspect the input data](../examples/board/delivery.csv)
+
+The board puts the image, message, measured results and their supporting tags together. It runs as one offline HTML file in a modern browser. No credentials, remote fonts or analytics scripts are needed to open it. It is a snapshot. Regenerate it from the next approved delivery file to refresh it.
+
+## A first walkthrough
+
+The fictional Driftloom example contains six revisions, two markets and four weeks of daily activity. The pictures are original AI-generated product studies. The tags and numbers are authored test data, not observations of an advertiser. No campaign ran.
+
+1. **Choose a metric.** Select Outbound CTR to rank the cards. Changing to Cost / qualified puts the lowest observed cost first. Unavailable results sort last. An ordinal is a sort position, never a statistical judgement.
+2. **Open a creative.** Click the card to see its copy, all matched carousel images, daily measurements and the evidence for each assigned tag. The grid crops covers for browsing. Open the detail to check the full image.
+3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. Selecting a third replaces the oldest selection.
+4. **Look for a pattern.** Select Patterns and group by headline tactic, hook, need, offer or another tagged property. Select a group label for the underlying revisions. Switch to Table to check the individual rows. A pattern that disappears when you filter by location deserves investigation.
+5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. Daily line scales are independent. Missing days break a line. Use the numbers for comparisons.
+
+![A fictional product card opened alongside its performance and tag evidence](board-detail.png)
+
+## Regenerate locally
+
+From the checkout with the [environment active](../README.md#quick-start), use a new output path.
+
+```sh
+python kit.py board --output private/board.html
+```
+
+To rebuild the bundled test inputs from the supplied original art and deterministic scenario, run `python examples/board/build.py`. This replaces only the fictional batch and delivery CSV in that folder. For the distributed example, run the board command with a new output path, inspect the result, then intentionally replace the sample HTML.
+
+## Use your own data
+
+```sh
+python kit.py --brand private/my-brand/brand.json \
+  --taxonomy private/my-brand/taxonomy.json \
+  board private/verified-batch.json private/delivery.csv \
+  --previews private/ad.png private/card-one.jpg private/card-two.jpg \
+  --output private/board-may.html
+```
+
+- Supply the [batch structure](../schemas/batch.schema.json) and [one-row-per-use-per-day CSV](analytics.md). Bind each revision to what actually ran. Status is as of the batch date. Use `active`, `recent` or `archived` for verified delivery history. Keep prepared drafts as drafts until you have external evidence. No dummy draft is needed. A location refers to the delivery assignment.
+- Use the review before delivery and this board after delivery. A creative with no matching performance stays in the review workflow. Draft, incomplete and unknown mappings are excluded from ranking and appear as excluded spend for the scope and date range. Use `analyze` to reconcile all supplied rows.
+- Omit `--previews` for metadata only. To embed images, supply permitted JPEG, PNG or WebP files bound to documented rights and exact digests in the batch. No folder scanning, remote fetching or inferred matches. If a visual is missing, the card keeps its measurements and shows a placeholder. Video rows retain metrics and tags. This board does not play clips or claim to measure retention.
+- Use one account, objective, currency, attribution policy and reporting cutoff at a time. The scope picker appears when the CSV contains several compatible sets. Use a separate export per reporting timezone. Empty downstream columns stay unknown. When qualified inquiries are unavailable, the board offers clicks and cost per click in the summary.
+- Count a ratio from summed numerators and denominators, never by averaging ad percentages. The response fields use the [same meanings as the CSV report](analytics.md). CTR changes use percentage points. Other changes are relative percentages. The previous value must exist, and relative changes require a nonzero base.
+- Group labels use the supplied brand confidence floor. Low-confidence and missing tags are grouped as unclear. Tag membership is descriptive. A model’s confidence is not an observed accuracy rate.
+- The example **Review trend** badge requires an active creative and two fully comparable windows, each with at least 1,000 impressions and 10 qualified inquiries. It appears only when outbound CTR drops at least 20% relative and cost per qualified inquiry rises at least 20%. These are illustrative screening rules, not fitted thresholds. No frequency, audience saturation or causal diagnosis is inferred. Review the destination and distribution mix first.
+
+## Handling the file
+
+The file contains every included scope, including content hidden by a filter. A filter is not an access control. Generate separate authorized exports before sharing. Do not expose real boards in Git. No data changes when a viewer switches filters or opens a card.
+
+For the fictional dataset, [compare per-ad results](../examples/board.html) with a verified split:
+
+```sh
+python kit.py analyze examples/board/batch.json examples/board/delivery.csv \
+  --split angle --html private/angles.html
+```

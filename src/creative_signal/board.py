@@ -1,0 +1,179 @@
+"""Package scoped, aggregate daily measurements in one offline HTML file."""
+
+import base64
+import csv
+import hashlib
+import io
+import json
+from collections import defaultdict
+from datetime import timedelta
+from pathlib import Path
+
+from PIL import Image, ImageOps
+from .metrics import _read, _totals, SCOPE
+from .review import validate_inventory, check
+
+
+def _covers(paths, eligible):
+    check(len(paths) <= 150, "Select up to 150 cover images")
+    result = {}
+    size = 0
+    for path in paths:
+        path = Path(path)
+        check(
+            path.is_file() and path.stat().st_size <= 25_000_000,
+            "Expected a bounded preview file",
+        )
+        b = path.read_bytes()
+        h = hashlib.sha256(b).hexdigest()
+        check(h in eligible, "Each preview must match documented, mapped still artwork")
+        if h in result:
+            continue
+        with Image.open(io.BytesIO(b), formats=["PNG", "JPEG", "WEBP"]) as img:
+            check(
+                img.width * img.height <= 40_000_000
+                and not getattr(img, "is_animated", False),
+                "Expected a single bounded image",
+            )
+            p = ImageOps.exif_transpose(img).convert("RGB")
+            p.thumbnail((880, 880))
+            p.info.clear()
+            dest = io.BytesIO()
+            p.save(dest, format="JPEG", quality=90)
+            size += dest.tell()
+            check(size <= 24 * 1024 * 1024, "Reduce the number or size of previews")
+            result[h] = base64.b64encode(dest.getvalue()).decode("ascii")
+    return result
+
+
+def snapshot(brand, tax, batch, path, previews):
+    _, units, _ = validate_inventory(brand, tax, batch)
+    try:
+        rows, duplicates, zone = _read(Path(path), batch["workspace_id"])
+    except (csv.Error, UnicodeError) as exc:
+        raise ValueError("Invalid delivery CSV") from exc
+    index = {u["revision_id"]: u for u in units}
+    eligible = set()
+    names = {}
+    art = {}
+    groups = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        scope = tuple(row[s] for s in SCOPE)
+        u = index.get(row["revision_id"])
+        usable = u and u["completeness"] == "full" and u["status"] != "draft"
+        key = row["revision_id"] if usable else ""
+        groups[scope][key].append(row)
+        if not key or key in names:
+            continue
+        labels = {}
+        if u["vision"]:
+            for name, item in u["vision"]["axes"].items():
+                val = item["value"]
+                if (
+                    val != "inapplicable"
+                    and (item["confidence"] or 0)
+                    < brand["policy"]["minimum_confidence"]
+                ):
+                    val = "unclear"
+                labels[name] = val
+        notes = {}
+        if u["vision"]:
+            anchors = {e["id"]: e for e in u["vision"]["evidence"]}
+            for field, t in u["vision"]["axes"].items():
+                refs = []
+                for ref in t["evidence_ids"]:
+                    e = anchors[ref]
+                    loc = (
+                        e["source"]
+                        + (" · part " + str(e["part"]) if e["part"] else "")
+                        + (
+                            " · " + str(e["start_ms"]) + " ms"
+                            if e["start_ms"] is not None
+                            else ""
+                        )
+                    )
+                    refs.append(loc + " — " + e["note"])
+                notes[field] = refs
+        names[key] = dict(
+            notes=notes,
+            headline=u["copy"]["headline"],
+            copy=u["copy"]["primary"],
+            cta=u["copy"]["cta"],
+            format=u["format"],
+            location=u["location_id"],
+            status=u["status"],
+            tags=labels,
+            parts=len(u["parts"]),
+            concept=u["concept_id"],
+            placement=u["placement"],
+        )
+        if u["checks"]["rights"] == "documented":
+            art[key] = [
+                p["sha256"] if p["media"] == "image" else None for p in u["parts"]
+            ]
+            eligible.update(x for x in art[key] if x)
+    covers = _covers(previews, eligible)
+    for key, detail in names.items():
+        detail["covers"] = [covers.get(h) for h in art.get(key, [])]
+    scopes = []
+    for k, by_rev in groups.items():
+        days = [r["day"] for rr in by_rev.values() for r in rr]
+        check(
+            max(days) - min(days) < timedelta(days=1096)
+            and len(by_rev) * (1 + (max(days) - min(days)).days) <= 400000,
+            "Export a smaller date range or fewer creatives per scope",
+        )
+        by_day = {}
+        for rev, rr in by_rev.items():
+            series = defaultdict(list)
+            for row in rr:
+                series[row["day"].isoformat()].append(row)
+            # Re-index delivery uses privately. Equal panels are necessary for change labels.
+            tokens = {
+                val: n for n, val in enumerate(sorted(set(r["usage_id"] for r in rr)))
+            }
+            values = []
+            for day, sample in sorted(series.items()):
+                a = _totals(sample)
+                values.append(
+                    [
+                        day,
+                        a["spend"],
+                        a["impressions"],
+                        a["outbound_clicks"],
+                        a["inquiries"],
+                        a["qualified_inquiries"],
+                        sorted(tokens[r["usage_id"]] for r in sample),
+                    ]
+                )
+            by_day[rev] = values
+        scopes.append(dict(zip(SCOPE, k), series=by_day))
+    return dict(
+        brand=brand["brand_name"],
+        synthetic=batch["workspace_id"] == "demo"
+        or any((u["vision"] or {}).get("source") == "synthetic" for u in units),
+        through=batch["as_of"],
+        tz=zone,
+        duplicates=duplicates,
+        names=names,
+        scopes=scopes,
+    )
+
+
+def board(brand, tax, batch, path, previews=()):
+    value = snapshot(brand, tax, batch, path, previews)
+    content = (
+        json.dumps(value, allow_nan=False, separators=(",", ":"))
+        .replace("<", r"\u003c")
+        .replace(">", r"\u003e")
+        .replace("&", r"\u0026")
+    )
+    template = Path(__file__).with_name("board.html").read_text(encoding="utf-8")
+    template = template.replace(
+        "@logic@", Path(__file__).with_name("board.js").read_text(encoding="utf-8")
+    )
+    for field in ("style", "script"):
+        raw = template.split("<" + field + ">", 1)[1].split("</" + field + ">", 1)[0]
+        digest = base64.b64encode(hashlib.sha256(raw.encode()).digest()).decode()
+        template = template.replace("@" + field + "@", digest)
+    return template.replace("@data@", content)

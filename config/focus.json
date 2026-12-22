@@ -1,0 +1,102 @@
+{
+  "version": "focus-v1",
+  "axes": {
+    "need": "$needs",
+    "messaging_theme": "$themes",
+    "angle": [
+      "how_it_works",
+      "benefit",
+      "reassurance",
+      "value",
+      "local_relevance",
+      "identity",
+      "discovery"
+    ],
+    "hook_tactic": [
+      "question",
+      "demonstration",
+      "pattern_break",
+      "number",
+      "contradiction",
+      "direct_address",
+      "story",
+      "problem",
+      "result_first",
+      "none"
+    ],
+    "intended_audience": "$audiences",
+    "offer_type": [
+      "none",
+      "price_reduction",
+      "bundle",
+      "trial",
+      "gift",
+      "service",
+      "availability",
+      "financing",
+      "other"
+    ],
+    "headline_tactic": [
+      "question",
+      "feature",
+      "benefit",
+      "command",
+      "specific_result",
+      "comparison",
+      "testimonial",
+      "invitation",
+      "none"
+    ]
+  },
+  "frames": {
+    "layout": [
+      "full_bleed",
+      "caption_band",
+      "grid",
+      "split",
+      "stacked",
+      "sparse",
+      "text_led",
+      "collage",
+      "mixed"
+    ],
+    "subject": [
+      "product",
+      "speaker",
+      "person_using_product",
+      "group",
+      "hands",
+      "location",
+      "diagram",
+      "text",
+      "mixed"
+    ],
+    "brand_mark": [
+      "clear",
+      "partial",
+      "absent"
+    ],
+    "text_density": [
+      "zero",
+      "light",
+      "moderate",
+      "heavy"
+    ],
+    "visible_cta": [
+      "button",
+      "text",
+      "both",
+      "absent"
+    ],
+    "role": [
+      "opening",
+      "context",
+      "problem",
+      "proof",
+      "instruction",
+      "payoff",
+      "action",
+      "multi"
+    ]
+  }
+}

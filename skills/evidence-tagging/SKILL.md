@@ -20,6 +20,12 @@ Expect ordered media, the supplied headline, primary copy and platform CTA, a lo
 5. Recheck what remains understandable muted. Identify mismatches between spoken and written claims. Mark a judgement unclear if the evidence points in both directions.
 6. Check every label against the permitted vocabulary and its anchor. A correct value with the wrong anchor is a failed observation. Return no targeting, performance, approval or publication recommendation.
 
+## Decide which angle dominates
+
+Use the exact supplied vocabulary. Locate the main payoff and the feature that supports it. If the compact choices apply, assign one primary reason. Use how_it_works when the method is the point, benefit for the outcome, reassurance for a specific worry being resolved, value for a resource trade-off, local_relevance for place-dependent access, identity for an explicitly addressed situation and discovery for a reveal that is itself the payoff. If a compact value is absent, use only a supported definition from the supplied list. A hook question is not by itself a motivation. A logo or location label alone does not make an ad local. An unresolved tie is unclear.
+
+Use the anchor before the judgment. For example, on-art “Explore” is evidence of a visible CTA. A platform button below an image is not. If you have only a partial crop, do not claim the whole image contains no CTA. For sound-off comprehension, check whether the central claim and qualifications remain in the muted version.
+
 ## Output contract
 
 For the adapter use only the provided response schema. Return one JSON object with `evidence`, `segments` and `axes`. The application supplies all provenance. Emit every required field. Do not add commentary outside JSON. If the input cannot be inspected at all, report a failure to the operator outside the structured run so the operator can record a missing response.

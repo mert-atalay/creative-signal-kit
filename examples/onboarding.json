@@ -1,0 +1,29 @@
+{
+  "workspace_id": "kilnleaf",
+  "brand_name": "Kilnleaf Studio",
+  "location_id": "harbour",
+  "host": "harbour.kilnleaf.example",
+  "mark": "harbour-wordmark",
+  "voice": ["Name the tool in the shot.", "Explain one step at a time."],
+  "palette": ["#763F2D", "#F6ECD8", "#183E38"],
+  "allowed_ctas": ["Explore classes", "See the studio"],
+  "forbidden_terms": ["master in a day", "guaranteed results"],
+  "needs": {
+    "first_visit": "What happens when I arrive for my first class?",
+    "choose_clay": "How do I choose the clay for my project?"
+  },
+  "audiences": ["first_time_visitors", "returning_makers"],
+  "themes": ["studio_orientation", "material_choices"],
+  "need": "first_visit",
+  "objective": "consideration",
+  "placement": "portrait",
+  "hypothesis": "Opening with a view from the entrance will help a first-time visitor describe where the class begins.",
+  "manual_checks": [
+    "Show the correct entrance for this studio.",
+    "Keep names on the sign-in sheet out of frame.",
+    "Have the studio lead verify the sequence of steps."
+  ],
+  "tag_mode": "full",
+  "report_by": ["revision_id", "need", "hook_tactic"],
+  "integrations": ["csv"]
+}

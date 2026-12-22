@@ -463,7 +463,7 @@ def findings(u, brand, batch, ready, peers):
     return verdict
 
 
-def review(brand, tax, batch):
+def validate_inventory(brand, tax, batch):
     policy(brand)
     validate(batch, schemas(brand, tax)["batch"])
     now = ts(batch["as_of"])
@@ -477,8 +477,6 @@ def review(brand, tax, batch):
     assets = {}
     by_digest = {}
     executions = {}
-    coverage = defaultdict(set)
-    results = []
     for u in units:
         verify_unit(u, now)
         check(
@@ -506,6 +504,13 @@ def review(brand, tax, batch):
             check(
                 assets.setdefault(p["asset_id"], sig) == sig, "File identity conflict"
             )
+    return now, units, ready
+
+
+def review(brand, tax, batch):
+    now, units, ready = validate_inventory(brand, tax, batch)
+    coverage = defaultdict(set)
+    results = []
     for a in units:
         if a["status"] != "draft":
             continue

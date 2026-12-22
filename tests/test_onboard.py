@@ -1,0 +1,147 @@
+"""Onboarding should yield a usable local draft with no implied approvals."""
+
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from PIL import Image
+
+from src.creative_signal.contracts import ROOT, read, vocab
+from src.creative_signal.intake import bound_media, prepare
+from src.creative_signal.onboard import onboard
+from src.creative_signal.review import review
+
+
+class Onboarding(TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name) / "brand"
+        self.answers = read(ROOT / "examples/onboarding.json")
+
+    def test_roundtrip(self):
+        summary = onboard(self.out, self.answers)
+        self.assertFalse(summary["network"])
+        self.assertNotIn(self.answers["brand_name"], json.dumps(summary))
+        self.assertCountEqual(summary["created"], [p.name for p in self.out.iterdir()])
+        brand = read(self.out / "brand.json")
+        tax = read(self.out / "taxonomy.json")
+        brief = read(self.out / "brief.json")
+        self.assertEqual(brand["claims"], {})
+        self.assertEqual(brief["copy"]["claim_refs"], [])
+        self.assertEqual(
+            brief["checks"],
+            {
+                "rights": "unknown",
+                "mark": None,
+                "claim_review": "needs_review",
+            },
+        )
+        labels = vocab(brand, tax)["axes"]
+        for axis, key in [
+            ("intended_audience", "audiences"),
+            ("need", "needs"),
+            ("messaging_theme", "themes"),
+        ]:
+            self.assertEqual(labels[axis][:-2], list(self.answers[key]))
+        text = (self.out / "assignment.txt").read_text()
+        self.assertIn(brand["needs"][brief["intent"]["need"]], text)
+        self.assertIn(
+            self.answers["manual_checks"][0], (self.out / "checklist.txt").read_text()
+        )
+        image = self.out / "art.png"
+        Image.new("RGB", (1080, 1350)).save(image)
+        batch = prepare(brand, tax, brief, [image])
+        self.assertEqual(review(brand, tax, batch)["results"][0]["grade"], "Refine")
+        with self.assertRaises(ValueError):
+            bound_media(batch["units"][0], [image])
+
+    def test_bad_answers_leave_no_files_or_secrets(self):
+        for bad in [
+            {"need": "other"},
+            {"themes": ["unclear"]},
+            {"audiences": ["x", "x"]},
+            {"allowed_ctas": ["Master in a day!"]},
+            {"host": "https://shop.example"},
+            {"palette": ["blue"]},
+            {"report_by": ["made_up"]},
+            {"integrations": ["write_ads"]},
+            {"claims": {}},
+            {"processing_authorized": True},
+            {"voice": ["Bearer sensitive-input"]},
+            {"access_token": "sensitive-input"},
+        ]:
+            with (
+                self.subTest(key=next(iter(bad))),
+                self.assertRaises(ValueError) as error,
+            ):
+                onboard(self.out, {**self.answers, **bad})
+            self.assertNotIn("sensitive-input", str(error.exception))
+            self.assertFalse(self.out.exists())
+
+    def test_compact_selects_compatible_splits(self):
+        answers = {**self.answers, "tag_mode": "compact"}
+        with self.assertRaises(ValueError):
+            onboard(self.out, {**answers, "report_by": ["seasonality"]})
+        onboard(self.out, answers)
+        self.assertEqual(
+            read(self.out / "taxonomy.json"), read(ROOT / "config/focus.json")
+        )
+
+    def test_existing_directory(self):
+        self.out.mkdir()
+        with self.assertRaises(ValueError):
+            onboard(self.out, self.answers)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_prompt_retries_and_optional_defaults(self):
+        replies = [
+            "Bad ID",
+            "artist",
+            "Pâte",
+            "port",
+            "art.example",
+            "wordmark",
+            "Be clear | Use verbs",
+            "#AA3300",
+            "Browse",
+            "",
+            "one=When? | one=Why?",
+            "one=When? | two=Why?",
+            "visitors",
+            "timing",
+            "missing",
+            "one",
+            "awareness",
+            "vertical",
+            "Viewers can recall the date.",
+            "",
+            "",
+            "",
+            "",
+        ]
+        with (
+            patch("builtins.input", side_effect=replies),
+            patch("sys.stderr", io.StringIO()),
+        ):
+            onboard(self.out)
+        brand = read(self.out / "brand.json")
+        self.assertEqual(brand["brand_name"], "Pâte")
+        self.assertEqual(
+            read(self.out / "taxonomy.json"), read(ROOT / "config/taxonomy.json")
+        )
+        self.assertEqual(brand["needs"], {"one": "When?", "two": "Why?"})
+        self.assertEqual(brand["forbidden_terms"], [])
+        self.assertIn("revision_id", (self.out / "checklist.txt").read_text())
+
+    def test_interrupted(self):
+        with (
+            patch("builtins.input", side_effect=EOFError),
+            patch("sys.stderr", io.StringIO()),
+        ):
+            with self.assertRaises(ValueError):
+                onboard(self.out)
+        self.assertFalse(self.out.exists())
