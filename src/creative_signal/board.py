@@ -163,6 +163,11 @@ def snapshot(brand, tax, batch, path, previews):
 
 def board(brand, tax, batch, path, previews=(), *, preferences=None):
     value = snapshot(brand, tax, batch, path, previews)
+    from .design import editor_config, editor_template
+
+    value["design"] = editor_config(
+        brand, {u["location"] for u in value["names"].values()}
+    )
     if preferences:
         value["preferences"] = preferences
     content = (
@@ -175,6 +180,7 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None):
     template = template.replace(
         "@logic@", Path(__file__).with_name("board.js").read_text(encoding="utf-8")
     )
+    template = editor_template(template)
     for field in ("style", "script"):
         raw = template.split("<" + field + ">", 1)[1].split("</" + field + ">", 1)[0]
         digest = base64.b64encode(hashlib.sha256(raw.encode()).digest()).decode()

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Creative Signal Kit</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: flex; flex-direction: column; gap: 14px; padding: 20px;
+    color: var(--figma-color-text, #162c26); background: var(--figma-color-bg, #fff);
+    font: 12px/1.45 Inter, system-ui, sans-serif;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -.6px; }
+  p { margin: 4px 0 0; overflow-wrap: anywhere; }
+  header p, footer p, details p { color: var(--figma-color-text-secondary, #52645c); }
+  label, button { display: block; width: 100%; font: inherit; font-weight: 600; border-radius: 8px;
+    cursor: pointer; padding: 11px 12px; text-align: center; }
+  label { position: relative; border: 1px dashed var(--figma-color-border-strong, #779688);
+    text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  input { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; cursor: pointer; }
+  label:focus-within, button:focus-visible { outline: 2px solid #5589da; outline-offset: 2px; }
+  main { min-height: 0; flex: 1; overflow: auto; }
+  #status { font-weight: 600; margin: 0; }
+  [role=alert] { color: var(--figma-color-text-danger, #a23521); }
+  details { padding: 10px 0; border-bottom: 1px solid var(--figma-color-border, #dbe3df); }
+  summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+  details p { white-space: pre-wrap; }
+  button { background: #c1f175; color: #173a39; border: 0; margin-top: 12px; }
+  button:disabled { background: var(--figma-color-bg-disabled, #e6ebe7);
+    color: var(--figma-color-text-disabled, #61716d); cursor: default; }
+</style>
+<header>
+  <h1>Import editable drafts</h1>
+  <p>Choose a design-v1 JSON handoff up to 32 MiB.</p>
+</header>
+<label><span id="filename">Choose a local file</span>
+  <input aria-label="Choose handoff" id="file" type="file" accept=".json,application/json">
+</label>
+<main>
+  <p id="status" role="status">No handoff selected</p>
+  <div id="preview"></div>
+</main>
+<footer>
+  <p>Creating frames adds images and copy to this Figma file. Check its sharing settings and your rights first.</p>
+  <button id="create" disabled>Create frames</button>
+</footer>
+<script>
+  const input = document.getElementById("file");
+  const filename = document.getElementById("filename");
+  const statusLine = document.getElementById("status");
+  const preview = document.getElementById("preview");
+  const create = document.getElementById("create");
+  const send = pluginMessage => parent.postMessage({ pluginMessage }, "*");
+  let ticket = 0;
+
+  function reset(message, error) {
+    preview.replaceChildren();
+    create.disabled = true;
+    create.textContent = "Create frames";
+    statusLine.setAttribute("role", error ? "alert" : "status");
+    statusLine.textContent = message;
+    input.disabled = false;
+  }
+
+  input.onchange = async () => {
+    const selected = input.files[0];
+    if (!selected) return;
+    input.value = "";
+    const current = ++ticket;
+    reset("Checking handoff…");
+    send({ type: "clear" });
+    filename.textContent = selected.name;
+    if (selected.size > 32 * 1024 * 1024) return reset("File exceeds 32 MiB.", true);
+    try {
+      const raw = await selected.text();
+      if (ticket === current) send({ type: "inspect", ticket, raw });
+    } catch (_) {
+      if (ticket === current) reset("Could not read the file.", true);
+    }
+  };
+
+  window.onmessage = event => {
+    if (event.source !== parent) return;
+    const result = event.data.pluginMessage;
+    if (!result || result.ticket !== ticket) return;
+    if (result.type === "error") return reset(result.message, true);
+    if (result.type !== "ready") return;
+    reset(result.brand + "  /  Page • " + result.page);
+    for (const draft of result.drafts) {
+      const details = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = [draft.name, draft.size, draft.layout, "× " + draft.count].join("  ·  ");
+      details.appendChild(title);
+      for (const text of [
+        [draft.location, draft.placement, draft.host].join("  ·  "),
+        draft.photos + " of " + draft.count + " photos  ·  " + (draft.logo ? "Logo" : "Brand text"),
+        draft.headline, draft.primary, draft.cta
+      ]) {
+        const row = document.createElement("p");
+        row.textContent = text;
+        details.appendChild(row);
+      }
+      preview.appendChild(details);
+    }
+    preview.firstChild.open = true;
+    create.textContent = "Create " + result.count + (result.count === 1 ? " frame" : " frames");
+    create.disabled = false;
+  };
+
+  create.onclick = () => {
+    if (create.disabled) return;
+    input.disabled = true;
+    create.disabled = true;
+    create.textContent = "Creating…";
+    send({ type: "create", ticket });
+  };
+</script>
+</html>

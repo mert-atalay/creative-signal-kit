@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Creative Signal Kit · editable design handoff",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "creative-signal/design-v1"
+    },
+    "brand": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "palette": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#[a-fA-F0-9]{6}$"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": false
+    },
+    "drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "headline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "\\S"
+          },
+          "primary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "cta": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "\\S"
+          },
+          "location": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "placement": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+          },
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 4096
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "split",
+              "overlay",
+              "type"
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 11184850,
+                  "pattern": "^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": false
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 11184850,
+                "pattern": "^data:image/png;base64,[A-Za-z0-9+/]+=*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "revision",
+          "headline",
+          "primary",
+          "cta",
+          "location",
+          "placement",
+          "host",
+          "width",
+          "height",
+          "layout",
+          "images",
+          "logo"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 80,
+      "uniqueItems": false
+    }
+  },
+  "required": [
+    "schema",
+    "brand",
+    "palette",
+    "drafts"
+  ],
+  "additionalProperties": false
+}

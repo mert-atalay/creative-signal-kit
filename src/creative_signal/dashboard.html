@@ -92,6 +92,7 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
 }
 .feedback-save {padding:10px 12px;border:0;background:#183b36;color:white;border-radius:7px;cursor:pointer} .finding .row{flex-wrap:wrap}
 .thumb {float:right;width:72px;max-height:100px;object-fit:contain;margin:0 0 10px 12px;border-radius:6px} .preview{width:min(100%,340px);max-height:420px;object-fit:contain;display:block;margin:14px auto;border-radius:8px}
+@studio-css@
 </style>
 </head>
 <body>
@@ -113,7 +114,7 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
     </div>
     <label>Location<select id="market"></select></label>
   </section>
-  <div class="grid">
+  <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div><div class="grid">
     <section class="panel dark" aria-labelledby="coverage">
       <span class="label">01 / Inventory</span>
       <h2 id="coverage">Concept coverage</h2>
@@ -130,16 +131,17 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
       <span class="label">02 / Preflight</span>
       <h2 id="reviews">Drafts for review</h2>
       <div id="grades" class="tabs" role="group" aria-label="Filter drafts by review grade"></div>
-      <div id="queue" aria-live="polite"></div>
+      <div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div><div id="queue" aria-live="polite"></div>
       <p class="muted">Select a draft for findings, comparisons and evidence. Ready still requires human review.</p>
     </section>
   </div>
   <footer class="spread"><span id="meaning"></span><span id="versions"></span></footer>
 </main>
 <dialog id="inspect" aria-labelledby="revision">
-  <div class="bar spread"><strong id="revision"></strong><button id="close" autofocus>Close ×</button></div>
+  <div class="bar spread"><strong id="revision"></strong><button id="quick-edit">Edit as draft</button><button id="close" autofocus>Close ×</button></div>
   <div id="detail"></div>
 </dialog>
+@studio-html@
 <script type="application/json" id="snapshot">@snapshot@</script>
 <script>
 'use strict';
@@ -261,8 +263,12 @@ function queue() {
       if(u.parts[0]?.preview) b.append(thumbnail(u.parts[0],'thumb'));
       const summary = unique(r.issues.map(i => human(i.code))).join(' · ') || 'No preflight flags';
       b.append(el('strong', '', u.copy.headline), el('span', 'muted', summary + '  ↗'));
-      list.append(b);
+      const lineItem=el('div','item-wrap');
+      const tick=el('input','draft-tick');tick.type='checkbox';tick.value=u.revision_id;
+      tick.setAttribute('aria-label','Select '+u.copy.headline);
+      tick.onchange=syncDrafts;lineItem.append(tick,b);list.append(lineItem);
     }
+    syncDrafts();
     if (!list.children.length) list.append(note('No matching drafts in this location.'));
   }
   for (const grade of ['All', 'Ready', 'Refine', 'Hold']) {
@@ -379,6 +385,7 @@ function inspect(u) {
   const modal = byId('inspect'), body = byId('detail');
   const result = results.get(u.revision_id);
   byId('revision').textContent = u.revision_id;
+  body.dataset.revision=u.revision_id;
   body.replaceChildren(
     el('div', 'spread', el('code', '', [u.location_id, u.format, u.completeness].map(human).join(' / ')),
       badge(result?.grade ?? human(u.status))),
@@ -404,7 +411,16 @@ function refresh() {
 byId('close').onclick = () => byId('inspect').close();
 market.onchange = refresh;
 axis.onchange = state.onchange = matrix;
+const $=byId, by=human, uniq=unique;
+const names=Object.fromEntries(local.map(u=>[u.revision_id,{...u.copy,copy:u.copy.primary,location:u.location_id,placement:u.placement,format:u.format,parts:u.parts.length,covers:u.parts.map(p=>p.preview||null)}]));
+let selected=[];
+function syncDrafts(){
+ selected=Array.from(document.querySelectorAll('.draft-tick:checked'),t=>t.value);
+ $('edit-selection').disabled=!selected.length;
+ $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts'
+}
 refresh();
+@studio-js@
 </script>
 </body>
 </html>

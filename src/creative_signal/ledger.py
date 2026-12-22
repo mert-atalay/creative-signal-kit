@@ -1,0 +1,439 @@
+"""Workspace-bound local history of creative facts, observations and daily delivery."""
+
+import csv
+import json
+import os
+import re
+import sqlite3
+from collections import defaultdict
+from contextlib import closing, contextmanager
+from decimal import Decimal
+from hashlib import sha256
+from pathlib import Path
+
+from .contracts import SLUG, schemas, vocab
+from .metrics import SCOPE, _day, _group, _read, _totals
+from .review import check, ts, validate, validate_inventory
+
+APPLICATION_ID = 0x43534C31  # CSL1
+
+
+def _encode(value):
+    return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":"))
+
+
+def _digest(value):
+    return sha256(_encode(value).encode()).hexdigest()
+
+
+def _pick(data, *fields):
+    return {name: data[name] for name in fields}
+
+
+def _instant(value):
+    # Fixed-width UTC stamps sort correctly even across fractional-second precision.
+    return ts(value).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _settings(brand, tax):
+    return dict(
+        schema_version="ledger-v1",
+        workspace_id=brand["workspace_id"],
+        brand_version=brand["version"],
+        taxonomy_version=tax["version"],
+        minimum_confidence=brand["policy"]["minimum_confidence"],
+        settings_digest=_digest([brand, tax]),
+    )
+
+
+@contextmanager
+def _connect(path, workspace_id, *, create=False, settings=None):
+    """One serial writer or a consistent read-only snapshot. Never adopt another DB."""
+    path = Path(path).absolute()
+    check(not path.is_symlink(), "Use a local ledger file")
+    try:
+        if create:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            try:
+                os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+            except FileExistsError:
+                pass
+        check(path.is_file(), "Expected a local ledger file")
+        empty = path.stat().st_size == 0
+        uri = path.as_uri() + ("?mode=rw" if create else "?mode=ro")
+        with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as con:
+            con.execute("PRAGMA trusted_schema = OFF")
+            con.execute("BEGIN IMMEDIATE" if create else "BEGIN")
+            if (
+                create
+                and empty
+                and not con.execute("SELECT 1 FROM sqlite_master").fetchone()
+            ):
+                con.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+                con.execute("CREATE TABLE settings (config TEXT NOT NULL)")
+                con.execute("INSERT INTO settings VALUES (?)", (_encode(settings),))
+                con.execute(
+                    """CREATE TABLE history (
+                           kind TEXT NOT NULL, ref TEXT NOT NULL, stamp TEXT NOT NULL,
+                           signature TEXT NOT NULL, payload TEXT NOT NULL,
+                           PRIMARY KEY (kind, ref, stamp)
+                       ) WITHOUT ROWID"""
+                )
+            check(
+                con.execute("PRAGMA application_id").fetchone()[0] == APPLICATION_ID,
+                "Expected a Creative Signal ledger",
+            )
+            (row,) = con.execute("SELECT config FROM settings").fetchall()
+            saved = json.loads(row[0])
+            check(saved["schema_version"] == "ledger-v1", "Unknown ledger format")
+            check(saved["workspace_id"] == workspace_id, "Wrong ledger workspace")
+            check(settings is None or saved == settings, "Ledger settings have changed")
+            yield con, saved
+            con.commit()
+    except (sqlite3.Error, OSError):
+        raise ValueError("Unable to access this local ledger") from None
+
+
+def _append(con, kind, ref, stamp, data, *, identity=None):
+    """Never overwrite a key, including when replaying an older export."""
+    signature = _digest(data if identity is None else identity)
+    prior = con.execute(
+        "SELECT signature FROM history WHERE kind=? AND ref=? AND stamp=?",
+        (kind, ref, stamp),
+    ).fetchone()
+    if prior:
+        check(prior[0] == signature, f"Conflicting {kind} record for an existing key")
+        return 0
+    con.execute(
+        "INSERT INTO history VALUES (?,?,?,?,?)",
+        (kind, ref, stamp, signature, _encode(data)),
+    )
+    return 1
+
+
+def _latest(con, kind, until):
+    # Only source-effective dates are available. A later backfill may add history.
+    rows = con.execute(
+        """SELECT h.ref, h.payload FROM history h JOIN (
+               SELECT ref, MAX(stamp) AS stamp FROM history
+               WHERE kind=? AND stamp < ? GROUP BY ref
+           ) m ON h.ref=m.ref AND h.stamp=m.stamp
+           WHERE h.kind=? ORDER BY h.ref""",
+        (kind, until, kind),
+    )
+    for ref, payload in rows:
+        yield ref, json.loads(payload)
+
+
+def _observe(vision):
+    return dict(
+        observation=_pick(
+            vision,
+            "source",
+            "model_ref",
+            "prompt_version",
+            "observed_at",
+            "locale",
+            "taxonomy_version",
+        ),
+        tags=vision["axes"],
+        segments=vision["segments"],
+        evidence=[
+            _pick(e, "id", "source", "part", "start_ms", "end_ms", "box")
+            for e in vision["evidence"]
+        ],
+    )
+
+
+def _check_parent(con, rid, parent):
+    # An unresolved parent is allowed. Check again when its own row arrives.
+    seen = {rid}
+    while parent:
+        check(parent not in seen, "Cycle in revision lineage")
+        seen.add(parent)
+        row = con.execute(
+            "SELECT payload FROM history WHERE kind='revision' AND ref=?", (parent,)
+        ).fetchone()
+        parent = json.loads(row[0])["parent_revision_id"] if row else None
+
+
+def _unit(con, unit, batch, ready, added):
+    rid = unit["revision_id"]
+    # Extend validate_inventory's identity checks across independent uploads.
+    _append(con, "execution", unit["execution_id"], "", unit["concept_id"])
+    parts = []
+    for part in unit["parts"]:
+        file = _pick(
+            part, "media", "sha256", "width", "height", "duration_ms", "dhash64"
+        )
+        _append(con, "asset", part["asset_id"], "", None, identity=file)
+        if file["sha256"]:
+            _append(con, "file", file["sha256"], "", None, identity=file)
+        parts.append(dict(file, asset_id=part["asset_id"]))
+    meta = _pick(
+        unit,
+        "revision_id",
+        "concept_id",
+        "execution_id",
+        "parent_revision_id",
+        "experiment",
+        "location_id",
+        "placement",
+        "format",
+        "completeness",
+    )
+    meta.update(
+        intent=_pick(unit["intent"], "need", "objective"),
+        part_count=len(parts),
+        missing_digest=any(not p["sha256"] for p in parts),
+    )
+    # Copy and hypothesis only participate in the fingerprint.
+    inserted = _append(
+        con,
+        "revision",
+        rid,
+        "",
+        meta,
+        identity=[meta, parts, unit["copy"], unit["intent"]],
+    )
+    if inserted:
+        _check_parent(con, rid, unit["parent_revision_id"])
+        added["revisions"] += inserted
+    state = dict(
+        batch_as_of=batch["as_of"],
+        inventory_verified=ready,
+        **_pick(unit, "status", "last_delivery"),
+        **_pick(unit["checks"], "rights", "claim_review"),
+    )
+    added["states"] += _append(con, "state", rid, _instant(batch["as_of"]), state)
+    vision = unit["vision"]
+    if vision:
+        added["observations"] += _append(
+            con,
+            "observation",
+            rid,
+            _instant(vision["observed_at"]),
+            _observe(vision),
+            identity=vision,
+        )
+
+
+def _event(con, event, settings):
+    check(
+        event["workspace_id"] == settings["workspace_id"]
+        and event["policy_version"] == settings["brand_version"]
+        and event["taxonomy_version"] == settings["taxonomy_version"],
+        "Feedback outside the ledger workspace or settings",
+    )
+    check(
+        con.execute(
+            "SELECT 1 FROM history WHERE kind='state' AND ref=? AND stamp<=? LIMIT 1",
+            (event["revision_id"], _instant(event["recorded_at"])),
+        ).fetchone(),
+        "Feedback requires a known revision at the event time",
+    )
+    return _append(
+        con,
+        "feedback",
+        event["event_id"],
+        "",
+        _pick(event, "revision_id", "recorded_at", "role", "finding_id", "response"),
+        identity=event,
+    )
+
+
+def _delivery(con, records, zone):
+    count = 0
+    # Reporting-day boundaries must stay stable within each platform account.
+    accounts = set()
+    for row in records:
+        account = (row["platform"], row["account_ref"])
+        if account not in accounts:
+            _append(con, "timezone", _encode(account), "", zone)
+            accounts.add(account)
+        ref = _encode((*account, row["usage_id"], row["day"].isoformat()))
+        fact = dict(
+            row, timezone=zone, spend=str(row["spend"]), day=row["day"].isoformat()
+        )
+        count += _append(
+            con,
+            "delivery",
+            ref,
+            row["data_through"],
+            fact,
+            identity=dict(fact, spend=str(row["spend"].normalize())),
+        )
+    return count
+
+
+def ingest(
+    db: Path,
+    brand: dict,
+    tax: dict,
+    batch: dict,
+    delivery: Path | None = None,
+    feedback: list[dict] | None = None,
+) -> dict:
+    """Validate and commit a complete increment together or roll everything back."""
+    _, units, ready = validate_inventory(brand, tax, batch)
+    settings = _settings(brand, tax)
+    workspace = settings["workspace_id"]
+    # Limit custom vocabulary exports to opaque identifiers, including axis names.
+    labels = [tax["version"]]
+    for group in vocab(brand, tax).values():
+        for field, values in group.items():
+            labels.extend([field, *values])
+    check(
+        all(isinstance(v, str) and re.fullmatch(SLUG["pattern"], v) for v in labels),
+        "Use lowercase identifiers for ledger vocabulary",
+    )
+    check(feedback is None or isinstance(feedback, list), "Expected a list of events")
+    if feedback:
+        schema = schemas(brand, tax)["feedback"]
+        for event in feedback:
+            validate(event, schema)
+
+    records, duplicates, zone = (), 0, None
+    if delivery is not None:
+        try:
+            records, duplicates, zone = _read(Path(delivery), workspace)
+        except (OSError, csv.Error, UnicodeError):
+            raise ValueError("Unable to read delivery as UTF-8 CSV") from None
+
+    added = dict(revisions=0, states=0, observations=0, delivery=0, feedback=0)
+    with _connect(db, workspace, create=True, settings=settings) as (con, _):
+        for unit in units:
+            _unit(con, unit, batch, ready, added)
+        added["delivery"] = _delivery(con, records, zone)
+        for event in feedback or []:
+            added["feedback"] += _event(con, event, settings)
+    return dict(workspace_id=workspace, added=added, duplicate_rows=duplicates)
+
+
+def _scope(scope, rows):
+    first, last = min(r["day"] for r in rows), max(r["day"] for r in rows)
+    totals = _totals(rows)
+    flags = [
+        "missing_" + key
+        for key in ("inquiries", "qualified_inquiries")
+        if totals[key] is None
+    ]
+    if not totals["impressions"]:
+        flags.append("no_impressions")
+    if totals["days"] < (last - first).days + 1:
+        flags.append("gaps_in_delivery")
+    return dict(
+        zip((*SCOPE, "timezone"), scope),
+        first_day=first.isoformat(),
+        last_day=last.isoformat(),
+        totals=totals,
+        flags=flags,
+    )
+
+
+def _join(con, until, revisions):
+    groups = defaultdict(list)
+    cutoffs = set()
+    for _, row in _latest(con, "delivery", until):
+        row["day"] = _day(row["day"])
+        row["spend"] = Decimal(row["spend"])
+        status, rid = _group(revisions.get(row["revision_id"]), "revision_id")
+        scope = tuple(row[k] for k in (*SCOPE, "timezone"))
+        groups[status, rid, scope].append(row)
+        cutoffs.add(row["data_through"])
+    unmatched = []
+    for (status, rid, scope), rows in sorted(groups.items()):
+        record = _scope(scope, rows)
+        if status == "mapped":
+            revisions[rid]["scopes"].append(record)
+        else:
+            unmatched.append(dict(record, reason=status))
+    flags = []
+    if not groups:
+        flags.append("missing_delivery")
+    if unmatched:
+        flags.append("unmatched_delivery")
+    if len(cutoffs) > 1:
+        flags.append("mixed_cutoffs")
+    return unmatched, flags
+
+
+def _flag(unit, revisions, floor):
+    flags = unit["flags"]
+    if not unit["observation"]:
+        flags.append("missing_observation")
+    if unit["completeness"] != "full":
+        flags.append("incomplete_revision")
+    if unit["status"] == "draft":
+        flags.append("draft_revision")
+    if not unit["scopes"]:
+        flags.append("missing_delivery")
+    if not unit["inventory_verified"]:
+        flags.append("inventory_unverified")
+    if unit["parent_revision_id"] and unit["parent_revision_id"] not in revisions:
+        flags.append("missing_parent")
+    if unit.pop("missing_digest"):
+        flags.append("missing_digest")
+    for tags in [unit["tags"], *(s["tags"] for s in unit["segments"])]:
+        for tag in tags.values():
+            if tag["confidence"] is not None and tag["confidence"] < floor:
+                tag["value"] = "unclear"
+                if "low_confidence" not in flags:
+                    flags.append("low_confidence")
+            if tag["value"] == "unclear" and "unclear_tags" not in flags:
+                flags.append("unclear_tags")
+
+
+def snapshot(
+    db: Path,
+    workspace_id: str,
+    as_of: str,
+    *,
+    brand: dict | None = None,
+    tax: dict | None = None,
+) -> dict:
+    """Read the most recent eligible version of each fact through a source date."""
+    check(isinstance(as_of, str), "Expected a valid YYYY-MM-DD date")
+    until = _day(as_of).isoformat() + "T24"
+    check((brand is None) == (tax is None), "Supply both brand and taxonomy")
+    expected = _settings(brand, tax) if brand is not None else None
+    with _connect(db, workspace_id, settings=expected) as (con, settings):
+        states = dict(_latest(con, "state", until))
+        revisions = {
+            rid: dict(
+                meta,
+                **states[rid],
+                observation=None,
+                tags={},
+                segments=[],
+                evidence=[],
+                scopes=[],
+                feedback={},
+                flags=[],
+            )
+            for rid, meta in _latest(con, "revision", until)
+            if rid in states
+        }
+        for rid, observation in _latest(con, "observation", until):
+            if rid in revisions:
+                revisions[rid].update(observation)
+        for _, event in _latest(con, "feedback", until):
+            rid = event["revision_id"]
+            if rid in revisions and _instant(event["recorded_at"]) < until:
+                counts = revisions[rid]["feedback"]
+                key = event["response"]
+                counts[key] = counts.get(key, 0) + 1
+        unmatched, flags = _join(con, until, revisions)
+    for unit in revisions.values():
+        _flag(unit, revisions, settings["minimum_confidence"])
+    if not revisions:
+        flags.append("missing_inventory")
+    settings.pop("settings_digest")
+    return dict(
+        settings,
+        as_of=as_of,
+        coverage="supplied_rows_only",
+        revisions=list(revisions.values()),
+        unmatched=unmatched,
+        flags=flags,
+    )

@@ -87,7 +87,10 @@ function photo(src,alt){
 }
 function compareState(){
  $('compare').disabled=selected.length!==2;
- $('compare').textContent='Compare ('+selected.length+'/2)';
+ $('compare').textContent=selected.length>2?'Pick 2 to compare':'Compare ('+selected.length+'/2)';
+ $('edit-selection').disabled=!selected.length;
+ $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts';
+ $('select-visible').textContent=selected.length?'Clear selection':'Select all';
 }
 function watch(item){
  const {now:n,old:o}=item.series;
@@ -102,11 +105,11 @@ function card(item,i){
  const checked=selected.includes(item.key);
  const pick=btn(checked?'✓':'+',()=>{
   if(checked)selected=selected.filter(k=>k!==item.key);
-  else selected=[...selected.slice(-1),item.key];
+  else selected=[...selected,item.key];
   draw();
   const buttons=document.querySelectorAll('.pick');buttons[i]?.focus({preventScroll:true})
  },'pick');
- pick.setAttribute('aria-label','Compare '+u.headline);control(pick,checked);
+ pick.setAttribute('aria-label','Select '+u.headline);control(pick,checked);
  article.classList.toggle('selected',checked);
  const info=el('div','cardbody',el('div','spread',el('span','cap muted',by(u.location)),el('span','muted',by(u.status))),btn(u.headline,()=>inspect([item]),'cardtitle'),tags(u));
  const secondary=uniq(['spend','ctr','q','cpq','clicks','imp']).filter(k=>k!==metric&&s.now[k]!=null);
@@ -127,6 +130,7 @@ function describe(item,compact){
  const u=item.unit,s=item.series;
  const a=el('section',''),b=el('section','');
  if (watch(item)) a.append(el('p','tag','Review trend · In two complete windows, outbound CTR fell at least 20% and cost per qualified inquiry rose at least 20%. Inspect audience mix and the destination before replacing the creative. This cannot establish fatigue.'));
+ a.dataset.revision=item.key;
  const covers=u.covers.filter(Boolean);
  if(covers.length){
   const im=photo(covers[0],u.headline);im.className='photo';a.append(im);

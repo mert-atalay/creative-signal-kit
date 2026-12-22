@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-lpZMp1lBtF60RXY1wuujH8umuvrDfaK9KduKN2L9d7s='; script-src 'sha256-ko7quScI/ZM2rKpokxt9E/klKQ2Z9MD5bkncisxLjO8='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-aoATO/OR+I0A3f7qJOwqLBljnbAPTvClbUs/chEc0kc='; script-src 'sha256-f2LTcOtOk/fwyUylXK8Yz/aSabhRFzP3csGXhvylQPI='">
 <title>Creative Signal Kit · Batch review</title>
 <style>
 :root{--ink:#133936;--muted:#536962;--lime:#c1f175;--line:#dcded6;--paper:#fffefa}
@@ -92,6 +92,51 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
 }
 .feedback-save {padding:10px 12px;border:0;background:#183b36;color:white;border-radius:7px;cursor:pointer} .finding .row{flex-wrap:wrap}
 .thumb {float:right;width:72px;max-height:100px;object-fit:contain;margin:0 0 10px 12px;border-radius:6px} .preview{width:min(100%,340px);max-height:420px;object-fit:contain;display:block;margin:14px auto;border-radius:8px}
+[hidden]{display:none!important}
+#studio {width:min(1040px,96vw);background:var(--white)}
+.studio-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+#preview-zone{background:#e6ebe2;padding:20px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:center}
+#preview-zone .spread{width:100%}
+#preview-zone canvas{max-height:54vh;max-width:100%;height:auto;display:block;box-shadow:0 6px 18px #15241f17;border-radius:4px}
+.draft-label{padding:3px 10px;background:var(--lime);font-weight:650;font-size:12px;border-radius:6px}
+#fields{display:flex;flex-direction:column;gap:13px;padding:20px 26px;min-width:0}
+#fields label,#fields summary{font-size:13px;font-weight:600;display:block}
+#fields input:not([type=checkbox]),#fields textarea,#fields select{display:block;font:400 14px/1.45 system-ui;margin-top:4px;width:100%;max-width:100%;color:var(--ink);background:#fff;border:1px solid #cdd6cd;border-radius:7px;padding:8px 10px}
+#fields textarea{resize:vertical}
+#fields #current-draft{max-width:70%;margin:0}
+#fields #apply-box{background:#e0f6cb;border-radius:7px;padding:10px;cursor:pointer}
+#fields .field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#fields .muted,#fields details p{font-size:12px}
+#fields .row,.studio-bottom .row{gap:6px}
+#edit-notice.error{color:var(--rust)}
+.studio-bottom{position:sticky;bottom:0;background:var(--white);padding:14px 18px;border-top:1px solid var(--rule)}
+#export-design,#edit-selection:not(:disabled){background:var(--lime);border-color:#9aca65;color:var(--dark)}
+#studio .control{font-size:13px}
+#quick-edit{background:var(--lime);color:var(--ink);padding:6px 12px;border-radius:7px;font-size:14px;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#drafts-banner{background:#e5efdb;margin-bottom:18px;padding:9px 12px;border-radius:9px}
+#edit-access{font-size:13px}
+#edit-access summary{padding:0}
+@media(max-width:850px){.studio-body{grid-template-columns:1fr}#preview-zone canvas{max-height:32vh}#preview-zone,#fields,.studio-bottom{padding:13px}.studio-bottom{position:static}#fields .field-pair{gap:6px}#studio .control{font-size:12px}.tools{width:100%}.tools button{flex:1}}
+#studio{--white:#fffefa;--dark:#0d332e;--rule:#dce1d9;--muted:#60716d;--rust:#b34d20;--lime:#c0f578}
+#studio .bar{padding:13px 20px;background:#0d332e;color:white;display:flex;justify-content:space-between;align-items:center}
+#studio .bar button{color:white;background:transparent}
+#studio .control,.tools .control,#all-drafts{min-height:36px;max-width:100%;font-size:13px;font-weight:600;border:1px solid #c7d3ca;padding:6px 11px;border-radius:8px;color:#173b36}
+#studio .control:not(#export-design),.tools .control:not(#edit-selection){background:#fffefa}
+#studio .row,#studio .spread{display:flex;align-items:center;flex-wrap:wrap}
+.item-wrap{display:grid;gap:10px;align-items:center;grid-template-columns:auto minmax(0,1fr)}
+.draft-tick,#apply-all{width:17px;height:17px;accent-color:#0d332e;vertical-align:middle}
+#drafts-banner[hidden],#apply-box[hidden]{display:none!important}
+#studio .muted,#studio .faint{color:#536962;font-size:12px}
+#studio select{cursor:pointer}
+#studio :disabled{opacity:.56;cursor:default}
+#apply-box{font-size:14px}
+#reviews+.tabs+.tools{margin-top:12px}
+#studio canvas{max-height:clamp(190px,48vh,520px)}
+@media(max-width:720px){#studio canvas{max-height:260px}#studio .field-pair{grid-template-columns:1fr 1fr}}
+#fields input:not([type=checkbox]),#fields select,#fields textarea{box-sizing:border-box;min-width:0}
+#fields label{min-width:0}
+
 </style>
 </head>
 <body>
@@ -113,7 +158,7 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
     </div>
     <label>Location<select id="market"></select></label>
   </section>
-  <div class="grid">
+  <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div><div class="grid">
     <section class="panel dark" aria-labelledby="coverage">
       <span class="label">01 / Inventory</span>
       <h2 id="coverage">Concept coverage</h2>
@@ -130,17 +175,55 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
       <span class="label">02 / Preflight</span>
       <h2 id="reviews">Drafts for review</h2>
       <div id="grades" class="tabs" role="group" aria-label="Filter drafts by review grade"></div>
-      <div id="queue" aria-live="polite"></div>
+      <div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div><div id="queue" aria-live="polite"></div>
       <p class="muted">Select a draft for findings, comparisons and evidence. Ready still requires human review.</p>
     </section>
   </div>
   <footer class="spread"><span id="meaning"></span><span id="versions"></span></footer>
 </main>
 <dialog id="inspect" aria-labelledby="revision">
-  <div class="bar spread"><strong id="revision"></strong><button id="close" autofocus>Close ×</button></div>
+  <div class="bar spread"><strong id="revision"></strong><button id="quick-edit">Edit as draft</button><button id="close" autofocus>Close ×</button></div>
   <div id="detail"></div>
 </dialog>
-<script type="application/json" id="snapshot">{"brand":"Driftloom","workspace":"demo","demo":true,"minimum":0.8,"units":[{"revision_id":"control","location_id":"northport","status":"active","format":"static","local":true,"copy":{"headline":"Replaceable zipper pulls","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"detail","execution_id":"exec-detail","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Replaceable zipper pulls","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"feature","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sound_off":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"pull","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"headline-test","location_id":"northport","status":"draft","format":"static","local":true,"copy":{"headline":"Which part of this zipper can you replace?","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"detail","execution_id":"exec-detail","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Which part of this zipper can you replace?","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"question","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sound_off":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"pull","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"sequence","location_id":"northport","status":"draft","format":"carousel","local":true,"copy":{"headline":"Replaceable zipper pulls","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"walkthrough","execution_id":"exec-walkthrough","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}},{"part":2,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-2-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-2-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-2-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-2-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"proof","evidence_ids":["part-2-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Replaceable zipper pulls","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null},{"id":"part-2-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":2,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-2-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":2,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"feature","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"unclear","evidence_ids":[],"confidence":null},"sound_off":{"value":"unclear","evidence_ids":[],"confidence":null},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"bag","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]},{"part":2,"asset_id":"strap","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null},{"kind":"copy","box":[0.3,0.88,0.8,0.98],"source":"ocr","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"local-video","location_id":"northport","status":"draft","format":"video","local":true,"copy":{"headline":"Which pull is replaceable?","primary":"Look at this part of the bag.","cta":"See the part","host":"lakeside.example"},"concept_id":"video","execution_id":"exec-video","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":0,"end_ms":2000,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}},{"part":1,"start_ms":2000,"end_ms":6000,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-1"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-1"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-1-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-1"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"proof","evidence_ids":["part-1-1"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Which pull is replaceable?","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look at this part of the bag.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":0,"end_ms":2000},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":0,"end_ms":2000},{"id":"part-1-1","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":2000,"end_ms":6000},{"id":"part-1-1-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":2000,"end_ms":6000}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"question","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"unclear","evidence_ids":[],"confidence":null},"sound_off":{"value":"unclear","evidence_ids":[],"confidence":null},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"opening","media":"video","width":1080,"height":1350,"duration_ms":6000,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}}],"report":{"as_of":"2026-04-03T11:00:00Z","policy_version":"driftloom-1","taxonomy_version":"signals-v1","inventory":"scoped","meaning":"For internal review only. No platform scoring or publishing.","coverage":[{"location_id":"northport","status":"active","angle":"how_it_works","format":"static","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"carousel","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"static","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"video","concepts":1}],"results":[{"revision_id":"headline-test","grade":"Ready","issues":[],"comparisons":[{"revision_id":"control","relationship":"declared_headline_test","shared_asset":true,"same_copy":false,"min_dhash_distance":0,"threshold_hits":["visual","joint"],"scores":{"visual":1.0,"message":0.0,"joint":1.0}},{"revision_id":"sequence","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":32,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"local-video","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]},{"revision_id":"sequence","grade":"Refine","issues":[{"level":"Refine","code":"safe_rect","action":"Part 2. Check copy against the configured safe rectangle.","finding_id":"flag-b67a44c12901626b5533"},{"level":"Refine","code":"repeated_message","action":"Compare with control. Try a different reason to care or show a different proof.","finding_id":"flag-76ce0283befb591288eb"}],"comparisons":[{"revision_id":"control","relationship":"repeated_message","shared_asset":false,"same_copy":true,"min_dhash_distance":32,"threshold_hits":["message"],"scores":{"visual":0.0,"message":1.0,"joint":0.0}},{"revision_id":"headline-test","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":32,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"local-video","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]},{"revision_id":"local-video","grade":"Hold","issues":[{"level":"Hold","code":"destination","action":"Use the approved destination host for this location.","finding_id":"flag-5bc4de72741d3566e5d3"},{"level":"Refine","code":"video_review","action":"Check timing, audio and the complete clip manually.","finding_id":"flag-547c75a383c1626844b8"}],"comparisons":[{"revision_id":"control","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"headline-test","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"sequence","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]}]}}</script>
+<dialog id="studio" aria-labelledby="studio-title">
+ <div class="bar spread"><strong id="studio-title">Draft editor</strong><button id="exit-edit" aria-label="Close editor">Close ×</button></div>
+ <div class="studio-body">
+  <div id="preview-zone">
+   <div class="spread"><small id="dimensions"></small><span class="draft-label">Draft</span></div>
+   <canvas id="render" aria-label="Draft design preview"></canvas>
+   <div class="spread strip"><button class="control" id="prev-frame" aria-label="Previous frame">←</button><span id="frame-name"></span><button class="control" id="next-frame" aria-label="Next frame">→</button></div>
+   <p class="faint" id="hint"></p>
+  </div>
+  <section id="fields">
+   <div class="spread"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
+   <label id="apply-box"><input type="checkbox" id="apply-all"> <span id="bulk-label">Apply new changes to all</span></label>
+   <label>Headline<input id="edit-headline" maxlength="180"></label>
+   <label>Primary text · post copy<textarea rows="3" id="edit-primary" maxlength="2000"></textarea></label>
+   <div class="field-pair">
+    <label>Call to action<select id="edit-cta"></select></label>
+    <label>Location<select id="edit-location"></select></label>
+    <label>Placement<select id="edit-placement"></select></label>
+    <label>Layout<select id="edit-layout"><option value="split">Photo + band</option><option value="overlay">Overlay</option><option value="type">Type first</option></select></label>
+   </div>
+   <div id="destination" class="muted"></div>
+   <div class="row"><button id="change-photo" class="control">Replace photo</button><button id="change-logo" class="control">Set logo</button><button id="remove-logo" class="control">Clear logo</button></div>
+   <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <p id="edit-notice" class="muted" aria-live="polite"></p>
+   <details><summary>Export to Figma or Canva</summary>
+   <p>Use cleared assets only. Download the design file for the Figma importer or Canva slide converter. A photo with text baked in stays flat. Replace it with a clean original to edit the copy separately.</p>
+   <p>Post copy stays in the handoff notes. Preview images may be smaller than production artwork. Review any text wrapping after import. Use one size per Canva deck.</p>
+   <p>Drafts stay in this tab until you download them. Nothing is posted to an ad account.</p>
+   </details>
+  </section>
+ </div>
+ <div class="spread studio-bottom">
+  <div class="row"><button id="undo-edit" class="control">Undo</button><button id="reset-edit" class="control">Reset draft</button></div>
+  <div class="row"><button id="save-proof" class="control">Preview PNG</button><button id="save-edit" class="control">Keep in tab</button><button id="export-design" class="control">Download design</button></div>
+ </div>
+</dialog>
+
+<script type="application/json" id="snapshot">{"brand":"Driftloom","workspace":"demo","demo":true,"minimum":0.8,"units":[{"revision_id":"control","location_id":"northport","status":"active","format":"static","local":true,"copy":{"headline":"Replaceable zipper pulls","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"detail","execution_id":"exec-detail","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Replaceable zipper pulls","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"feature","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sound_off":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"pull","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"headline-test","location_id":"northport","status":"draft","format":"static","local":true,"copy":{"headline":"Which part of this zipper can you replace?","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"detail","execution_id":"exec-detail","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Which part of this zipper can you replace?","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"question","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sound_off":{"value":"inapplicable","confidence":null,"evidence_ids":[]},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"pull","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"sequence","location_id":"northport","status":"draft","format":"carousel","local":true,"copy":{"headline":"Replaceable zipper pulls","primary":"Look closely at the pull on the zipper.","cta":"See the part","host":"northport.example"},"concept_id":"walkthrough","execution_id":"exec-walkthrough","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}},{"part":2,"start_ms":null,"end_ms":null,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-2-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-2-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-2-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-2-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"proof","evidence_ids":["part-2-0"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Replaceable zipper pulls","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look closely at the pull on the zipper.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null},{"id":"part-2-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":2,"box":[0.25,0.3,0.75,0.73],"start_ms":null,"end_ms":null},{"id":"part-2-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":2,"box":[0.1,0.1,0.23,0.2],"start_ms":null,"end_ms":null}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"feature","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"unclear","evidence_ids":[],"confidence":null},"sound_off":{"value":"unclear","evidence_ids":[],"confidence":null},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"bag","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]},{"part":2,"asset_id":"strap","media":"image","width":1080,"height":1350,"duration_ms":null,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null},{"kind":"copy","box":[0.3,0.88,0.8,0.98],"source":"ocr","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}},{"revision_id":"local-video","location_id":"northport","status":"draft","format":"video","local":true,"copy":{"headline":"Which pull is replaceable?","primary":"Look at this part of the bag.","cta":"See the part","host":"lakeside.example"},"concept_id":"video","execution_id":"exec-video","placement":"portrait","completeness":"full","intent":{"need":"repair","objective":"consideration","hypothesis":"Viewers can name the part they can replace."},"vision":{"taxonomy_version":"signals-v1","source":"synthetic","model_ref":"fictional","prompt_version":"demo-v1","observed_at":"2026-04-03T10:00:00Z","segments":[{"part":1,"start_ms":0,"end_ms":2000,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-0"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"wide","evidence_ids":["part-1-0"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-0-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-0"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"opening","evidence_ids":["part-1-0"],"confidence":0.91}}},{"part":1,"start_ms":2000,"end_ms":6000,"tags":{"layout":{"value":"unclear","evidence_ids":[],"confidence":null},"subject":{"value":"product","evidence_ids":["part-1-1"],"confidence":0.91},"setting":{"value":"unclear","evidence_ids":[],"confidence":null},"framing":{"value":"macro","evidence_ids":["part-1-1"],"confidence":0.91},"camera":{"value":"unclear","evidence_ids":[],"confidence":null},"style":{"value":"unclear","evidence_ids":[],"confidence":null},"text_density":{"value":"unclear","evidence_ids":[],"confidence":null},"brand_mark":{"value":"clear","evidence_ids":["part-1-1-logo"],"confidence":0.91},"visible_cta":{"value":"unclear","evidence_ids":[],"confidence":null},"action":{"value":"unclear","evidence_ids":[],"confidence":null},"attention_anchor":{"value":"object","evidence_ids":["part-1-1"],"confidence":0.91},"contrast":{"value":"unclear","evidence_ids":[],"confidence":null},"transition_in":{"value":"unclear","evidence_ids":[],"confidence":null},"role":{"value":"proof","evidence_ids":["part-1-1"],"confidence":0.91}}}],"evidence":[{"id":"h","source":"headline","note":"Which pull is replaceable?","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"p","source":"primary","note":"Look at this part of the bag.","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"cta","source":"platform_cta","note":"See the part","part":null,"box":null,"start_ms":null,"end_ms":null},{"id":"part-1-0","source":"pixels","note":"The bag fills the middle of a tabletop shot.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":0,"end_ms":2000},{"id":"part-1-0-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":0,"end_ms":2000},{"id":"part-1-1","source":"pixels","note":"Close view of the pull tab in the centre.","part":1,"box":[0.25,0.3,0.75,0.73],"start_ms":2000,"end_ms":6000},{"id":"part-1-1-logo","source":"pixels","note":"A clear brand mark appears at top left.","part":1,"box":[0.1,0.1,0.23,0.2],"start_ms":2000,"end_ms":6000}],"locale":"en","axes":{"asset_type":{"value":"unclear","evidence_ids":[],"confidence":null},"visual_format":{"value":"unclear","evidence_ids":[],"confidence":null},"intended_audience":{"value":"unclear","evidence_ids":[],"confidence":null},"need":{"value":"repair","evidence_ids":["h"],"confidence":0.91},"messaging_theme":{"value":"small_repairs","evidence_ids":["h"],"confidence":0.91},"angle":{"value":"how_it_works","evidence_ids":["p"],"confidence":0.91},"hook_tactic":{"value":"direct_address","evidence_ids":["p"],"confidence":0.91},"headline_tactic":{"value":"question","evidence_ids":["h"],"confidence":0.91},"seasonality":{"value":"unclear","evidence_ids":[],"confidence":null},"offer_type":{"value":"unclear","evidence_ids":[],"confidence":null},"story_structure":{"value":"unclear","evidence_ids":[],"confidence":null},"proof_type":{"value":"feature_detail","evidence_ids":["h"],"confidence":0.91},"objection":{"value":"unclear","evidence_ids":[],"confidence":null},"benefit":{"value":"unclear","evidence_ids":[],"confidence":null},"call_to_action":{"value":"learn","evidence_ids":["cta"],"confidence":0.91},"first_reveal":{"value":"unclear","evidence_ids":[],"confidence":null},"audio_role":{"value":"unclear","evidence_ids":[],"confidence":null},"sound_off":{"value":"unclear","evidence_ids":[],"confidence":null},"sequence_logic":{"value":"unclear","evidence_ids":[],"confidence":null}}},"parts":[{"part":1,"asset_id":"opening","media":"video","width":1080,"height":1350,"duration_ms":6000,"regions":[{"kind":"logo","box":[0.1,0.1,0.23,0.2],"source":"layer","start_ms":null,"end_ms":null}]}],"expected_host":"northport.example","spec":{"width":1080,"height":1350,"safe_rect":[0.04,0.04,0.96,0.96]}}],"report":{"as_of":"2026-04-03T11:00:00Z","policy_version":"driftloom-1","taxonomy_version":"signals-v1","inventory":"scoped","meaning":"For internal review only. No platform scoring or publishing.","coverage":[{"location_id":"northport","status":"active","angle":"how_it_works","format":"static","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"carousel","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"static","concepts":1},{"location_id":"northport","status":"draft","angle":"how_it_works","format":"video","concepts":1}],"results":[{"revision_id":"headline-test","grade":"Ready","issues":[],"comparisons":[{"revision_id":"control","relationship":"declared_headline_test","shared_asset":true,"same_copy":false,"min_dhash_distance":0,"threshold_hits":["visual","joint"],"scores":{"visual":1.0,"message":0.0,"joint":1.0}},{"revision_id":"sequence","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":32,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"local-video","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]},{"revision_id":"sequence","grade":"Refine","issues":[{"level":"Refine","code":"safe_rect","action":"Part 2. Check copy against the configured safe rectangle.","finding_id":"flag-b67a44c12901626b5533"},{"level":"Refine","code":"repeated_message","action":"Compare with control. Try a different reason to care or show a different proof.","finding_id":"flag-76ce0283befb591288eb"}],"comparisons":[{"revision_id":"control","relationship":"repeated_message","shared_asset":false,"same_copy":true,"min_dhash_distance":32,"threshold_hits":["message"],"scores":{"visual":0.0,"message":1.0,"joint":0.0}},{"revision_id":"headline-test","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":32,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"local-video","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]},{"revision_id":"local-video","grade":"Hold","issues":[{"level":"Hold","code":"destination","action":"Use the approved destination host for this location.","finding_id":"flag-5bc4de72741d3566e5d3"},{"level":"Refine","code":"video_review","action":"Check timing, audio and the complete clip manually.","finding_id":"flag-547c75a383c1626844b8"}],"comparisons":[{"revision_id":"control","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"headline-test","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}},{"revision_id":"sequence","relationship":"below_screen","shared_asset":false,"same_copy":false,"min_dhash_distance":null,"threshold_hits":[],"scores":{"visual":0.0,"message":0.0,"joint":0.0}}]}]},"design":{"palette":["#173A39","#FAF7EF","#C1F175"],"hosts":{"northport":"northport.example"},"sizes":{"portrait":[1080,1350],"vertical":[1080,1920]},"actions":["See the part","Explore the bag"]}}</script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -261,8 +344,12 @@ function queue() {
       if(u.parts[0]?.preview) b.append(thumbnail(u.parts[0],'thumb'));
       const summary = unique(r.issues.map(i => human(i.code))).join(' · ') || 'No preflight flags';
       b.append(el('strong', '', u.copy.headline), el('span', 'muted', summary + '  ↗'));
-      list.append(b);
+      const lineItem=el('div','item-wrap');
+      const tick=el('input','draft-tick');tick.type='checkbox';tick.value=u.revision_id;
+      tick.setAttribute('aria-label','Select '+u.copy.headline);
+      tick.onchange=syncDrafts;lineItem.append(tick,b);list.append(lineItem);
     }
+    syncDrafts();
     if (!list.children.length) list.append(note('No matching drafts in this location.'));
   }
   for (const grade of ['All', 'Ready', 'Refine', 'Hold']) {
@@ -379,6 +466,7 @@ function inspect(u) {
   const modal = byId('inspect'), body = byId('detail');
   const result = results.get(u.revision_id);
   byId('revision').textContent = u.revision_id;
+  body.dataset.revision=u.revision_id;
   body.replaceChildren(
     el('div', 'spread', el('code', '', [u.location_id, u.format, u.completeness].map(human).join(' / ')),
       badge(result?.grade ?? human(u.status))),
@@ -404,7 +492,273 @@ function refresh() {
 byId('close').onclick = () => byId('inspect').close();
 market.onchange = refresh;
 axis.onchange = state.onchange = matrix;
+const $=byId, by=human, uniq=unique;
+const names=Object.fromEntries(local.map(u=>[u.revision_id,{...u.copy,copy:u.copy.primary,location:u.location_id,placement:u.placement,format:u.format,parts:u.parts.length,covers:u.parts.map(p=>p.preview||null)}]));
+let selected=[];
+function syncDrafts(){
+ selected=Array.from(document.querySelectorAll('.draft-tick:checked'),t=>t.value);
+ $('edit-selection').disabled=!selected.length;
+ $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts'
+}
 refresh();
+// This file is bundled into the offline board. Original rows are read-only.
+const studio=$('studio'), saved=new Map(), kit=data.design;
+let working=[], active=0, frame=0, historyStack=[],generation=0,pending=false,dirty=false;
+const current=()=>working[active];
+const targets=()=> $('apply-all').checked?working:[current()];
+const draftName=key=>{
+ const base=key.slice(0,64);
+ for(let i=2;i<=9999;i++){
+  const id=base+'-v'+i;
+  if(!Object.hasOwn(names,id)&&!working.some(x=>x.revision===id)&&![...saved.values()].some(x=>x.revision===id))return id
+ }
+ throw new Error('No unique draft name available.');
+};
+function notifyEdit(message='',bad=false){
+ $('edit-notice').textContent=message;
+ $('edit-notice').classList.toggle('error',bad)
+}
+function startDraft(key){
+ const u=names[key],p=kit.sizes[u.placement];
+ return {source:key,revision:draftName(key),headline:u.headline,primary:u.copy,cta:u.cta,location:u.location,
+  placement:u.placement,host:kit.hosts[u.location],width:p[0],height:p[1],layout:'split',
+  images:Array.from({length:u.parts},(_,i)=>u.covers[i]?'data:image/jpeg;base64,'+u.covers[i]:null),logo:null}
+}
+function options(id,values){
+ const node=$(id);node.replaceChildren();
+ for(const [name,value] of values)node.add(new Option(name,value))
+}
+function record(){
+ historyStack.push({working:working.map(x=>({...x,images:[...x.images]})),active,frame});
+ if(historyStack.length>15)historyStack.shift();
+ dirty=true;$('undo-edit').disabled=false
+}
+function openStudio(keys,fromFile){
+ if(!keys.length)return;
+ if(!fromFile && keys.some(k=>names[k].parts<1))return;
+ if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
+ if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
+  alert('Choose at most 80 parts in total and 20 per revision.');return
+ }
+ const viewer=$('dialog')||$('inspect');if(viewer.open)viewer.close();
+ active=frame=0;working=[];historyStack=[];dirty=false;pending=false;
+ for(const key of keys){
+  const existing=fromFile?.get(key)||saved.get(key);
+  working.push(existing?{...existing,images:[...existing.images]}:startDraft(key))
+ }
+ $('apply-all').checked=false;
+ $('apply-box').hidden=working.length<2;
+ $('bulk-label').textContent='Apply my next changes to all '+working.length+' drafts';
+ $('studio-title').textContent=working.length===1?'Edit a draft':working.length+' drafts · bulk editor';
+ options('current-draft',working.map((x,i)=>[(i+1)+' · '+x.revision,i]));
+ options('edit-cta',uniq([...kit.actions,...working.map(x=>x.cta)]).map(x=>[x,x]));
+ options('edit-location',Object.keys(kit.hosts).map(x=>[by(x),x]));
+ options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x)+' · '+kit.sizes[x].join('×'),x]));
+ studio.showModal();populate();
+}
+function populate(){
+ const d=current();
+ $('current-draft').value=String(active);
+ for(const k of ['headline','primary','cta','location','layout','placement'])$('edit-'+k).value=d[k];
+ $('undo-edit').disabled=!historyStack.length;
+ $('prev-frame').disabled=frame===0;
+ $('next-frame').disabled=frame===d.images.length-1;
+ $('frame-name').textContent='Part '+(frame+1)+' / '+d.images.length;
+ $('change-photo').textContent=$('apply-all').checked?'Replace part '+(frame+1)+' across drafts':'Replace photo';
+ $('dimensions').textContent=d.width+' × '+d.height+' · '+d.revision;
+ $('destination').textContent='Destination · '+d.host;
+ $('hint').textContent=names[d.source].format==='video'?'Storyboard cover only. Return the actual video for review.':'Illustrative layout. Use a clean source image for production.';
+ notifyEdit($('apply-all').checked?'Only the fields you change are copied. Location changes also reset the logo.':'The original ad and its results stay unchanged.');
+ paint();
+}
+function loadPixels(src){
+ if(!src)return Promise.resolve(null);
+ return new Promise((done,reject)=>{const im=new Image();im.onload=()=>done(im);im.onerror=reject;im.src=src})
+}
+function colour(hex){
+ const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722
+}
+function contrasting(bg,fg){
+ const a=colour(bg),b=colour(fg);return ((Math.max(a,b)+.05)/(Math.min(a,b)+.05))>=4.5?fg:a>.18?'#111111':'#ffffff'
+}
+function cover(ctx,img,x,y,w,h,contain=false){
+ const scale=(contain?Math.min:Math.max)(w/img.width,h/img.height);
+ const a=img.width*scale,b=img.height*scale;
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,x+(w-a)/2,y+(h-b)/2,a,b);ctx.restore()
+}
+function writeLines(ctx,str,x,y,width,height,max,ink,center=false){
+ const words=str.trim().split(/\s+/);let size=max,lines;
+ while(size>=3){
+  ctx.font='bold '+size+'px Arial';lines=[''];
+  for(const w of words){
+   const last=lines.length-1;const next=(lines[last]+' '+w).trim();
+   if(lines[last]&&ctx.measureText(next).width>width)lines.push(w);else lines[last]=next;
+  }
+  if(lines.length*size*1.06<=height&&lines.every(l=>ctx.measureText(l).width<=width))break;
+  size*=.93
+ }
+ ctx.fillStyle=ink;ctx.textAlign=center?'center':'left';ctx.textBaseline='middle';
+ lines.forEach((v,j)=>ctx.fillText(v,center?x+width/2:x,y+height/2+(j-(lines.length-1)/2)*size*1.06,width))
+}
+async function paint(){
+ const token=++generation,d=current(),canvas=$('render');
+ $('save-proof').disabled=true;
+ try{
+  const [im,mark]=await Promise.all([loadPixels(d.images[frame]),loadPixels(d.logo)]);
+  if(token!==generation)return;
+  const w=canvas.width=d.width,h=canvas.height=d.height,m=Math.min(w,h),ctx=canvas.getContext('2d');
+  const [bg,fg='#ffffff',accent='#c1f175']=kit.palette,ink=contrasting(bg,fg);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  if(im){
+   if(d.layout==='overlay'){cover(ctx,im,0,0,w,h);ctx.fillStyle=bg;ctx.globalAlpha=.66;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1}
+   else if(d.layout==='split')cover(ctx,im,0,0,w,h*.6);
+   else cover(ctx,im,w*.58,h*.06,w*.36,h*.24)
+  }
+  if(!im&&d.layout==='split'){
+   ctx.fillStyle=accent;ctx.globalAlpha=.12;ctx.fillRect(w*.06,h*.17,w*.88,h*.395);ctx.globalAlpha=1;
+   writeLines(ctx,'Add a photo',w*.11,h*.31,w*.78,h*.1,m*.052,ink,true);
+  }
+  if(mark)cover(ctx,mark,w*.06,h*.05,w*.31,h*.09,true);
+  else {
+   ctx.fillStyle=bg;ctx.fillRect(w*.05,h*.045,w*.32,h*.067);
+   writeLines(ctx,data.brand,w*.065,h*.048,w*.29,h*.06,m*.045,ink)
+  }
+  const type=d.layout==='type';
+  writeLines(ctx,d.headline,w*.064,h*(type?.33:.618),w*.872,h*(type?.43:.205),m*(type?.145:.096),ink);
+  ctx.fillStyle=accent;ctx.fillRect(w*.064,h*.851,w*.43,h*.092);
+  writeLines(ctx,d.cta,w*.08,h*.857,w*.398,h*.08,m*.04,contrasting(accent,bg),true);
+  $('save-proof').disabled=false
+ }catch{if(token===generation)notifyEdit('This image could not be decoded. Replace it before export.',true)}
+}
+function setField(key,value){
+ if(!working.length||pending)return;
+ record();
+ for(const d of targets()){
+  if(key==='location'&&d.location!==value){d.host=kit.hosts[value];d.logo=null}
+  if(key==='placement')[d.width,d.height]=kit.sizes[value];
+  d[key]=value
+ }
+ if(['headline','primary'].includes(key)){paint();notifyEdit('Draft changes only. No ads are updated.')}
+ else populate()
+}
+for(const k of ['headline','primary','cta','location','layout','placement']){
+ const input=$('edit-'+k);
+ input.addEventListener(k==='primary'||k==='headline'?'input':'change',()=>setField(k,input.value))
+}
+$('current-draft').onchange=()=>{active=Number($('current-draft').value);frame=0;populate()};
+$('prev-frame').onclick=()=>{frame--;populate()};
+$('next-frame').onclick=()=>{frame++;populate()};
+$('apply-all').onchange=populate;
+$('reset-edit').onclick=()=>{if(!pending){record();const d=current();working[active]={...startDraft(d.source),revision:d.revision};frame=0;populate()}};
+$('undo-edit').onclick=()=>{if(historyStack.length&&!pending){({working,active,frame}=historyStack.pop());populate()}};
+$('remove-logo').onclick=()=>setField('logo',null);
+for(const type of ['photo','logo']){
+ const file=$(type+'-file'),logo=type==='logo';
+ $('change-'+type).onclick=()=>file.click();
+ file.onchange=async()=>{
+  const img=file.files[0];file.value='';if(!img||pending)return;
+  const affected=targets(),slot=frame,session=working;
+  if(logo&&uniq(affected.map(x=>x.location)).length>1)return notifyEdit('Choose one location for each logo. Turn off bulk changes to set it per draft.',true);
+  if(!logo&&affected.some(x=>x.images.length<=slot))return notifyEdit('Some drafts lack this part. Choose a shared part or edit individually.',true);
+  let url;pending=true;$('fields').inert=true;
+  try{
+   if(img.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(img.type))throw Error();
+   const decoded=await createImageBitmap(img);if(decoded.width*decoded.height>40000000){decoded.close();throw Error()}
+   const scale=Math.min(1,2048/Math.max(decoded.width,decoded.height));
+   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(decoded.width*scale));c.height=Math.max(1,Math.round(decoded.height*scale));
+   const ctx=c.getContext('2d');if(!logo){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height)}
+   ctx.drawImage(decoded,0,0,c.width,c.height);decoded.close();
+   url=c.toDataURL(logo?'image/png':'image/jpeg',.93);
+   if(url.length>11184835)throw Error();
+   if(session!==working)return;
+   record();for(const d of affected){if(logo)d.logo=url;else d.images[slot]=url}
+   populate();notifyEdit('Changed '+affected.length+' draft(s). Verify rights and crop before production.')
+  }catch{notifyEdit('Choose a JPEG, PNG or WebP under 8 MiB and 40 megapixels.',true)}
+  finally{pending=false;$('fields').inert=false}
+ }
+}
+function downloadDraft(blob,name){
+ const link=el('a','');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function makePacket(){
+ const slides=working.reduce((s,d)=>s+d.images.length,0);
+ if(working.length===0||slides>80||kit.palette.length>10||data.brand.length>120)throw Error('Use at most 80 parts, ten colours and 120 brand characters.');
+ for(const d of working){
+  if(!d.headline.trim()||!d.primary.trim()||!d.cta.trim()||d.headline.length>180||d.primary.length>2000||d.cta.length>60||/[\r\n]/.test(d.headline+d.cta))throw Error('Check the headline, copy and call to action on '+d.revision+'.');
+  if(!kit.actions.includes(d.cta))throw Error('Select a configured CTA for '+d.revision+'.');
+  if(Math.min(d.width,d.height)<320||Math.max(d.width,d.height)>4096)throw Error('Choose a placement with both sides between 320 and 4096 pixels.');
+ }
+ const packet={schema:'creative-signal/design-v1',brand:data.brand,palette:kit.palette,drafts:working};
+ const out=new Blob([JSON.stringify(packet)],{type:'application/json'});
+ if(out.size>32*1024*1024)throw Error('Export a smaller selection. Design files are limited to 32 MiB.');
+ return out
+}
+function keep(download){
+ if(pending)return;
+ try{
+  const out=makePacket();
+  for(const d of working)saved.set(d.source,{...d,images:[...d.images]});
+  dirty=false;updateSaved();
+  if(download){downloadDraft(out,'design.json');notifyEdit('Design file prepared. Import in Figma or convert to a Canva deck. Confirm all layers before use.')}
+  else studio.close();
+ }catch(e){notifyEdit(e.message,true)}
+}
+function updateSaved(){
+ $('drafts-banner').hidden=!saved.size;
+ $('draft-count').textContent=saved.size+' local draft(s) · Download before closing this tab.';
+ $('all-drafts').textContent='Reopen drafts'
+}
+$('save-edit').onclick=()=>keep(false);$('export-design').onclick=()=>keep(true);
+$('save-proof').onclick=()=>{const name=current().revision+'-'+(frame+1)+'-preview.png';const preview=el('a','');preview.download=name;preview.href=$('render').toDataURL('image/png');document.body.append(preview);preview.click();preview.remove()};
+$('exit-edit').onclick=()=>{if(!pending&&(!dirty||confirm('Discard changes since the last save?')))studio.close()};
+studio.oncancel=e=>{e.preventDefault();$('exit-edit').click()};
+$('all-drafts').onclick=()=>openStudio([...saved.keys()]);
+$('edit-selection').onclick=()=>openStudio(selected);
+$('select-visible').onclick=()=>{
+ if($('inspect')){
+  const ticks=[...document.querySelectorAll('.draft-tick')];
+  const enable=ticks.some(x=>!x.checked);
+  for(const tick of ticks)tick.checked=enable;
+  syncDrafts();return
+ }
+ const keys=rows.filter(i=>i.series.count&&(!$('location').value||i.unit.location===$('location').value)&&(!$('format').value||i.unit.format===$('format').value)).map(i=>i.key);
+ selected=selected.length?[]:keys;draw()
+};
+$('quick-edit').onclick=()=>openStudio($('inspect')?[$('detail').dataset.revision]:Array.from($('detail').querySelectorAll('[data-revision]'),x=>x.dataset.revision));
+
+// Reload only data for the matching local sources. No remote images or file paths.
+$('load-design').onclick=()=>$('design-file').click();
+$('design-file').onchange=async()=>{
+ const input=$('design-file'),f=input.files[0];input.value='';if(!f)return;
+ try{
+  const require=ok=>{if(!ok)throw Error()};
+  require(f.size<=32*1024*1024);
+  const p=JSON.parse(await f.text());
+  require(p.schema==='creative-signal/design-v1'&&p.brand===data.brand&&JSON.stringify(p.palette)===JSON.stringify(kit.palette));
+  require(Array.isArray(p.drafts)&&p.drafts.length&&p.drafts.length<=80);
+  const fromFile=new Map(),ids=new Set();
+  for(const row of p.drafts){
+   require(Object.hasOwn(names,row.source)&&!fromFile.has(row.source));
+   const sample=startDraft(row.source);
+   require(Object.keys(row).length===Object.keys(sample).length&&Object.keys(sample).every(k=>Object.hasOwn(row,k)));
+   require(typeof row.revision==='string'&&/^[a-z][a-z0-9_-]{0,70}$/.test(row.revision)&&!ids.has(row.revision)&&!Object.hasOwn(names,row.revision));
+   require(Object.hasOwn(kit.hosts,row.location)&&row.host===kit.hosts[row.location]&&kit.actions.includes(row.cta));
+   require(['split','type','overlay'].includes(row.layout)&&Object.hasOwn(kit.sizes,row.placement));
+   require(kit.sizes[row.placement][0]===row.width&&kit.sizes[row.placement][1]===row.height);
+   require(typeof row.headline==='string'&&row.headline.length<=180&&typeof row.primary==='string'&&row.primary.length<=2000);
+   require(Array.isArray(row.images)&&row.images.length===names[row.source].parts);
+   for(const src of [...row.images,row.logo]){
+    if(src===null)continue;
+    require(typeof src==='string'&&src.length<=11184835&&src.startsWith(src===row.logo?'data:image/png;base64,':'data:image/jpeg;base64,'));
+    const image=await loadPixels(src);require(Math.max(image.width,image.height)<=4096);
+   }
+   ids.add(row.revision);fromFile.set(row.source,row);
+  }
+  openStudio([...fromFile.keys()],fromFile);dirty=true;
+ }catch{alert('Use a valid design.json from this board with matching sources and brand settings.')}
+};
+
 </script>
 </body>
 </html>

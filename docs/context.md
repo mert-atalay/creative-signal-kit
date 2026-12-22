@@ -1,0 +1,81 @@
+# One evidence base for people and agents
+
+The local context layer retains dated creative revisions, visual observations, aggregate delivery, review events and human decisions. Import a new increment when your source changes. Read the same evidence as an offline page, a short brief, a compact agent packet or a full machine export. No background sync or model account is required.
+
+[![A synthetic context snapshot with traceable comparisons](context-preview.png)](../examples/context/index.html)
+
+## Choose your workflow
+
+| Reviewer | Start here | What happens next |
+|---|---|---|
+| Human | [Interactive summary](../examples/context/index.html) or [briefing](../examples/context/briefing.md) | Expand evidence, decide whether a test is useful, and record the decision. |
+| AI through your own tools | [agent.json](../examples/context/agent.json) and the [selection skill](../skills/evidence-selection/SKILL.md) | Request only structured, evidence-linked choices. Validate the result locally. |
+| Human with AI assistance | Preview a scoped writing packet | Approve the exact inputs, choose a drafting model, check its output and keep a control. |
+| Data team or retrieval system | [context.json](../examples/context/context.json) and [records.jsonl](../examples/context/records.jsonl) | Index dated objects by workspace, context ID and type. Keep the original receipt and reference key. |
+
+## Reproduce the example offline
+
+Run after [installation](../README.md#quick-start). The example inputs are fictional. The output directory must be new.
+
+```sh
+python kit.py context ingest examples/board/batch.json \
+  --db private/history.sqlite --delivery examples/board/delivery.csv
+python kit.py context export --db private/history.sqlite \
+  --as-of 2026-05-02 --output private/snapshot
+python kit.py context evaluate private/snapshot/selection.json \
+  --db private/history.sqlite --as-of 2026-05-02
+```
+
+Open `private/snapshot/index.html`. The example compares two treatments within each eligible group. It does not prove why the observed response differed. The provided selection is intentionally set to abstain.
+
+Re-run the first command with identical data. Every added count should be zero. To add feedback, supply the exact batch and pass `--feedback private/event-a.json private/event-b.json` with verified events downloaded from the review. Feedback belongs to a finding, not an approval. A same-key conflict rolls back the entire increment. See [ledger semantics](ledger.md) for when a correction supersedes an earlier fact.
+
+**Your brand.** Put `--workspace private/my-brand` before `context` for all commands, and replace example data with material from that workspace. Use a separate database per workspace and settings version. Export again to a fresh directory when data changes. Filtering a packet is not access control. Restrict input data and storage permissions to the intended team before processing.
+
+## Where suggestions come from
+
+The snapshot includes intent, observed values, confidence, part and timing references, source dates, quality flags, usage counts and comparable totals. Raw copy, screenshots, secret URLs, reviewer names, account credentials, vectors and original ad files stay outside the ledger. Opaque aliases and commercial aggregates can still be sensitive.
+
+- A mismatch between the intended and observed need is a question for the reviewer. Incorrect, irrelevant and review-request feedback prompts a check before using the revision. Low-confidence tags become unclear.
+- The efficiency comparison requires active or recent, complete, verified, documented and claim-confirmed inputs. Both the batch and last delivery must be within 30 days, with at least seven observed days, no internal gaps and at least 1,000 impressions. The metric denominator needs at least ten units. These are example screening rules. They do not establish sample power.
+- Each comparison uses different concepts within the same market, placement, format, objective, platform, account alias, currency, attribution rule, reporting timezone, cutoff and observed interval. Synthetic and nonsynthetic observations are separated. No other-location shortcuts. Measured differences generate **test hypotheses**. A difference can reflect audience mix, auction conditions or chance.
+- The default metric is `outbound_ctr_pct`, or the workspace primary metric. For cost comparisons set `--metric cost_per_outbound_click`, `cost_per_inquiry` or `cost_per_qualified_inquiry`. Volume metrics remain visible without automatically ranking spend-driven volumes. Use `--location` and `--objective` for a narrower view. Use identical scope and metric options for decisions and evaluation.
+- When evidence is too thin, keep missing results visible. Do not fill in unknown conversions. Later cutoffs update the corresponding days. Mixed reporting cutoffs remain separate. Never interpret totals as incremental lift.
+
+## Record a decision, then revisit
+
+Copy the suggestion ID from the expandable evidence section. Use the actual dates and role-authorized records. These examples use the fictional dataset. Replace `SIGNAL_ID` before running.
+
+```sh
+python kit.py context decide --db private/history.sqlite --as-of 2026-05-02 \
+  --signal SIGNAL_ID --decision test --recorded-on 2026-05-03
+python kit.py context decide --db private/history.sqlite --as-of 2026-05-02 \
+  --signal SIGNAL_ID --decision inconclusive --reference study-one --recorded-on 2026-05-15
+python kit.py context export --db private/history.sqlite --as-of 2026-05-15 \
+  --output private/after-test
+```
+
+- Use `test`, `hold` or `discard` for a test proposal. A review-only item allows hold or discard. Resolve the underlying evidence before experimentation.
+- Use `supported`, `contradicted` or `inconclusive` only for an actual completed test. Supply its private alias. The kit records a human assertion and cannot verify a study by alias. Record one decision per signal per calendar date. A change on a later day retains the earlier state.
+- The next export removes decided items from the open selection. When new evidence revives the same comparison after a hold, discard or contradiction, the system asks for human review. Results do not automatically alter model weights, approval state, prompts, calibration criteria or spend. A human checks what is transferable.
+
+## Use a controlled AI loop
+
+The compact packet includes up to ten open suggestions and ten recent decisions, supporting observations and a bounded set of recent facts. Check `more_available` before claiming coverage. Use the full export privately for a deeper review. Only pass files to an approved processor.
+
+1. Give the [selection skill](../skills/evidence-selection/SKILL.md) the permitted `agent.json` and [selection schema](../schemas/selection.schema.json). Keep unrelated history and private originals out.
+2. Save the resulting JSON separately. Run `context evaluate` with the same database, date and filters. This validator checks the context ID, duplicates, unknown or already decided suggestions, evidence references, and prohibited test decisions on unresolved cases. A changed snapshot invalidates an old selection. Invalid selections exit nonzero. Abstention is reported explicitly.
+3. Check the decision with a reviewer. Validation does not grade free-form prose, detect causal lift or prove creative quality. Use the [field benchmark](benchmark.md) for vision accuracy.
+4. Prepare the next brief locally. This example restricts the packet to one location and one objective.
+
+```sh
+python kit.py packet concept-diversification examples/assignment.txt \
+  --context-db private/history.sqlite --as-of 2026-05-02 \
+  --location northport --objective consideration --output private/next-brief.md
+```
+
+In workspace mode the brief supplies the market and objective. An override cannot silently broaden them. A normal `write` command never reads the ledger by default. To send a scoped history packet to Gemini, use the same arguments with `write`, a fresh output, an available `--model`, **both** `--share-context` and `--allow-upload` and your own approved credential. The selected evidence, aliases, dates, financial aggregates and decision references leave the machine. Recheck the packet if anything changed. Fees may apply.
+
+## Incremental learning discipline
+
+Keep raw events, measured facts, model observations and accepted lessons separate. Review the feedback log regularly. Compare acceptance, false holds, incomplete inputs and minutes spent per batch with the previous workflow. Require a reviewed outcome and independent evaluation before promoting a new rule. Preserve the earlier settings and history for rollback. More records can improve the evidence available and can also reveal contradictions. They never guarantee a better recommendation.

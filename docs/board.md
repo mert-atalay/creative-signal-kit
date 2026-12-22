@@ -58,3 +58,7 @@ For the fictional dataset, [compare per-ad results](../examples/board.html) with
 python kit.py analyze examples/board/batch.json examples/board/delivery.csv \
   --split angle --html private/angles.html
 ```
+
+## Work on a different version
+
+Select several cards or use Select all on the current filters. The plus control includes a card in this selection. Compare requires exactly two. Edit drafts opens a separate editor for the selected set. See [how to edit, save and hand off versions](design.md). A review page provides the same controls before the first measured delivery.

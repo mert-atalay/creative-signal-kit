@@ -10,6 +10,9 @@ Help with the requested task in the user's language. The [brand interview](skill
 - **Compare ads.** Check scope, dates, denominators, outcome coverage and revision mapping before using the [board guide](docs/board.md). Describe differences. A causal claim needs a valid experiment.
 - **Check tag quality.** Start with the offline [calibration playbook](docs/calibration-playbook.md). Model comparisons default to a dry run.
 
+- **Change a design.** Use the [draft editor](docs/design.md). Keep originals unchanged. Importing to another service requires permission for the content and destination.
+- **Use previous results.** Read the [context guide](docs/context.md), restrict to the current workspace and time window and use [evidence selection](skills/evidence-selection/SKILL.md). Abstain when evidence is weak. Keep model output separate from human decisions.
+
 ## Before saving a setup
 
 Offer a quick first brief or a deeper comparison of examples. Preview the customer question, proposed message, observable evidence and success measure. Show what changes from existing settings, flag conflicts and ask for confirmation. Use fresh private paths. A text-only assistant gives the reviewed JSON and commands and states what remains unrun.

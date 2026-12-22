@@ -105,6 +105,7 @@ dialog .mini{margin:12px 0}
 @media(max-width:990px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:660px){.grid,#detail{grid-template-columns:1fr}main,header>div{width:93%}.hero{margin:22px 0 15px}.brand{font-size:16px}#brand{display:none}.flag{font-size:10px;padding:4px}.brand svg{width:22px}.branch select,.nav-controls select,#account{max-width:100%;min-width:0;flex:1}nav button{padding:7px 12px}.nav-controls,.branch{width:100%;gap:6px}.nav-controls #compare{padding:0 6px;font-size:12px}.nav-controls #sort{flex:1.3}.nav-controls select{font-size:12px;padding:0 5px}.kpi .faint{font-size:10px}.nav-controls label{display:none}.kpis{gap:8px}.kpi{padding:12px}.kpi .spread{flex-wrap:wrap;margin:5px 0}.kpi svg.line{width:100%;height:25px}.kpi .muted{display:none}.kpi small{font-size:10px}.toolbar{margin:16px 0 10px}.box{padding:13px}.compareline .line{width:36%}.cardbody{padding:15px}.mini strong{font-size:14px}#detail{padding:14px}}
 @media(max-width:380px){.brand{gap:6px}.nav-controls #compare{width:100%}.nav-controls select{max-width:44%}.branch{display:grid;grid-template-columns:1fr 1fr}.branch select{width:100%}.branch #account{grid-column:1/-1}nav button{font-size:13px}.nav-controls select,.nav-controls #sort{max-width:100%}.nav-controls #group:not([hidden]){flex-basis:100%}.big{font-size:21px}}
+@studio-css@
 </style>
 </head>
 <body>
@@ -117,18 +118,22 @@ dialog .mini{margin:12px 0}
 <section class="kpis" id="kpis" aria-label="Selected period, choose the chart metric"></section>
 <div class="toolbar spread">
 <nav aria-label="Board view"><button data-mode="creatives" aria-pressed="true">Creatives</button><button data-mode="patterns" aria-pressed="false">Patterns</button><button data-mode="table" aria-pressed="false">Table</button></nav>
+<div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div>
 <div class="nav-controls">
 <select aria-label="Group patterns by" id="group" hidden></select>
 <select aria-label="Format" id="format"><option value="">All formats</option></select><label for="sort" class="muted">Sort by</label><select aria-label="Sort by" id="sort"></select>
 <button id="compare" class="control" disabled>Compare (0/2)</button>
 </div></div>
+<div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div>
 <section id="results" aria-live="polite"></section>
 <footer id="foot"></footer>
 </main>
-<dialog id="dialog" aria-labelledby="name"><div class="bar spread"><strong id="name">Creative details</strong><button id="close" aria-label="Close details">Close ×</button></div><div id="detail"></div></dialog>
+<dialog id="dialog" aria-labelledby="name"><div class="bar spread"><strong id="name">Creative details</strong><button id="quick-edit">Edit as draft</button><button id="close" aria-label="Close details">Close ×</button></div><div id="detail"></div></dialog>
+@studio-html@
 <script type="application/json" id="snapshot">@data@</script>
 <script>
 @logic@
+@studio-js@
 </script>
 </body>
 </html>

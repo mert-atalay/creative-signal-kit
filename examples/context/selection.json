@@ -1,0 +1,25 @@
+{
+  "context_id": "snapshot-f930aa0dd2bb1a31b4ec687c",
+  "choices": [
+    {
+      "signal_id": "idea-fe2ed53a36224a777134a26d",
+      "evidence": [
+        "fact-843b43697a08d60d044ad9a3",
+        "fact-d3bafbfbdc7cc3ea872457d8",
+        "obs-78d07bc1d9d300be0711b0cb",
+        "obs-8cb9c86a8a3480f2c073374b"
+      ],
+      "action": "abstain"
+    },
+    {
+      "signal_id": "idea-9262fe3b5b26979676c55ac8",
+      "evidence": [
+        "fact-08d7d600d3b7682a37e45726",
+        "fact-cd591cd017513e1c8badd9c5",
+        "obs-215dc1b9fbdb07afc0f02c1d",
+        "obs-c226adbb0478c98e88a477c2"
+      ],
+      "action": "abstain"
+    }
+  ]
+}

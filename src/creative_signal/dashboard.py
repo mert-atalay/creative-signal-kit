@@ -102,12 +102,18 @@ def _previews(data, batch, paths):
 def render(brand, batch, report, previews=()) -> str:
     """Embed data as inert JSON. No input is interpolated into executable code."""
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
+    from .design import editor_config, editor_template
+
+    template = editor_template(template)
     for tag in ("style", "script"):
         content = template.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
         digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
         template = template.replace(f"@{tag}-hash@", digest)
 
     snapshot = _snapshot(brand, batch, report)
+    snapshot["design"] = editor_config(
+        brand, {u["location_id"] for u in snapshot["units"] if u["local"]}
+    )
     if previews:
         _previews(snapshot, batch, previews)
     data = json.dumps(snapshot, allow_nan=False, separators=(",", ":"))
