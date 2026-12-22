@@ -175,7 +175,19 @@ def onboard(directory: Path, answers: dict | None = None):
         "full": read(ROOT / "config/taxonomy.json"),
         "compact": read(ROOT / "config/focus.json"),
     }
+    from .workspace import EXTRA, assignment, profile, metric
+    from .workspace_html import render_workspace
+    from .benchmark import validate_criteria
+
+    extra = {}
+    if isinstance(answers, dict):
+        answers = answers.copy()
+        for k, rule in EXTRA.items():
+            if k in answers:
+                extra[k] = answers.pop(k)
+                validate(extra[k], rule)
     a = _collect(_questions(taxonomies, template["placements"]), answers)
+    a.update(extra)
     tax = taxonomies[a["tag_mode"]]
     site = a["location_id"]
     brand = {field: a[field] for field in BRAND_FIELDS}
@@ -204,22 +216,15 @@ def onboard(directory: Path, answers: dict | None = None):
         },
         "checks": {"rights": "unknown", "mark": None, "claim_review": "needs_review"},
     }
-    assignment = (
-        f"Draft a {a['placement']} creative brief for {a['brand_name']} in {site}.\n"
-        f"The objective is {a['objective']}. Explore this customer question.\n"
-        f"{a['needs'][a['need']]}\n"
-        f"Test this hypothesis. {a['hypothesis']}\n"
-        f"Consider {', '.join(a['audiences'])}.\n"
-        f"Choose a theme from {', '.join(a['themes'])}.\n"
-        f"Use the CTA “{a['allowed_ctas'][0]}”.\n"
-        "No factual claims are cleared. List missing proof and test understanding.\n"
-    )
+    cfg = profile(a, brand, tax, brief)
+    draft = assignment(cfg, brand, brief)
     checklist = [
-        "For human reviewers. These reminders leave checks and access unchanged.",
+        "For human reviewers. Setup does not connect services or approve work.",
+        "Measure " + metric(cfg, brief) + " by " + a["report_by"][0] + ".",
         "[ ] Replace example placement sizes, safe rectangles and review thresholds.",
         "[ ] Verify the host, logo and rights. Replace both copy placeholders.",
         "[ ] Check claim wording, evidence, expiry and market before adding any claim.",
-        *("[ ] " + item for item in a["manual_checks"]),
+        *("[ ] " + item for item in cfg["visual_rules"] + a["manual_checks"]),
         "",
         "Delivery comparisons to plan. Use one --split at a time.",
         *("[ ] " + field for field in a["report_by"]),
@@ -233,12 +238,30 @@ def onboard(directory: Path, answers: dict | None = None):
         for k, v in criteria["fields"].items()
         if k.startswith("geometry.") or k.split(".")[1] in tax[k.split(".")[0]]
     }
+    # Evaluate the axes that the team actually uses, not just style defaults.
+    decisions = ["need"] + a["report_by"]
+    if cfg["theme"]:
+        decisions.append("messaging_theme")
+    if cfg["audience"]:
+        decisions.append("intended_audience")
+    for axis in decisions:
+        if axis in tax["axes"]:
+            criteria["fields"].setdefault(
+                "axes." + axis,
+                {
+                    "kind": "judged",
+                    "goal": f"Check evidence for {axis.replace('_', ' ')} before comparing or reviewing ads.",
+                },
+            )
+    validate_criteria(criteria, brand, tax)
     files = {
+        "workspace.json": cfg,
+        "index.html": render_workspace(brand, tax, cfg, brief, criteria),
         "criteria.json": criteria,
         "brand.json": brand,
         "taxonomy.json": tax,
         "brief.json": brief,
-        "assignment.txt": assignment,
+        "assignment.txt": draft,
         "checklist.txt": "\n".join(checklist) + "\n",
     }
     directory.mkdir(mode=0o700, parents=True)
@@ -249,5 +272,5 @@ def onboard(directory: Path, answers: dict | None = None):
     return {
         "created": list(files),
         "network": False,
-        "next": "Review checklist.txt, adjust brand.json and edit copy in brief.json.",
+        "next": "Open index.html. Confirm the settings and edit copy in brief.json.",
     }

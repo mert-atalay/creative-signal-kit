@@ -13,7 +13,7 @@ const control=(item,press)=>item.setAttribute('aria-pressed',String(press));
 const date=x=>new Date(x+'T00:00:00Z');
 const pretty=x=>date(x).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 const move=(s,d)=>new Date(date(s).getTime()+d*86400000).toISOString().slice(0,10);
-let mode='creatives', metric='ctr', selected=[], currency, scope, dates, previous, rows;
+let mode='creatives', metric=data.preferences?.sort || 'ctr', selected=[], currency, scope, dates, previous, rows;
 const number=(n,k)=>n.toLocaleString('en-US',{maximumFractionDigits:k,minimumFractionDigits:k});
 const fmt=(m,n)=>n==null?'—':m==='ctr'?number(n,2)+'%':m==='spend'||rates.has(m)?currency+' '+number(n,m==='spend'&&n>=1000?0:2):number(n,0);
 const ratio=(a,b)=>b&&a!=null?a/b:null;
@@ -163,9 +163,12 @@ function draw(){
  const total=series(scopeRows.filter(u=>u.series.count||previous.some(d=>u.days.has(d))));
  selected=selected.filter(k=>items.some(x=>x.key===k));compareState();
  const context=items.length+(items.length===1?' creative · ':' creatives · ')+pretty(dates[0])+' – '+pretty(dates.at(-1))+' · '+currency;
- $('caption').textContent=context;
+ $('caption').textContent=context+(data.preferences?' · Primary metric: '+labels[data.preferences.sort]+(total.now[data.preferences.sort]==null?' (unavailable)':''):'');
  $('kpis').replaceChildren();
- for(const m of (total.now.q==null?['spend','ctr','clicks','cpc']:desc)){
+ const baseKpis=total.now.q==null?['spend','ctr','clicks','cpc']:desc;
+ const chosen=data.preferences?.sort;
+ const showKpis=chosen&&!baseKpis.includes(chosen)?[chosen,...baseKpis.slice(0,3)]:baseKpis;
+ for(const m of showKpis){
   const b=btn(el('small','',labels[m]),()=>{$('sort').value=m;metric=m;draw()},'kpi');
   const change=delta(total,m);
   b.append(el('div','spread',el('span','big',fmt(m,total.now[m])),spark(total,m)),change);
@@ -180,7 +183,8 @@ function draw(){
  if(mode==='patterns'){
   const key=$('group').value,groups=new Map();
   for(const i of scopeRows){
-   const value=i.unit.tags[key]||'unclear';
+   const dim={revision_id:i.key,location_id:i.unit.location,concept_id:i.unit.concept,execution_id:i.unit.execution,placement:i.unit.placement,format:i.unit.format};
+   const value=Object.hasOwn(dim,key)?dim[key]:(i.unit.tags[key]||'unclear');
    if(!groups.has(value))groups.set(value,[]);groups.get(value).push(i)
   }
   const entries=Array.from(groups,([k,list])=>({label:by(k)+' ('+list.filter(u=>u.series.count).length+')',s:series(list),list})).filter(e=>e.s.count).sort((x,y)=>order(x.s,y.s));
@@ -209,7 +213,7 @@ $('mode').textContent=data.synthetic?'Synthetic demo':'Private export';
 data.scopes.forEach((s,i)=>$('account').add(new Option([s.platform,s.account_ref,s.currency,s.objective,s.attribution,s.data_through].join(' · '),i)));
 $('account').hidden=data.scopes.length===1;
 for(const k of ['location','format'])for(const value of uniq(Object.values(names).map(u=>u[k])))$(k).add(new Option(by(value),value));
-for(const k of uniq(['angle',...Object.values(names).flatMap(u=>Object.keys(u.tags))]))$('group').add(new Option(by(k),k));
+for(const k of uniq([...(data.preferences?.report_by||[]),'angle',...Object.values(names).flatMap(u=>Object.keys(u.tags))]))$('group').add(new Option(by(k),k));
 for(const [k,label] of Object.entries(labels))$('sort').add(new Option(label,k));
 $('sort').value=metric;
 for (const button of document.querySelectorAll('nav button'))button.onclick=()=>{

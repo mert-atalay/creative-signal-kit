@@ -1,0 +1,353 @@
+"""Reusable local context. Keep brief intent, observer input and approvals separate."""
+
+from datetime import datetime, timezone
+from .contracts import SLUG, TEXT, DATE, arr, obj, enum, nullable, read, schemas
+from .review import check, validate, clean, policy
+from .metrics import DIMENSIONS
+
+KPI = {
+    "outbound_ctr_pct": "ctr",
+    "cost_per_outbound_click": "cpc",
+    "inquiries": "leads",
+    "cost_per_inquiry": "cpl",
+    "qualified_inquiries": "q",
+    "cost_per_qualified_inquiry": "cpq",
+    "impressions": "imp",
+    "outbound_clicks": "clicks",
+}
+DEFAULT = {
+    "awareness": "impressions",
+    "consideration": "outbound_ctr_pct",
+    "conversion": "inquiries",
+    "retention": "outbound_clicks",
+}
+SOURCE = obj(
+    id=SLUG,
+    kind=enum("product voice visual audience campaign template"),
+    basis=enum("documented observed inferred conflict"),
+    note=TEXT,
+    as_of=DATE,
+)
+EXTRA = {
+    "product": TEXT,
+    "decision": TEXT,
+    "message": TEXT,
+    "audience": SLUG,
+    "theme": SLUG,
+    "primary_metric": enum(KPI),
+    "visual_rules": arr(TEXT, 0, 20, True),
+    "voice_examples": arr(TEXT, 0, 10, True),
+    "references": arr(SOURCE, 0, 60),
+}
+
+
+def _safe_strings(value):
+    from .onboard import SENSITIVE
+
+    if isinstance(value, str):
+        check(
+            value == value.strip()
+            and value.isprintable()
+            and not SENSITIVE.search(value),
+            "Use short plain text without contacts, links or secrets",
+        )
+    elif isinstance(value, dict):
+        for child in value.values():
+            _safe_strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            _safe_strings(child)
+
+
+def profile(answers, brand, tax, brief):
+    """Only explicit selections drive a campaign. Never choose among ambiguous options."""
+    fields = {
+        k: answers.get(
+            k, [] if k in {"voice_examples", "references", "visual_rules"} else None
+        )
+        for k in EXTRA
+    }
+    for key, choices in (("audience", brand["audiences"]), ("theme", brand["themes"])):
+        if fields[key] is None and len(choices) == 1:
+            fields[key] = choices[0]
+    result = dict(
+        version="profile-v1",
+        workspace_id=brand["workspace_id"],
+        taxonomy_version=tax["version"],
+        report_by=answers["report_by"],
+        manual_checks=answers["manual_checks"],
+        integrations=answers["integrations"],
+        **fields,
+    )
+    validate_profile(result, brand, tax, brief)
+    return result
+
+
+def validate_profile(cfg, brand, tax, brief):
+    from .onboard import CONNECTORS
+
+    policy(brand)
+    pair = schemas(brand, tax)
+    fields = pair["batch"]["properties"]["units"]["items"]["properties"]
+    validate(
+        brief,
+        obj(
+            **{
+                k: fields[k]
+                for k in (
+                    "revision_id",
+                    "concept_id",
+                    "execution_id",
+                    "location_id",
+                    "intent",
+                    "copy",
+                    "checks",
+                    "placement",
+                )
+            }
+        ),
+    )
+    validate(
+        cfg,
+        obj(
+            version={"const": "profile-v1"},
+            workspace_id={"const": brand["workspace_id"]},
+            taxonomy_version={"const": tax["version"]},
+            manual_checks=arr(TEXT),
+            integrations=arr(enum(CONNECTORS), unique=True),
+            report_by=arr(enum(sorted(DIMENSIONS | set(tax["axes"]))), 1, unique=True),
+            **{
+                k: (nullable(v) if v["type"] != "array" else v)
+                for k, v in EXTRA.items()
+            },
+        ),
+    )
+    _safe_strings(cfg)
+    for k, options in [("theme", brand["themes"]), ("audience", brand["audiences"])]:
+        check(
+            not cfg[k] or cfg[k] in options,
+            f"Selected {k} is outside the brand vocabulary",
+        )
+    refs = cfg["references"]
+    check(len({r["id"] for r in refs}) == len(refs), "Reference IDs must be unique")
+    check(
+        not any(
+            clean(term) in clean(action)
+            for term in brand["forbidden_terms"]
+            for action in brand["allowed_ctas"]
+        ),
+        "A CTA conflicts with the brand rules",
+    )
+    check(
+        brief["copy"]["cta"] in brand["allowed_ctas"],
+        "Choose an allowed CTA for the working brief",
+    )
+
+
+def load_workspace(directory):
+    from .benchmark import validate_criteria
+
+    brand, tax, cfg, brief, criteria = [
+        read(directory / name)
+        for name in (
+            "brand.json",
+            "taxonomy.json",
+            "workspace.json",
+            "brief.json",
+            "criteria.json",
+        )
+    ]
+    validate_profile(cfg, brand, tax, brief)
+    validate_criteria(criteria, brand, tax)
+    return brand, tax, cfg, brief, criteria
+
+
+def metric(cfg, brief):
+    return cfg["primary_metric"] or DEFAULT[brief["intent"]["objective"]]
+
+
+def selected_claims(brand, brief):
+    asof = datetime.now(timezone.utc).date().isoformat()
+    if brief["checks"]["claim_review"] != "confirmed":
+        return {}
+    return {
+        k: v["text"]
+        for k, v in brand["claims"].items()
+        if k in brief["copy"]["claim_refs"]
+        and brief["location_id"] in v["locations"]
+        and v["expires"] >= asof
+    }
+
+
+def drafting_context(cfg, brand, brief):
+    # Allowlist only. No original documents, local references or reviewer notes.
+    ctx = {
+        k: cfg[k]
+        for k in (
+            "product",
+            "decision",
+            "message",
+            "audience",
+            "theme",
+            "voice_examples",
+            "visual_rules",
+        )
+        if cfg[k]
+    }
+    ctx.update(
+        objective=brief["intent"]["objective"],
+        customer_question=brand["needs"][brief["intent"]["need"]],
+        hypothesis=brief["intent"]["hypothesis"],
+        placement=brief["placement"],
+        cta=brief["copy"]["cta"],
+        primary_metric=metric(cfg, brief),
+        brand_name=brand["brand_name"],
+        voice=brand["voice"],
+        palette=brand["palette"],
+        allowed_ctas=brand["allowed_ctas"],
+        forbidden_terms=brand["forbidden_terms"],
+        approved_wording=selected_claims(brand, brief),
+    )
+    return ctx
+
+
+def assignment(cfg, brand, brief):
+    intent = brief["intent"]
+    lines = [f"Draft a {brief['placement']} creative brief for {brand['brand_name']}."]
+    for label, k in [
+        ("Product", "product"),
+        ("Decision", "decision"),
+        ("Audience", "audience"),
+        ("Theme", "theme"),
+        ("Message to test", "message"),
+    ]:
+        if cfg[k]:
+            lines.append(f"{label} · {cfg[k]}")
+    if not cfg["audience"]:
+        lines.append(
+            "Choose a relevant audience from " + ", ".join(brand["audiences"]) + "."
+        )
+    if not cfg["theme"]:
+        lines.append("Choose a relevant theme from " + ", ".join(brand["themes"]) + ".")
+    lines.extend(
+        [
+            brand["needs"][intent["need"]],
+            f"Objective · {intent['objective']}",
+            f"Hypothesis · {intent['hypothesis']}",
+            f"Action · {brief['copy']['cta']}",
+            f"Measure · {metric(cfg, brief)} by {cfg['report_by'][0]}",
+            "Use the voice and visual directions. Treat examples as style guidance only.",
+            "Use only cleared wording for factual claims. List gaps and a test that could disprove the hypothesis.",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def reporting(cfg, brief):
+    return {
+        "primary_metric": metric(cfg, brief),
+        "sort": KPI[metric(cfg, brief)],
+        "report_by": cfg["report_by"],
+    }
+
+
+def open_items(cfg, brand, brief):
+    items = []
+    if not cfg["audience"]:
+        items.append("Select the audience for this brief.")
+    if not cfg["theme"]:
+        items.append("Select the main message theme.")
+    if brief["copy"]["host"] != brand["locations"][brief["location_id"]]["host"]:
+        items.append("Replace the destination with the intended location host.")
+    if not cfg["message"]:
+        items.append("Choose the message to test.")
+    if not cfg["primary_metric"]:
+        items.append("Confirm the suggested reporting metric.")
+    if any(brief["copy"][k].startswith("[Replace") for k in ("primary", "headline")):
+        items.append("Replace starter copy before review.")
+    if brief["checks"]["rights"] != "documented":
+        items.append("Verify permitted use of the original assets.")
+    if brief["checks"]["mark"] != brand["locations"][brief["location_id"]]["mark"]:
+        items.append("Confirm the correct local mark.")
+    if brief["checks"]["claim_review"] != "confirmed":
+        items.append("Review what the words and images promise.")
+    if set(brief["copy"]["claim_refs"]) - selected_claims(brand, brief).keys():
+        items.append("Resolve missing, unconfirmed, expired or out-of-market claims.")
+    if any(r["basis"] == "conflict" for r in cfg["references"]):
+        items.append(
+            "Resolve conflicting sources with their owner. No source overrides policy."
+        )
+    return items
+
+
+def summary(brand, tax, cfg, brief, criteria):
+    return dict(
+        brand=brand["brand_name"],
+        workspace=brand["workspace_id"],
+        taxonomy=tax["version"],
+        focus={
+            **{
+                k: cfg[k]
+                for k in ["product", "decision", "audience", "theme", "message"]
+            },
+            "location": brief["location_id"],
+            "question": brand["needs"][brief["intent"]["need"]],
+            "objective": brief["intent"]["objective"],
+        },
+        reporting=reporting(cfg, brief),
+        metric_explicit=bool(cfg["primary_metric"]),
+        field_counts={"whole_ad": len(tax["axes"]), "visual": len(tax["frames"])},
+        benchmark_fields=list(criteria["fields"]),
+        references=len(cfg["references"]),
+        manual_checks=len(cfg["manual_checks"]),
+        optional_integrations=cfg["integrations"],
+        open_items=open_items(cfg, brand, brief),
+        network=False,
+        approval=False,
+    )
+
+
+def matching_guidance(cfg, brief, unit, minimum):
+    """Compare AFTER observation. Apply campaign intent only within the working brief's scope."""
+    applies = unit["location_id"] == brief["location_id"] and all(
+        unit["intent"][k] == brief["intent"][k] for k in ("objective", "need")
+    )
+    findings = []
+    if applies and unit["vision"]:
+        for key, axis in [
+            ("theme", "messaging_theme"),
+            ("audience", "intended_audience"),
+        ]:
+            tag = unit["vision"]["axes"].get(axis)
+            if not cfg[key] or not tag:
+                continue
+            if tag["value"] != cfg[key] or (tag["confidence"] or 0) < minimum:
+                findings.append(
+                    dict(
+                        level="Refine",
+                        code="check_" + key,
+                        action=f"Check the intended {key} against the visible evidence. The brief selects {cfg[key]}.",
+                    )
+                )
+    if any(unit["copy"][k].startswith("[Replace") for k in ("primary", "headline")):
+        findings.append(
+            dict(
+                level="Refine",
+                code="placeholder",
+                action="Replace the starter copy before sharing.",
+            )
+        )
+    if applies and any(r["basis"] == "conflict" for r in cfg["references"]):
+        findings.append(
+            dict(
+                level="Refine",
+                code="source_conflict",
+                action="Resolve conflicting references with their owner before relying on the brief.",
+            )
+        )
+    checks = (
+        list(cfg["visual_rules"]) + list(cfg["manual_checks"])
+        if unit["location_id"] == brief["location_id"]
+        else []
+    )
+    return findings, checks

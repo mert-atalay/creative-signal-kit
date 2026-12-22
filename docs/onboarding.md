@@ -2,6 +2,14 @@
 
 Start with a decision your team needs to make. For a pottery studio, that might be whether the next ad should show the route from the entrance or how to choose clay. Both might feature the same studio. They answer different questions.
 
+## Pick a setup path
+
+- **Browser.** Open [start.html](../examples/start.html) on your device. Try the fictional case or start blank. The page asks about the business decision, customer, brand rules and first test. The last screen shows what you entered. Download the JSON before closing the tab. There is no autosave, network request or automatic connection. Save the file to a private path and follow the command below.
+- **Conversation.** A writing assistant helps find missing evidence, cluster customer needs, resolve ambiguity and select the test. Provide only material approved for that assistant.
+- **Terminal.** The short interactive CLI collects the core rules. The browser and extended JSON support the richer strategy and source fields.
+
+[![The local workspace connects a decision to the test, reporting defaults and open issues](workspace-preview.png)](../examples/workspace.html)
+
 ## Use a conversational assistant
 
 Give a model that can read files a clean copy of the repository or the [interview skill](../skills/brand-onboarding/SKILL.md), [example answers](../examples/onboarding.json), [taxonomy](../config/taxonomy.json) and this guide. Start with the prompt below. Share only information approved for that model. Keep private workspaces, exports and access details out of chat.
@@ -36,7 +44,7 @@ The command checks the answers before creating the output directory. It reads no
 
 ## Answer format
 
-Use [the fictional example](../examples/onboarding.json) as the exact shape. IDs run from 1 to 71 characters, start with a lowercase letter and contain only lowercase ASCII letters, digits, underscores or hyphens. Use single-line strings. All fields are required except the final four rows.
+Start from [the core example](../examples/onboarding.json) or [the extended answers](../examples/brand-session.json). IDs run from 1 to 71 characters, start with a lowercase letter and contain only lowercase ASCII letters, digits, underscores or hyphens. Use single-line strings. Optional rows are marked below.
 
 | Key | What to enter |
 | --- | --- |
@@ -49,32 +57,53 @@ Use [the fictional example](../examples/onboarding.json) as the exact shape. IDs
 | `need`, `hypothesis` | One ID from `needs` and a prediction that a reviewer can test. |
 | `objective`, `placement` | Pick `awareness`, `consideration`, `conversion` or `retention`. Choose `portrait` or `vertical` for a starting layout. |
 | `manual_checks` | Optional list of human review steps, including exceptions, tag boundaries or evidence needed. |
-| `tag_mode` | Use [`full`](../config/taxonomy.json) (default) for all fields including audio and story detail. Choose [`compact`](../config/focus.json) for a smaller set of message and visual fields. |
+| `tag_mode` | Optional. Use [`full`](../config/taxonomy.json) (default) for all fields including audio and story detail. Choose [`compact`](../config/focus.json) for a smaller set of message and visual fields. |
 | `report_by` | Optional list of whole-ad axis names from the selected tag set or `revision_id`, `concept_id`, `execution_id`, `format`, `location_id`, `placement`. Defaults to `["revision_id"]`. |
 | `integrations` | Optional list drawn from `csv`, `meta`, `gemini_tag`, `gemini_write`, `gemini_embed`, `custom`. Defaults to `[]`. |
 
+## Optional strategy and sources
+
+| Answer key | Format and purpose |
+|---|---|
+| `product`, `decision`, `message` | Single lines. Describe what people are choosing, the decision your team faces and the message to test. They provide direction, never an approved factual claim. |
+| `audience`, `theme` | Selected IDs from your lists. A single available option is selected automatically. With several options, leave the choice open until you have evidence. |
+| `voice_examples`, `visual_rules` | Up to ten distinctive sample lines and twenty visual directions. Use material approved for drafting. Visual directions also appear during local human review. |
+| `primary_metric` | Choose `impressions`, `outbound_clicks`, `outbound_ctr_pct`, `cost_per_outbound_click`, `inquiries`, `cost_per_inquiry`, `qualified_inquiries` or `cost_per_qualified_inquiry`. The fallback is a suggestion based on the brief objective. A click is only a proxy for retention. |
+| `references` | Up to 60 local source notes. Each has a unique `id`, `kind` (product, voice, visual, audience, campaign, template), `basis` (documented, observed, inferred, conflict), short `note` and `as_of` date in YYYY-MM-DD. Use an alias, never a link, token or customer record. |
+
+Use original, maintained materials where possible. A documented policy can inform a rule you confirm. Observed examples support style choices. An inferred pattern stays a hypothesis. A conflict remains an open issue for the responsible person and adds a review warning for the working brief. Update it after reconciliation. No reference automatically changes brand policy, grants photo rights or approves a claim.
+
 ## Review what changed
+
+- **index.html** is your local overview. Open it to check the message, KPI, sources, brand checks and gaps. It is a snapshot. Regenerate it after editing your settings.
+- **workspace.json** keeps the strategy, local notes, manual reviews and reporting preferences. The live input for a customer question is the selected need in brief.json and its definition in brand.json.
+
 
 - **brand.json** contains the rules for one market. Verify placement dimensions, safe rectangles and review thresholds before production. The claims register starts empty. Add claims privately only after checking exact wording, evidence reference, expiry and allowed markets.
 - **taxonomy.json** contains the chosen tag set. Compact and full use different versions and some different labels. Compare work tagged with the same version. The kit resolves `$needs`, `$themes` and `$audiences` from the paired brand file. [Generate schemas](workflow.md) to see the actual choices.
 - **brief.json** selects the first draft's intent, destination and CTA. Replace the primary text and headline. Leave rights unknown, the actual mark unset and claims pending until a reviewer has evidence.
 - **assignment.txt** is a starting point for [brief synthesis](../skills/brief-synthesis/SKILL.md). Review any material before sharing it with a model.
 - **criteria.json** contains editable evaluation criteria matching the chosen vocabulary. Review the [field goals](benchmark.md) before scoring.
-- **checklist.txt** holds human checks, reporting choices and connector reminders. These notes do not change the review code, enable integrations or schedule a report. Bring relevant checks to reviewers separately.
+- **checklist.txt** is a printable reminder. Edit workspace.json to update the manual checks themselves. Choosing a connector never enables it or authorizes an upload.
 
-## Verify and try one ad
-
-Use both private files as global options before each command. First, compile the local schemas in a dedicated folder. The schemas command replaces earlier schemas there.
+## Use the same setup throughout the kit
 
 ```sh
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json schemas private/my-brand/schemas
+python kit.py --workspace private/my-brand status --html private/updated-summary.html
+python kit.py --workspace private/my-brand schemas private/my-brand/schemas
+python kit.py --workspace private/my-brand packet concept-diversification --output private/context.md
+python kit.py --workspace private/my-brand prepare --media private/ad.png --output private/batch.json
+python kit.py --workspace private/my-brand report private/batch.json --output private/review.html
 ```
 
-After editing the brief, put an authorized local image at `private/ad.png` and try a review.
+Replace the starter copy before production. The kit keeps placeholders flagged. Specify a different brief as a positional argument to `prepare` to create a different revision. The default `packet` and `write` assignment is regenerated from current settings, even when the original assignment.txt is older. Supply an explicit assignment file to override the task.
 
-```sh
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json prepare private/my-brand/brief.json --media private/ad.png --output private/my-brand/batch.json
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json report private/my-brand/batch.json --output private/my-brand/review.html
-```
+**Observe before comparing.** The vision adapter receives allowed tag keys, copy and permitted media. It never gets the selected goal, intended theme, winning label, human answers or prior delivery. With `tag --share-glossary` it also receives all customer questions keyed by need, without marking the intended answer. Inspect them first and leave that option off for sensitive descriptions. The benchmark runner remains blind to the glossary. Do not compare these different recipes as if they were identical.
 
-Open the HTML locally. Expect unresolved checks until the evidence is available. Compare the intended need with what a person could actually infer from the work. [Tag observations](vision.md) before splitting [delivery](analytics.md) by a creative axis. For a first untagged export, use `--split revision_id`. Keep the brand and taxonomy versions with each batch and update versions when changing rules or labels.
+The review checks audience and theme only for drafts matching the working location, need and objective. Local visual and manual instructions stay visible for a person. These instructions cannot self-certify or prevent a human from rejecting a Ready draft. A conflict is a reason to investigate. The board does not receive manual instructions or source notes.
+
+**Measure the chosen decision.** The first `report_by` value is the default split in `analyze` and the board’s first pattern. An explicit `--split` overrides it. The primary metric is selected on the board and appears in each analysis scope. Absent tags and missing conversions do not become positive evidence. Analysis includes unmatched spend for reconciliation. The board keeps ineligible delivery outside the ranking.
+
+**Revisit without overwriting.** Preserve the original answers privately and change a copy to start a new setup in a fresh folder. This does not migrate prior permissions. For a correction in the same workspace, edit the relevant JSON, keep a copy of the old version and rerun status. Keep historical batch version bindings intact. Recheck criteria when changing labels. Workspace-mode benchmarking rejects a plan whose brand, taxonomy or criteria differ from the active workspace.
+
+**Compatibility.** Folders from earlier versions still work with `--brand` and `--taxonomy`. To use `--workspace`, rebuild a new folder from reviewed answers, then transfer only confirmed settings. Never combine the new shortcut with the two older switches. Example fixtures remain available outside workspace mode.

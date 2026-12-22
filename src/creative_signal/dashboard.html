@@ -297,6 +297,9 @@ function feedback(result, issue) {
 }
 
 function findings(container, result) {
+  if (result.human_checks?.length) {
+    container.append(el('h3','','Brand checks for a person'),note('Pending manual review, even when automated checks pass.'),el('ul','',...result.human_checks.map(v=>el('li','',v))));
+  }
   container.append(el('h3', '', 'Findings'));
   if (!result.issues.length) container.append(note('No preflight flags. A reviewer still needs to check this revision.'));
   for (const i of result.issues) {

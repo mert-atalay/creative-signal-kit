@@ -114,6 +114,16 @@ def _section(scope, label, zone):
         "<p>CTR changes compare consecutive weeks with the same mapped uses and "
         "seven days per use. Changes are in percentage points.</p>",
     ]
+    if "primary_result" in scope:
+        primary = scope["primary_result"]
+        key = primary["metric"]
+        shown = (
+            _display(key, primary["value"])
+            if primary["value"] is not None
+            else "Unavailable"
+        )
+        title = escape(key.replace("_", " ").replace("pct", "%").capitalize())
+        parts.insert(3, f"<p><strong>{title} · {escape(shown)}</strong></p>")
     for i, group in enumerate(groups):
         weekly = [
             (

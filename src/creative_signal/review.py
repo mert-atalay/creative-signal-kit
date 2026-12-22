@@ -507,7 +507,7 @@ def validate_inventory(brand, tax, batch):
     return now, units, ready
 
 
-def review(brand, tax, batch):
+def review(brand, tax, batch, *, workspace=None):
     now, units, ready = validate_inventory(brand, tax, batch)
     coverage = defaultdict(set)
     results = []
@@ -530,6 +530,14 @@ def review(brand, tax, batch):
             )
         peers = [compare(a, b, brand["policy"]) for b in eligible]
         issues = findings(a, brand, batch, ready, peers)
+        checks = []
+        if workspace:
+            from .workspace import matching_guidance
+
+            extra, checks = matching_guidance(
+                *workspace, a, brand["policy"]["minimum_confidence"]
+            )
+            issues.extend(extra)
         grade = (
             "Hold"
             if any(i["level"] == "Hold" for i in issues)
@@ -556,6 +564,7 @@ def review(brand, tax, batch):
                 "grade": grade,
                 "issues": issues,
                 "comparisons": peers,
+                **({"human_checks": checks} if checks else {}),
             }
         )
     check(results, "No drafts")

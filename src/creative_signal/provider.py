@@ -27,6 +27,7 @@ def annotate_unit(
     locale,
     processing_authorized: bool = False,
     synthetic: bool = False,
+    share_glossary: bool = False,
 ):
     """Use only under an external, scoped access decision. The example runs offline."""
     from hashlib import sha256
@@ -57,6 +58,8 @@ def annotate_unit(
             for p in unit["parts"]
         ],
     )
+    if share_glossary is True:
+        text["need_definitions"] = dict(brand["needs"])
     rules = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf-8")
     reply = observer.observe(
         instructions=rules, schema=deepcopy(model), media=media, text=text

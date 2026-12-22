@@ -21,3 +21,9 @@ Report suspected exposure privately to the repository owner. Revoke affected cre
 ## Sharing a performance board or benchmark
 
 A performance board includes all supplied reporting scopes even when the viewer selects one. A thumbnail is still creative material. Prepare separate exports for different audiences. The benchmark HTML shows aggregate results, method aliases and field goals. Run folders and raw JSON may contain protected material. Use only your own, trusted benchmark configurations. A dry run reads files and validates permissions locally. A live run transmits selected media, instructions, examples and copy to the configured provider and can incur charges. Review permissions, destinations, retention and provider limits before enabling upload.
+
+## Workspace files
+
+Keep the wizard download, local setup summary and writing packets inside your private area. A setup summary includes your own reference notes. It does not contact providers. Source notes never grant rights. The workspace writer excludes those notes and reviewer reminders, but includes the voice examples and visual directions that you deliberately supply for drafting. Review the exact packet before uploading. An explicit assignment is transmitted as supplied, so do not paste internal references into it.
+
+The visual observer receives the available label values, not your target selections. The optional `--share-glossary` flag also supplies the complete dictionary of customer questions. Check it for sensitive content first. The local review HTML carries the human checklist and visual instructions for relevant drafts. Performance exports receive metric and grouping preferences only from the workspace profile. As always, separately inspect the batch and CSV for private content.

@@ -26,6 +26,10 @@ python kit.py board --output private/board.html
 
 To rebuild the bundled test inputs from the supplied original art and deterministic scenario, run `python examples/board/build.py`. This replaces only the fictional batch and delivery CSV in that folder. For the distributed example, run the board command with a new output path, inspect the result, then intentionally replace the sample HTML.
 
+## Apply your setup
+
+If you used [brand onboarding](onboarding.md), pass `--workspace private/my-brand` instead of both brand and taxonomy paths. The board opens on your primary metric and your first selected pattern. Low confidence and missing measurements remain visible. A missing primary outcome is shown as unavailable. Changing filters on the page leaves your workspace untouched.
+
 ## Use your own data
 
 ```sh

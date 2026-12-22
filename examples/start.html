@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-U4YbMnhaC0hv59dfuXyPfuIN7SXA8/etrUO+4wJMiH0='">
+<title>Set up a brand · Creative Signal Kit</title>
+<style>
+:root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+header,main,footer{width:min(94%,1040px);margin:auto}
+header,.row,.brand,.offline,.actions,nav button{display:flex;align-items:center;gap:10px}
+header,.actions{justify-content:space-between}
+header{padding:25px 0}
+.brand{font-size:20px;font-weight:650;letter-spacing:-.8px}
+.offline,.cap{font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+.offline{color:var(--sea);gap:6px}
+main{display:grid;grid-template-columns:275px minmax(0,1fr);border-radius:22px;background:var(--paper);box-shadow:0 7px 28px #12382a0d,0 0 0 1px var(--line)}
+aside{background:var(--spruce);border-radius:22px 0 0 22px;padding:35px 26px;color:white;display:flex;flex-direction:column}
+aside .cap{color:var(--lime)}
+nav{margin:21px 0 32px;display:grid;gap:6px}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;font-weight:600;border-radius:10px;padding:11px 16px;min-height:44px}
+button:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+nav button{padding:7px 10px;text-align:left;font-size:15px;gap:13px}
+nav button:disabled{cursor:default;color:#aec4bc;font-weight:400}
+nav button[aria-current]{background:#254c42}
+nav b{width:28px;height:28px;border-radius:50%;display:grid;place-content:center;border:1px solid #77998b;font-size:13px}
+[aria-current] b{background:var(--lime);color:var(--spruce);border:0}
+.try{border-top:1px solid #46695f;margin-top:auto;padding-top:18px;color:#d2e3db;font-size:14px}
+.try p{color:#d2e3db}.try svg{display:block;width:154px;margin:0 0 10px;color:var(--lime)}
+.try button{border:1px solid #82a59b;margin-top:14px;color:white;padding:9px 14px}
+form{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;min-width:0}
+form .cap{color:var(--sea)}
+h1{font:400 clamp(34px,4.4vw,49px)/1.08 Georgia,serif;letter-spacing:-.052em;margin:10px 0}
+h2{font-size:18px;margin:21px 0 7px;letter-spacing:-.02em}
+p{margin:0;color:var(--muted)}
+.fields{display:grid;gap:17px;margin-top:24px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label,legend{display:block;font-weight:600;font-size:15px;min-width:0}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;background:white;padding:10px 12px;border:1px solid #aebfb5;border-radius:9px;margin-top:6px;font-weight:400;font-size:16px;min-height:45px}
+input::placeholder,textarea::placeholder{color:#687970}
+textarea{resize:vertical}
+small,.hint{font-weight:400;color:var(--muted);font-size:14px}
+.hint{margin-top:6px}
+*:focus-visible{outline:3px solid #d27b15;outline-offset:3px}
+h1:focus{outline:none}
+details{font-size:15px}
+summary{color:var(--sea);font-weight:600;padding:7px 0}
+details[open] summary{margin-bottom:6px}
+fieldset{padding:0;border:0;margin:0;min-width:0}
+legend{padding:0}
+.choices{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:5px}
+.choices label{display:flex;align-items:center;gap:7px;min-height:32px;font-weight:400}
+input[type=checkbox]{accent-color:var(--sea);width:18px;height:18px;margin:0}
+.actions{border-top:1px solid var(--line);margin-top:25px;padding-top:20px;flex-wrap:wrap}
+#next{background:var(--lime);color:var(--spruce);padding:12px 23px;margin-left:auto}
+#back{padding-left:3px}
+#alert{color:#982f17;margin-top:12px}
+[aria-invalid]{border-color:#982f17!important}
+dl{display:grid;grid-template-columns:120px minmax(0,1fr);font-size:15px;gap:9px 15px;margin:20px 0}
+dt{color:var(--muted)}dd{margin:0;font-weight:550;white-space:pre-line}
+pre{padding:14px;background:var(--cream);border-radius:10px;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+#preview{max-height:280px;overflow:auto}
+footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
+@media(max-width:780px){
+  header{padding:16px 3px}.brand{font-size:17px}.offline{font-size:11px}
+  main{grid-template-columns:minmax(0,1fr);border-radius:16px}
+  aside{border-radius:16px 16px 0 0;padding:13px 16px;display:grid;grid-template-columns:1fr auto;align-items:center}
+  nav{grid-row:2;grid-column:1/-1;grid-template-columns:repeat(5,1fr);margin:12px 0 0;gap:3px}
+  nav button{flex-direction:column;justify-content:center;font-size:12px;gap:4px;padding:5px 0}
+  nav b{width:23px;height:23px;font-size:12px}
+  .try{padding:0;border:0;margin:0}.try p,.try svg{display:none}.try button{padding:6px 9px;margin:0;font-size:13px;min-height:38px}
+  form{padding:22px}.fields{margin-top:18px}
+}
+@media(max-width:540px){
+  .pair{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
+  form{padding:20px 16px}.actions{gap:4px}#next{padding:11px 13px;font-size:15px}.brand{gap:5px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="28" height="27" viewBox="0 0 31 29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="M3 12v5M9 7v15M15 3v23M21 10v9M27 6v17"/></svg>Creative Signal Kit</div>
+  <div class="offline"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="10" rx="2"/><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M8 11v2"/></svg>Offline</div>
+</header>
+<noscript>Enable JavaScript to use the offline form, or run <code>python kit.py onboard private/my-brand</code> in the project folder.</noscript>
+<main hidden>
+  <aside>
+    <div class="cap">Brand setup</div>
+    <nav aria-label="Setup steps">
+      <button><b>1</b>Focus</button>
+      <button><b>2</b>People</button>
+      <button><b>3</b>Brand</button>
+      <button><b>4</b>Test</button>
+      <button><b>5</b>Review</button>
+    </nav>
+    <div class="try">
+      <svg viewBox="0 0 162 86" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M3 80h156M34 9v11C34 33 10 29 10 48c0 13 7 22 14 32h44c7-10 14-19 14-32C82 29 58 33 58 20V9"/>
+        <ellipse cx="46" cy="9" rx="12" ry="4"/><path d="M34 19q12 5 24 0M14 38q32 14 64 0M10 48q36 16 72 0M15 64q31 13 62 0M90 44q1 31 13 36h22q12-5 13-36M138 49c23-10 18 17-6 18"/>
+        <ellipse cx="114" cy="44" rx="24" ry="5"/><path d="M92 58q22 8 44 0M95 68q19 6 38 0M111 7v20M101 17h20M137 17v12M131 23h12"/>
+      </svg>
+      <p id="sampleNote">Walk through a first ad for a fictional pottery studio.</p>
+      <button id="switch">Try pottery example</button>
+    </div>
+  </aside>
+  <form id="setup" novalidate autocomplete="off" spellcheck="false">
+    <div id="counter" class="cap"></div>
+    <section>
+      <h1 tabindex="-1">What are you deciding?</h1>
+      <p>Use one ad to define your brand, what to check and how to measure it.</p>
+      <div class="fields">
+        <label>What would you change in your next ad? <small>Optional</small>
+          <input id="decision" placeholder="Should we open with the entrance or a close-up of the clay?">
+        </label>
+        <div class="pair">
+          <label>Brand name<input required id="brand_name" placeholder="Kilnleaf Studio"></label>
+          <label>Product or service <small>Optional</small><input id="product" placeholder="Beginner pottery classes"></label>
+        </div>
+        <div class="pair">
+          <label>First market or site<input required id="location_id" placeholder="Harbour"></label>
+          <label>Destination domain<input required id="host" inputmode="url" autocapitalize="off" placeholder="harbour.kilnleaf.example"></label>
+        </div>
+        <p class="hint">Use a public domain only. Leave out links, personal details, account IDs and credentials. This page keeps answers only until you reload or close it.</p>
+        <details><summary>Already have a brand guide?</summary>
+          <p>Ask your assistant to read <code>skills/brand-onboarding/SKILL.md</code> with approved examples. Let it suggest answers, then review them yourself. Keep account details and original files out of the form.</p>
+        </details>
+      </div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">Who is it for?</h1>
+      <p>Think about the moment someone needs your product. Start with one idea per box. Add more on separate lines to compare later.</p>
+      <div class="fields">
+        <label>Questions customers might ask<textarea required rows="2" id="needs" placeholder="What happens when I arrive for my first class?"></textarea></label>
+        <div class="pair">
+          <label>Audience situations<textarea required rows="2" id="audiences" placeholder="First time visitors"></textarea></label>
+          <label>Message themes<textarea required rows="2" id="themes" placeholder="Studio orientation"></textarea></label>
+        </div>
+        <label>What should people remember? <small>Optional</small><input id="message" placeholder="Show the path from the entrance to the first workbench."></label>
+        <p class="hint">Use situations people describe themselves. A shot of the entrance could answer “Where do I go?” A clay comparison would answer a different question. You’ll choose the first one to test later.</p>
+      </div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">What feels on brand?</h1>
+      <p>Use rules you can verify. Put each direction or phrase on its own line.</p>
+      <div class="fields">
+        <div class="pair">
+          <label>Writing directions<textarea id="voice" required rows="2" placeholder="Explain one step at a time."></textarea></label>
+          <label>Calls to action, preferred first<textarea id="allowed_ctas" required rows="2" placeholder="Explore classes"></textarea></label>
+        </div>
+        <div class="pair">
+          <label>Brand colours <small>Hex, comma separated</small><input required id="palette" placeholder="#763F2D, #F6ECD8"></label>
+          <label>Expected logo name<input required id="mark" placeholder="Harbour wordmark"></label>
+        </div>
+        <label>Phrases to avoid <small>Optional</small><textarea rows="2" id="forbidden_terms" placeholder="Master in a day"></textarea></label>
+        <details><summary>Source notes <small>Optional · local only</small></summary>
+          <div class="fields">
+            <p class="hint">Record a short observation and its source alias. Leave out URLs, names and private data. A source never approves a claim.</p>
+            <div id="refs"></div>
+            <button type="button" id="addref">+ Add a reference</button>
+          </div>
+        </details>
+        <details><summary>Writing examples and review notes <small>Optional</small></summary>
+          <div class="fields">
+            <label>Sample lines in your voice<textarea id="voice_examples" rows="2" placeholder="Meet your wheel. Leave room for both elbows."></textarea></label>
+            <label>Visual rules<textarea id="visual_rules" rows="2" placeholder="Keep the workbench in frame."></textarea></label>
+            <label>Human checks<textarea id="manual_checks" rows="3" placeholder="Check that the entrance matches the studio."></textarea></label>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">What will you test?</h1>
+      <p>Choose one question and a change you can observe. The kit compares your plan with what the ad actually shows.</p>
+      <div class="fields">
+        <label>First customer question<select required id="need"></select></label>
+        <div class="pair">
+          <label>Audience <small>Optional</small><select id="audience"></select></label>
+          <label>Theme <small>Optional</small><select id="theme"></select></label>
+        </div>
+        <div class="pair">
+          <label>Objective<select required id="objective">
+            <option value="">Choose a goal</option>
+            <option value="awareness">Awareness</option><option value="consideration">Consideration</option>
+            <option value="conversion">Conversion</option><option value="retention">Retention</option>
+          </select></label>
+          <label>Starting layout<select id="placement"><option value="portrait">Portrait · 4 × 5</option><option value="vertical">Vertical · 9 × 16</option></select></label>
+        </div>
+        <label>What change do you expect, and how could you spot it?
+          <textarea required id="hypothesis" rows="2" placeholder="After seeing the route, a new visitor can describe where class begins."></textarea>
+        </label>
+        <div class="pair">
+          <label>Primary metric <small>Optional</small><select id="primary_metric">
+            <option value="">Leave open</option>
+            <option value="outbound_ctr_pct">Outbound click-through rate</option>
+            <option value="cost_per_outbound_click">Cost per outbound click</option>
+            <option value="inquiries">Inquiries</option>
+            <option value="cost_per_inquiry">Cost per inquiry</option>
+            <option value="qualified_inquiries">Qualified inquiries</option>
+            <option value="cost_per_qualified_inquiry">Cost per qualified inquiry</option>
+            <option value="impressions">Impressions</option>
+            <option value="outbound_clicks">Outbound clicks</option>
+          </select></label>
+          <label>Tags to collect<select id="tag_mode">
+            <option value="compact">Compact · core tags</option><option value="full">Full · includes sound and story</option>
+          </select></label>
+        </div>
+        <details><summary>Reporting and integrations <small>Optional</small></summary>
+          <div class="fields">
+            <fieldset id="report_by"><legend>Compare by</legend>
+              <p class="hint">Use revisions before tagging. Other breakdowns need observed labels.</p>
+              <div class="choices">
+                <label><input type="checkbox" value="revision_id" checked>Revision</label>
+                <label><input type="checkbox" value="angle">Angle</label>
+                <label><input type="checkbox" value="need">Customer question</label>
+                <label><input type="checkbox" value="hook_tactic">Opening tactic</label>
+                <label><input type="checkbox" value="intended_audience">Audience</label>
+                <label><input type="checkbox" value="messaging_theme">Theme</label>
+              </div>
+            </fieldset>
+            <label>Default breakdown<select id="first_split"></select></label>
+            <fieldset id="integrations"><legend>Add a reminder to explore</legend>
+              <p class="hint">These choices only add checklist items. Services stay disconnected.</p>
+              <div class="choices">
+                <label><input type="checkbox" value="csv">CSV</label>
+                <label><input type="checkbox" value="meta">Meta</label>
+                <label><input type="checkbox" value="gemini_tag">Gemini tagging</label>
+                <label><input type="checkbox" value="gemini_write">Gemini writing</label>
+                <label><input type="checkbox" value="gemini_embed">Gemini embeddings</label>
+                <label><input type="checkbox" value="custom">Custom source</label>
+              </div>
+            </fieldset>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section hidden>
+      <h1 tabindex="-1">Review your answers</h1>
+      <p id="reviewIntro"></p>
+      <dl id="summary"></dl>
+      <details><summary>Check all answers and generated IDs</summary><pre id="preview" tabindex="0"></pre></details>
+      <p class="hint">Keep this file private. The starter leaves rights, logo verification, copy and claims open for review. No services connect.</p>
+      <h2>Build the starter after download</h2>
+      <p>Save <code>answers.json</code> in the kit’s <code>private</code> folder. Create that folder if needed. From the project root, run this with a fresh output folder.</p>
+      <pre>python kit.py onboard private/my-brand --answers private/answers.json</pre>
+      <p>Open <code>private/my-brand/index.html</code> for a summary. Use <code>--workspace private/my-brand</code> to carry the same choices into the kit.</p>
+    </section>
+    <div id="alert" role="alert"></div>
+    <div class="actions">
+      <button id="back" type="button">← Back</button>
+      <button id="next" type="submit">Continue →</button>
+    </div>
+    <p class="hint" id="status" role="status"></p>
+  </form>
+</main>
+<footer>No uploads or autosave. Review every answer for sensitive details before downloading.</footer>
+<script>
+"use strict";
+const example = {
+  "workspace_id": "kilnleaf",
+  "brand_name": "Kilnleaf Studio",
+  "location_id": "harbour",
+  "host": "harbour.kilnleaf.example",
+  "mark": "harbour-wordmark",
+  "voice": ["Name the tool in the shot.", "Explain one step at a time."],
+  "palette": ["#763F2D", "#F6ECD8", "#183E38"],
+  "allowed_ctas": ["Explore classes", "See the studio"],
+  "forbidden_terms": ["master in a day", "guaranteed results"],
+  "needs": {
+    "first_visit": "What happens when I arrive for my first class?",
+    "choose_clay": "How do I choose the clay for my project?"
+  },
+  "audiences": ["first_time_visitors", "returning_makers"],
+  "themes": ["studio_orientation", "material_choices"],
+  "need": "first_visit",
+  "objective": "consideration",
+  "placement": "portrait",
+  "hypothesis": "Opening with a view from the entrance will help a first-time visitor describe where the class begins.",
+  "manual_checks": [
+    "Show the correct entrance for this studio.",
+    "Keep names on the sign-in sheet out of frame.",
+    "Have the studio lead verify the sequence of steps."
+  ],
+  "tag_mode": "full",
+  "report_by": ["revision_id", "need", "hook_tactic"],
+  "integrations": ["csv"],
+  "decision": "Which first-visit question should the ad answer?",
+  "product": "Beginner pottery classes",
+  "message": "Show the path from the entrance to the first workbench.",
+  "audience": "first_time_visitors",
+  "theme": "studio_orientation",
+  "primary_metric": "inquiries",
+  "visual_rules": ["Use a wide shot of the entrance before the close-up."],
+  "voice_examples": ["Here’s where your first class begins."],
+  "references": [
+    {"id":"first-visit-guide","kind":"template","basis":"documented","note":"Show the entrance before the workbench.","as_of":"2026-11-03"},
+    {"id":"class-sample","kind":"voice","basis":"observed","note":"The example uses short questions.","as_of":"2026-10-21"}
+  ]
+};
+const get = id => document.getElementById(id);
+const sections = Array.from(document.querySelectorAll("section"));
+const steps = Array.from(document.querySelectorAll("nav button"));
+const value = id => get(id).value.trim();
+const lines = id => value(id).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const palette = () => value("palette").split(/[,\s]+/).filter(Boolean);
+const checked = id => Array.from(get(id).querySelectorAll(":checked"), el => el.value);
+const display = id => get(id).selectedOptions[0]?.textContent || "";
+let current = 0, sample = false, dirty = false, invalid = null;
+const sensitive = /:\/\/|www\.\S+\/|\S+@\S+|\bbearer\s+|-----BEGIN |\b(?:api[_ -]?key|token|secret|password)\s*[:=]|\b(?:sk-|ghp_|AIza|EAA)[\w-]{16,}|\b\d{12,}\b/i;
+
+function slug(text, fallback) {
+  const base = text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "");
+  if (!base) return fallback;
+  return (/^[a-z]/.test(base) ? base : "item_" + base).slice(0, 71);
+}
+function labels(id) {
+  return lines(id).map((text, i) => {
+    // Keep the example's short aliases only while that question is unchanged.
+    const match = sample && id === "needs" && Object.keys(example.needs).find(key => example.needs[key] === text);
+    return [match || slug(text, id + "_" + (i + 1)), text];
+  });
+}
+function updateChoices(preferred = {}) {
+  for (const [id, source] of [["need", "needs"], ["audience", "audiences"], ["theme", "themes"]]) {
+    const field = get(id), previous = preferred[id] || field.value;
+    const choices = labels(source);
+    field.replaceChildren(new Option(id === "need" ? "Choose a question" : "Leave open", ""));
+    for (const [key, text] of choices) field.add(new Option(text.replaceAll("_"," "), key));
+    if (choices.some(([key]) => key === previous)) field.value = previous;
+    else if (choices.length === 1) field.value = choices[0][0];
+  }
+}
+function clearError() {
+  get("alert").textContent = "";
+  if (invalid) {
+    invalid.removeAttribute("aria-invalid");
+    invalid.removeAttribute("aria-describedby");
+    invalid = null;
+  }
+}
+function fail(field, text) {
+  const panel = field.closest("details");
+  if (panel) panel.open = true;
+  invalid = field;
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", "alert");
+  get("alert").textContent = text;
+  field.focus();
+  return false;
+}
+function valid() {
+  clearError();
+  for (const field of sections[current].querySelectorAll("input:not([type=checkbox]),textarea,select")) {
+    const id = field.id, entries = lines(id);
+    if (field.required && !entries.length) return fail(field, "Fill in this field to continue.");
+    if (entries.some(x => sensitive.test(x))) return fail(field, "Remove links, contact details, account IDs or credentials.");
+    if (entries.some(x => /[\p{C}\p{Zl}\p{Zp}]/u.test(x) || /[^\S ]/u.test(x)))
+      return fail(field, "Use plain text with regular spaces.");
+    if (entries.length > 2048 || entries.some(x => x.length > 2000)) return fail(field, "Shorten this answer. Use up to 2,000 characters per line.");
+    if (["visual_rules","voice_examples"].includes(id) && (new Set(entries).size!==entries.length || entries.length>(id==="visual_rules"?20:10)))return fail(field,"Use distinct entries. The limit is 10 voice examples or 20 visual rules.");
+    if (id.startsWith("ref_alias") && !/^[a-z][a-z0-9_-]{0,70}$/.test(value(id)))return fail(field,'Use a short lowercase source ID without spaces.');
+    if (id.startsWith("ref_date") && !/^\d{4}-\d{2}-\d{2}$/.test(value(id)))return fail(field,'Enter a valid source date.');
+    if (id.startsWith("ref_alias") && sourceNotes().filter(x=>x.id===value(id)).length>1)return fail(field,'Use a unique source ID.');
+    if (["decision","product","message"].includes(id) && value(id).length>2000)return fail(field,"Use a shorter line.");
+    if (id === "host" && !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value(id)))
+      return fail(field, "Enter just the domain, like shop.example. Leave out paths and query parameters.");
+    if (["audiences","themes","needs"].includes(id)) {
+      const keys = labels(id).map(([key]) => key);
+      if (keys.some(key => ["unclear","inapplicable"].includes(key))) return fail(field, "Choose a different label. The kit reserves “unclear” and “inapplicable”.");
+      if (new Set(keys).size !== keys.length) return fail(field, "Give each item a distinct short name or question so its ID is unique.");
+      if (id !== "needs" && keys.length > 256) return fail(field, "Use at most 256 labels.");
+    }
+    if (id === "palette" && (!palette().length || palette().some(x => !/^#[0-9a-f]{6}$/i.test(x))))
+      return fail(field, "Enter six-digit colours like #763F2D, #F6ECD8.");
+    if (id === "allowed_ctas" && (new Set(entries).size !== entries.length || entries.length > 100))
+      return fail(field, "Use up to 100 distinct calls to action.");
+    if (id === "forbidden_terms") {
+      const clean = x => x.normalize("NFKC").toUpperCase().toLowerCase().replace(/\s+/g, " ");
+      if (entries.some(term => lines("allowed_ctas").some(cta => clean(cta).includes(clean(term)))))
+        return fail(field, "A call to action contains a phrase to avoid. Check both lists.");
+    }
+  }
+  if (current === 3 && !checked("report_by").length) return fail(get("report_by").querySelector("input"), "Choose a comparison. Revision works even without tags.");
+  return true;
+}
+let seq=0;
+function sourceNotes(){
+ return [...get("refs").children].map(row=>{
+  const [id,kind,basis,date,note]=row.querySelectorAll("input,select");
+  return {id:id.value.trim(),kind:kind.value,basis:basis.value,as_of:date.value,note:note.value.trim()};
+ });
+}
+function addSource(record={}){
+ if (get("refs").children.length>=60)return;
+ const key=++seq;
+ const row=document.createElement('fieldset');row.className="fields";
+ const field=(caption,tag,prop,alias,options)=>{
+  const lab=document.createElement("label"),input=document.createElement(tag);
+  input.id="ref_"+alias+key;input.required=true;
+  if(options)for(const choice of options)input.add(new Option(choice,choice));
+  if(alias==='date')input.type="date";
+  if(record[prop]) input.value=record[prop];
+  lab.append(caption,input);row.append(lab);
+ };
+ field("Source ID · e.g. style-guide","input","id","alias");
+ field("Category","select","kind","kind",["product","voice","visual","audience","campaign","template"]);
+ field("Basis","select","basis","basis",["observed","documented","inferred","conflict"]);
+ field("Source date","input","as_of","date");field("What does this source tell us?","input","note","note");
+ const remove=document.createElement('button');remove.type='button';remove.textContent='Remove source';
+ remove.onclick=()=>{row.remove();dirty=true;clearError()};row.append(remove);
+ get("refs").append(row);
+}
+get("addref").onclick=()=>{addSource();dirty=true};
+function splitOptions(){
+ const input=get("first_split"),previous=input.value;
+ input.replaceChildren();
+ for(const id of checked("report_by"))input.add(new Option(id.replaceAll("_"," "),id));
+ if(checked("report_by").includes(previous))input.value=previous;
+}
+get("report_by").onchange=splitOptions;
+function answers() {
+  const name = value("brand_name");
+  const result = {
+    workspace_id: sample && name === example.brand_name ? example.workspace_id : slug(name, "brand"),
+    brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
+    mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
+    allowed_ctas: lines("allowed_ctas"), forbidden_terms: lines("forbidden_terms"),
+    needs: Object.fromEntries(labels("needs")), audiences: labels("audiences").map(([key]) => key),
+    themes: labels("themes").map(([key]) => key), manual_checks: lines("manual_checks"),
+    report_by: checked("report_by"), integrations: checked("integrations")
+  };
+  for (const id of ["need","objective","placement","hypothesis","tag_mode","audience","theme","product","decision","message","primary_metric"])
+    if (value(id)) result[id] = value(id);
+  for (const id of ["visual_rules","voice_examples"]) if (value(id)) result[id] = lines(id);
+  if(get("first_split").value)result.report_by=[get("first_split").value,...result.report_by.filter(x=>x!==get("first_split").value)];
+  if(sourceNotes().length)result.references=sourceNotes();
+  return result;
+}
+function review() {
+  const a = answers();
+  get("reviewIntro").textContent = sample ? "You’re using the fictional pottery example. Choose Start blank for a real brand." :
+    "Check the first brief below. Use the steps to edit your choices before downloading.";
+  get("summary").replaceChildren();
+  const rows = [
+    ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
+    ["Decision", a.decision], ["Question", a.needs[a.need]],
+    ["Audience", a.audience && display("audience")], ["Theme", a.theme && display("theme")],
+    ["Message", a.message], ["First ad", [display("objective"), display("placement"), a.allowed_ctas[0]].join(" · ")],
+    ["Prediction", a.hypothesis], ["Metric", a.primary_metric && display("primary_metric")],
+    ["Compare", display("tag_mode") + " · " + a.report_by.map(key => key.replaceAll("_", " ")).join(", ")],
+    ["Source notes", (a.references||[]).map(r=>r.id+" · "+r.basis).join(", ")], ["Reminders", a.integrations.join(", ")], ["Human checks", a.manual_checks.join("\n")]
+  ];
+  for (const [label, text] of rows) if (text) {
+    const term = document.createElement("dt"), description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = text;
+    get("summary").append(term, description);
+  }
+  get("preview").textContent = JSON.stringify(a, null, 2) + "\n";
+}
+function show(index, focus = true) {
+  clearError();
+  current = index;
+  sections.forEach((section, i) => {
+    section.hidden = i !== index;
+    steps[i].disabled = i > index;
+    if (i === index) steps[i].setAttribute("aria-current", "step");
+    else steps[i].removeAttribute("aria-current");
+  });
+  if (index === 3) {updateChoices();splitOptions();}
+  if (index === 4) review();
+  get("counter").textContent = "Step " + (index + 1) + " of 5" + (sample ? " · Fictional example" : "");
+  get("back").hidden = index === 0;
+  get("next").textContent = index === 4 ? "Download answers.json" : index === 3 ? "Review answers →" : "Continue →";
+  get("status").textContent = "";
+  if (focus) {
+    sections[index].querySelector("h1").focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
+}
+get("switch").onclick = () => {
+  if (dirty && !window.confirm("Replace your current answers? Unsaved edits will be lost.")) return;
+  sample = !sample;
+  get("setup").reset();get("refs").replaceChildren();get("first_split").replaceChildren();
+  get("preview").textContent = "";
+  get("summary").replaceChildren();
+  document.querySelectorAll("details").forEach(panel => panel.open = false);
+  if (sample) {
+    for(const record of example.references)addSource(record);
+    for (const [key, text] of Object.entries(example)) {
+      const field = get(key);
+      if (!field) continue;
+      if (field.tagName === "FIELDSET") {
+        field.querySelectorAll("input").forEach(box => box.checked = text.includes(box.value));
+      } else if (key === "needs") field.value = Object.values(text).join("\n");
+      else if (Array.isArray(text)) field.value = text.join(key === "palette" ? ", " : "\n");
+      else field.value = text;
+    }
+  }
+  updateChoices(sample ? example : {});
+  dirty = false;
+  get("sampleNote").textContent = sample ? "You’re trying a fictional studio. Clear the example before entering brand details." : "Walk through a first ad for a fictional pottery studio.";
+  get("switch").textContent = sample ? "Start blank" : "Try pottery example";
+  show(0);
+};
+steps.forEach((button, index) => button.onclick = () => show(index));
+get("setup").oninput = () => { dirty = true; clearError(); };
+get("back").onclick = () => show(current - 1);
+get("setup").onsubmit = event => {
+  event.preventDefault();
+  if (!valid()) return;
+  if (current < 4) return show(current + 1);
+  const file = new Blob([get("preview").textContent], {type:"application/json"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "answers.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  get("status").textContent = "Download requested. Check your downloads for answers.json, then run the command above.";
+};
+show(0, false);
+document.querySelector("main").hidden = false;
+</script>
+</body>
+</html>

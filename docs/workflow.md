@@ -14,6 +14,10 @@ Driftloom is a fictional bag brand. Its approved claim covers replaceable zipper
 
 Open [the synthetic review](../examples/demo.html) locally. Select a coverage cell to see the revisions behind it. Change the grouping to headline tactic. Inspect the difference between observed tags and the intended brief, then expand a finding. **Record feedback** downloads a private JSON event. It never sends anything or changes a rule. The event's local reviewer role is a placeholder, not authentication.
 
+## Already set up a brand?
+
+Use the [workspace shortcut](onboarding.md) in place of separate configuration paths. With a folder from the wizard, `python kit.py --workspace private/my-brand status` validates the linked files. The optional `packet` command previews the context for a writing skill. The standalone instructions below also support existing installations.
+
 ## Bring your own exports
 
 Run commands from the checkout with Python 3.11 or newer and the environment activated.

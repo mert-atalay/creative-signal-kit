@@ -2,6 +2,12 @@
 
 Both commands below send content to Google and may incur charges. For local review, use `python kit.py review private/batch.json` instead.
 
+## With a brand workspace
+
+Preview the text payload locally with `python kit.py --workspace private/my-brand packet brief-synthesis --output private/draft-packet.md`. Run the same skill and optional assignment through `write` only after checking it. The packet includes the product, decision, customer question, chosen message, CTA, voice, examples, visual guidance, reporting goal and confirmed wording referenced by this brief that is current and in scope. Source notes, unselected claim records and manual checks are excluded. You can still disclose sensitive material in an assignment or user-defined field. Review the entire packet before sharing.
+
+For `tag`, customer question text is withheld by default. Explicit `--share-glossary` sends every need ID and its definition, without disclosing the selected need. Document the recipe change. The commands below use the standalone profile flags and show their data boundaries.
+
 ## Before sending anything
 
 1. Confirm permission to send the exact content for this purpose. Review your provider account's terms, retention and billing settings. Remove private metadata, signed links and unnecessary personal information **before** preparing a revision. The adapter sends the original bytes, including embedded metadata and audio.

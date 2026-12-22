@@ -40,6 +40,10 @@ Identifiers and policy names start with a lowercase ASCII letter and contain up 
 
 Within the workspace, platform, account, usage and day identify a fact. Repeated equivalent facts count once and increment `duplicate_rows`. Conflicting records stop the report, even when the currency or reporting policy differs. Use a corrected replacement file for late changes. The importer cannot detect overlapping facts under different usage IDs. See the [connector guide](connectors.md) for source checks.
 
+## Use a workspace
+
+Pass `--workspace private/my-brand` before `analyze` to use the first configured reporting split and see the primary result for each scope. Use `--split` to override. The CLI applies the configured confidence floor, like the visual board. Drafts stay in a separate reconciliation bucket and never receive delivery credit under a guessed tag. A selected category without labels remains missing.
+
 ## Read the report
 
 Each entry in `scopes` keeps one platform, account, currency, objective, attribution policy and cutoff together. Spend and costs use that scope’s currency. Dates describe the rows present. Missing days remain absent. Coverage is always `supplied_rows_only`.
@@ -48,7 +52,7 @@ Each scope has `totals` and a list of `groups`. Choose one split per run.
 
 - Use `revision_id`, `execution_id`, `concept_id`, `format`, `location_id` or `placement` for batch metadata. Location and placement describe the version supplied in the batch. Check the historical assignment before using them to interpret delivery.
 - Use an axis present in `vision.axes`, such as `messaging_theme`, `hook_tactic` or `proof_type`, for recorded observations. A tag describes the whole revision. Each carousel and video receives its delivery once.
-- Groups with a null `value` retain the spend for `unmatched` revisions, `incomplete_revision` records or a `missing_annotation`. Recorded `unclear` and `inapplicable` values stay distinct.
+- Groups with a null `value` retain the spend for `unmatched` revisions, `incomplete_revision` records, a `draft_revision` or a `missing_annotation`. Recorded `unclear` and `inapplicable` values stay distinct.
 
 Group `weeks` start on Monday. A week is `balanced` when each observed usage and revision pair has seven daily records in that group. The report gives `outbound_ctr_change_pp` only for mapped groups in adjacent balanced weeks with identical pairs and defined rates. It subtracts the earlier rate from the later one in percentage points. A balanced week can still omit an entire usage from the source.
 

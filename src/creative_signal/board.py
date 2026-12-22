@@ -105,6 +105,7 @@ def snapshot(brand, tax, batch, path, previews):
             tags=labels,
             parts=len(u["parts"]),
             concept=u["concept_id"],
+            execution=u["execution_id"],
             placement=u["placement"],
         )
         if u["checks"]["rights"] == "documented":
@@ -160,8 +161,10 @@ def snapshot(brand, tax, batch, path, previews):
     )
 
 
-def board(brand, tax, batch, path, previews=()):
+def board(brand, tax, batch, path, previews=(), *, preferences=None):
     value = snapshot(brand, tax, batch, path, previews)
+    if preferences:
+        value["preferences"] = preferences
     content = (
         json.dumps(value, allow_nan=False, separators=(",", ":"))
         .replace("<", r"\u003c")

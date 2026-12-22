@@ -18,13 +18,17 @@
 | Are we repeating ourselves or running a deliberate test? | [Preflight review](examples/demo.html) | [Check creative diversity](docs/andromeda.md) |
 | Which labels can I trust on my own ads? | [Model comparison](examples/benchmark.html) | [Compare three trials per method](docs/benchmark.md) |
 | What changed week over week? | [Delivery report](examples/metrics.html) | [Understand the calculations](docs/analytics.md) |
-| How do I adapt this to our product and brand? | [Example interview answers](examples/onboarding.json) | [Use the interview or local wizard](docs/onboarding.md) |
+| How do I adapt this to our brand? | [Start the offline interview](examples/start.html) | [See a finished workspace](examples/workspace.html) |
 
-### Set up with an assistant
+### Start with the decision your team needs to make
 
-Give your preferred LLM a clean copy of this repository and paste the prompt below. You can skip the interview and configure the files directly.
+**In a browser** — open [Brand setup](examples/start.html) locally. Choose **Try pottery example** to rehearse the five steps. Start blank to set your product, audience, message, review rules and success metric. Download your answers for the local CLI. No account or network access is needed.
 
-> Follow [the brand onboarding skill](skills/brand-onboarding/SKILL.md). Ask what decision my team needs to make. Help me brainstorm customer needs and useful creative tags. Ask one or two questions at a time. Test my guardrails on a fictional ad, recommend compact or full tagging and prepare the answers JSON for my review. Leave all integrations disconnected.
+**With an assistant** — give your preferred LLM a clean copy of the kit and this prompt. The interview is optional and works in your language.
+
+> Use the brand onboarding skill. Ask what decision I need to make. Start with the sources I approve and ask one missing question at a time. Help me brainstorm the customer need, the message and the evidence we should look for. Rehearse one example before saving. Keep guesses separate from confirmed rules. Leave integrations disconnected.
+
+[![Five-step offline brand setup using a fictional pottery studio](docs/setup-preview.png)](examples/start.html)
 
 [![How the kit connects brand needs, creative evidence, decisions and delivery](docs/workflow.svg)](docs/workflow.md)
 
@@ -43,13 +47,24 @@ On Windows use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerSh
 
 Open `private/board.html`. Select **Cost / qualified** to reorder the gallery, press **+** on two ads and choose **Compare**. Open **Patterns** to group the same delivery by hook, theme or angle. Switch locations and check whether the same conclusion holds. Select the title of a carousel to see its cards and the evidence for its tags.
 
-### Use your own brand
+### One workspace for the whole review
+
+Move the downloaded answers file into a private folder. Run the command below from the project root. For a terminal-only interview, omit the answers option.
 
 ```sh
-python kit.py onboard private/my-brand
+python kit.py onboard private/my-brand --answers private/answers.json
+python kit.py --workspace private/my-brand status
+python kit.py --workspace private/my-brand packet brief-synthesis --output private/brief-packet.md
 ```
 
-The optional interview creates a brand policy, taxonomy, evaluation criteria, first brief, assignment and checklist. For a repeatable setup, use `python kit.py onboard private/my-brand --answers private/answers.json` instead. Your answers stay local. Review the defaults before use. Approval and credentials are never inferred.
+Open `private/my-brand/index.html`. It links the customer question to a proposed message, a creative test and its success measure. The packet lets you inspect the writing instructions and context before sending anything. Try the [sample answers](examples/brand-session.json) and [finished summary](examples/workspace.html) first.
+
+| Your choice | Where it takes effect |
+|---|---|
+| Audience, need and message | Brief synthesis and concept direction. The reviewer checks the intended theme and audience **after** vision tagging. |
+| Brand voice, visual rules and proof | Writing packets, approved wording, local checks and a human review list. |
+| What to tag | Model vocabulary, brand-specific schemas, evaluation criteria and board groupings. |
+| How to measure it | First breakdown in analysis and the board's selected metric. Missing outcomes stay unavailable. |
 
 **Compact** has seven messaging angles, seven whole-ad fields and six visual fields per card or interval. **Full** supports 19 whole-ad and 14 visual fields. Use the smallest set that changes a decision. [Choose a taxonomy](docs/calibration-playbook.md) · [Read the field definitions](docs/vision.md)
 
@@ -58,8 +73,8 @@ The optional interview creates a brand policy, taxonomy, evaluation criteria, fi
 Edit the generated config and brief, then use an approved local still. Supply multiple images in card order for a carousel. MP4 intake requires `ffprobe`.
 
 ```sh
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json prepare private/my-brand/brief.json --media private/ad.png --output private/batch.json
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json report private/batch.json --output private/review.html
+python kit.py --workspace private/my-brand prepare --media private/ad.png --output private/batch.json
+python kit.py --workspace private/my-brand report private/batch.json --output private/review.html
 ```
 
 [![Coverage map and preflight with Ready, Refine and Hold decisions](docs/review-preview.png)](examples/demo.html)
@@ -71,7 +86,7 @@ python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/ta
 Use verified creative revisions and an [authorized daily CSV](docs/analytics.md). The board keeps accounts, currencies, objectives, attribution policies and reporting cutoffs separate. Drafts stay out of results. Regenerate the board when a new export arrives.
 
 ```sh
-python kit.py --brand private/my-brand/brand.json --taxonomy private/my-brand/taxonomy.json board private/verified-batch.json private/delivery.csv --previews private/ad.png --output private/board-updated.html
+python kit.py --workspace private/my-brand board private/verified-batch.json private/delivery.csv --previews private/ad.png --output private/board-updated.html
 ```
 
 The [sample campaign](examples/board/) includes six source pictures and a generator. The kit also accepts delivery data without previews. No database or hosted application is required.
@@ -100,11 +115,11 @@ The demo and offline reports need no keys. Each optional connector has a separat
 | [Meta Insights](docs/meta.md) | `META_ACCESS_TOKEN`, `META_AD_ID` and supported API version | Read daily delivery for a single explicitly mapped ad. No publishing or budget changes. |
 | [Other tools](docs/connectors.md) | Your own export or observer implementation | Map delivery to the CSV contract or supply structured observations. |
 
-For example, set `GEMINI_API_KEY` in the environment and replace `MODEL_ID` below. The command sends the assignment, selected skill and brand context, including the claims register, to Google. Review those inputs first. Provider charges can apply.
+For example, set `GEMINI_API_KEY` in the environment and replace `MODEL_ID` below. Review the matching packet first. The workspace command sends the assignment, selected skill, writing and visual directions, examples and eligible wording to Google. Reference notes and reviewer reminders remain local. Provider charges can apply.
 
 ```sh
-python kit.py --brand private/my-brand/brand.json write concept-diversification \
-  private/my-brand/assignment.txt --model MODEL_ID --allow-upload \
+python kit.py --workspace private/my-brand write concept-diversification \
+  --model MODEL_ID --allow-upload \
   --output private/concepts.md
 ```
 

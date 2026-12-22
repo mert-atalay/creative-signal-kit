@@ -204,24 +204,32 @@ def _weeks(rows, mapped):
     return weeks
 
 
-def _group(unit, split):
+def _group(unit, split, minimum=0):
     if unit is None:
         return "unmatched", None
+    if unit.get("status") == "draft":
+        return "draft_revision", None
     if unit["completeness"] != "full":
         return "incomplete_revision", None
     if split in DIMENSIONS:
         return "mapped", unit[split]
     tag = (unit["vision"] or {}).get("axes", {}).get(split)
+    if tag and tag["value"] != "inapplicable" and (tag["confidence"] or 0) < minimum:
+        return "mapped", "unclear"
     return ("mapped", tag["value"]) if tag else ("missing_annotation", None)
 
 
-def analyze(batch: dict, path: Path, split: str) -> dict:
+def analyze(batch: dict, path: Path, split: str, *, minimum=0, known_axes=()) -> dict:
     """Join once per revision, retaining unmapped rows in a separate bucket."""
     units = {u["revision_id"]: u for u in batch["units"]}
     if len(units) != len(batch["units"]):
         raise ValueError("Duplicate revision in batch")
-    if split not in DIMENSIONS and not any(
-        split in (u["vision"] or {}).get("axes", {}) for u in units.values()
+    if (
+        split not in DIMENSIONS
+        and split not in known_axes
+        and not any(
+            split in (u["vision"] or {}).get("axes", {}) for u in units.values()
+        )
     ):
         raise ValueError("Choose a creative dimension or vision axis in the batch")
     try:
@@ -236,7 +244,7 @@ def analyze(batch: dict, path: Path, split: str) -> dict:
     for key, rows in sorted(scopes.items()):
         groups = defaultdict(list)
         for row in rows:
-            groups[_group(units.get(row["revision_id"]), split)].append(row)
+            groups[_group(units.get(row["revision_id"]), split, minimum)].append(row)
         results.append(
             dict(
                 **dict(zip(SCOPE, key)),
