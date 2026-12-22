@@ -291,7 +291,7 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
 #name,.big,.value,.cardtitle,h2,h3,.delta,.brand,.mini strong,.finding strong{font-weight:600}
 .plot-caption{margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:5px 10px}
 .plot-caption .plot-values{margin-top:0}
-.scale-toggle{color:var(--pine);font-size:12px;text-underline-offset:3px;text-decoration:underline;padding:2px 4px;font-weight:600}
+.scale-toggle{min-height:28px;color:var(--pine);font-size:12px;text-underline-offset:3px;text-decoration:underline;padding:2px 4px;font-weight:600}
 .stat-row .delta{font-size:13px}
 #dialog .summary-card .text{display:flex;flex-direction:column;align-self:stretch;justify-content:center}
 #dialog .summary-card .result-total{margin-top:auto}
@@ -389,6 +389,9 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
  #results td:has(.row-check)::before{width:100%}
  #results td .row-check{margin-top:5px}
 }
+#mix{border-left:3px solid var(--pine);padding:10px 14px;background:#edf3e9;border-radius:4px 10px 10px 4px;margin-bottom:16px;overflow-wrap:anywhere}
+#mix strong{display:block;font-size:15px}
+#mix.reversed{background:#fff2d8;color:#653509;border-left-color:#a55413}
 </style>
 </head>
 <body>
@@ -398,6 +401,7 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
 <section class="hero spread"><div><h1>Creative board</h1><div class="sub" id="caption"></div></div>
 <div class="row branch"><select aria-label="Reporting scope" id="account"></select><select aria-label="Location" id="location"><option value="">All locations</option></select><select aria-label="Date range" id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="28">Last 28 days</option><option value="0">Full period</option></select></div></section>
 <div id="notice" role="status" hidden></div>
+<aside id="mix" role="status" hidden></aside>
 <section class="overview" aria-label="Performance overview">
   <div class="kpis" id="kpis" role="group" aria-label="Choose a metric"></div>
   <div class="plot-panel" id="overview-panel">

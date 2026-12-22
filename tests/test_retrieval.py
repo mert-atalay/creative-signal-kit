@@ -300,6 +300,17 @@ class RecallTests(TestCase):
             with self.subTest(args), self.assertRaises(ValueError):
                 self.recall(**args)
 
+    def test_all_builtin_treatments_have_reviewed_static_descriptions(self):
+        from src.creative_signal.retrieval import _OPENINGS, _ANGLES, _FRAMING
+
+        for name in ("focus", "taxonomy", "strategy"):
+            t=read(ROOT/f"config/{name}.json")
+            self.assertFalse(set(t["axes"]["hook_tactic"])-{"none"}-set(_OPENINGS))
+            self.assertFalse(set(t["axes"]["angle"])-set(_ANGLES))
+            self.assertFalse(set(t["frames"].get("framing",[]))-set(_FRAMING))
+        self.assertNotIn("none",_OPENINGS)
+        self.assertNotIn("unclear",_OPENINGS)
+
     def test_unknown_custom_taxonomy_strings_never_become_directions(self):
         private = "business_private"
         self.tax["axes"]["hook_tactic"].append(private)

@@ -9,7 +9,7 @@ A designer needs to know which idea to keep, which one failed and whether the le
 ## Try the story
 
 1. Open **Outcomes**. In Northport, the reviewer asked to open with a demonstration. The Lakeside test resulted in a different instruction. Hillcrest was inconclusive.
-2. Open **Memory use**. Inspect the Northport draft. Its receipt names the source, guidance and evidence. No model received the fictional input.
+2. Open **Memory use**. Inspect the Northport draft and expand **Inspect evidence → Sources considered**. See the link from a draft to the reviewer direction, decision and underlying observations. No model received the fictional input.
 3. Open **Performance** to inspect the underlying ad versions. The numbers are observations. A human records the outcome of a separate test.
 4. Open **Next tests**, choose a proposed test and download a decision. A download alone changes nothing. Import it explicitly into the matching workspace.
 
@@ -70,6 +70,30 @@ Without the watcher, workspace ad generation checks the inbox on demand. Use `le
 
 The HTML files are snapshots. A browser cannot read the local ledger or run a job. Keep earlier [full context exports](context.md) if you need to reproduce past evidence after corrections. The dashboard shows recent import receipts. The underlying history retains earlier events.
 
+The kit describes supported opening devices, angles and framing using fixed language. A label describes the earlier ad. Only an explicit reviewer decision can supply a reviewed instruction. Unknown custom labels and private notes are never copied verbatim into the automatic guidance.
+
+## When an ad runs in several campaigns
+
+A strong overall click rate can reflect which campaign received more impressions. Compare the same two ads within each campaign and ad set. If combining comparable groups reverses the ranking, **Next tests** flags the change. Check the individual rows in **Performance** before choosing a control.
+
+Include local aliases in your [daily export](analytics.md) when the same ad runs in different settings. Use `campaign_id` for the campaign, `adset_id` for its ad set and `comparison_group` for another distinction such as prospecting or returning customers. Keep each delivery use separate. Never enter a provider ID, customer record or personal identifier.
+
+When several delivery groups match a brief, the kit withholds a recommendation until you select one. Use the same aliases on `packet`, `write` or `create-ad`. For example, with existing data for this exact group and a fresh output path, run the following.
+
+```sh
+python kit.py --workspace private/brand packet brief-synthesis \
+  --campaign-id spring --adset-id west --comparison-group prospecting \
+  --output private/spring-brief.md
+```
+
+Choose only fields present in your data. If the same campaign alias appears in different ad accounts, add `--account-ref` and, when needed, `--platform` to the group selection. Use local aliases from the CSV. With no unique match, the kit abstains. A new ad may share a lesson with another version when its market, need, objective, placement, format and selected group agree. An ad set requires its campaign. The short list can show five matches. The local receipt keeps every considered comparison, direction, warning and evidence reference, including conflicts beyond that list. These references stay outside the model request. Receipts from previous releases retain their original detail.
+
+## When the inbox needs attention
+
+Check **Imports**. Current rejections stay visible even after 100 later imports. Past rejections remain in the event history after a file is corrected or moved. The displayed numbers reflect accepted rows only.
+
+While any current CSV is rejected, the workspace pauses decisions and guidance for new drafts. You can still make a local design or brief from your own inputs. The local agent packet withholds evidence. Fix the source, run `learn sync` and inspect a fresh preview before sending a creative request. A previously issued confirmation cannot authorize a request while the scan is incomplete.
+
 ## Record a real test
 
 **First choose the outcome you need.** A cost or click-rate comparison can generate an eligible hypothesis. Volume alone cannot distinguish more effective creative from more delivery. Use the workspace's selected primary metric for actual generation. To inspect a different metric on its own, export a separate report.
@@ -85,7 +109,7 @@ Select **Test**, **Hold** or **Discard** from a suggestion. Download the file an
 python kit.py --workspace private/brand learn decide private/decision.json
 ```
 
-Open the refreshed dashboard before the next decision. A stale or unrelated snapshot will be rejected. To close a planned test, use **Review outcome** with the original metric on a later date. Choose **Supported**, **Contradicted** or **Inconclusive**. Supply an opaque reference to the actual study. A person is responsible for validating the study. The kit checks the reference and scope, not the truth of the conclusion.
+Open the refreshed dashboard before the next decision. New plans must still match the current proposal on the day of import. An older decision date cannot restore an expired or corrected comparison. A test already planned can still be closed against its original evidence. Historical outcomes whose evidence changed stay available for review. To close a planned test, use **Review outcome** with the original metric on a later date. Choose **Supported**, **Contradicted** or **Inconclusive**. Supply an opaque reference to the actual study. A person is responsible for validating the study. The kit checks the reference and scope, not the truth of the conclusion.
 
 For a supported or contradicted result, choose an optional future direction. For example, if a question opening failed, choose **Avoid a question opening**. Free-text takeaways stay local. A choice from the controlled vocabulary can inform a future matching request. Multiple conflicting instructions are flagged for review. The dashboard records one decision per test per day.
 

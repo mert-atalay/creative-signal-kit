@@ -1,38 +1,72 @@
 """An opt-in adapter seam. The caller selects the observer explicitly."""
 
+import json
 from copy import deepcopy
 from typing import Protocol
-from .contracts import DISPLAY_LABELS, ROOT, schemas
-from .review import validate, policy, verify_unit, ts, check
+
+from .contracts import DISPLAY_LABELS, ROOT, read, schemas
+from .review import check, policy, ts, validate, verify_unit
+
+BUILT_INS = {"focus-v1": "focus", "signals-v1": "taxonomy", "strategy-v1": "strategy"}
+_GUIDE = "\n\nUse these field definitions for ambiguous choices.\n"
+
+
+def definition_scope(taxonomy):
+    if taxonomy["version"] == "strategy-v1":
+        return "strategy"
+    if taxonomy["version"] in BUILT_INS:
+        return "angle"
+    return "ids_only"
 
 
 def instructions(taxonomy):
-    """Share only the bundled static rubric. Never insert private definitions by default."""
-    from .contracts import read
-    import json
-
+    """Only attach reviewed definitions for their exact built-in profile."""
     base = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf8")
-    if taxonomy["version"] != "strategy-v1":
+    profile = BUILT_INS.get(taxonomy["version"])
+    if not profile:
         return base
     check(
-        taxonomy == read(ROOT / "config/strategy.json"),
+        taxonomy == read(ROOT / "config" / (profile + ".json")),
         "Give a customized taxonomy its own version before tagging.",
     )
     guide = read(ROOT / "config/strategy-guide.json")
-    check(guide["version"] == taxonomy["version"], "Mismatched strategy guide")
-    for group in ("axes", "frames"):
-        check(set(guide[group]) == set(taxonomy[group]), "Missing strategy field guide")
-        for key, choices in taxonomy[group].items():
+    check(guide["version"] == "strategy-v1", "Mismatched strategy guide")
+    if profile != "strategy":
+        # Each smaller profile defines its own angle list. Avoid hints for
+        # absent choices and rules referring to a broader hook vocabulary.
+        angle = guide["axes"]["angle"]
+        keys = taxonomy["axes"]["angle"]
+        check(set(keys) <= angle["values"].keys(), "Missing angle definition")
+        angle["values"] = {k: angle["values"][k] for k in keys}
+        guide = {"axes": {"angle": angle}}
+    else:
+        for group in ("axes", "frames"):
             check(
-                set(guide[group][key]["values"])
-                == set(choices if isinstance(choices, list) else []),
-                "Strategy vocabulary differs from the guide",
+                set(guide[group]) == set(taxonomy[group]),
+                "Missing strategy field guide",
             )
-    return (
-        base
-        + "\n\nUse these field definitions for ambiguous choices.\n"
-        + json.dumps(guide, ensure_ascii=False, separators=(",", ":"))
-    )
+            for key, choices in taxonomy[group].items():
+                check(
+                    list(guide[group][key]["values"])
+                    == (choices if isinstance(choices, list) else []),
+                    "Strategy vocabulary differs from the guide",
+                )
+    return base + _GUIDE + json.dumps(guide, ensure_ascii=False, separators=(",", ":"))
+
+
+def compact_choices(instructions, axes, frames):
+    """Keep the complete wire schema. Remove only choices already in the exact guide."""
+    _, marker, tail = instructions.rpartition(_GUIDE)
+    guide = json.loads(tail) if marker else {}
+    choices = {}
+    for group, key, fields in (("axes", "axes", axes), ("frames", "tags", frames)):
+        supplied = guide.get(group, {})
+        choices[key] = {}
+        for name, values in fields.items():
+            defined = supplied.get(name, {}).get("values", {})
+            if not defined or values != [*defined, "unclear", "inapplicable"]:
+                choices[key][name] = values
+    return choices
 
 
 class Observer(Protocol):
@@ -69,7 +103,7 @@ def annotate_unit(
         len(media) == len(unit["parts"])
         and all(
             isinstance(raw, bytes) and raw and sha256(raw).hexdigest() == p["sha256"]
-            for p, raw in zip(unit["parts"], media)
+            for p, raw in zip(unit["parts"], media, strict=True)
         ),
         "Input bytes differ from bound version",
     )

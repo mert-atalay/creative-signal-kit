@@ -14,7 +14,7 @@ if not __package__:
 
 from src.creative_signal import gemini
 from src.creative_signal.benchmark import validate_criteria, validate_plan
-from src.creative_signal.contracts import ROOT, SLUG, read
+from src.creative_signal.contracts import SLUG, read
 from src.creative_signal.intake import bound_media, save
 from src.creative_signal.provider import annotate_unit
 
@@ -50,7 +50,7 @@ class FrozenObserver:
             set(spec) in ({"model"}, {"model", "examples"}), "Unexpected method field"
         )
         self.client = gemini.GeminiObserver(spec["model"])
-        self.model_ref = self.client.model.replace(".", "-")
+        self.model_ref = gemini.model_ref(self.client.model)
         require(re.fullmatch(SLUG["pattern"], self.model_ref), "Invalid model alias")
         self.instructions = skill
         if "examples" in spec:

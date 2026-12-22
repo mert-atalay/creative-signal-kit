@@ -8,15 +8,31 @@ import math
 import os
 import re
 from dataclasses import dataclass
+from hashlib import sha256
 
 from PIL import Image
 
 from .contracts import obj
+from .provider import compact_choices
 from .review import check, validate
 
+PROMPT_VERSION = "evidence-v4"
 _MAX_REQUEST = 20_000_000
 _MAX_RESPONSE = 2 * 1024 * 1024
 _HOST = "generativelanguage.googleapis.com"
+
+
+def model_ref(model):
+    """Keep valid IDs stable. Reserve mref- for aliases derived from the exact ID."""
+    check(
+        isinstance(model, str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", model),
+        "Use a bare Gemini model ID",
+    )
+    if not model.startswith("mref-") and re.fullmatch(r"[a-z][a-z0-9_-]{0,70}", model):
+        return model
+    readable = model.lower().replace(".", "-")[:40]
+    return f"mref-{readable}-{sha256(model.encode()).hexdigest()[:24]}"
 
 
 def _mime(raw, part):
@@ -94,7 +110,9 @@ def _response_schema(axes, frames, sources):
 _RULES = """
 Use the response schema. The axes array and EACH segment's tags array must
 include exactly one row per corresponding name in the vocabulary, in order.
-Pick one literal value from that name's list. For example, an abstention row
+Use one ID from that name's values map in the guide or the supplemental lists below.
+Guide frames correspond to segment tags. Every field also permits unclear
+and inapplicable with null confidence. For example, an abstention row
 has the form {"name":"need","value":"unclear","evidence_ids":[],"confidence":null}.
 When completeness is not full, abstain on every axis.
 Use unique short evidence IDs like e1. Limit each note to 220 characters.
@@ -120,7 +138,7 @@ def _request(instructions, schema, media, text):
         "Media exceeds the Gemini adapter request limit",
     )
     parts = []
-    for raw, part in zip(media, text["parts"]):
+    for raw, part in zip(media, text["parts"], strict=True):
         inline = {"mimeType": _mime(raw, part), "data": base64.b64encode(raw).decode()}
         parts.append({"inlineData": inline})
     parts.append({"text": json.dumps(text, allow_nan=False)})
@@ -130,7 +148,8 @@ def _request(instructions, schema, media, text):
     sources = schema["properties"]["evidence"]["items"]["properties"]["source"]["enum"]
     # No destination is sent, so the observer cannot cite it as evidence.
     wire = _response_schema(axes, frames, [s for s in sources if s != "destination"])
-    prompt = instructions + _RULES + json.dumps({"axes": axes, "tags": frames})
+    choices = compact_choices(instructions, axes, frames)
+    prompt = instructions + _RULES + json.dumps(choices, separators=(",", ":"))
     return _encode(prompt, parts, wire), wire
 
 
@@ -217,14 +236,46 @@ def _tags(rows):
     return tags
 
 
-def _output_text(raw):
+TOKEN_FIELDS = (
+    "promptTokenCount",
+    "candidatesTokenCount",
+    "totalTokenCount",
+    "cachedContentTokenCount",
+    "thoughtsTokenCount",
+    "toolUsePromptTokenCount",
+)
+
+
+def _output_text(raw, *, usage=None):
     try:
         envelope = _parse(raw.decode("utf-8"))
+        # Keep only bounded integer counts, even on a blocked or incomplete reply.
+        # No response text, opaque signatures or provider IDs enter the receipt.
+        counts = envelope.get("usageMetadata")
+        if usage is not None and isinstance(counts, dict):
+            for key in TOKEN_FIELDS:
+                n = counts.get(key)
+                if type(n) is int and 0 <= n < 2**31:
+                    usage[key] = n
         check(not envelope.get("promptFeedback", {}).get("blockReason"), "Blocked")
         [candidate] = envelope["candidates"]
         check(candidate["finishReason"] == "STOP", "Incomplete")
-        [part] = candidate["content"]["parts"]
-        check(not part.get("thought") and isinstance(part["text"], str), "No text")
+        parts = candidate["content"]["parts"]
+        check(
+            isinstance(parts, list)
+            and all(
+                isinstance(p, dict) and type(p.get("thought", False)) is bool
+                for p in parts
+            ),
+            "Invalid parts",
+        )
+        # A summary can precede the answer. Never concatenate it into copy or JSON.
+        [part] = [p for p in parts if not p.get("thought")]
+        check(isinstance(part.get("text"), str), "No text")
+        check(
+            set(part) <= {"text", "thought", "thoughtSignature", "partMetadata"},
+            "Unexpected part",
+        )
         check(part["text"].strip(), "Empty text")
         part["text"].encode("utf-8")  # Reject lone surrogate escapes before saving.
         return part["text"]
@@ -232,8 +283,8 @@ def _output_text(raw):
         raise ValueError("Blocked, incomplete or invalid Gemini response") from None
 
 
-def _decode(raw, wire):
-    text = _output_text(raw)
+def _decode(raw, wire, *, usage=None):
+    text = _output_text(raw, usage=usage)
     try:
         data = _parse(text)
         validate(data, wire)
@@ -250,17 +301,19 @@ class GeminiObserver:
     model: str
 
     def __post_init__(self):
-        check(
-            isinstance(self.model, str)
-            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", self.model),
-            "Use a bare Gemini model ID",
-        )
+        model_ref(self.model)
 
     def observe(
-        self, *, instructions: str, schema: dict, media: tuple[bytes, ...], text: dict
+        self,
+        *,
+        instructions: str,
+        schema: dict,
+        media: tuple[bytes, ...],
+        text: dict,
+        usage: dict | None = None,
     ) -> dict:
         body, wire = _request(instructions, schema, media, text)
-        result = _decode(_post(self.model, body), wire)
+        result = _decode(_post(self.model, body), wire, usage=usage)
         validate(result, schema)
         return result
 

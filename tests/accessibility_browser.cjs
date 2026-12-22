@@ -32,7 +32,7 @@ const { pathToFileURL } = require('node:url');
         });
         if (findings.length) errors.push({ width, name, findings });
       };
-      for (const name of ['board','portfolio','index','metrics','context/index','benchmark','demo','flow',
+      for (const name of ['board','board/groups','portfolio','index','metrics','context/index','benchmark','demo','flow',
                           'start','campaign','import','workspace','labels','capture','watch/index','thresholds','learning/index']) {
         await page.goto(pathToFileURL(resolve(process.env.DEMO_ROOT || 'examples', name + '.html')).href);
         await page.evaluate(axe.source);

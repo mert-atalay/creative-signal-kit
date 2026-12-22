@@ -8,6 +8,9 @@ from collections import Counter, defaultdict
 
 VISUAL = {"pixels", "ocr"}
 AUDIO = {"sound", "speech"}
+SPEAKING = {"dialogue", "voiceover", "sync_speech"}
+# An evidence policy for opening-specific analysis, independent of delivery metrics.
+OPENING_MS = 3000
 CONTENT = VISUAL | AUDIO | {"primary", "headline"}
 # A button or destination alone cannot substantiate a customer motivation.
 CONTENT_AXES = {
@@ -133,10 +136,7 @@ def _axis_issue(name, value, evidence, video, gap):
     if name == "audio_role":
         if not video:
             return "needs_video"
-        if (
-            value in ("dialogue", "voiceover", "sync_speech")
-            and "speech" not in sources
-        ):
+        if value in SPEAKING and "speech" not in sources:
             return "needs_speech"
         if (
             value in ("music", "ambient", "silent", "effects")
@@ -175,6 +175,55 @@ def _segment_issue(name, value, anchors, segment, video):
     if needs_pixels and not any(e["source"] == "pixels" for e in anchors):
         return "needs_pixels"
     return None
+
+
+def _in_opening(anchor, first_end):
+    # A broad whole-clip citation cannot establish where within the clip a cue occurs.
+    return (
+        first_end is not None
+        and anchor["part"] == 1
+        and anchor["start_ms"] is not None
+        and anchor["end_ms"] is not None
+        and 0 <= anchor["start_ms"] < anchor["end_ms"] <= min(first_end, OPENING_MS)
+    )
+
+
+def opening_tags(unit, audit=None):
+    """Return opening-specific visual choices without suppressing valid later evidence.
+
+    Use a raw creative with its audit or an already audited, confidence-gated
+    ledger snapshot. Preserve segment labels in both representations.
+    """
+    if unit["completeness"] != "full":
+        return {}
+    source = (unit.get("vision") or {}) if audit is not None else unit
+    segments = source.get("segments", [])
+    if (
+        not segments
+        or segments[0]["part"] != 1
+        or segments[0]["start_ms"] not in (0, None)
+    ):
+        return {}
+    segment = segments[0]
+    if audit is not None:
+        values = audit["segments"][0]["eligible_tags"]
+    else:
+        values = {
+            key: tag["value"]
+            for key, tag in segment["tags"].items()
+            if tag["value"] not in ABSTENTIONS
+        }
+    if segment["end_ms"] is None:
+        return values.copy()
+    lookup = {
+        e["id"]: e for e in source["evidence"] if _in_opening(e, segment["end_ms"])
+    }
+    opening = {}
+    for key, value in values.items():
+        refs = [lookup[k] for k in segment["tags"][key]["evidence_ids"] if k in lookup]
+        if refs and not _segment_issue(key, value, refs, segment, True):
+            opening[key] = value
+    return opening
 
 
 def audit_unit(unit, minimum):
@@ -229,6 +278,13 @@ def audit_unit(unit, minimum):
             problem = _axis_issue(name, tag["value"], evidence, bool(videos), gap)
             if (
                 not problem
+                and name == "sound_off"
+                and vision["axes"].get("audio_role", {}).get("value") in SPEAKING
+                and not any(e["source"] == "speech" for e in evidence)
+            ):
+                problem = "needs_speech"
+            if (
+                not problem
                 and name in {"opening_channel", "hook_tactic"}
                 and 1 in videos
             ):
@@ -236,13 +292,7 @@ def audit_unit(unit, minimum):
                 early = [
                     e
                     for e in evidence
-                    if e["source"] in {"headline", "primary"}
-                    or (
-                        e["part"] == 1
-                        and first is not None
-                        and e["start_ms"] is not None
-                        and e["start_ms"] < first
-                    )
+                    if e["source"] in {"headline", "primary"} or _in_opening(e, first)
                 ]
                 if not early or _axis_issue(name, tag["value"], early, True, gap):
                     problem = "needs_opening"

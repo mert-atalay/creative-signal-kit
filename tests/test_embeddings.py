@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import os
+import random
 from hashlib import sha256
 from unittest import TestCase
 from unittest.mock import patch
@@ -11,7 +12,7 @@ from unittest.mock import patch
 from PIL import Image, PngImagePlugin
 
 from src.creative_signal.contracts import ROOT, read, schemas
-from src.creative_signal.embeddings import embed_unit
+from src.creative_signal.embeddings import MAX_MEDIA_BYTES, _pixels, embed_unit
 from src.creative_signal.review import cosine, validate
 
 
@@ -112,6 +113,76 @@ class EmbeddingTests(TestCase):
                     colors.append(image.getpixel((0, 0)))
             self.assertGreater(colors[0][0], 250)
             self.assertGreater(colors[1][2], 250)
+
+    def test_large_jpeg_keeps_display_orientation_and_drops_metadata(self):
+        w, h = 2200, 2190
+        image = Image.frombytes("RGB", (w, h), random.Random(314).randbytes(3 * w * h))
+        source = io.BytesIO()
+        exif = Image.Exif()
+        exif[274] = 6
+        exif[270] = "private-comment"
+        image.save(source, "JPEG", quality=85, exif=exif, icc_profile=b"omit-profile")
+        self.assertLess(source.tell(), MAX_MEDIA_BYTES)
+        mime, clean = _pixels(source.getvalue(), {"width": h, "height": w})
+        self.assertEqual(mime, "image/jpeg")
+        self.assertLessEqual(len(clean), MAX_MEDIA_BYTES)
+        self.assertNotIn(b"private-comment", clean)
+        self.assertNotIn(b"omit-profile", clean)
+        with Image.open(io.BytesIO(clean)) as decoded:
+            self.assertEqual(decoded.size, (h, w))
+            self.assertFalse(decoded.getexif())
+            self.assertEqual(decoded.mode, "RGB")
+        with self.assertRaisesRegex(ValueError, "mismatched"):
+            _pixels(source.getvalue(), {"width": w, "height": h})
+        self.connect.assert_not_called()
+
+    def test_webp_opaque_and_alpha_mime_match_actual_embedding_payload(self):
+        img = Image.new("RGBA", (8, 6), (10, 20, 30, 128))
+        img.putpixel((0, 0), (244, 233, 222, 0))
+        raw = io.BytesIO()
+        img.save(raw, "WEBP", lossless=True, exact=True, xmp=b"private-comment")
+        self.bind(still("red", "WEBP"), raw.getvalue())
+        vectors = self.run_embed()
+        expected = {"visual": "v2", "message": "v1", "joint": "v2"}
+        for view, v in vectors.items():
+            self.assertEqual(
+                v["space"], f"gemini-embedding-2-3072-l2-{view}-{expected[view]}"
+            )
+        old = dict(vectors["visual"], space="gemini-embedding-2-3072-l2-visual-v1")
+        self.assertIsNone(cosine(old, vectors["visual"]))
+        for i in [0, 2]:
+            body = json.loads(self.conn.request.call_args_list[i].kwargs["body"])
+            opaque, alpha = [
+                p["inlineData"] for p in body["content"]["parts"] if "inlineData" in p
+            ]
+            self.assertEqual(opaque["mimeType"], "image/jpeg")
+            self.assertEqual(alpha["mimeType"], "image/png")
+            data = base64.b64decode(alpha["data"])
+            self.assertNotIn(b"private-comment", data)
+            with Image.open(io.BytesIO(data)) as out:
+                self.assertEqual(out.getpixel((0, 0)), (0, 0, 0, 0))
+                self.assertEqual(out.getpixel((1, 1)), (10, 20, 30, 128))
+
+    def test_animation_and_converted_aggregate_overflow_stay_local(self):
+        film = io.BytesIO()
+        Image.new("RGB", (8, 6), "red").save(
+            film,
+            "WEBP",
+            save_all=True,
+            append_images=[Image.new("RGB", (8, 6), "green")],
+            duration=500,
+        )
+        self.bind(film.getvalue())
+        with self.assertRaisesRegex(ValueError, "WebP"):
+            self.run_embed()
+        tiny = still("blue", "WEBP")
+        self.bind(tiny, tiny)
+        with (
+            patch("src.creative_signal.embeddings.MAX_MEDIA_BYTES", 900),
+            self.assertRaisesRegex(ValueError, "Encoded media exceeds"),
+        ):
+            self.run_embed()
+        self.connect.assert_not_called()
 
     def test_local_gates(self):
         with self.assertRaises(ValueError):

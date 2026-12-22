@@ -2,6 +2,24 @@
 
 Start with the [local workflow](docs/workflow.md). Keep changes small enough to review with a synthetic fixture.
 
+## Reproduce the release environment
+
+The project runs from an extracted checkout so the CLI can find its adjacent assets. The source of dependency constraints is `pyproject.toml`. With uv installed, use `uv sync --locked --extra design` and `uv run --locked --extra design python kit.py doctor`. With pip in a clean Python 3.11+ environment, use either `python -m pip install --require-hashes -r requirements.txt` for core only or `python -m pip install --require-hashes -r requirements-design.txt` for the full runtime including PowerPoint export and all tests. The second file includes core.
+
+For intentional updates use the uv version from [CI](.github/workflows/checks.yml). Keep the lock tied to public PyPI and review the diff before committing. To update a single package use `uv lock --upgrade-package PACKAGE`. Regenerate both pip files and run the local checks.
+
+```sh
+uv lock --check
+uv export --frozen --no-header --no-annotate -o requirements.txt
+uv export --frozen --no-header --no-annotate --extra design -o requirements-design.txt
+uvx ruff==0.17.8 check kit.py src tools tests examples
+uvx pip-audit==2.10.0 --strict --disable-pip --require-hashes -r requirements-design.txt
+```
+
+The last command checks the pinned packages against public advisories. It can require network access. Keep real data, private package names and credentials out of the project and dependency files.
+
+**Temporary dependency advisory, 22 December 2026.** The unfiltered audit reports CVE-2026-137940 for Pillow 13.0.0. The [Pillow advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) concerns integer operations in ImageMath. The kit does not use that module. CI emits a warning and permits this single advisory only while the exact version remains pinned, no application source uses ImageMath and the public release is still 13.0.0. The maintainers identify 13.1.0 as the patched version. Once available, upgrade to a fixed release, regenerate the lock and both exports, remove the exception block and arguments in CI, then run the unfiltered audit and the test suite again.
+
 ## Changing a vocabulary
 
 1. For a particular brand, keep the changes private. Override needs, audiences and themes in your brand config. Use `--taxonomy` for a complete alternate vocabulary.
@@ -30,7 +48,7 @@ Check both a desktop browser and a phone-width viewport. Exercise the period, lo
 
 ## Test and package a release
 
-Run the offline Python suite with both requirements files installed. For browser checks install the development tools in your checkout.
+Use the full environment described above for the offline Python suite. For browser checks install the development tools in your checkout.
 
 ```sh
 npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 axe-core@4.11.1

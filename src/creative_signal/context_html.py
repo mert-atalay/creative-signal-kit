@@ -147,6 +147,10 @@ def render(s, items):
         cmp = r["comparison"]
         if cmp:
             scope = _context(s, r)
+            if r.get("group_label"):
+                out.append(f'<p class="window">{e(r["group_label"])}</p>')
+            if r.get("mix_warning"):
+                out.append(f'<p><strong>{e(r["mix_warning"])}</strong></p>')
             out.append(
                 _comparison(cmp, scope, maxima[(cmp["metric"], scope["currency"])])
             )

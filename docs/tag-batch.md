@@ -35,7 +35,7 @@ Replace `your-model-id` with your provider model ID before previewing. To narrow
 
 If authorized, supply `GEMINI_API_KEY` through your private process environment. Repeat the exact preview command and append `--allow-upload --confirm CODE` using its confirmation code. Provider charges may apply.
 
-The preview contains IDs, rights, file digests, match indicators and request fingerprints. An **authorized request** includes original media bytes with embedded metadata or audio, headline, primary copy, call to action, part information, locale, tagging instructions and allowed vocabulary. It omits delivery results and other ads. Display names and need definitions are excluded unless you explicitly select the corresponding sharing flags. [Single-ad tagging](gemini.md) uses the same opt-in choices.
+The preview identifies the model, prompt version and definition scope. Check `definitions` for `angle` (Compact or Full), `strategy` (full built-in guide) or `ids_only` (custom version). It also contains IDs, rights, file digests, match indicators and request fingerprints. An **authorized request** includes original media bytes with embedded metadata or audio, headline, primary copy, call to action, part information, locale, tagging instructions and allowed vocabulary. It omits delivery results and other ads. Display names and need definitions are excluded unless you explicitly select the corresponding sharing flags. [Single-ad tagging](gemini.md) uses the same opt-in choices.
 
 The kit validates all planned inputs locally before the first call, then checks each request again before sending. A changed selection, request or batch requires a new preview. The code binds the inputs to your review. It cannot verify consent or account permissions.
 
@@ -46,5 +46,7 @@ The new private folder contains `batch.json` with the full inventory and `receip
 ```sh
 python kit.py --workspace private/my-brand portfolio private/tag-run/batch.json --output private/portfolio.html
 ```
+
+**Read token use.** In `receipt.json`, `token_usage` records only reported numeric counters from [Gemini usage metadata](https://aistudio.google.com/api-reference/generate-content). Each counter has its own sum and number of reporting calls. A reported zero counts. A missing counter stays unknown. Coverage is `complete` when every attempted call reported prompt, candidate and total tokens, and all present optional counters cover every call. Otherwise it is `partial` or `unreported`. A rejected response can still report usage. Do not add token categories to the provider total or treat this as a billing statement.
 
 Open the portfolio locally. Inspect the [evidence for labels](vision-audit.md) and check disputed tags manually. To include images, supply only permitted files via `--previews`. For another group, always start from the most recent batch so you keep previous results.

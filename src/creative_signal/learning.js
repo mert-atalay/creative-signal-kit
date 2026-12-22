@@ -66,6 +66,10 @@ const directions = {
 };
 const reusable = (action) => action === 'supported' || action === 'contradicted';
 function showDirection(parent, d) {
+  if (d.historical || d.historical_evidence?.length) {
+    parent.append(note('Earlier evidence · Check the current comparison before reusing this outcome.'));
+    return;
+  }
   if (reusable(d.decision) && Object.hasOwn(directions, d.direction)) {
     parent.append(nodes('p', '', nodes('strong', '', 'Next ad · '), directions[d.direction]));
   }
@@ -88,7 +92,17 @@ function inScope(row) {
     (!$('objective').value || objectiveOf(row) === $('objective').value)
   );
 }
-const scopeOf = (row) => join([words(marketOf(row)), words(objectiveOf(row))]);
+function deliveryGroup(row) {
+  if (!row) return '';
+  if (row.group_label) return row.group_label;
+  const group = row.delivery_group || row;
+  return join([
+    group.campaign_id && 'Campaign ' + group.campaign_id,
+    group.adset_id && 'Ad set ' + group.adset_id,
+    group.comparison_group && 'Group ' + group.comparison_group,
+  ]);
+}
+const scopeOf = (row) => join([words(marketOf(row)), words(objectiveOf(row)), deliveryGroup(row)]);
 const open = (s) => !(s.decision || latest.get(s.signal_id));
 const planned = (s) => (s.decision || latest.get(s.signal_id))?.decision === 'test';
 const currentIds = new Set(proposals.map((s) => s.signal_id));
@@ -126,7 +140,7 @@ function fact(id) {
     const t = source.totals,
       s = source.scope;
     block.append(
-      note(join([s.platform, s.account_ref, s.attribution, s.timezone])),
+      note(join([s.platform, s.account_ref, deliveryGroup(s), s.attribution, s.timezone])),
       note(join([stamp(s.first_day) + ' – ' + stamp(s.last_day), 'Data through ' + stamp(s.data_through)])),
       text(
         join([
@@ -160,6 +174,24 @@ function inspect(r) {
   if (r.signal_id) result.append(key(r.signal_id));
   if (r.prior_signal) result.append(note('Prior decision · ' + r.prior_signal));
   if (r.context_id) result.append(key(r.context_id));
+  if (r.trace?.length) {
+    const sources = fold('Sources considered (' + r.trace.length + ')');
+    for (const item of r.trace) {
+      const line = nodes('div', 'record',
+        nodes('strong', '', join([words(item.classification), words(item.decision),
+          item.recorded_on && stamp(item.recorded_on)])),
+        note((item.revisions || []).join(' / ')));
+      if (item.signal_id) line.append(key(item.signal_id));
+      if (item.direction && Object.hasOwn(directions, item.direction))
+        line.append(text('Direction considered · ' + directions[item.direction]));
+      for (const ref of [...(item.evidence || []), ...(item.historical_evidence || [])])
+        line.append(key(ref));
+      sources.append(line);
+    }
+    result.append(sources);
+  } else if (r.signals?.length) {
+    for (const signal of r.signals) result.append(key(signal));
+  }
   if (!refs.length) result.append(note('No linked evidence in this snapshot.'));
   for (const id of refs) result.append(fact(id));
   return result;
@@ -229,6 +261,8 @@ function testCard(s) {
     nodes('h3', '', topic(s)),
     text(s.question || 'Check the original study before reporting an outcome.'),
   );
+  if (s.mix_warning)
+    item.append(nodes('p', 'mix-warning', s.mix_warning));
   if (s.historical)
     item.append(
       note(
@@ -342,7 +376,7 @@ function importRow(r) {
       'h3',
       '',
       r.status === 'rejected'
-        ? 'Import rejected'
+        ? (r.active === false ? 'Past rejection' : 'Import rejected')
         : added.length
           ? added.join(' · ')
           : 'No additions recorded',
@@ -350,24 +384,24 @@ function importRow(r) {
     note(
       join([
         r.reason ? words(r.reason) : '',
-        r.duplicate_rows != null ? 'Duplicate rows · ' + number(r.duplicate_rows) : '',
+        r.status !== 'rejected' && r.duplicate_rows != null ? 'Duplicate rows · ' + number(r.duplicate_rows) : '',
       ]),
     ),
   );
-  if (r.status === 'rejected')
+  if (r.status === 'rejected' && r.active !== false)
     body.append(
       note('Check the source file and its revision IDs. Correct the input before the next import.'),
     );
   body.append(key(r.source || ''));
   return logRow(
     r.at,
-    chip(r.status === 'rejected' ? 'rejected' : 'neutral', words(r.status)),
+    chip(r.status === 'rejected' && r.active !== false ? 'rejected' : 'neutral', r.active === false ? 'Historical' : words(r.status)),
     body,
     nodes(
       'div',
       'right',
       nodes('strong', '', r.data_through ? 'Data through ' + stamp(r.data_through) : 'No data cutoff'),
-      note(String(r.at || '').slice(11, 19) + ' UTC'),
+      note(r.at ? String(r.at).slice(11, 19) + ' UTC' : 'Current scan'),
     ),
   );
 }
@@ -379,7 +413,7 @@ function performanceRow([id,entry]){
   const block=nodes('article','panel',
     nodes('div','row',nodes('h3','',shortName(entry.identity.revision)),
       chip('neutral',join([words(entry.identity.location),words(s.objective)]))),
-    note(join([stamp(s.first_day)+' – '+stamp(s.last_day),s.currency,s.platform,s.account_ref,s.attribution,s.timezone])),
+    note(join([stamp(s.first_day)+' – '+stamp(s.last_day),s.currency,s.platform,s.account_ref,deliveryGroup(s),s.attribution,s.timezone])),
     nodes('div','kpi-row',...['spend','outbound_ctr_pct','inquiries','qualified_inquiries',data.primary_metric].map((v,i,keys)=>{
       const key=i===4&&keys.slice(0,4).includes(v)?'cost_per_qualified_inquiry':v;
       const n=key==='spend'?s.currency+' '+Number(t[key]).toFixed(2):format(key,t[key],s.currency);
@@ -410,7 +444,7 @@ function showReadiness(visible, noTests) {
   }
   for(const item of items){
     const scope=item.scope;
-    const label=join([item.revision,scope && words(scope.platform),scope?.account_ref,scope?.currency,
+    const label=join([item.revision,scope && words(scope.platform),scope?.account_ref,deliveryGroup(scope),scope?.currency,
       scope?.attribution,scope?.timezone,scope && stamp(scope.first_day)+' – '+stamp(scope.last_day),scope && 'Through '+stamp(scope.data_through)]);
     const block=nodes('div','record',nodes('strong','',label));
     if(item.reasons.length) block.append(nodes('ul','',...item.reasons.map(reason=>nodes('li','',reason))));
@@ -418,7 +452,7 @@ function showReadiness(visible, noTests) {
     if(item.memory)block.append(note(item.memory));
     panel.append(block);
   }
-  panel.append(note('Use the same market, format, placement, objective, account, currency, attribution, dates, time zone and reporting cutoff. Comparisons are ideas to test.'));
+  panel.append(note('Match market, format, placement, objective, delivery group, account, currency, attribution, dates, time zone and reporting cutoff. Comparisons are ideas to test.'));
   area.append(panel);
 }
 
@@ -428,9 +462,9 @@ function draw() {
     running = [...scoped.filter(planned), ...earlierTests.filter(inScope)];
   const resolved = decisions.filter((d) => outcomes.includes(d.decision) && inScope(d));
   const selected = $('result').value;
-  const totals = [pending.length, ...outcomes.map((k) => resolved.filter((d) => d.decision === k).length)];
-  const cards = ['Next steps', 'Supported', 'Contradicted', 'Inconclusive'];
-  const hints = ['Proposals and reviews', 'Evidence in favour', 'Evidence against', 'No clear result'];
+  const totals = [data.pending_imports ? 0 : pending.length, ...outcomes.map((k) => resolved.filter((d) => d.decision === k).length)];
+  const cards = ['Open items', 'Supported', 'Contradicted', 'Inconclusive'];
+  const hints = [data.pending_imports ? 'Paused for imports' : 'Awaiting a decision', 'Evidence in favour', 'Evidence against', 'No clear result'];
   const focused = document.activeElement?.dataset?.stat;
   $('stats').replaceChildren(
     ...cards.map((title, i) => {
@@ -466,7 +500,12 @@ function draw() {
     ]);
     empty =
       'No open tests here. Check readiness and previous decisions for this selection.';
-    add([...pending, ...running], testCard);
+    if (data.pending_imports) {
+      subtitle = metric(data.primary_metric);
+      empty = 'Review the rejected files under Imports and run learn sync to resume decisions.';
+    } else {
+      add([...pending, ...running], testCard);
+    }
   } else if (view === 'outcomes') {
     title = 'Reviewed outcomes';
     subtitle = 'Each result is a human decision linked to a study. Check the evidence before reusing it.';
@@ -484,7 +523,7 @@ function draw() {
     add(uses.filter(inScope), useRow);
   } else if(view==='performance'){
     title='Performance by ad version';
-    subtitle='Separate markets, reporting windows and attribution rules stay separate. A dash means the outcome is unknown.';
+    subtitle='Each row covers one market, delivery group and reporting window. A dash means the outcome is unknown.';
     empty='No matched delivery in this selection. Check the inventory and import receipts.';
     const facts=Object.entries(data.evidence).filter(([,v])=>v.totals && inScope(v.identity));
     add(facts,performanceRow);
@@ -498,7 +537,7 @@ function draw() {
         : 'No automatic imports have been logged yet.';
     add(data.imports || [], importRow);
   }
-  showReadiness(view==='tests'||view==='performance', view==='tests' && !dest.childElementCount);
+  showReadiness((view==='tests'||view==='performance') && !data.pending_imports, view==='tests' && !dest.childElementCount);
   $('title').textContent = title;
   $('subtitle').textContent = subtitle;
   $('status').textContent = '';
@@ -611,7 +650,9 @@ function saveDecision(event) {
 }
 if(data.pending_imports){
   $('attention').hidden=false;
-  $('attention').append('Some files were rejected. The dashboard uses accepted data only.',button('Check imports',()=>choose('imports')))
+  $('attention').append(count(data.pending_imports, 'rejected file') +
+    ' in the latest scan. Decisions and draft guidance are paused. Numbers reflect accepted files only.',
+    button('Check imports',()=>choose('imports')))
 }
 $('brand').textContent = data.brand || data.workspace_id;
 $('mode').textContent = data.synthetic ? 'Fictional example' : 'Private snapshot';

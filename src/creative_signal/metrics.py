@@ -27,6 +27,36 @@ SCOPE = (
     "attribution",
     "data_through",
 )
+GROUP_FIELDS = ("campaign_id", "adset_id", "comparison_group")
+
+
+def group_key(row):
+    """Only local aliases. Absent legacy fields never match a named cohort."""
+    return tuple(row.get(k, "") or "" for k in GROUP_FIELDS)
+
+
+def group_fields(row):
+    return {k: row[k] for k in GROUP_FIELDS if row.get(k)}
+
+
+def group_label(row):
+    return " · ".join(
+        label + " " + row[k]
+        for k, label in zip(GROUP_FIELDS, ("Campaign", "Ad set", "Group"), strict=True)
+        if row.get(k)
+    )
+
+
+def validate_group(row):
+    for value in group_key(row):
+        if value and not re.fullmatch(SLUG["pattern"], value):
+            raise ValueError(
+                "Use lowercase local campaign, ad set and comparison aliases"
+            )
+    if row.get("adset_id") and not row.get("campaign_id"):
+        raise ValueError("An ad set needs a campaign alias")
+
+
 COLUMNS = {
     *SCOPE,
     "workspace_id",
@@ -52,8 +82,9 @@ def _day(value):
 
 
 def _parse(row, workspace):
-    if set(row) != COLUMNS or None in row.values():
+    if set(row).difference(GROUP_FIELDS) != COLUMNS or None in row.values():
         raise ValueError("Incorrect delivery row width")
+    validate_group(row)
     if row["workspace_id"] != workspace:
         raise ValueError("Delivery outside the batch workspace")
     for key in (
@@ -93,14 +124,14 @@ def _parse(row, workspace):
 def _read(path, workspace):
     if not path.is_file() or path.stat().st_size > 32 * 1024 * 1024:
         raise ValueError("Expected a local delivery file up to 32 MiB")
-    unique = {}
+    unique, assignments = {}, {}
     duplicates = 0
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         header = reader.fieldnames or []
-        if set(header) not in (COLUMNS, COLUMNS | {"timezone"}) or len(header) != len(
-            set(header)
-        ):
+        if set(header).difference(GROUP_FIELDS, {"timezone"}) != COLUMNS or len(
+            header
+        ) != len(set(header)):
             raise ValueError("Expected exactly the delivery.csv columns")
         zone = None
         for n, row in enumerate(reader, 1):
@@ -126,6 +157,10 @@ def _read(path, workspace):
             _parse(row, workspace)
             # Changing currency, revision or attribution cannot create new delivery.
             key = (row["platform"], row["account_ref"], row["usage_id"], row["day"])
+            if assignments.setdefault(key[:3], group_key(row)) != group_key(row):
+                raise ValueError(
+                    "One delivery alias changed comparison groups. Reconcile its history."
+                )
             if key in unique:
                 if row != unique[key]:
                     raise ValueError("Conflicting records for the same usage and day")
@@ -244,7 +279,7 @@ def analyze(batch: dict, path: Path, split: str, *, minimum=0, known_axes=()) ->
 
     scopes = defaultdict(list)
     for row in records:
-        scopes[tuple(row[key] for key in SCOPE)].append(row)
+        scopes[tuple(row[key] for key in SCOPE) + group_key(row)].append(row)
     labels = {k: _group(u, split, minimum) for k, u in units.items()}
     results = []
     for key, rows in sorted(scopes.items()):
@@ -253,7 +288,8 @@ def analyze(batch: dict, path: Path, split: str, *, minimum=0, known_axes=()) ->
             groups[labels.get(row["revision_id"], ("unmatched", None))].append(row)
         results.append(
             dict(
-                **dict(zip(SCOPE, key)),
+                **dict(zip(SCOPE, key[: len(SCOPE)], strict=True)),
+                **group_fields(rows[0]),
                 first_day=min(r["day"] for r in rows).isoformat(),
                 last_day=max(r["day"] for r in rows).isoformat(),
                 totals=_totals(rows),

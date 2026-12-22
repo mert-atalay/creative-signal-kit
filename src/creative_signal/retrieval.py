@@ -4,7 +4,7 @@ from pathlib import Path
 
 from . import context, ledger
 from .contracts import SLUG
-from .metrics import _day
+from .metrics import _day, group_key, group_fields, validate_group
 from .review import check, validate
 from .workspace import DEFAULT, KPI
 
@@ -21,6 +21,36 @@ _OPENINGS = {
     "challenge": "A previous opening presented a challenge.",
     "instruction": "A previous opening gave an instruction.",
     "familiar_moment": "A previous opening described a familiar moment.",
+    "pattern_break": "A previous opening disrupted a familiar scene with a surprising sight or sound.",
+    "number": "A previous opening led with a quantity. Use only approved figures.",
+    "contradiction": "A previous opening challenged an expectation.",
+    "role_call": "A previous opening named a specific role or activity.",
+    "conditional": "A previous opening connected a condition to a next step.",
+    "admission": "A previous opening acknowledged a hesitation or mistake.",
+    "misconception": "A previous opening addressed a mistaken belief.",
+    "unanswered_clue": "A previous opening showed a clue before explaining it.",
+    "expert_intro": "A previous opening introduced a qualification. Verify any credentials independently.",
+    "crowd_signal": "A previous opening used social proof. Only use substantiated claims.",
+    "customer_quote": "A previous opening used a customer quote. Do not invent or reuse a testimonial.",
+    "measured_finding": "A previous opening reported a measured finding. Check the current evidence first.",
+    "explanation": "A previous opening introduced the cause of a problem.",
+    "list": "A previous opening introduced a list.",
+    "action_first": "A previous opening began with the requested action.",
+    "offer_first": "A previous opening featured an incentive. Verify current terms first.",
+    "price_comparison": "A previous opening compared prices. Use only approved comparisons.",
+    "limited_access": "A previous opening described eligibility or supply limits. Verify availability.",
+    "deadline": "A previous opening named a time limit. Check the date before reuse.",
+    "guarantee": "A previous opening described a policy. Verify the current terms.",
+    "warning": "A previous opening pointed out a potential mistake.",
+    "future_scene": "A previous opening invited the viewer to imagine a future situation.",
+    "belief": "A previous opening stated a principle.",
+    "superlative": "A previous opening used an exceptional claim. Avoid unsupported claims.",
+    "sensory_detail": "A previous opening isolated a texture, sound or small detail.",
+    "viewer_reply": "A previous opening answered a viewer question.",
+    "unexpected_pair": "A previous opening paired two seemingly unrelated subjects.",
+    "new_arrival": "A previous opening announced a launch or return.",
+    "group_moment": "A previous opening presented a group event.",
+    "discouragement": "A previous opening advised against the advertised action.",
 }
 _ANGLES = {
     "how_it_works": "An earlier execution explained the process.",
@@ -31,6 +61,13 @@ _ANGLES = {
     "discovery": "An earlier execution revealed a detail.",
     "reassurance": "An earlier execution offered reassurance.",
     "local_relevance": "An earlier execution used a local detail.",
+    "risk_reduction": "An earlier execution addressed a specific risk.",
+    "cost": "An earlier execution focused on cost. Verify prices before use.",
+    "identity": "An earlier execution spoke to a recognizable situation or role.",
+    "value": "An earlier execution showed a trade-off between resources and benefits.",
+    "aspiration": "An earlier execution focused on a desired outcome.",
+    "timing": "An earlier execution explained why timing mattered.",
+    "principle": "An earlier execution expressed a shared principle.",
 }
 _FRAMING = {
     "wide": "Earlier artwork used a wide composition.",
@@ -38,6 +75,8 @@ _FRAMING = {
     "close": "Earlier artwork used a close view.",
     "macro": "Earlier artwork highlighted a small detail.",
     "overhead": "Earlier artwork used an overhead view.",
+    "first_person": "Earlier artwork used a first-person view.",
+    "screen": "Earlier artwork showed a screen.",
 }
 _ADVICE = {
     "hold": "A related approach is on hold. Avoid repeating it without review.",
@@ -100,6 +139,7 @@ def _directions(result, decisions, items):
             )
         ):
             continue
+        item["direction"] = code
         seen.setdefault(channel, set()).add((code, line))
     for channel, values in seen.items():
         if len(values) > 1:
@@ -124,15 +164,9 @@ def _directions(result, decisions, items):
 def _treatment(unit):
     hook = context._label(unit, "hook_tactic")
     angle = context._label(unit, "angle")
-    opening = next(
-        (
-            s["tags"]
-            for s in unit["segments"]
-            if s["part"] == 1 and s["start_ms"] in (0, None)
-        ),
-        {},
-    )
-    frame = opening.get("framing", {}).get("value")
+    from .vision_audit import opening_tags
+
+    frame = opening_tags(unit).get("framing")
     return {
         "copy": _OPENINGS.get(hook) or _ANGLES.get(angle),
         "background": _FRAMING.get(frame),
@@ -191,7 +225,7 @@ def _fresh_matches(snap, scope, eligible, day):
             s for s in u["scopes"] if context._eligible(u, s, scope["metric"], day)
         ]
         if valid:
-            fresh[rid] = {tuple(v[k] for k in context.BASE_SCOPE) for v in valid}
+            fresh[rid] = {context.comparison_key(v) for v in valid}
 
     return refs, fresh, warnings
 
@@ -202,6 +236,7 @@ def _comparisons(snap, eligible, fresh, warnings):
     facts = snap["evidence"]
     decisions = {d["signal_id"]: d for d in snap["decisions"] if d["metric"] == metric}
     signals = {s["signal_id"]: s for s in snap["suggestions"] if s["comparison"]}
+    current_ids = {s["signal_id"] for s in snap["suggestions"]}
 
     # A dated result may remain a caution after the evidence has changed. If
     # only one arm matches the target need, never transfer the other's traits.
@@ -211,7 +246,7 @@ def _comparisons(snap, eligible, fresh, warnings):
         if not relevant:
             continue
         if (
-            sid not in signals
+            sid not in current_ids
             or d.get("historical_evidence")
             or not ids.issubset(fresh)
         ):
@@ -282,7 +317,7 @@ def _standalone(facts, fresh, refs, covered):
         rid = fact["identity"]["revision"]
         if not key.startswith("fact-") or rid in covered or rid not in fresh:
             continue
-        if tuple(fact["scope"][k] for k in context.BASE_SCOPE) in fresh[rid]:
+        if context.comparison_key(fact["scope"]) in fresh[rid]:
             latest[rid] = max(
                 latest.get(rid, ("", "")), (fact["scope"]["last_day"], key)
             )
@@ -349,6 +384,11 @@ def retrieve(
     revision_id=None,
     concept_id=None,
     snapshot_cache=None,
+    account_ref=None,
+    platform=None,
+    campaign_id=None,
+    adset_id=None,
+    comparison_group=None,
 ):
     """Return a dated selection and a fixed-language projection for drafting.
 
@@ -372,7 +412,26 @@ def retrieve(
         if key is not None:
             validate(key, SLUG)
 
+    requested = {
+        k: v
+        for k, v in (
+            ("account_ref", account_ref),
+            ("platform", platform),
+            ("campaign_id", campaign_id),
+            ("adset_id", adset_id),
+            ("comparison_group", comparison_group),
+        )
+        if v is not None
+    }
+    for alias in requested.values():
+        validate(alias, SLUG)
+    validate_group(requested)
+    check(
+        not requested or group_fields(requested),
+        "Choose a campaign or comparison group when selecting its account.",
+    )
     scope = {
+        **requested,
         "workspace_id": brand["workspace_id"],
         "brand_version": brand["version"],
         "taxonomy_version": tax["version"],
@@ -393,6 +452,7 @@ def retrieve(
         "status": "cold_start",
         "reasons": [],
         "items": [],
+        "contributors": [],
         "guidance": {"copy": [], "background": []},
         "synthetic": brand["workspace_id"] == "demo",
         "more_available": False,
@@ -444,6 +504,53 @@ def retrieve(
         )
         return result
 
+    # Compare and transfer within one assignment. Never resolve an ambiguous
+    # campaign by whichever experiment happened to rank first. Keep the cached
+    # snapshot unchanged for editors processing multiple drafts.
+    def binding(row):
+        keys = group_key(row)
+        if not any(keys):
+            return keys
+        return (*keys, row["platform"], row["account_ref"])
+
+    groups = {
+        binding(s): group_fields(s)
+        for u in eligible.values()
+        for s in u["scopes"]
+        if all(s.get(k) == v for k, v in requested.items())
+    }
+    if len(groups) > 1:
+        reasons.append(
+            "These ads ran in different groups. Choose --campaign-id and, where needed, --adset-id, --comparison-group, --account-ref or --platform before reusing guidance."
+        )
+        return result
+    if requested and not groups:
+        reasons.append(
+            "No evidence matches the selected campaign, ad set and comparison group."
+        )
+        return result
+    if groups:
+        selected, values = next(iter(groups.items()))
+        scope.update(values)
+        if values:
+            scope.update(platform=selected[-2], account_ref=selected[-1])
+
+        def keep(item):
+            return (
+                item["kind"] != "compare_treatments"
+                or binding(item.get("delivery_group", {})) == selected
+            )
+
+        snap = {
+            **snap,
+            "suggestions": [s for s in snap["suggestions"] if keep(s)],
+            "decisions": [d for d in snap["decisions"] if keep(d)],
+        }
+        eligible = {
+            rid: {**u, "scopes": [s for s in u["scopes"] if binding(s) == selected]}
+            for rid, u in eligible.items()
+            if not any(selected) or any(binding(s) == selected for s in u["scopes"])
+        }
     refs, fresh, warnings = _fresh_matches(snap, scope, eligible, day)
     choices = _comparisons(snap, eligible, fresh, warnings)
     covered = {k for row in choices + warnings for k in row["revisions"]}
@@ -476,6 +583,7 @@ def retrieve(
     warnings.sort(key=rank, reverse=True)
     choices.sort(key=rank, reverse=True)
     items = warnings + choices
+    result["contributors"] = items
     result["items"] = items[:_LIMIT]
     for row in result["items"]:
         exact, related = rank(row)[:2]

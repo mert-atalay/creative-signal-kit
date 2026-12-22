@@ -19,7 +19,12 @@ from .contracts import DATE, SLUG, enum, nullable, obj, read
 from .intake import now, save
 from .learning_html import render_learning
 from .metrics import _day
-from .performance_import import import_inbox, recent_imports
+from .performance_import import (
+    KIND as IMPORT_KIND,
+    import_inbox,
+    recent_imports,
+    source_id,
+)
 from .review import check, validate
 from .workspace import KPI, _safe_strings, load_workspace, metric as primary_metric
 
@@ -156,7 +161,57 @@ def _snapshot(files, brand, tax, day, metric, location=None, objective=None):
     )
 
 
-def dashboard_data(files, brand, tax, day, metric, location=None, objective=None):
+def _import_status(files, brand, tax, scan):
+    """Pin current rejections separately from the bounded historical log.
+
+    Every command passes its real scan. For read-only replay with no scan, use
+    the last recorded status for each CSV still present in this inbox.
+    """
+    recent = recent_imports(brand, tax, files.db, 100)
+    if scan is None:
+        active = (
+            {
+                source_id(path)
+                for path in files.inbox.iterdir()
+                if not path.name.startswith(".") and path.suffix.lower() == ".csv"
+            }
+            if files.inbox.is_dir()
+            else set()
+        )
+        with ledger._connect(
+            files.db, brand["workspace_id"], settings=ledger._settings(brand, tax)
+        ) as (con, _):
+            errors = [
+                {"source": ref, "reason": row["reason"]}
+                for ref, row in ledger._latest(con, IMPORT_KIND, "9999-12-31T24")
+                if ref in active and row["status"] == "rejected"
+            ]
+    else:
+        errors = scan["errors"]
+
+    # Only the latest row for each active source can describe a current error.
+    # A removed CSV leaves an audit trail without blocking the next review.
+    pending = {item["source"]: item["reason"] for item in errors}
+    current, history = [], []
+    for receipt in recent:
+        if receipt["status"] == "rejected":
+            receipt["active"] = pending.get(receipt["source"]) == receipt["reason"]
+            if receipt["active"]:
+                del pending[receipt["source"]]
+                current.append(receipt)
+                continue
+        history.append(receipt)
+    # An unchanged rejection may predate the 100 most recent event receipts.
+    current.extend(
+        dict(source=ref, reason=reason, status="rejected", active=True)
+        for ref, reason in pending.items()
+    )
+    return current + history, len(current)
+
+
+def dashboard_data(
+    files, brand, tax, day, metric, location=None, objective=None, *, scan=None
+):
     snap = _snapshot(files, brand, tax, day, metric, location, objective)
     revisions = {r["revision_id"]: r for r in snap["revisions"]}
     latest = {d["signal_id"]: d for d in snap["decisions"]}
@@ -184,14 +239,11 @@ def dashboard_data(files, brand, tax, day, metric, location=None, objective=None
         and (not objective or record["objective"] == objective)
     ]
     # Receipt timestamps are operational, distinct from source reporting dates.
-    imports = (
-        recent_imports(brand, tax, files.db, 100)
+    imports, pending = (
+        _import_status(files, brand, tax, scan)
         if not location and not objective
-        else []
+        else ([], 0)
     )
-    status = {}
-    for receipt in imports:
-        status.setdefault(receipt["source"], receipt["status"])
     from .readiness import readiness_report
 
     return dict(
@@ -201,14 +253,14 @@ def dashboard_data(files, brand, tax, day, metric, location=None, objective=None
         uses=uses[::-1],
         imports=imports,
         decision_log=log,
-        pending_imports=sum(s == "rejected" for s in status.values()),
+        pending_imports=pending,
     )
 
 
-def refresh(files, brand, tax, day, metric):
+def refresh(files, brand, tax, day, metric, *, scan=None):
     # Re-read the current evidence after ingestion or a decision. Keep free-text
     # lessons in the private dashboard only, outside writing packets.
-    current = dashboard_data(files, brand, tax, day, metric)
+    current = dashboard_data(files, brand, tax, day, metric, scan=scan)
     dashboard = render_learning(current)
     clean = _snapshot(files, brand, tax, day, metric)
     if clean["context_id"] != current["context_id"]:
@@ -217,14 +269,30 @@ def refresh(files, brand, tax, day, metric):
             "History changed during refresh. Run learn sync to refresh the dashboard."
         )
     changed = _write_current(files.root / "index.html", dashboard)
-    docs = context.documents(clean)
+    if current["pending_imports"]:
+        # Standalone readers of these files must see the same paused state as
+        # the HTML view. Never present a partial scan as new model guidance.
+        packet = context.agent_packet(clean, limit=0)
+        packet.update(
+            status="review",
+            guidance=[IMPORT_WARNING],
+            flags=[*packet["flags"], "import_incomplete"],
+        )
+        docs = {
+            "briefing.md": "# Creative memory paused\n\n" + IMPORT_WARNING + "\n",
+            "agent.json": json.dumps(packet, ensure_ascii=False, indent=2) + "\n",
+        }
+    else:
+        docs = context.documents(clean)
     for name in ("briefing.md", "agent.json"):
         _write_current(files.root / name, docs[name])
     return {
         "dashboard": "learning/index.html",
         "dashboard_changed": changed,
         "context_id": clean["context_id"],
-        "open_tests": sum(not s["decision"] for s in clean["suggestions"]),
+        "open_tests": 0
+        if current["pending_imports"]
+        else sum(not s["decision"] for s in clean["suggestions"]),
         "as_of": day,
         "revisions": len(clean["revisions"]),
         "decisions": len(clean["decisions"]),
@@ -239,8 +307,8 @@ def poll(files, brand, tax):
         brand["workspace_id"],
         create=True,
         settings=ledger._settings(brand, tax),
-    ):
-        pass
+    ) as (con, _):
+        ledger._append(con, "workspace", "managed", "", True)
     return import_inbox(brand, tax, files.db, files.inventory, files.inbox)
 
 
@@ -262,8 +330,45 @@ def configure(workspace, brand, tax, options):
     return files
 
 
+def validate_current_signal(db, brand, tax, snap, signal_id, day):
+    """Recheck a new plan at review time under the ledger's writer lock.
+
+    Compare the selected signal rather than the entire newer snapshot. A
+    correction to another market should not prevent an unrelated decision.
+    """
+    current = context.build(
+        db,
+        brand,
+        tax,
+        _check_day(day),
+        snap["location_filter"],
+        snap["objective_filter"],
+        snap["primary_metric"],
+    )
+    proposal = next(
+        (s for s in snap["suggestions"] if s["signal_id"] == signal_id), None
+    )
+    active = next(
+        (s for s in current["suggestions"] if s["signal_id"] == signal_id), None
+    )
+    check(
+        proposal is not None and active == proposal and not active.get("decision"),
+        "The current evidence for this proposal changed or expired. "
+        "Reopen the refreshed dashboard before recording a decision.",
+    )
+
+
 def decision_import(files, brand, tax, event):
-    """Dashboard downloads are untrusted proposals until an operator imports one."""
+    """Direct workspace writes have the same active inbox and date checks as the CLI."""
+    report = poll(files, brand, tax)
+    check(
+        not report["rejected_files"], "No decision saved. Resolve the rejected imports."
+    )
+    return _record_decision(files, brand, tax, event, review_day=now()[:10])
+
+
+def _record_decision(files, brand, tax, event, *, review_day):
+    """Commit an authorized decision after a successful workspace scan."""
     schema = obj(
         schema={"const": "creative-signal/decision-v1"},
         workspace_id={"const": brand["workspace_id"]},
@@ -377,6 +482,9 @@ def decision_import(files, brand, tax, event):
                 "reference": event["reference"],
             }
         else:
+            # Historical lab replays supply their own event day. Live commands
+            # always pass today's UTC date, even for a backdated decision.
+            validate_current_signal(files.db, brand, tax, snap, key, review_day)
             detail = {}
             record = dict(
                 signal_id=key,
@@ -396,6 +504,9 @@ def decision_import(files, brand, tax, event):
             )
         detail.update(signal_id=key, recorded_on=day)
         if signal:
+            for field in ("delivery_group", "group_label"):
+                if field in signal:
+                    record.setdefault(field, signal[field])
             detail.update(question=signal["question"], comparison=signal["comparison"])
         if lesson:
             detail["lesson"] = lesson
@@ -432,7 +543,7 @@ def run_learning(args):
         if args.operation == "dashboard" and args.output:
             scan = poll(files, brand, tax)
             if scan["rejected_files"]:
-                refresh(files, brand, tax, today, primary_metric(cfg, brief))
+                refresh(files, brand, tax, today, primary_metric(cfg, brief), scan=scan)
                 return dict(
                     network=False,
                     valid=False,
@@ -441,7 +552,7 @@ def run_learning(args):
                     next="Resolve the incomplete performance import before exporting this snapshot.",
                 )
             data = dashboard_data(
-                files, brand, tax, day, metric, args.location, args.objective
+                files, brand, tax, day, metric, args.location, args.objective, scan=scan
             )
             save(args.output, render_learning(data))
             return dict(network=False, context_id=data["context_id"], as_of=day)
@@ -450,7 +561,7 @@ def run_learning(args):
             if report["rejected_files"]:
                 # Valid imports may have landed. Never accept a reviewer action
                 # against a partial scan, even if its old context still matches.
-                report.update(refresh(files, brand, tax, day, metric))
+                report.update(refresh(files, brand, tax, day, metric, scan=report))
                 return dict(
                     report,
                     saved=False,
@@ -458,16 +569,29 @@ def run_learning(args):
                     next="No decision saved. Resolve the rejected imports, sync, "
                     "then review the current dashboard before retrying.",
                 )
-            check(
-                args.file.is_file()
-                and not args.file.is_symlink()
-                and args.file.stat().st_size <= 8192,
-                "Use a downloaded decision JSON",
-            )
-            report.update(decision_import(files, brand, tax, read(args.file)))
+            event = getattr(args, "event", None)
+            if event is None:
+                check(
+                    args.file.is_file()
+                    and not args.file.is_symlink()
+                    and args.file.stat().st_size <= 8192,
+                    "Use a downloaded decision JSON",
+                )
+                event = read(args.file)
+            try:
+                report.update(
+                    _record_decision(files, brand, tax, event, review_day=today)
+                )
+            except ValueError:
+                # Poll may have accepted a correction. Make the current state
+                # visible before asking the reviewer to reopen the dashboard.
+                refresh(files, brand, tax, day, metric, scan=report)
+                raise
         try:
-            report.update(refresh(files, brand, tax, day, metric))
-        except (OSError, ValueError):
+            report.update(refresh(files, brand, tax, day, metric, scan=report))
+        except Exception:
+            # Only translate failures after a confirmed commit. A reporting
+            # error must never make an operator resubmit a saved decision.
             if not report.get("saved"):
                 raise
             # A dashboard write can fail after the SQLite transaction committed.
@@ -516,7 +640,21 @@ def run_learning(args):
 
 
 def memory_for(
-    files, brand, tax, *, as_of, metric, unit, format=None, source=None, cache=None
+    files,
+    brand,
+    tax,
+    *,
+    as_of,
+    metric,
+    unit,
+    format=None,
+    source=None,
+    cache=None,
+    account_ref=None,
+    platform=None,
+    campaign_id=None,
+    adset_id=None,
+    comparison_group=None,
 ):
     """Use the source's actual scope. Never fall back to a different market."""
     from .retrieval import retrieve
@@ -534,6 +672,17 @@ def memory_for(
         format=format or unit.get("format"),
         revision_id=source,
         concept_id=unit.get("concept_id"),
+        **{
+            k: v
+            for k, v in (
+                ("account_ref", account_ref),
+                ("platform", platform),
+                ("campaign_id", campaign_id),
+                ("adset_id", adset_id),
+                ("comparison_group", comparison_group),
+            )
+            if v is not None
+        },
         **({"snapshot_cache": cache} if cache is not None else {}),
     )
 
@@ -541,6 +690,9 @@ def memory_for(
 def recap(selection):
     """A compact, inspectable receipt. Never includes raw creative or reviewer prose."""
     guidance = selection["guidance"]
+    # Display pagination must never truncate attribution. Include the historical
+    # references behind a warning even if the current snapshot superseded them.
+    contributors = selection.get("contributors", selection["items"])
     summary = list(
         dict.fromkeys(
             [*guidance["copy"], *guidance["background"], *selection["reasons"]]
@@ -551,10 +703,32 @@ def recap(selection):
         context_id=selection["context_id"],
         summary=summary,
         as_of=selection["scope"]["as_of"],
-        evidence_ids=sorted({ref for i in selection["items"] for ref in i["evidence"]}),
-        signals=sorted(
-            {i["signal_id"] for i in selection["items"] if i.get("signal_id")}
+        evidence_ids=sorted(
+            {
+                ref
+                for item in contributors
+                for ref in (*item["evidence"], *item.get("historical_evidence", []))
+            }
         ),
+        signals=sorted({i["signal_id"] for i in contributors if i.get("signal_id")}),
+        trace=[
+            {
+                k: item[k]
+                for k in (
+                    "signal_id",
+                    "recorded_on",
+                    "decision",
+                    "direction",
+                    "classification",
+                    "historical",
+                    "historical_evidence",
+                    "revisions",
+                    "evidence",
+                )
+                if item.get(k)
+            }
+            for item in contributors
+        ],
         more_available=selection["more_available"],
     )
 
@@ -620,6 +794,17 @@ def generation(
         placement=scope["placement"],
         format=scope["format"],
         metric=scope["metric"],
+        **{
+            k: scope[k]
+            for k in (
+                "campaign_id",
+                "adset_id",
+                "comparison_group",
+                "account_ref",
+                "platform",
+            )
+            if scope.get(k)
+        },
         skill=skill,
         source=source,
         revision=revision,
@@ -635,6 +820,12 @@ def generation(
     return entry
 
 
+IMPORT_WARNING = (
+    "Some files were rejected. Creative memory is paused until the inbox is clean. "
+    "Check Imports, fix the files and run learn sync."
+)
+
+
 class Session:
     """One performance scan and one memory lookup per creative command."""
 
@@ -644,6 +835,17 @@ class Session:
         self.choice = None
         self.day = _check_day(getattr(args, "as_of", None) or now()[:10])
         self.sync = None
+        self.delivery_group = {
+            k: getattr(args, k)
+            for k in (
+                "campaign_id",
+                "adset_id",
+                "comparison_group",
+                "account_ref",
+                "platform",
+            )
+            if getattr(args, k, None) is not None
+        }
         db = getattr(args, "context_db", None)
         if db is not None:
             check(
@@ -652,13 +854,26 @@ class Session:
             )
             if not self.files or db.resolve() != self.files.db.resolve():
                 # An explicit history path is a single-run selection, never a new binding.
+                with ledger._connect(
+                    db, brand["workspace_id"], settings=ledger._settings(brand, tax)
+                ) as (con, _):
+                    ledger.require_standalone(con, db)
                 self.files = None
         self.db = db or (self.files.db if self.files else None)
         if self.files:
             self.sync = poll(self.files, brand, tax)
             # A reviewer or an explicit context import may have changed the ledger
             # even when there are no new CSVs. Unchanged files are never rewritten.
-            refresh(self.files, brand, tax, now()[:10], primary_metric(cfg, brief))
+            refresh(
+                self.files,
+                brand,
+                tax,
+                now()[:10],
+                primary_metric(cfg, brief),
+                scan=self.sync,
+            )
+            if self.sync["rejected_files"]:
+                check(not getattr(args, "allow_upload", False), IMPORT_WARNING)
 
     def select(self, unit, *, format=None, source=None, metric=None):
         from .workspace import DEFAULT
@@ -672,8 +887,9 @@ class Session:
         origin = self.files
         if not origin and self.db:
             origin = Paths(self.db.parent, self.db, self.db.parent, None)
+        blocked = self.sync and self.sync["rejected_files"]
         self.choice = memory_for(
-            origin,
+            None if blocked else origin,
             self.brand,
             self.tax,
             as_of=self.day,
@@ -681,7 +897,10 @@ class Session:
             unit=unit,
             format=format,
             source=source,
+            **self.delivery_group,
         )
+        if blocked:
+            self.choice.update(status="review", reasons=[IMPORT_WARNING])
         return self.choice
 
     def summary(self):
@@ -691,9 +910,7 @@ class Session:
                 k: self.sync[k] for k in ("status", "imported_files", "rejected_files")
             }
             if self.sync["rejected_files"]:
-                info["warning"] = (
-                    "Some files were rejected. Only accepted history is available. Check the import log."
-                )
+                info["warning"] = IMPORT_WARNING
         return info
 
     def finish(
@@ -721,6 +938,7 @@ class Session:
                     self.tax,
                     now()[:10],
                     primary_metric(self.cfg, self.brief),
+                    scan=self.sync,
                 )
                 info["dashboard"] = "learning/index.html"
             except (OSError, ValueError, RuntimeError):
@@ -771,6 +989,14 @@ def editor_hints(args, brand, tax, cfg, brief, batch):
     if not args.workspace:
         return None
     session = Session(args, brand, tax, cfg, brief)
+    if session.sync and session.sync["rejected_files"]:
+        return {
+            u["revision_id"]: dict(
+                status="review", summary=[IMPORT_WARNING], as_of=session.day
+            )
+            for u in batch["units"]
+            if u["checks"]["rights"] != "restricted"
+        }
     return editor_advice(session.files, brand, tax, batch, cfg, brief)
 
 

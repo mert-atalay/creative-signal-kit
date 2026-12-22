@@ -201,7 +201,9 @@ def review_example(files, brand, tax, market, action, day, lesson=None, directio
         event["lesson"] = lesson
     if direction:
         event["direction"] = direction
-    learning.decision_import(files, brand, tax, event)
+    # Replay the fictional decision on its historical review date. Real workspace
+    # decisions go through decision_import or the CLI and check today's inbox.
+    learning._record_decision(files, brand, tax, event, review_day=day)
 
 
 def build(folder):

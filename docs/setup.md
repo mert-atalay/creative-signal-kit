@@ -9,7 +9,7 @@ Start with the task you have. Every example opens from the extracted repository.
 [Bring your first pair of ads](first-campaign.md) · [Map a daily CSV](import-wizard.md) · [Check individual connections](connections.md) · [Upgrade an older workspace](history-upgrades.md)
 
 ```sh
-uv run kit.py doctor --html private/setup.html
+uv run --locked kit.py doctor --html private/setup.html
 ```
 
 Open `private/setup.html` for a local checklist. Choose a fresh filename for each run. For terminal output alone, use `python kit.py doctor` after [installation](commands.md#install-the-cli). Add `--workspace private/my-brand` before `doctor` to validate the brand, taxonomy, workspace, brief and evaluation criteria together. A missing optional component leaves the other routes available.

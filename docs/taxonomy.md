@@ -14,9 +14,13 @@ Open [the label explorer](../examples/labels.html) locally. Search **price compa
 
 Strategy is optional. Its [codebook](../config/strategy-guide.json) defines 436 fixed field choices plus three fields your brand supplies. Each field gets **one** answer, including an abstention when necessary. A larger vocabulary adds work and can increase model cost or disagreement. Start with the question a label should answer.
 
+Compact and Full are separate profiles. Compact includes `reassurance` and `value`. Full distinguishes `objection`, `risk_reduction`, `cost`, `comparison` and `proof`. The built-in Strategy profile retains both sets. The tagging prompt uses the angle definitions for the selected profile. Avoid treating similarly worded labels as equivalent across projects.
+
 - **New workspace.** Choose **Strategy** under **Tags to collect** in the [offline setup](../examples/start.html), set `tag_mode` to `strategy` in your answers file or choose `strategy` in the terminal interview. Keep the source files private.
 - **Explicit settings.** Run `python kit.py --brand private/brand.json --taxonomy config/strategy.json schemas private/strategy-schemas` to compile the contracts for your brand. Keep the same settings for preparation, tagging, comparison and [history](ledger.md).
 - **Existing portfolio.** Preserve prior records. Start a separate workspace or evaluation for the new vocabulary. Re-observe the source files. Changing a version string cannot establish unseen fields. Use a fresh history file for a new settings snapshot.
+
+- **Custom vocabulary.** Give changed fields or meanings a new version. The kit only attaches its built-in guide to matching definitions. A custom version uses the supplied IDs, with no automatic transmission of your own field guide. The extended comparison fields are specific to `strategy-v1`. A renamed profile can have the same IDs and still use only the standard comparison fields. Verify the preview and run a calibration before relying on those comparisons.
 
 ## Read one ad at a time
 

@@ -29,6 +29,10 @@ Use one workspace, platform, account alias, currency, objective, reporting timez
 
 If a version is unresolved, tick **Version unknown**. Its spend stays visible for reconciliation and the CSV keeps the row with a blank revision. Resolve it before using automated history. The learning inbox requires a verified assignment on every row.
 
+**Compare within a campaign.** Map the campaign and ad set columns if present. Under each ad version, open **Campaign and comparison group**. Supply short local aliases, such as `spring`, `west` and `prospecting`. Original provider IDs stay in the browser. Different source groups need different aliases. An ad set always needs its campaign. Leave the fields blank for unassigned delivery. A pre-normalized CSV can already contain aliases. Check the generated file before saving.
+
+Keep a stable assignment over time. When an ad is reused for a different audience, give the new assignment its own usage alias. Never import the same delivery twice under different names. For an [existing history](history-upgrades.md#moving-from-100-to-101), preserve the old assignment.
+
 **4. Review.** Check dates, account, totals and spend by alias against your source. Save `delivery.csv` **outside** the learning inbox.
 
 - With drafts, [preview the match](first-ad.md#use-a-real-ad) against the exact artwork and actual delivery status. Confirm only when the matches and exclusions are correct.

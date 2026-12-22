@@ -208,15 +208,36 @@ class IntegrityTests(TestCase):
         self.reexport("2026-05-09")
         after = self.snap()
         self.assertEqual(after["suggestions"][0]["decision"]["decision"], "test")
-        context.decide(
-            self.files.db,
-            self.brand,
-            self.tax,
-            after,
-            original["signal_id"],
-            "supported",
-            DAY,
-            "fixture-trial",
+        with self.assertRaisesRegex(ValueError, "workspace"):
+            context.decide(
+                self.files.db,
+                self.brand,
+                self.tax,
+                after,
+                original["signal_id"],
+                "supported",
+                DAY,
+                "fixture-trial",
+            )
+        self.assertTrue(
+            self.cli(
+                "context",
+                "decide",
+                "--db",
+                self.files.db,
+                "--as-of",
+                DAY,
+                "--location",
+                "northport",
+                "--signal",
+                original["signal_id"],
+                "--decision",
+                "supported",
+                "--recorded-on",
+                DAY,
+                "--reference",
+                "fixture-trial",
+            )["saved"]
         )
         self.reexport()
         self.assertEqual(

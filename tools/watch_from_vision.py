@@ -12,10 +12,11 @@ if __name__ == "__main__":
 
 from src.creative_signal.benchmark import digest
 from src.creative_signal.contracts import SLUG, arr, enum, nullable, obj, read
+from src.creative_signal.gemini import model_ref
 from src.creative_signal.intake import save
 from src.creative_signal.review import validate, validate_inventory
 from src.creative_signal.tag_batch import MAX_CALLS
-from src.creative_signal.vision_audit import audit_unit
+from src.creative_signal.vision_audit import audit_unit, opening_tags
 from src.creative_signal.watch import SOURCES, _guard, watch_schema
 from src.creative_signal.workspace import load_workspace
 
@@ -116,12 +117,7 @@ def _projection(u, entry, floor, receipt):
     )
     audit = audit_unit(u, floor)
     tags = dict(audit["eligible_axes"])
-    opening = next(
-        (s for s in audit["segments"] if s["part"] == 1 and s["start_ms"] in (None, 0)),
-        None,
-    )
-    if opening:
-        tags.update(opening["eligible_tags"])
+    tags.update(opening_tags(u, audit))
     kept = {k: tags[k] for k in entry["fields"] if k in tags}
     withheld = len(entry["fields"]) - len(kept)
     _safe_aliases(*kept, *kept.values())
@@ -230,8 +226,22 @@ def project(args):
         key = u["revision_id"]
         item = entries[key]
         obs = u["vision"] or {}
+        # Preserve binding to legacy v3 receipts without re-labelling old observations.
+        legacy = (
+            "model_ref" not in run
+            and "prompt_version" not in run
+            and obs.get("prompt_version", "").split("-")[:2] == ["evidence", "v3"]
+        )
+        expected = run["model"].replace(".", "-") if legacy else model_ref(run["model"])
         require(
-            obs.get("model_ref") == run["model"].replace(".", "-")
+            obs.get("model_ref") == expected
+            and (
+                legacy
+                or (
+                    run.get("model_ref") == expected
+                    and obs.get("prompt_version") == run.get("prompt_version")
+                )
+            )
             and obs.get("locale") == run["locale"],
             "Each observation must match its tagging run.",
         )

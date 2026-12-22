@@ -115,6 +115,10 @@ class PortfolioTests(TestCase):
         )
         self.assertEqual(result["completed"], ["field", "pack"])
         self.assertEqual(result["attempted"], 2)
+        self.assertEqual(
+            result["token_usage"],
+            {"status": "unreported", "reported_calls": 0, "counts": {}},
+        )
         self.assertEqual(result, read(self.folder / "receipt.json"))
         self.assertEqual(self.batch, original)
         saved = read(self.folder / "batch.json")["units"]
@@ -124,12 +128,93 @@ class PortfolioTests(TestCase):
             model, body = self.post.call_args_list[i].args
             self.assertEqual(model, "gemini-test.0")
             self.assertEqual(sha256(body).hexdigest(), preview["requests"][key])
-        self.assertEqual(saved[0]["vision"]["model_ref"], "gemini-test-0")
+        self.assertEqual(
+            saved[0]["vision"]["model_ref"], gemini.model_ref("gemini-test.0")
+        )
+        self.assertEqual(saved[0]["vision"]["model_ref"], result["model_ref"])
+        self.assertEqual(saved[0]["vision"]["prompt_version"], result["prompt_version"])
+        self.assertEqual(result["definitions"], "angle")
         with self.assertRaisesRegex(ValueError, "fresh output"):
             self.run_batch(
                 revisions=chosen, allow_upload=True, confirm=preview["confirmation"]
             )
         self.assertEqual(self.post.call_count, 2)
+
+    def test_partial_token_receipt_preserves_missing_and_excludes_provider_body(self):
+        selected = ["field", "bike"]
+        code = self.run_batch(revisions=selected)["confirmation"]
+        first = json.loads(reply(self.observations[0]))
+        first["usageMetadata"] = {
+            "totalTokenCount": 25,
+            "promptTokenCount": 20,
+            "candidatesTokenCount": 5,
+            "thoughtsTokenCount": 0,
+            "cachedContentTokenCount": True,
+            "toolUsePromptTokenCount": -1,
+            "unrecognized": "private",
+        }
+        self.post.side_effect = [
+            json.dumps(first).encode(),
+            reply(self.observations[1]),
+        ]
+        result = self.run_batch(revisions=selected, allow_upload=True, confirm=code)
+        self.assertTrue(result["valid"])
+        self.assertEqual(
+            result["token_usage"],
+            {
+                "status": "partial",
+                "reported_calls": 1,
+                "counts": {
+                    k: {"sum": n, "calls": 1}
+                    for k, n in [
+                        ("totalTokenCount", 25),
+                        ("promptTokenCount", 20),
+                        ("candidatesTokenCount", 5),
+                        ("thoughtsTokenCount", 0),
+                    ]
+                },
+            },
+        )
+        self.assertEqual(result, read(self.folder / "receipt.json"))
+        self.assertNotIn("private", json.dumps(result))
+
+    def test_count_reported_usage_across_calls(self):
+        selected = ["field", "bike"]
+        code = self.run_batch(revisions=selected)["confirmation"]
+        samples = []
+        for i in (0, 1):
+            response = json.loads(reply(self.observations[i]))
+            response["usageMetadata"] = {
+                "totalTokenCount": 27 + i,
+                "promptTokenCount": 20 + i,
+                "candidatesTokenCount": 7,
+            }
+            samples.append(json.dumps(response).encode())
+        self.post.side_effect = samples
+        result = self.run_batch(revisions=selected, allow_upload=True, confirm=code)[
+            "token_usage"
+        ]
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(result["counts"]["totalTokenCount"], {"sum": 55, "calls": 2})
+        self.assertNotIn("thoughtsTokenCount", result["counts"])
+
+    def test_partial_token_receipt_records_rejected_output_without_retry(self):
+        code = self.run_batch()["confirmation"]
+        self.post.side_effect = [
+            reply(self.observations[0]),
+            b'{"candidates":[],"usageMetadata":{"totalTokenCount":14}}',
+        ]
+        result = self.run_batch(allow_upload=True, confirm=code)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["attempted"], 2)
+        self.assertEqual(
+            result["token_usage"],
+            {
+                "status": "partial",
+                "reported_calls": 1,
+                "counts": {"totalTokenCount": {"sum": 14, "calls": 1}},
+            },
+        )
 
     def test_all_requests_checked_before_first_call(self):
         preview = self.run_batch()

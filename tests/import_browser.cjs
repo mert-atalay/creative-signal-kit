@@ -147,6 +147,27 @@ async function firstAd(page,folder) {
   assert.equal(receipt.matched_spend,'20.123456');
   assert.equal(receipt.saved,false);
 }
+async function campaigns(page) {
+  const body = ["Ad ID,Day,Amount spent (USD),Impressions,Outbound clicks,Campaign ID,Ad set ID",
+      "110,2026-04-20,1.25,120,8,900,9001","120,2026-04-20,3,90,4,901,9002"].join("\n");
+  await page.setInputFiles('#csv',csvFile(body));
+  await next(page);await setScope(page);await next(page);
+  for(const i of [0,1]){
+    await page.fill('#alias-'+i,'use-'+i);
+    await page.fill('#version-'+i,i?'detail':'field');
+    await page.fill('#campaign_id-'+i,'spring');
+    await page.fill('#adset_id-'+i,'local');
+    await page.fill('#comparison_group-'+i,'new');
+  }
+  await next(page,/distinct aliases/i);
+  await page.fill('#campaign_id-1','summer');
+  await next(page);
+  const output=await readExport(page);
+  assert.match(output,/campaign_id,adset_id,comparison_group/);
+  assert.match(output,/spring,local,new/);
+  assert.match(output,/summer,local,new/);
+  assert.ok(!output.includes('9001') && !output.includes('9002'));
+}
 async function validation(page) {
   for(const [text,message] of [
     [header+'\n'+row+',bad',/number of fields/],
@@ -208,6 +229,7 @@ async function validation(page) {
         await page.goto(pathToFileURL(input).href);
         await sample(page,folder);
         await manual(page,folder);
+        await page.reload();await campaigns(page);
         if(width===1280){
           await page.reload();await validation(page);
           await page.reload();await firstAd(page,folder);

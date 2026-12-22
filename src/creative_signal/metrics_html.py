@@ -250,6 +250,8 @@ def _plots(groups, volume, cost, currency):
 
 
 def _section(scope, label, zone):
+    from .metrics import group_label
+    suffix = " · " + escape(group_label(scope)) if group_label(scope) else ""
     currency = escape(scope["currency"])
     groups = scope["groups"]
     totals = scope["totals"]
@@ -282,7 +284,7 @@ def _section(scope, label, zone):
     first, last = (date.fromisoformat(scope[k]) for k in ("first_day", "last_day"))
     parts = [
         '<section><div class="scope">',
-        f"<div><small>{escape(scope['platform'])} · {escape(scope['account_ref'])}</small>",
+        f"<div><small>{escape(scope['platform'])} · {escape(scope['account_ref'])}{suffix}</small>",
         f"<h2>{first.day} {first:%b %Y} – {last.day} {last:%b %Y}</h2></div>",
         f"<p>{escape(scope['objective'])} · {escape(scope['attribution'])}"
         f"""<time datetime="{escape(scope["data_through"])}">Data through {escape(scope["data_through"])} {escape(zone)}</time></p></div>""",

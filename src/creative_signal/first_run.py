@@ -18,7 +18,7 @@ from .board import board
 from .contracts import ROOT
 from .dashboard import render
 from .intake import now, prepare, save
-from .metrics import SCOPE, _read, _totals
+from .metrics import SCOPE, _read, _totals, group_fields
 from .review import check, review, validate_inventory
 
 
@@ -189,6 +189,7 @@ def match_delivery(
         ),
         "uses": [],
     }
+    groups = {r["usage_id"]: group_fields(r) for r in matched}
     last = {}
     for (rev, use), days in sorted(uses.items()):
         u = by_id[rev]
@@ -196,6 +197,7 @@ def match_delivery(
         plan["uses"].append(
             {
                 "usage_id": use,
+                **groups[use],
                 "revision_id": rev,
                 "market": u["location_id"],
                 "placement": u["placement"],

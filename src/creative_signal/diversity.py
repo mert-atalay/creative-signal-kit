@@ -1,6 +1,6 @@
 """Describe what a pair shares, without guessing a platform's decision."""
 
-from .vision_audit import audit_unit
+from .vision_audit import audit_unit, opening_tags
 
 # Only compare observable choices. Brand recognition, CTA text and colour are not ideas.
 LENSES = {
@@ -30,12 +30,7 @@ def signature(unit, minimum):
     fields = audit["eligible_axes"].copy()
     if unit["completeness"] != "full":
         return {}
-    first = next(
-        (s for s in audit["segments"] if s["part"] == 1 and s["start_ms"] in (0, None)),
-        None,
-    )
-    if first:
-        fields.update(first["eligible_tags"])
+    fields.update(opening_tags(unit, audit))
     return {k: v for k, v in fields.items() if v not in ABSENT}
 
 

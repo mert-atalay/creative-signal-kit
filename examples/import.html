@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-dRNv6PebBsWRmVqMp+UYPOO0lDDVVlqJ5sXPFZdJKgo='; script-src 'sha256-2TzXqqmYcxECsjq4gbSVAmJs60GSk/sAh3jJX9yhLJg='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-PhqSCDsOhBjHF2vlyt0gPyegF0KQ0Hr3lwGnVCWDyLU='; script-src 'sha256-KCcQWVTJM5m4C11Iy0MNqV1T7GXAuxAa65RERF1FBL0='">
 <title>Import ad results · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -94,6 +94,9 @@ input::file-selector-button{margin-right:9px;border:0;border-radius:5px;backgrou
 #uses fieldset{padding:14px;border:1px solid var(--line);border-radius:13px}
 #uses legend{font:600 14px/1.45 ui-monospace,Menlo,monospace;padding:0 6px;max-width:100%;overflow-wrap:anywhere}
 #uses .hint{margin:0 0 9px}
+#uses details{margin:10px 0 0}
+#uses details label{margin-top:10px}
+#uses details small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .check{display:flex;align-items:flex-start;gap:9px;margin-top:13px;font-size:14px;line-height:1.4}
 .check input{flex:none;margin-top:1px}
 #totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px;padding:17px;color:white;background:var(--spruce);border-radius:12px}
@@ -174,6 +177,7 @@ button:disabled{cursor:default}
       <h1 tabindex="-1">Which version ran?</h1>
       <p>Give each delivery a private alias and link it to the exact revision from your batch. Reuse that alias in future exports. Source IDs stay here.</p>
       <p class="note" id="scope-note"></p>
+      <p class="hint">Use local campaign and ad set aliases to compare like with like. A comparison group can separate audiences or test cells. Repeat the same aliases on future exports.</p>
       <div id="uses"></div>
     </section>
     <section hidden>
@@ -227,8 +231,13 @@ const labels = [
   ["outbound_clicks","Outbound clicks",/^outbound clicks$/],
   ["inquiries","Inquiries · Optional",/^inquiries$/,true],
   ["qualified_inquiries","Qualified inquiries · Optional",/^qualified inquiries$/,true],
-  ["revision","Version ID · Optional",/^revision id$/,true]
+  ["revision","Version ID · Optional",/^revision id$/,true],
+  ["campaign_id","Campaign · Optional",/^campaign (id|name|alias)$/,true],
+  ["adset_id","Ad set · Optional",/^ad ?set (id|name|alias)$/,true],
+  ["comparison_group","Comparison group · Optional",/^comparison group$/,true]
 ];
+const grouping=["campaign_id","adset_id","comparison_group"];
+const groupNames=["Campaign","Ad set","Comparison group"];
 const scopeKeys = ["workspace_id","account_ref","platform","currency","objective","attribution","data_through","timezone"];
 const nav = [...document.querySelectorAll("nav button")];
 const sections = [...document.querySelectorAll("section")];
@@ -413,6 +422,10 @@ function mappings(){
     byKey[name]=i;
   }
   check(byKey.qualified_inquiries===undefined||byKey.inquiries!==undefined,"Choose the inquiries column to report qualified inquiries.",get("col-inquiries"));
+  for(const spec of labels.filter(([key])=>grouping.includes(key))){
+    const [key,title,pattern]=spec;
+    if(data.keys.some(k=>pattern.test(k)))check(byKey[key]!==undefined,"Choose the "+title.split(" ·")[0]+" column to keep groups separate.",get("col-"+key));
+  }
   const spendCode=data.fields[byKey.spend].match(/\(([a-z]{3})\)$/i);
   check(!spendCode||scope.currency===spendCode[1].toUpperCase(),"The spend column currency differs from the reporting currency.",get("currency"));
   const clickName=data.keys[byKey.outbound_clicks];
@@ -442,9 +455,10 @@ function groups(columns) {
       line+"Qualified inquiries cannot exceed reported inquiries.");
     if(!result.has(source)){
       check(result.size<250,"Split the file into batches of at most 250 source ads.");
-      result.set(source,{source,revision,days:new Set(),rows:[]});
+      result.set(source,{source,revision,days:new Set(),rows:[],raw:grouping.map(at)});
     }
     const group=result.get(source);
+    check(group.raw.every((v,j)=>v===at(grouping[j])),line+"One ad changed campaign or group. Split its delivery aliases first.");
     check(!group.days.has(day),line+"A source ad appears twice on one day. Remove breakdowns and duplicates.");
     check(group.revision===revision,line+"A source ad changed version. Split the uses and give each its own source key.");
     group.days.add(day);
@@ -490,6 +504,22 @@ function versions(){
       use.version.value=i===0?"field":"detail";
       use.alias.value="use-"+use.version.value;
     }
+    const additional=el("details",null,group);
+    el("summary","Campaign and comparison group",additional);
+    additional.open=use.raw.some(Boolean);
+    use.fields=grouping.map((k,j)=>{
+      const label=el("label",groupNames[j]+" alias",additional);
+      const field=el("input",null,label);
+      field.id=k+"-"+i;
+      field.placeholder=["spring","local","prospecting"][j];
+      const orig=use.raw[j];
+      if(orig){
+        el("small","Source · "+orig.slice(0,110),label);
+        if(supplied && slug.test(orig))field.value=orig;
+        field.required=true;
+      }
+      return field;
+    });
     const label=el("label",null,group);
     label.className="check";
     use.skip=el("input",null,label);
@@ -510,7 +540,9 @@ function money(n){
   return scope.currency+" "+(n/1000000n).toLocaleString("en")+"."+decimals;
 }
 function review(){
-  const names=new Set(),lines=[header];
+  const named=grouping.filter((key,j)=>uses.some(u=>u.raw[j]||u.fields[j].value.trim()));
+  const names=new Set(),lines=[[header,...named].join(",")];
+  const aliases=grouping.map(()=>new Map()),originals=grouping.map(()=>new Map());
   let minimum=scope.data_through,maximum="",excluded=0,spend=0n,unmatched=0n;
   const totals={impressions:0,outbound_clicks:0,inquiries:0,qualified_inquiries:0};
   const statuses=new Set();
@@ -530,6 +562,27 @@ function review(){
       check(unit&&unit.objective===scope.objective,"Choose a revision from this batch with the same objective.",use.version);
       statuses.add(unit.status==="draft"?"draft":"existing");
     }
+    const chosen=use.fields.map(f=>f.value.trim());
+    const groupingValues=[];
+    for(const [i,k] of grouping.entries()){
+      if(!named.includes(k))continue;
+      const original=use.raw[i], v=chosen[i], input=use.fields[i];
+      if(!original&&!v){groupingValues.push("");continue;}
+      if(!slug.test(v) || (i===1&&!chosen[0]))input.closest('details').open=true;
+      check(slug.test(v),"Supply a valid local "+groupNames[i].toLowerCase()+" alias.",input);
+      if(i===1)check(chosen[0],"Ad sets require a campaign alias.",use.fields[0]);
+      if(original){
+        check(data.keys[Number(get("col-source").value)]==="usage id"||v!==original,
+          "Use a private alias different from the source "+groupNames[i].toLowerCase()+".",input);
+        const prefix=i===1?chosen[0]+"/":"";
+        check(!aliases[i].has(prefix+original)||aliases[i].get(prefix+original)===v,
+          "Reuse the alias for the same source group.",input);
+        check(!originals[i].has(prefix+v)||originals[i].get(prefix+v)===original,
+          "Use distinct aliases for different source groups.",input);
+        aliases[i].set(prefix+original,v);originals[i].set(prefix+v,original);
+      }
+      groupingValues.push(v);
+    }
     let subtotal=0n;
     for(const row of use.rows){
       if(row.day<minimum)minimum=row.day;
@@ -541,12 +594,12 @@ function review(){
       // Only validated numeric fields, local slugs, ISO dates, currency and timezone.
       lines.push([scope.workspace_id,scope.platform,scope.account_ref,alias,row.day,id,
         scope.currency,scope.objective,scope.attribution,scope.data_through,row.spend,
-        row.impressions,row.outbound_clicks,row.inquiries,row.qualified_inquiries,scope.timezone].join(","));
+        row.impressions,row.outbound_clicks,row.inquiries,row.qualified_inquiries,scope.timezone,...groupingValues].join(","));
     }
     spend+=subtotal;
     if(!id){unmatched+=subtotal;excluded+=use.rows.length;}
     const line=el("div",null,get("review"));
-    el("b",alias+" → "+(id||"Unknown"),line);
+    el("b",[alias+" → "+(id||"Unknown"),...named.map((k,i)=>groupingValues[i]&&groupNames[grouping.indexOf(k)]+" "+groupingValues[i])].filter(Boolean).join(" · "),line);
     el("span",use.rows.length+" rows · "+money(subtotal),line);
   }
   check(statuses.size<=1,"Split new drafts and existing versions into separate exports for matching and reporting.");
@@ -572,6 +625,7 @@ function review(){
   get("exclusions").textContent=excluded?
     excluded+" rows ("+money(unmatched)+") have no revision. The CSV retains them with blank IDs. They won’t count toward a creative.":
     "All rows have a revision ID. Verify the exact artwork and delivery history before matching.";
+  if(uses.some(u=>!u.fields.some(f=>f.value.trim())))get("exclusions").textContent+=" Some delivery has no group. Use a single comparable audience. Repeated uses of one ad without aliases are reporting only.";
   get("preview").textContent=lines.slice(0,6).join("\n");
   output=lines.join("\r\n")+"\r\n";
   check(output.length<=limit,"The output exceeds 32 MiB. Split the export into smaller files.");

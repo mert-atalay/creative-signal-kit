@@ -26,11 +26,12 @@ Overall response rose by 0.25 percentage points while Northport’s rate fell. L
 
 ## Prepare a delivery file
 
-Use the header names from the example, optionally adding a single <code>timezone</code> column with the same IANA identifier on every row. UTC is the default. Mixed reporting zones are rejected. The command accepts UTF-8 CSV up to 32 MiB and 100,000 data rows. Each row covers **one delivery use for one account day**. Supply a single reconciled export, excluding totals, breakdown subtotals, cards, individual events, contact details and credentials. Use local aliases for accounts. Keep both the JSON and HTML private. They include these aliases and creative labels.
+Use the header names from the example. You can add the grouping columns below and an optional <code>timezone</code> column with the same IANA identifier on every row. UTC is the default. Mixed reporting zones are rejected. The command accepts UTF-8 CSV up to 32 MiB and 100,000 data rows. Each row covers **one delivery use for one account day**. Supply a single reconciled export, excluding totals, breakdown subtotals, cards, individual events, contact details and credentials. Use local aliases for accounts. Keep both the JSON and HTML private. They include these aliases and creative labels.
 
 | Fields | What to supply |
 | --- | --- |
 | `workspace_id`, `platform`, `account_ref`, `usage_id` | The batch workspace and stable local identifiers. A use refers to one delivery assignment. Two placements need separate uses. |
+| `campaign_id`, `adset_id`, `comparison_group` | Optional local aliases. Use a campaign for each ad set. A comparison group identifies a comparable audience or test condition. It may also stand alone. Blank rows stay separate from named groups. |
 | `day`, `data_through` | Reporting calendar dates in YYYY-MM-DD form. The reporting cutoff includes the delivery day or falls later. |
 | `revision_id` | Exact batch revision at delivery. Leave blank for mixed or unresolved assignments. |
 | `currency`, `spend` | Three uppercase letters and a nonnegative amount in currency units with at most 12 integer digits and six decimal places. |
@@ -48,7 +49,7 @@ Pass `--workspace private/my-brand` before `analyze` to use the first configured
 
 ## Read the report
 
-Each entry in `scopes` keeps one platform, account, currency, objective, attribution policy and cutoff together. Spend and costs use that scope’s currency. Dates describe the rows present. Missing days remain absent. Coverage is always `supplied_rows_only`.
+Each entry in `scopes` keeps one platform, account, currency, objective, attribution policy, cutoff and combination of grouping aliases together. Keep the same group assignment for a given usage alias across imports. Correcting an earlier ungrouped series requires an [isolated replay](history-upgrades.md#moving-from-100-to-101). The board also offers a combined view for reporting. The analytics JSON returns individual scopes to prevent double counting. Spend and costs use that scope’s currency. Dates describe the rows present. Missing days remain absent. Coverage is always `supplied_rows_only`.
 
 Each scope has `totals` and a list of `groups`. Choose one split per run.
 

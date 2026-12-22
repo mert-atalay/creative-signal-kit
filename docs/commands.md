@@ -4,7 +4,9 @@ For the first session, [prepare a pair](first-campaign.md), [try one image](firs
 
 ## Install the CLI
 
-With uv installed, run `uv run kit.py launch` from the extracted project. To use another command, replace `python kit.py` with `uv run kit.py`. The first uv run installs the script dependencies. Use the virtual environment below for auxiliary scripts, tests or slide export.
+From the extracted project, use `uv run --locked kit.py launch` for the offline tour. Replace `python kit.py` with `uv run --locked kit.py` for other commands. To include slide export and the full test suite, use `uv sync --locked --extra design`, then `uv run --locked --extra design python -m unittest discover -s tests`. The project lock is checked against `pyproject.toml`. Keep the checkout together.
+
+Alternatively, install one hashed dependency list with pip. The design export includes the core dependencies.
 
 
 Run these commands in the project folder with Python 3.11 or newer.
@@ -12,7 +14,7 @@ Run these commands in the project folder with Python 3.11 or newer.
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements.txt
 python kit.py board --output private/board.html
 ```
 
@@ -29,7 +31,7 @@ Select a card and **Edit as draft**, or press **+** on several cards and choose 
 Use the [Figma importer](figma.md) for native frames. For PowerPoint or [Canva](canva.md), install the optional dependencies and build an editable deck locally.
 
 ```sh
-python -m pip install -r requirements-design.txt
+python -m pip install --require-hashes -r requirements-design.txt
 python tools/canva_import.py examples/design.json --output private/sample.pptx
 ```
 
@@ -158,7 +160,7 @@ The `tag` and `embed` commands also require explicit upload permission, matching
 The brief records intent. Vision records observations. Brand rules and the reviewer determine eligibility. Delivery records describe outcomes. Keeping these separate lets a team ask whether an ad actually communicates its intended benefit and whether similar executions perform differently across markets.
 
 - [Creative diversity and Meta Andromeda](andromeda.md) explains the scope of the metadata and why similarity is advisory. No private platform score is inferred or submitted.
-- [Eight LLM skills](../skills/README.md) · [Tagging guide](vision.md) · [Editable vocabulary](../config/taxonomy.json) · [Compiled schemas](../schemas/) · [Example brand](../config/brand.example.json)
+- [18 LLM skills](../skills/README.md) · [Tagging guide](vision.md) · [Editable vocabulary](../config/taxonomy.json) · [Compiled schemas](../schemas/) · [Example brand](../config/brand.example.json)
 - [Reporting research](research.md) maps the analysis questions behind the design. [Evaluation](evaluation.md) shows how to test reliability on your material.
 - [Security and privacy](../SECURITY.md) · [Contribution guide](../CONTRIBUTING.md)
 

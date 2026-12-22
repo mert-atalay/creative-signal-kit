@@ -11,11 +11,21 @@ A useful distinction for creative teams comes from [Hussain et al. (2017)](https
 | A button is the only evidence for a customer need | Withholds the need | Find the phrase or scene that explains the benefit. |
 | The post copy is the only evidence for a headline tactic | Withholds the tactic | Check the actual headline. |
 | A hook cites only the final carousel card | Withholds the hook | Inspect the first card and the supplied opening copy. |
+| A six-second segment cites only the last half-second for a demonstration | Withholds the video hook and excludes late framing from the opening | Cite a specific moment in the opening. Later labels remain available on their segment. |
+| An ad with dialogue cites music and pixels as proof it works muted | Withholds the muted-comprehension judgement | Compare the actual spoken words against the visible message. |
 | OCR finds “Explore” and the agent calls it a button | Withholds the button label without pixel evidence | Check the visual treatment. A platform button below an ad is separate. |
 | A headline is cited as evidence of voiceover | Withholds the audio label | Listen to the clip and anchor the speech in time. Silence also needs audio evidence. |
 | A short extract is tagged as the complete story | Reports missing intervals and withholds sequence-dependent labels | Check the opening, missing intervals, closing frame, audio and any qualifications. |
 
 The rules are conservative choices in [the audit module](../src/creative_signal/vision_audit.py). For example, assessing muted comprehension requires both a visual anchor and audio evidence for comparison. A source match alone cannot prove the label is true. A model can describe the wrong object in a correctly formatted response. [Google's structured output guidance](https://ai.google.dev/gemini-api/docs/structured-output) recommends checking values after parsing.
+
+## What counts as the opening?
+
+For video, use the first segment beginning at zero in the first part, capped at 3,000 milliseconds. A media citation must fit entirely inside that window to support an opening hook, channel or visual treatment. A whole-clip interval longer than the cap is too broad. The supplied headline or post can still support a text hook. A mixed opening needs evidence for each claimed channel. The cap is a local evidence rule. It says nothing about viewer retention or how a platform ranks the ad.
+
+The portfolio, comparisons, competitor review and draft guidance use the same opening check. An otherwise supported label can remain in the segment detail even when it cannot describe the opening. If the ad has voiceover, dialogue or synchronous speech, include the speech in the evidence for muted comprehension.
+
+**Existing history.** Earlier stored video observations are withheld from new learning until reviewed again. Preserve the original record. Review the source and submit a fresh observation with a later timestamp. Replaying the identical batch cannot establish that the review happened.
 
 ## Reproduce the check
 

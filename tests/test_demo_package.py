@@ -51,6 +51,9 @@ class DemoRelease(TestCase):
                     <= files
                 )
                 for name in files:
+                    info = zipped.getinfo(name)
+                    self.assertEqual(info.create_system, 3)
+                    self.assertEqual(info.external_attr >> 16, 0o100644)
                     data = zipped.read(name)
                     self.assertEqual(data, (dest / "site" / name).read_bytes())
                     if name.endswith(".html"):

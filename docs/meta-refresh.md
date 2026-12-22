@@ -17,11 +17,17 @@ python tools/meta_refresh.py --workspace private/brand \
 
 Replace the aliases, version, dates, reporting timezone and currency with verified values. The command defaults to a **local preview**. It displays the planned window and requests without connecting, writing a file or needing a key. The default endpoint is the previous completed day in the selected account timezone. The mapping start and validity end are inclusive. The command stops outside that period. A first run must cover at most 31 completed days, including any missed period and overlap. Reconcile older history separately.
 
+For campaign-level comparisons, keep the same [local grouping aliases](meta.md#keep-the-right-comparisons-together) on previews and authorized reads. The job binds those aliases to the usage alongside the ad and creative. Regrouping a continuing series blocks the next fetch.
+
 ## Authorize one invocation
 
 Only with permission to read the ad and its account metadata, provide `META_ACCESS_TOKEN` and `META_AD_ID` in a private process environment. Follow the [access and alias requirements](meta.md#before-connecting). Never put either value in arguments, scheduler logs or source control. Supply a supported API version explicitly.
 
-Repeat the reviewed command with **both** `--fetch` and `--confirm-mapping`. This is the operator's confirmation that the ad ID, account alias and creative really match. Provider metadata alone cannot establish the creative mapping. The command uses read-only requests, never changes campaigns and never retries errors automatically. A failed request, missing day, uncertain click count, unexpected account currency, timezone mismatch or changed local inputs block publication.
+Repeat the reviewed command with **both** `--fetch` and `--confirm-mapping`. This is the operator's confirmation that the ad ID, account alias and creative really match. Provider metadata alone cannot establish the creative mapping. The command uses read-only requests, never changes campaigns and never retries errors automatically. A failed request, unresolved day, uncertain click count, unexpected account currency, timezone mismatch or changed local inputs block publication.
+
+## When a scheduled report has gaps
+
+Pause the schedule. Check [which missing fields can be independently confirmed](meta.md#resolve-a-sparse-report). If verified, preview once with the relevant `--confirmed-zero-day` or `--confirmed-zero-clicks` dates, `--zero-reference` and `--zero-through` set to the exact preview cutoff. Check the date list and repeat with both authorization flags. A private `.zeros.json` receipt accompanies any reconciled CSV. Resuming a schedule requires removing all four reconciliation options. A later cutoff needs fresh evidence for any recurring gap, even in an overlapping reporting period. A changed confirmation cannot silently carry forward.
 
 ## Repeat daily
 

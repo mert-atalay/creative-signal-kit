@@ -11,7 +11,7 @@ from pathlib import Path
 from .contracts import DATE, SLUG, arr, enum, obj, read, vocab
 from .first_run import _folder, _json
 from .review import check, validate, validate_inventory
-from .vision_audit import audit_unit
+from .vision_audit import audit_unit, opening_tags
 from .workspace import _safe_strings
 
 COUNTRY = {"type": "string", "pattern": "^[A-Z]{2}$"}
@@ -367,7 +367,7 @@ def _timeline(stream, calendar):
                         )
                     )
     return dict(
-        **dict(zip(STREAM, stream)),
+        **dict(zip(STREAM, stream, strict=True)),
         observed_on=latest,
         previous=previous,
         complete=capture["complete"],
@@ -415,17 +415,7 @@ def _own(brand, tax, batch, market, objective, country):
             continue
         audit = audit_unit(u, brand["policy"]["minimum_confidence"])
         row = {"tags": audit["eligible_axes"].copy(), "format": u["format"]}
-        if u["completeness"] == "full":
-            opening = next(
-                (
-                    s
-                    for s in audit["segments"]
-                    if s["part"] == 1 and s["start_ms"] in (0, None)
-                ),
-                None,
-            )
-            if opening:
-                row["tags"].update(opening["eligible_tags"])
+        row["tags"].update(opening_tags(u, audit))
         rows.append(row)
     check(rows, "No active local revisions for this objective. Choose another scope.")
     return dict(

@@ -32,7 +32,39 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt -r requirements-design.txt
+      - name: Install the hashed runtime and design dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements-design.txt
+          python -m pip check
+      - name: Verify locks, Python lint and dependency advisories
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          python -m pip install --no-deps uv==0.10.0
+          uv lock --check
+          uv export --frozen --no-header --no-annotate | cmp - requirements.txt
+          uv export --frozen --no-header --no-annotate --extra design | cmp - requirements-design.txt
+          uvx ruff==0.17.8 check kit.py src tools tests examples
+          # Temporary, release-specific guard. See CONTRIBUTING.md for removal.
+          exceptions=()
+          if grep -q '^pillow==13[.]0[.]0 ' requirements-design.txt; then
+            python - <<'PY'
+          from pathlib import Path
+          import json
+          from urllib.request import urlopen
+          paths = [Path("kit.py"), *(p for d in ("tools", "src", "examples") for p in Path(d).rglob("*.py"))]
+          for path in paths:
+              source = path.read_text(encoding="utf8").lower()
+              if "imagemath" in source or "_imagingmath" in source:
+                  raise SystemExit("Remove the Pillow exception before adding ImageMath.")
+          with urlopen("https://pypi.org/pypi/pillow/json", timeout=20) as response:
+              if json.load(response)["info"]["version"] != "13.0.0":
+                  raise SystemExit("Update Pillow and remove the temporary exception.")
+          PY
+            echo "::warning::Pillow 13.0.0 / CVE-2026-137940. No ImageMath in source. Remove exception at next Pillow release."
+            exceptions=(--ignore-vuln CVE-2026-137940)
+          fi
+          uvx pip-audit==2.10.0 --strict --disable-pip --require-hashes -r requirements-design.txt "${exceptions[@]}"
       - run: python kit.py doctor
       - run: python -m unittest discover -s tests -v
       - run: python tools/package_demo.py dist/demo

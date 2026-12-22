@@ -606,6 +606,56 @@ function grid(items) {
   );
   return el('div', 'grid', ...items.map((item, i) => card(item, i, ceiling)));
 }
+// Recompute from the visible daily rows after every filter or metric change.
+// Warn only on strict rank reversals with the same groups and delivery dates.
+function showMix(items) {
+  const area=$('mix');
+  area.hidden=!scope.overall && !scope.unassigned;
+  area.replaceChildren();
+  area.classList.remove('reversed');
+  if(area.hidden)return;
+  if(scope.unassigned){
+    area.append('Unassigned delivery. Separate campaigns and ad sets before interpreting differences.');
+    return;
+  }
+  const reportOnly='These totals combine different groups. Choose an individual group before planning a test.';
+  area.append(el('strong','','Combined delivery · reporting only'),reportOnly);
+  if(!['ctr','cpl','cpq','cpc','quality'].includes(metric))return;
+  const visible=new Set(dates);
+  const bands=new Map();
+  const index=new Map(items.map(i=>[i.key,[]]));
+  for(const id of scope.members) {
+    const part=data.scopes[id];
+    if(part.unassigned)return;
+    for(const [rid,list] of Object.entries(part.series)){
+      if(!index.has(rid))continue;
+      const selected=list.filter(row=>visible.has(row[0]));
+      if(selected.length)index.get(rid).push([id,selected.map(row=>row[0]),totals(selected)[metric]]);
+    }
+  }
+  for(const item of items){
+    const series=index.get(item.key);
+    if(series.length<2||series.some(r=>r[2]==null)||item.series.now[metric]==null)continue;
+    const band=JSON.stringify([item.unit.location,item.unit.placement,item.unit.format,
+      series.map(([id,days])=>[id,days])]);
+    if(!bands.has(band))bands.set(band,[]);
+    const current=series.map(r=>r[2]),combined=item.series.now[metric];
+    for(const other of bands.get(band)){
+      const sign=Math.sign(combined-other.combined);
+      if(sign && Math.abs(combined-other.combined)>1e-9 &&
+         current.every((x,i)=>sign*(x-other.values[i]) < -1e-9)){
+        const stronger=(sign===1)===rates.has(metric) ? item.key : other.key;
+        const weaker=stronger===item.key?other.key:item.key;
+        area.classList.add('reversed');
+        area.replaceChildren(el('strong','','The combined ranking reverses'),
+          '“'+names[stronger].headline+'” ranks ahead of “'+names[weaker].headline+'” on '+longName(metric)+' in each of the '+series.length+
+          ' matching groups. Different delivery volumes reverse their order here. Compare them within each group.');
+        return;
+      }
+    }
+    bands.get(band).push({key:item.key,values:current,combined});
+  }
+}
 function draw() {
   const scopeRows = rows.filter(
     (i) =>
@@ -620,7 +670,7 @@ function draw() {
     (items.length === 1 ? ' creative · ' : ' creatives · ') +
     spanDates(dates) +
     ' · ' +
-    currency;
+    currency + (scope.group_label ? ' · ' + scope.group_label : '');
   $('caption').textContent =
     context +
     (data.preferences
@@ -628,6 +678,7 @@ function draw() {
         labels[data.preferences.sort] +
         (total.now[data.preferences.sort] == null ? ' (unavailable)' : '')
       : '');
+  showMix(items);
   summary(total);
   $('group').hidden = mode !== 'patterns';
   const dest = $('results');
@@ -734,6 +785,7 @@ function refresh() {
     fmt('spend', totals(missed).spend) +
     '. See the full analysis for reconciliation.';
   $('foot').textContent =
+    (scope.group_label ? scope.group_label + ' · ' : '') +
     'Source through ' +
     scope.data_through +
     ' · ' +
@@ -752,7 +804,7 @@ $('mode').textContent = data.synthetic ? 'Synthetic demo' : 'Private export';
 data.scopes.forEach((s, i) =>
   $('account').add(
     new Option(
-      [s.platform, s.account_ref, s.currency, s.objective, s.attribution, s.data_through].join(' · '),
+      [s.group_label, s.platform, s.account_ref, s.currency, s.objective, s.attribution, s.data_through].filter(Boolean).join(' · '),
       i,
     ),
   ),

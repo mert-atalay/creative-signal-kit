@@ -125,8 +125,12 @@ body:has(dialog[open]){overflow:hidden}
  .word{font-size:15px}.word svg{width:20px}
  .stat{padding:10px}.stat .small{font-size:11px}
 }
+.mix-warning{padding:10px 13px;border-left:3px solid var(--rust);background:#fff1d6;font-size:14px;color:#693e0a}
 #attention{padding:12px 16px;background:#fff1d6;color:#693e0a;margin-top:10px;border-radius:9px}
-#attention button{padding:4px 9px;margin-left:8px}
+#attention button{padding:7px 10px;margin-left:8px;min-height:40px}
+.log details details{padding:7px 0 10px;border-top:0}
+.log details details summary{color:var(--green)}
+.log details details[open]{background:var(--mist);padding:10px 13px;border-radius:8px}
 .kpi-row{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0}
 .kpi-row div{display:grid;align-content:start;gap:3px}
 .kpi-row strong{font-size:18px;font-variant-numeric:tabular-nums}
@@ -172,6 +176,7 @@ body:has(dialog[open]){overflow:hidden}
 <details id="help"><summary>How the memory works</summary>
   <p>Import daily results and reviewer feedback into local history. The kit compares eligible ad versions and suggests what to investigate. A person records each outcome with a study reference.</p>
   <p>When a later brief or draft uses this history, inspect <strong>Memory use</strong> for its scope. A recorded outcome does not approve a claim, prove a result for a different market or retrain a model.</p>
+  <p>Open Memory use and expand Inspect evidence to see the sources behind a draft. A past rejection in Imports stays in the log even after the file is fixed or removed.</p>
   <p>This file is a dated snapshot. Filters change the display only. Share the file only with people who may see all included data.</p>
 </details>
 <footer id="footer"></footer>

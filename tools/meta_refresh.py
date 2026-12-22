@@ -4,14 +4,12 @@ import argparse
 import csv
 import hashlib
 import http.client
-import io
 import json
 import os
 import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +74,10 @@ def _binding(args):
         unit["copy"],
         [p["sha256"] for p in unit["parts"]],
     ]
+    # Preserve existing ungrouped watermarks, but reject a changed grouping later.
+    group = meta.group_fields(args)
+    if group:
+        binding.append(group)
     return files, identity[0], _digest(identity), binding
 
 
@@ -137,6 +139,7 @@ def _plan(args):
         0 <= (until - since).days < 31,
         "More than 31 days due. Reconcile the missing interval before scheduling.",
     )
+    evidence = meta.reconciliation(args, meta.period(str(since), str(until), zone))
     plan = dict(
         status="preview",
         network=False,
@@ -149,6 +152,10 @@ def _plan(args):
         attribution="delivery-only",
         outcomes="unknown",
     )
+    if evidence:
+        # Include dates only. Evidence aliases stay in the local receipt.
+        plan["confirmed_zero_days"] = evidence["zero_delivery_days"]
+        plan["confirmed_zero_clicks"] = evidence["zero_outbound_clicks"]
     query = argparse.Namespace(
         **{
             **vars(args),
@@ -173,38 +180,24 @@ def refresh(args):
         all(r[6] == args.currency for r in rows),
         "Verified reporting currency differs from the approved mapping.",
     )
-    stream = io.StringIO(newline="")
-    writer = csv.writer(stream, lineterminator="\n")
-    writer.writerow((*meta.HEADERS, "timezone"))
-    writer.writerows((*row, args.timezone) for row in rows)
-    raw = stream.getvalue().encode("utf8")
+    raw = meta.encode(query, rows)
     files, base = target
     name = base + hashlib.sha256(raw).hexdigest()[:24]
     destination = files.inbox / (name + ".csv")
-    with NamedTemporaryFile(
-        dir=files.inbox, prefix=".meta-", suffix=".partial", delete=False
-    ) as output:
-        temp = Path(output.name)
-        try:
-            output.write(raw)
-            output.flush()
-            os.fsync(output.fileno())
-        except OSError:
-            output.close()
-            temp.unlink(missing_ok=True)
-            raise
-    try:
-        # Verify the same inventory, date and watermark immediately before publication.
+
+    def check_publication():
+        # Check that no concurrent writer changed the inventory, period or watermark.
         checked, _, latest = _plan(args)
+        pair = destination.with_suffix(".batch.json")
         meta.require(
             checked == plan
             and latest == target
-            and not destination.with_suffix(".batch.json").exists(),
+            and not pair.exists()
+            and not pair.is_symlink(),
             "Inputs changed during the read. Preview again.",
         )
-        os.link(temp, destination)
-    finally:
-        temp.unlink(missing_ok=True)
+
+    meta.publish(query, destination, rows, raw, check_publication)
     return {
         **plan,
         "status": "published",
@@ -228,6 +221,7 @@ def main(argv=None):
         "valid-until",
     ):
         parser.add_argument("--" + flag, required=True)
+    meta.add_options(parser)
     parser.add_argument("--overlap-days", type=int, default=7)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--confirm-mapping", action="store_true")

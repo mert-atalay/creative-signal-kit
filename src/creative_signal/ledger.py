@@ -13,7 +13,16 @@ from pathlib import Path
 
 from .contracts import DISPLAY_LABELS, SLUG, schemas, vocab
 from .vision_audit import audit_unit
-from .metrics import SCOPE, _day, _group, _read, _totals
+from .metrics import (
+    SCOPE,
+    _day,
+    _group,
+    _read,
+    _totals,
+    group_fields,
+    group_key,
+    GROUP_FIELDS,
+)
 from .review import check, ts, validate, validate_inventory
 
 APPLICATION_ID = 0x43534C31  # CSL1
@@ -154,6 +163,21 @@ def _latest(con, kind, until):
         yield ref, json.loads(payload)
 
 
+def require_standalone(con, db):
+    """A managed history cannot be used to skip a current workspace inbox check."""
+    location = Path(db).resolve().parent
+    check(
+        not con.execute(
+            "SELECT 1 FROM history WHERE kind IN ('workspace', 'performance_import', 'performance_use', 'decision_detail', 'generation') LIMIT 1"
+        ).fetchone()
+        and not (
+            location.name == "learning"
+            and (location.parent / "workspace.json").is_file()
+        ),
+        "This history belongs to a workspace. Use --workspace to check its current inbox.",
+    )
+
+
 def _observe(unit):
     # Store only supported values. Keep the confidence gate at read time.
     from copy import deepcopy
@@ -175,7 +199,9 @@ def _observe(unit):
                     "evidence_ids": [],
                 }
     return dict(
-        audit_version="evidence-v1",
+        audit_version="evidence-video-v2"
+        if unit["format"] == "video"
+        else "evidence-v1",
         observation=_pick(
             vision,
             "source",
@@ -294,13 +320,30 @@ def _event(con, event, settings):
 def _delivery(con, records, zone):
     count = 0
     # Reporting-day boundaries must stay stable within each platform account.
-    accounts = set()
+    accounts, uses = set(), set()
     for row in records:
         account = (row["platform"], row["account_ref"])
         if account not in accounts:
             _append(con, "timezone", _encode(account), "", zone)
             accounts.add(account)
-        ref = _encode((*account, row["usage_id"], row["day"].isoformat()))
+        use = (*account, row["usage_id"])
+        if use not in uses:
+            # The usage alias identifies the original assignment across dates, even
+            # across CSV files. Legacy ledgers predate the delivery_group binding.
+            prefix = _encode(use)[:-1] + ","
+            original = con.execute(
+                "SELECT payload FROM history WHERE kind='delivery' AND ref>=? AND ref<? LIMIT 1",
+                (prefix, prefix + "~"),
+            ).fetchone()
+            if original:
+                check(
+                    group_key(json.loads(original[0])) == group_key(row),
+                    "The campaign group for a delivery alias changed. Reconcile the source.",
+                )
+            _append(con, "delivery_group", _encode(use), "", group_fields(row))
+            uses.add(use)
+        row = {k: v for k, v in row.items() if k not in GROUP_FIELDS or v}
+        ref = _encode((*use, row["day"].isoformat()))
         fact = dict(
             row, timezone=zone, spend=str(row["spend"]), day=row["day"].isoformat()
         )
@@ -371,8 +414,11 @@ def _scope(scope, rows):
         flags.append("no_impressions")
     if totals["days"] < (last - first).days + 1:
         flags.append("gaps_in_delivery")
+    if not any(group_key(rows[0])) and len({r["usage_id"] for r in rows}) > 1:
+        flags.append("unscoped_multiple_uses")
     return dict(
-        zip((*SCOPE, "timezone"), scope),
+        zip((*SCOPE, "timezone"), scope[: len(SCOPE) + 1], strict=True),
+        **group_fields(rows[0]),
         first_day=first.isoformat(),
         last_day=last.isoformat(),
         totals=totals,
@@ -424,7 +470,7 @@ def _join(con, until, revisions, delivery_objective, delivery_bindings=None):
         row["day"] = _day(row["day"])
         row["spend"] = Decimal(row["spend"])
         status, rid = _group(revisions.get(row["revision_id"]), "revision_id")
-        scope = tuple(row[k] for k in (*SCOPE, "timezone"))
+        scope = tuple(row[k] for k in (*SCOPE, "timezone")) + group_key(row)
         groups[status, rid, scope].append(row)
         if delivery_bindings is not None and status == "mapped":
             # Private transient input for checking re-exports. Never include
@@ -508,7 +554,12 @@ def snapshot(
         }
         for rid, observation in _latest(con, "observation", until):
             if rid in revisions:
-                if observation.pop("audit_version", None) != "evidence-v1":
+                expected_audit = (
+                    "evidence-video-v2"
+                    if revisions[rid]["format"] == "video"
+                    else "evidence-v1"
+                )
+                if observation.pop("audit_version", None) != expected_audit:
                     revisions[rid]["flags"].append("needs_evidence_reaudit")
                 else:
                     revisions[rid].update(observation)

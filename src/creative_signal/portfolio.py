@@ -10,7 +10,7 @@ from .board import _attach_advice, _covers
 from .design import editor_config, editor_template
 from .diversity import signature
 from .review import candidate, compare, validate_inventory
-from .vision_audit import audit_unit
+from .vision_audit import audit_unit, opening_tags
 
 
 def _rank(pair):
@@ -62,18 +62,7 @@ def portfolio(brand, tax, batch):
         features = signature(unit, floor)
         signals[key] = features
         tags = audit["eligible_axes"]
-        opening = (
-            next(
-                (
-                    s["eligible_tags"]
-                    for s in audit["segments"]
-                    if s["part"] == 1 and s["start_ms"] in (0, None)
-                ),
-                {},
-            )
-            if unit["completeness"] == "full"
-            else {}
-        )
+        opening = opening_tags(unit, audit)
         issues = audit["issue_counts"]
         reasons = set(issues) - {"unclear", "inapplicable"}
         needs_check = bool(
@@ -132,7 +121,7 @@ def portfolio(brand, tax, batch):
         taxonomy=tax["version"],
         brand_version=brand["version"],
         simulated=batch["workspace_id"] == "demo"
-        and all((u["vision"] or {}).get("source") == "synthetic" for u in units),
+        or any((u["vision"] or {}).get("source") == "synthetic" for u in units),
         inventory="verified_at_snapshot" if ready else "draft_comparisons_only",
         needs=brand["needs"],
         themes=brand["themes"],

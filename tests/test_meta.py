@@ -229,3 +229,162 @@ class MetaTests(TestCase):
         self.run_export()
         self.https.assert_not_called()
         self.assertEqual(self.path.read_text(), "existing")
+
+    def test_confirmed_sparse_export_preserves_provenance_and_scope(self):
+        omitted = row(FIRST)
+        del omitted["outbound_clicks"]
+        self.argv.extend(
+            [
+                "--campaign-id",
+                "spring",
+                "--adset-id",
+                "west",
+                "--comparison-group",
+                "new-buyers",
+                "--confirmed-zero-day",
+                LAST,
+                "--confirmed-zero-clicks",
+                FIRST,
+                "--zero-reference",
+                "panel-check",
+                "--zero-through",
+                LAST,
+            ]
+        )
+        log = self.run_export(reply({"data": [omitted]}), reply(INFO), status=0)
+        self.assertIn(".zeros.json", log)
+        first, last = csv.DictReader(io.StringIO(self.path.read_text()))
+        self.assertEqual(
+            (first["spend"], first["impressions"], first["outbound_clicks"]),
+            ("2.30", "25", "0"),
+        )
+        self.assertEqual(
+            (last["spend"], last["impressions"], last["outbound_clicks"]),
+            ("0", "0", "0"),
+        )
+        for item in (first, last):
+            self.assertEqual(item["campaign_id"], "spring")
+            self.assertEqual(item["adset_id"], "west")
+            self.assertEqual(item["comparison_group"], "new-buyers")
+            self.assertEqual(item["inquiries"], "")
+            self.assertEqual(item["qualified_inquiries"], "")
+        from hashlib import sha256
+
+        receipt = json.loads(self.path.with_suffix(".zeros.json").read_text())
+        self.assertEqual(receipt["zero_delivery_days"], [LAST])
+        self.assertEqual(receipt["zero_outbound_clicks"], [FIRST])
+        self.assertEqual(
+            receipt["csv_sha256"], sha256(self.path.read_bytes()).hexdigest()
+        )
+        self.assertEqual(receipt["reference"], "panel-check")
+        self.assertEqual(receipt["comparison_group"], "new-buyers")
+        for secret in (AD, ACCOUNT, TOKEN):
+            self.assertNotIn(secret, self.path.read_text() + json.dumps(receipt))
+        for call in self.conn.request.call_args_list:
+            for local in ("spring", "new-buyers", "panel-check"):
+                self.assertNotIn(local, call.args[1])
+        from src.creative_signal.metrics import _read
+
+        records, duplicates, zone = _read(self.path, "demo")
+        self.assertEqual((len(list(records)), duplicates, zone), (2, 0, "UTC"))
+
+    def test_missing_counts_have_no_blanket_override(self):
+        original = self.argv[:]
+        options = ["--zero-through", LAST, "--zero-reference", "source-review"]
+        flags = ["--confirmed-zero-clicks", LAST]
+        for extra in [
+            flags,
+            options,
+            ["--confirmed-zero-day", FIRST],
+            flags + ["--zero-reference", "source-review", "--zero-through", FIRST],
+            flags + options + ["--confirmed-zero-day", LAST],
+            flags + options + ["--confirmed-zero-clicks", LAST],
+            options + ["--confirmed-zero-day", "2025-01-31"],
+            ["--adset-id", "west"],
+            ["--campaign-id", "12345"],
+            ["--comparison-group", "ad/one"],
+        ]:
+            with self.subTest(flags=extra):
+                self.argv = original + extra
+                self.run_export()
+                self.https.assert_not_called()
+        self.argv = original + flags + options
+        missing = row(LAST)
+        del missing["outbound_clicks"]
+        for data in [
+            [row(FIRST), row(LAST)],
+            [row(FIRST), row(LAST, outbound_clicks=[])],
+            [row(FIRST), row(LAST, outbound_clicks=None)],
+            [row(FIRST), row(LAST, outbound_clicks=[{"value": "3"}])],
+            [row(FIRST), dict(missing, spend="")],
+            [missing, missing],
+            [row(FIRST)],
+            [],
+        ]:
+            with self.subTest(data=data):
+                self.run_export(reply({"data": data}), reply(INFO))
+                self.assertFalse(self.path.exists())
+        self.run_export(
+            reply({"data": [row(FIRST), missing], "paging": {"next": "ignored"}})
+        )
+        self.assertEqual(self.https.call_count, 1)
+        self.run_export(reply(b'{"data":[],"data":[]}'))
+        self.assertFalse(self.path.exists())
+
+    def test_confirmed_clicks_never_zero_a_whole_missing_day(self):
+        self.argv.extend(
+            [
+                "--confirmed-zero-clicks",
+                LAST,
+                "--zero-reference",
+                "source-review",
+                "--zero-through",
+                LAST,
+            ]
+        )
+        self.assertIn("Missing dates", self.run_export(reply({"data": [row(FIRST)]})))
+        self.assertFalse(self.path.exists())
+
+    def test_duplicate_response_keys_and_empty_report_block_even_confirmed_zeros(self):
+        self.argv.extend(
+            [
+                "--confirmed-zero-day",
+                FIRST,
+                "--confirmed-zero-day",
+                LAST,
+                "--zero-reference",
+                "source-review",
+                "--zero-through",
+                LAST,
+            ]
+        )
+        self.run_export(reply({"data": []}))
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.https.call_count, 1)
+
+    def test_synthetic_confirmation_receipt_is_present_before_csv_and_rolled_back_on_failure(
+        self,
+    ):
+        self.argv.extend(
+            [
+                "--confirmed-zero-day",
+                LAST,
+                "--zero-reference",
+                "source-review",
+                "--zero-through",
+                LAST,
+            ]
+        )
+        original = os.link
+        receipt = self.path.with_suffix(".zeros.json")
+
+        def competing_writer(source, dest):
+            if dest == self.path:
+                self.assertTrue(receipt.is_file())
+                raise OSError("busy")
+            original(source, dest)
+
+        with patch.object(os, "link", side_effect=competing_writer):
+            self.run_export(reply({"data": [row(FIRST)]}), reply(INFO))
+        self.assertFalse(receipt.exists())
+        self.assertFalse(self.path.exists())

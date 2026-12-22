@@ -196,3 +196,79 @@ class MetaRefreshTests(TestCase):
         with patch.object(os, "link", side_effect=OSError(self.token)):
             self.call(*self.fetch, code=2)
         self.assertFalse(list(self.inbox.iterdir()))
+
+    def test_confirmed_date_is_bound_to_cutoff_and_imported_with_campaign(self):
+        grouping = [
+            "--campaign-id",
+            "spring",
+            "--adset-id",
+            "west",
+            "--comparison-group",
+            "daily",
+        ]
+        confirmation = [
+            "--confirmed-zero-day",
+            "2025-02-02",
+            "--zero-through",
+            "2025-02-02",
+            "--zero-reference",
+            "panel-check",
+        ]
+        plan = self.call(*grouping, *confirmation)
+        self.assertEqual(plan["confirmed_zero_days"], ["2025-02-02"])
+        self.assertNotIn("panel-check", str(plan))
+        self.get.assert_not_called()
+        self.responses(("2025-02-01",))
+        self.assertEqual(
+            self.call(*self.fetch, *grouping, *confirmation)["status"], "published"
+        )
+        (receipt,) = self.inbox.glob("*.zeros.json")
+        self.assertEqual(read(receipt)["reference"], "panel-check")
+        result = import_inbox(self.brand, self.tax, self.db, self.path, self.inbox)
+        self.assertEqual(result["added"]["delivery"], 2)
+        self.assertEqual(result["rejected_files"], 0)
+        rows = snapshot(self.db, self.brand["workspace_id"], "9999-12-31")["revisions"][
+            0
+        ]["scopes"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["campaign_id"], "spring")
+        self.assertEqual(rows[0]["adset_id"], "west")
+        self.assertEqual(rows[0]["comparison_group"], "daily")
+        self.clock.return_value = date(2025, 2, 4)
+        self.get.reset_mock()
+        self.call(*self.fetch, *grouping, *confirmation, code=2)
+        self.call(*self.fetch, "--comparison-group", "changed", code=2)
+        self.get.assert_not_called()
+        self.responses(("2025-02-01", "2025-02-02", "2025-02-03"))
+        self.assertEqual(self.call(*self.fetch, *grouping)["status"], "published")
+        result = import_inbox(self.brand, self.tax, self.db, self.path, self.inbox)
+        self.assertEqual(result["rejected_files"], 0)
+        scopes = snapshot(self.db, self.brand["workspace_id"], "9999-12-31")[
+            "revisions"
+        ][0]["scopes"]
+        self.assertEqual(scopes[0]["totals"]["impressions"], 30)
+
+    def test_sparse_refresh_cancels_on_concurrent_binding_change(self):
+        self.responses(("2025-02-01",))
+        args = [
+            "--confirmed-zero-day",
+            "2025-02-02",
+            "--zero-through",
+            "2025-02-02",
+            "--zero-reference",
+            "review-b",
+        ]
+        first = job._plan
+        checks = []
+
+        def switch(query):
+            if checks:
+                self.inventory["units"][0]["copy"]["headline"] = "Revised"
+                self.path.write_text(json.dumps(self.inventory))
+            checks.append(query)
+            return first(query)
+
+        with patch.object(job, "_plan", side_effect=switch):
+            self.call(*self.fetch, *args, code=2)
+        self.assertEqual(len(checks), 2)
+        self.assertEqual(list(self.inbox.iterdir()), [])

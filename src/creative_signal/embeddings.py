@@ -18,16 +18,21 @@ MAX_MEDIA_BYTES = 10 * 1024 * 1024
 _MAX_RESPONSE = 256 * 1024
 
 
-class _BoundedPNG(io.BytesIO):
+class _TooLarge(ValueError):
+    """An encoded image does not fit the local media limit."""
+
+
+class _BoundedImage(io.BytesIO):
     def write(self, data):
-        check(self.tell() + len(data) <= MAX_MEDIA_BYTES, "Encoded image too large")
+        if self.tell() + len(data) > MAX_MEDIA_BYTES:
+            raise _TooLarge("Encoded image too large")
         return super().write(data)
 
 
 def _pixels(raw, part):
-    """Apply display orientation, then export pixels without source metadata."""
+    """Return a metadata-free MIME/bytes pair after orientation and validation."""
     try:
-        with Image.open(io.BytesIO(raw), formats=("PNG", "JPEG")) as image:
+        with Image.open(io.BytesIO(raw), formats=("PNG", "JPEG", "WEBP")) as image:
             check(
                 not getattr(image, "is_animated", False)
                 and image.width * image.height <= 40_000_000,
@@ -35,13 +40,31 @@ def _pixels(raw, part):
             )
             displayed = ImageOps.exif_transpose(image)
             check(displayed.size == (part["width"], part["height"]), "Size mismatch")
-            pixels = displayed.convert("RGBA")
+            alpha = displayed.has_transparency_data
+            pixels = displayed.convert("RGBA" if alpha else "RGB")
             pixels.info.clear()
-            buf = _BoundedPNG()
-            pixels.save(buf, "PNG")
-            return buf.getvalue()
+            if alpha:
+                # Clear invisible RGB payloads without flattening transparent artwork.
+                hidden = pixels.getchannel("A").point([255] + [0] * 255)
+                pixels.paste((0, 0, 0, 0), mask=hidden)
+            if alpha or image.format == "PNG":
+                buf = _BoundedImage()
+                pixels.save(buf, "PNG")
+                return "image/png", buf.getvalue()
+            # Re-encode opaque photographic inputs, retaining dimensions. A PNG
+            # expansion can exceed the upload limit even for a modest JPEG.
+            for quality in (92, 82, 72):
+                try:
+                    buf = _BoundedImage()
+                    pixels.save(buf, "JPEG", quality=quality)
+                    return "image/jpeg", buf.getvalue()
+                except _TooLarge:
+                    if quality == 72:
+                        raise
     except (Image.DecompressionBombError, OSError, SyntaxError, ValueError, TypeError):
-        raise ValueError("Invalid, oversized or mismatched PNG/JPEG still") from None
+        raise ValueError(
+            "Invalid, oversized or mismatched PNG, JPEG or WebP still"
+        ) from None
 
 
 def _images(unit, media):
@@ -58,7 +81,7 @@ def _images(unit, media):
         and sum(map(len, media)) <= MAX_MEDIA_BYTES,
         "Missing or oversized media",
     )
-    for i, (part, raw) in enumerate(zip(parts, media), 1):
+    for i, (part, raw) in enumerate(zip(parts, media, strict=True), 1):
         check(
             part["part"] == i
             and part["media"] == "image"
@@ -69,12 +92,12 @@ def _images(unit, media):
 
     total = 0
     images = []
-    for part, raw in zip(parts, media):
-        png = _pixels(raw, part)
-        total += len(png)
+    for part, raw in zip(parts, media, strict=True):
+        mime, encoded = _pixels(raw, part)
+        total += len(encoded)
         check(total <= MAX_MEDIA_BYTES, "Encoded media exceeds upload limit")
-        data = base64.b64encode(png).decode("ascii")
-        images.append({"inlineData": {"mimeType": "image/png", "data": data}})
+        data = base64.b64encode(encoded).decode("ascii")
+        images.append({"inlineData": {"mimeType": mime, "data": data}})
     return images
 
 
@@ -136,7 +159,7 @@ def embed_unit(*, unit, media: tuple[bytes, ...], processing_authorized=False) -
     }
     return {
         view: {
-            "space": f"{MODEL}-{DIMENSIONS}-l2-{view}-v1",
+            "space": f"{MODEL}-{DIMENSIONS}-l2-{view}-v{1 if view == 'message' else 2}",
             "values": _request(parts, key),
         }
         for view, parts in views.items()

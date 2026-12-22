@@ -22,7 +22,7 @@ Expect ordered media, the supplied headline, primary copy and platform CTA, a lo
 
 ## Decide which angle dominates
 
-Use the exact supplied vocabulary. Locate the main payoff and the feature that supports it. If the compact choices apply, assign one primary reason. Use how_it_works when the method is the point, benefit for the outcome, reassurance for a specific worry being resolved, value for a resource trade-off, local_relevance for place-dependent access, identity for an explicitly addressed situation and discovery for a reveal that is itself the payoff. If a compact value is absent, use only a supported definition from the supplied list. A hook question is not by itself a motivation. A logo or location label alone does not make an ad local. An unresolved tie is unclear.
+Use only the supplied IDs for this profile. Identify the single reason the viewer should care, based on the payoff and the feature or evidence supporting it. When a field guide is present, apply its angle definitions. When only IDs are supplied, abstain if the available choices are unclear. A hook question is not by itself a motivation. A logo or location label alone does not make an ad local. An unresolved tie is unclear.
 
 Use the anchor before the judgment. For example, on-art “Explore” is evidence of a visible CTA. A platform button below an image is not. If you have only a partial crop, do not claim the whole image contains no CTA. For sound-off comprehension, check whether the central claim and qualifications remain in the muted version.
 
@@ -30,7 +30,7 @@ Use the anchor before the judgment. For example, on-art “Explore” is evidenc
 
 Before returning a substantive field, look for an alternative interpretation. A commuting bag in a studio can support a product label. It takes additional narrative or copy to support a commuting benefit. Showing a replacement part does not prove that replacing it is quick or easy. An ad can contain a persuasion tactic without persuading anyone.
 
-Anchor a headline tactic to the headline and a visual format to visual evidence. Anchor the opening to the initial material, not a later card. An on-screen button needs visual evidence. Anchor dialogue to speech and muted comprehension to both the audio and visual record. Unknown sampling, missing audio and clipped frames are reasons to abstain on dependent labels. Never fill a gap by extending a scene you did not inspect.
+Anchor a headline tactic to the headline and a visual format to visual evidence. For a video opening, cite a specific cue inside the first segment and the first 3,000 ms. Split a longer segment if a separate shot carries the proof. For a carousel opening use the first card. The supplied headline and post remain separate text evidence. An on-screen button needs visual evidence. Anchor dialogue to speech and muted comprehension to both the audio and visual record. Unknown sampling, missing audio and clipped frames are reasons to abstain on dependent labels. Never fill a gap by extending a scene you did not inspect.
 
 ## Output contract
 

@@ -392,7 +392,8 @@ class LearningFlow(TestCase):
         result = self.cli("learn", "sync")
         self.assertFalse(result["valid"])
         self.assertTrue(result["rejected_files"])
-        self.assertEqual(self.preview()["memory"]["status"], "ready")
+        self.assertEqual(self.preview()["memory"]["status"], "review")
+        self.assertNotIn("creative_memory", json.dumps(self.preview()["requests"]))
         self.assertIn("Some files were rejected", self.preview()["memory"]["warning"])
         self.assertNotIn(
             "raw notes", (self.files.root / "index.html").read_text(encoding="utf8")

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 · 2026-12-22
+
+- Separate campaign, ad-set and comparison groups at ingestion and in evidence, reporting and memory. The [campaign example](docs/board.md#when-the-overall-ranking-reverses) shows how pooled totals can reverse the order.
+- Preserve sources beyond the five visible memory matches. Check active inbox problems and stale decisions across workspace routes. Report saved decisions separately from dashboard failures.
+- Validate Gemini multipart answers, retain reported token counts and apply the active vocabulary. Keep late video evidence out of opening labels and recommendations.
+- Support JPEG, PNG and WebP stills with new visual and joint embedding spaces. [Upgrade guidance](docs/history-upgrades.md#moving-from-100-to-101) covers older vectors, video records and ungrouped exports.
+- Handle sparse Meta exports with explicit date-specific evidence. Preserve missing values as unknown by default.
+- Mark synthetic portfolios consistently and make the demo ZIP readable under shared hosting. Add a project lockfile, hashed pip exports, lint, dependency and release checks. See the [dependency advisory and update procedure](CONTRIBUTING.md).
+
 ## 1.0.0 · 2026-12-22
 
 - Start a [two-ad campaign](docs/first-campaign.md) with original files, manual evidence or optional Gemini tagging. Review coverage separately from delivery. Inspect missing evidence on the learning dashboard.

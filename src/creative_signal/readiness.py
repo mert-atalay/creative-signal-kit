@@ -26,6 +26,10 @@ def ineligibility(u, sc, metric, day, hints):
         reasons.append("Have a reviewer check the copy and claims.")
     if "needs_evidence_reaudit" in u["flags"]:
         reasons.append("Review the older tags against their evidence again.")
+    if "unscoped_multiple_uses" in sc["flags"]:
+        reasons.append(
+            "Multiple delivery uses have no group. Supply campaign or comparison aliases before using this result for guidance."
+        )
     if "gaps_in_delivery" in sc["flags"]:
         reasons.append("Check gaps in daily reporting. Keep missing outcomes unknown.")
     if day - _day(sc["last_day"]) > timedelta(days=30):
@@ -51,7 +55,7 @@ def ineligibility(u, sc, metric, day, hints):
 
 def readiness_report(snap):
     """Keep scope-level explanations in the private dashboard, outside model inputs."""
-    from .context import BASE_SCOPE, HINTS, _label
+    from .context import comparison_key, measurement_scope, HINTS, _label
 
     metric = snap["primary_metric"]
     day = _day(snap["as_of"])
@@ -75,7 +79,7 @@ def readiness_report(snap):
             result.append(row)
             if not sc:
                 continue
-            row["scope"] = {k: sc[k] for k in BASE_SCOPE}
+            row["scope"] = measurement_scope(sc)
             if reasons or metric not in HINTS:
                 continue
             key = (
@@ -83,7 +87,7 @@ def readiness_report(snap):
                 u["format"],
                 u["placement"],
                 (u["observation"] or {}).get("source") == "synthetic",
-                *(sc[k] for k in BASE_SCOPE),
+                *comparison_key(sc),
             )
             groups[key].append((row, u["concept_id"], sc["totals"][metric]))
     for group in groups.values():

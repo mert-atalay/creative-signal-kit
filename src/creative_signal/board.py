@@ -10,7 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from PIL import Image, ImageOps
-from .metrics import _read, _totals, SCOPE
+from .metrics import _read, _totals, SCOPE, group_key, group_fields, group_label
 from .review import validate_inventory, check
 from .vision_audit import audit_unit
 
@@ -58,12 +58,15 @@ def snapshot(brand, tax, batch, path, previews):
     names = {}
     art = {}
     groups = defaultdict(lambda: defaultdict(list))
+    partitions = defaultdict(set)
     for row in rows:
         scope = tuple(row[s] for s in SCOPE)
         u = index.get(row["revision_id"])
         usable = u and u["completeness"] == "full" and u["status"] != "draft"
         key = row["revision_id"] if usable else ""
-        groups[scope][key].append(row)
+        group = group_key(row)
+        partitions[scope].add(group)
+        groups[scope, group][key].append(row)
         if not key or key in names:
             continue
         labels = {}
@@ -115,7 +118,14 @@ def snapshot(brand, tax, batch, path, previews):
     for key, detail in names.items():
         detail["covers"] = [covers.get(h) for h in art.get(key, [])]
     scopes = []
-    for k, by_rev in groups.items():
+    # Each assigned use contributes once to its comparison group. The extra
+    # selectable roll-up is presentation-only and is never fed back to learning.
+    for k, keys in partitions.items():
+        if len(keys) > 1:
+            for group in sorted(keys):
+                for rev, records in groups[k, group].items():
+                    groups[k, None][rev].extend(records)
+    for (k, group), by_rev in groups.items():
         days = [r["day"] for rr in by_rev.values() for r in rr]
         check(
             max(days) - min(days) < timedelta(days=1096)
@@ -146,7 +156,23 @@ def snapshot(brand, tax, batch, path, previews):
                     ]
                 )
             by_day[rev] = values
-        scopes.append(dict(zip(SCOPE, k), series=by_day))
+        info = dict(zip(SCOPE, k, strict=True), series=by_day)
+        if group is None:
+            info.update(
+                overall=True,
+                group_label="All groups · totals only",
+                members=[
+                    i for i, v in enumerate(scopes) if tuple(v[s] for s in SCOPE) == k
+                ],
+            )
+        elif any(group):
+            first_row = next(iter(by_rev.values()))[0]
+            info.update(group_fields(first_row), group_label=group_label(first_row))
+        elif len(partitions[k]) > 1 or any(
+            len({r["usage_id"] for r in rr}) > 1 for rev, rr in by_rev.items() if rev
+        ):
+            info.update(unassigned=True, group_label="Unassigned delivery")
+        scopes.append(info)
     return dict(
         brand=brand["brand_name"],
         synthetic=batch["workspace_id"] == "demo"

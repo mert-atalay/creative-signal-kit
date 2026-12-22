@@ -41,7 +41,7 @@ class PortfolioTest(TestCase):
 
     def test_private_data_cannot_use_synthetic_evidence(self):
         self.units[0]["vision"]["source"] = "human"
-        self.assertFalse(self.snapshot()["simulated"])
+        self.assertTrue(self.snapshot()["simulated"])
         self.brand["workspace_id"] = self.batch["workspace_id"] = "custom"
         with self.assertRaisesRegex(ValueError, "synthetic"):
             self.snapshot()

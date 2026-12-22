@@ -58,7 +58,11 @@ The snapshot includes intent, observed values, confidence, part and timing refer
 - The default metric is `outbound_ctr_pct`, or the workspace primary metric. For cost comparisons set `--metric cost_per_outbound_click`, `cost_per_inquiry` or `cost_per_qualified_inquiry`. Volume metrics remain visible without automatically ranking spend-driven volumes. Use `--location` and `--objective` for a narrower view. Use identical scope and metric options for decisions and evaluation.
 - When evidence is too thin, keep missing results visible. Do not fill in unknown conversions. Later cutoffs update the corresponding days. Mixed reporting cutoffs remain separate. Never interpret totals as incremental lift.
 
+New exports may also supply [campaign, ad set and comparison aliases](analytics.md#prepare-a-delivery-file). They are part of the measurement identity. Comparisons never cross these boundaries. If an ungrouped version has multiple uses in one scope, it stays visible for reporting and is withheld from draft guidance. A different group cannot inherit another campaign’s approved direction.
+
 ## Record a decision, then revisit
+
+For a workspace use `learn decide` with its downloaded decision or pass `--workspace` before `context decide` and select the bound database. Both routes check the inbox and current evidence. Standalone ledger replay remains available for independent databases. A workspace history cannot be opened as a standalone decision writer or standalone drafting source.
 
 Copy the suggestion ID from the expandable evidence section. Use the actual dates and role-authorized records. These examples use the fictional dataset. Replace `SIGNAL_ID` before running.
 

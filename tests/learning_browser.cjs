@@ -9,6 +9,7 @@ const { execFileSync } = require('node:child_process');
 const root = resolve(__dirname, '..'),
   dir = mkdtempSync(join(tmpdir(), 'signal-learn-'));
 const file = join(dir, 'learning.html');
+const pausedFile = join(dir, 'paused.html');
 execFileSync(
   process.env.PYTHON || 'python',
   [
@@ -18,9 +19,25 @@ from pathlib import Path
 import sys
 sys.path.insert(0,'tests')
 from test_learning_html import fixture,render_learning
-Path(sys.argv[1]).write_text(render_learning(fixture()),encoding="utf8")
+doc=fixture()
+label="Campaign seasonal · Ad set outdoors · Group new-customers"
+doc["suggestions"][0].update(group_label=label, mix_warning="Combining these groups reverses the ranking.")
+group=dict(campaign_id="seasonal", adset_id="outdoors", comparison_group="new-customers")
+for fact in doc["evidence"].values():
+    if "scope" in fact:
+        fact["scope"].update(group)
+doc["uses"][0].update(**group, trace=[
+    dict(classification="lesson", signal_id=f"idea-test-{i}", decision="supported",
+         direction="lead_with_benefit" if i == 5 else None,
+         evidence=[f"fact-link-{i}"], revisions=["field", "detail"]) for i in range(6)
+])
+doc["imports"][1]["active"]=False
+Path(sys.argv[1]).write_text(render_learning(doc),encoding="utf8")
+doc["pending_imports"]=1
+doc["imports"][1]["active"]=True
+Path(sys.argv[2]).write_text(render_learning(doc),encoding="utf8")
 `,
-    file,
+    file, pausedFile,
   ],
   { cwd: root },
 );
@@ -54,6 +71,8 @@ Path(sys.argv[1]).write_text(render_learning(fixture()),encoding="utf8")
       if (process.env.WRITE_PREVIEW && [1440, 390].includes(width))
         await p.screenshot({ path: '.venv/learn-' + width + '.png' });
       assert.equal(await p.locator('#content article').count(), 3);
+      assert.match(await p.innerText('.mix-warning'), /reverses the ranking/);
+      assert.match(await p.innerText('#content'), /SEASONAL/);
       await p.locator('article summary').first().focus();
       await p.keyboard.press('Enter');
       assert.match(await p.innerText('#content'), /fact-/);
@@ -122,13 +141,29 @@ Path(sys.argv[1]).write_text(render_learning(fixture()),encoding="utf8")
       await p.click('[data-view=uses]');
       assert.match(await p.innerText('#content'), /earlier test/);
       await fit();
+      await p.locator('#content summary').first().click();
+      await p.getByText('Sources considered (6)', {exact:true}).click();
+      assert.match(await p.innerText('#content'), /idea-test-5/);
+      assert.match(await p.innerText('#content'), /fact-link-5/);
+      assert.match(await p.innerText('#content'), /Direction considered · Lead with a benefit/);
+      await fit();
+      await p.click('[data-view=performance]');
+      assert.match(await p.innerText('#content'), /Ad set outdoors/);
       await p.click('[data-view=imports]');
       assert.equal(await p.locator('#content article').count(), 2);
+      assert.match(await p.innerText('#content'), /Past rejection/);
+      assert.doesNotMatch(await p.locator('#content article').last().innerText(), /Duplicate rows/);
       await fit();
       await p.click('[data-stat="1"]');
       await p.selectOption('#market', 'lakeside');
       await fit();
       assert.equal(await p.locator('#content article').count(), 0);
+      await p.goto(pathToFileURL(pausedFile).href);
+      assert.match(await p.innerText('#attention'), /1 rejected file/);
+      assert.equal(await p.locator('#content button.primary').count(), 0);
+      await p.getByRole('button',{name:'Check imports'}).click();
+      assert.match(await p.innerText('#content'), /Import rejected/);
+      await fit();
       assert.deepEqual(errors, []);
       await p.close();
     }

@@ -2,6 +2,14 @@
 
 A corrected audience name should still point to the same past tests. A new definition of that audience needs a separate history. The kit uses stable IDs and checks policy compatibility before it opens a workspace ledger.
 
+## Moving from 1.0.0 to 1.0.1
+
+1. Back up the workspace and retained original exports. Stop the watcher. Refresh with the new CLI and regenerate any local HTML reports you plan to use.
+2. Earlier CSVs still work. Unassigned rows stay separate from named groups. If one revision ran through multiple unassigned uses in the same reporting scope, the total remains visible, but the kit withholds that comparison. Use [group aliases](analytics.md#prepare-a-delivery-file) on new assignments. To add aliases to old rows, replay the complete reconciled history into a separate clean workspace with the same reporting settings. Never rewrite the old ledger or give the same delivery another use ID there. Check earlier decisions independently before applying them in the new workspace.
+3. Recheck stored video observations against the original clip. The current ledger withholds earlier video tags until it receives a new observation with a later timestamp. See [opening evidence](vision-audit.md#what-counts-as-the-opening).
+4. The [embedding recipe](embeddings.md#comparison-and-failures) for visual and joint comparisons moved to v2. Compare only compatible vectors. Re-embed peers in fresh files if you need new comparisons. Copy-only embeddings stay on v1.
+5. Preserve previous prompts and model references. Run a fresh [calibration](calibration-playbook.md) before treating a changed observer as equivalent. Private decisions and receipts stay in the original workspace.
+
 ## Upgrade an existing workspace before editing it
 
 Stop the watcher. Back up the private workspace and any external database, settings or inventory it uses. With your original `brand.json` and `taxonomy.json` in place, use the new CLI once.
@@ -53,4 +61,7 @@ The new workspace starts with an independent ledger and inbox. Keep the old fold
 
 - **Same days, same results, later reporting cutoff.** The dashboard shows the new cutoff. A still-eligible comparison stays linked to its reviewed test. Daily use IDs and values, reporting scope, both ad versions and observed evidence must match. The original decision remains in the [ledger](ledger.md).
 - **Corrected counts, changed coverage or new evidence.** The kit rechecks the comparison. Matching totals alone cannot preserve a decision. An incomplete re-export can put the two ads in different reporting periods. Supply all relevant days at one cutoff before comparing. Later cutoffs do not reset the age of the last delivery.
-- **An import was rejected.** Valid files can still land. `learn decide` returns `saved: false` for the decision. Fix the inputs, run `learn sync` and review the current dashboard before retrying. If you see `decision_saved_refresh_failed` instead, the decision was recorded. Check the report destination and run `learn sync` without resubmitting the decision.
+- **An import was rejected.** Valid files can still land. Both `learn decide` and workspace `context decide` refuse to record a decision. A current rejection pauses guidance for new drafts, including existing upload confirmations. Resolve the files under **Imports**, run `learn sync` and review the current dashboard before retrying.
+- **A proposed test changed.** A new plan uses the current evidence even if its downloaded file carries an earlier date. Check the refreshed proposal. A previously planned test can still receive a study outcome on a later day. Its original evidence stays attached.
+- **A dashboard refresh failed after saving.** The `decision_saved_refresh_failed` receipt means the decision is already recorded. Check the report destination and run `learn sync` without resubmitting the decision.
+- **A receipt predates 1.0.1.** Preserve the original export for audit. New generation receipts retain all matching sources even when the short list ends after five. Earlier receipts cannot gain references that were never recorded.

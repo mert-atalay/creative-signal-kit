@@ -10,7 +10,7 @@ from pathlib import Path
 from . import gemini
 from .benchmark import digest
 from .intake import bound_media, now, save
-from .provider import annotate_unit
+from .provider import annotate_unit, definition_scope
 from .review import check, ts, validate_inventory
 
 MAX_CALLS = 20
@@ -31,8 +31,8 @@ class _BoundObserver:
         if self.expected is None:
             raise _Preview(fingerprint)
         check(self.expected == fingerprint, "Request changed since preview")
-        self.before()
-        return self.client.observe(**inputs)
+        usage = self.before()
+        return self.client.observe(**inputs, usage=usage)
 
 
 def _checkpoint(path, record):
@@ -40,6 +40,24 @@ def _checkpoint(path, record):
     tmp = path.with_suffix(".part")
     save(tmp, json.dumps(record, allow_nan=False, ensure_ascii=False, indent=2) + "\n")
     tmp.replace(path)
+
+
+def _usage(attempts):
+    """Count reported values only. A missing field never becomes a zero."""
+    counts = {}
+    for key in gemini.TOKEN_FIELDS:
+        values = [row[key] for row in attempts if key in row]
+        if values:
+            counts[key] = {"sum": sum(values), "calls": len(values)}
+    required = {"totalTokenCount", "promptTokenCount", "candidatesTokenCount"}
+    complete = required <= counts.keys() and all(
+        v["calls"] == len(attempts) for v in counts.values()
+    )
+    return {
+        "status": "complete" if complete else "partial" if counts else "unreported",
+        "reported_calls": sum(bool(row) for row in attempts),
+        "counts": counts,
+    }
 
 
 def tag_batch(
@@ -58,11 +76,10 @@ def tag_batch(
     share_labels=False,
 ):
     client = gemini.GeminiObserver(model)
-    alias = model.replace(".", "-")
+    alias = gemini.model_ref(model)
     check(
-        re.fullmatch(r"[a-z][a-z0-9_-]{0,70}", alias)
-        and re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", locale),
-        "Invalid model alias or locale",
+        re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", locale),
+        "Invalid locale",
     )
     as_of, units, _ = validate_inventory(brand, tax, batch)
     check(as_of <= ts(now()), "Use a current batch without future timestamps")
@@ -117,6 +134,12 @@ def tag_batch(
             )
         )
 
+    version = (
+        gemini.PROMPT_VERSION
+        + ("-glossary" if share_glossary else "")
+        + ("-labels" if share_labels else "")
+    )
+
     def annotate(unit, expected=None, before=None):
         return annotate_unit(
             unit=unit,
@@ -125,9 +148,7 @@ def tag_batch(
             observer=_BoundObserver(client, expected, before),
             media=bound_media(unit, queue[unit["revision_id"]]),
             model_ref=alias,
-            prompt_version="evidence-v3"
-            + ("-glossary" if share_glossary else "")
-            + ("-labels" if share_labels else ""),
+            prompt_version=version,
             share_labels=share_labels,
             share_glossary=share_glossary,
             observed_at=now(),
@@ -137,6 +158,9 @@ def tag_batch(
 
     plan = dict(
         model=model,
+        model_ref=alias,
+        prompt_version=version,
+        definitions=definition_scope(tax),
         locale=locale,
         share_glossary=share_glossary,
         share_labels=share_labels,
@@ -200,8 +224,14 @@ def tag_batch(
         status="running",
     )
     log = output / "receipt.json"
+    usage = []
+
+    def record_receipt():
+        receipt["token_usage"] = _usage(usage)
+        _checkpoint(log, receipt)
+
     _checkpoint(output / "batch.json", updated)
-    _checkpoint(log, receipt)
+    record_receipt()
     for unit in updated["units"]:
         key = unit["revision_id"]
         if key not in requests:
@@ -211,7 +241,9 @@ def tag_batch(
             receipt.update(
                 network=True, in_flight=key, attempted=receipt["attempted"] + 1
             )
-            _checkpoint(log, receipt)
+            usage.append({})
+            record_receipt()
+            return usage[-1]
 
         try:
             unit["vision"] = annotate(unit, requests[key], start)
@@ -228,11 +260,11 @@ def tag_batch(
                 finished_at=now(),
                 next="Check batch.json and provider activity before previewing the remaining ads.",
             )
-            _checkpoint(log, receipt)
+            record_receipt()
             return receipt
         receipt["completed"].append(key)
         receipt["in_flight"] = None
-        _checkpoint(log, receipt)
+        record_receipt()
     receipt.update(status="complete", valid=True, finished_at=now())
-    _checkpoint(log, receipt)
+    record_receipt()
     return receipt

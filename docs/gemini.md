@@ -42,7 +42,7 @@ These switches are independent. Neither identifies the brief's target choices. K
 
 1. Confirm permission to send the exact content for this purpose. Review your provider account's terms, retention and billing settings. Remove private metadata, signed links and unnecessary personal information **before** preparing a revision. The adapter sends the original bytes, including embedded metadata and audio.
 2. Have your secret manager supply `GEMINI_API_KEY` in the process environment. Keep it out of files, prompts and command arguments. The adapter reads only this variable and sends it in the `x-goog-api-key` header.
-3. Replace `MODEL_ID` with a bare model ID available to your account. For tagging choose a model that supports the supplied media, system instructions and JSON Schema output through [generateContent](https://ai.google.dev/api/generate-content). A model alias can change over time. The CLI records the requested ID with periods converted to hyphens.
+3. Replace `MODEL_ID` with a bare model ID available to your account. For tagging choose a model that supports the supplied media, system instructions and JSON Schema output through [generateContent](https://ai.google.dev/api/generate-content). A model alias can change over time. The CLI keeps short, lowercase IDs that fit the local reference format. For other IDs, including those with a period, it uses a readable `mref-` alias and a digest of the exact ID. This keeps `example-1.2` distinct from `example-1-2`. Batch receipts include the requested ID and its local reference. Keep older model trials separate when comparing consistency.
 
 ## Tag one prepared revision
 
@@ -79,11 +79,15 @@ This sends the selected skill, assignment and brand context as text. Review the 
 
 ## Handling errors
 
-Each invocation makes at most one direct HTTPS request to `generativelanguage.googleapis.com`. It uses a 120-second socket timeout and a 2 MiB response cap. The client follows no redirects and performs no automatic retries. Blocked, truncated, malformed or ambiguous replies fail the run. A timeout can occur after Google receives the request. Record the failed attempt and check your account before deciding to retry.
+Each single-ad tagging or writing invocation makes at most one direct HTTPS request to `generativelanguage.googleapis.com`. It uses a 120-second socket timeout and a 2 MiB response cap. The client follows no redirects and performs no automatic retries. Blocked, truncated, malformed or ambiguous replies fail the run. A timeout can occur after Google receives the request. Record the failed attempt and check your account before deciding to retry.
+
+For a text or structured reply, the adapter excludes parts explicitly marked `thought: true`. It requires one completed candidate and one nonempty answer. A summary without an answer, multiple competing answers, malformed data and blocked responses stop the run. See the [provider response format](https://aistudio.google.com/api-reference/generate-content).
 
 Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` with an explicit authorization decision. Calling `observe` or `write` directly initiates a network request and bypasses CLI permission checks. The [offline tests](../tests/test_gemini.py) mock the transport. They do not establish live model compatibility or observation accuracy.
 
-## Strategy profile
+## Label definitions and prompt versions
+
+The [tagging skill](../skills/evidence-tagging/SKILL.md) uses the active vocabulary. The `evidence-v4` tagging recipe includes definitions for the active angle choices in Compact and Full. Only the selected IDs are allowed. Strategy sends its complete built-in guide, with fixed values listed once. The provider grammar names the fields and the kit validates every returned choice against the complete local contract. A custom version receives its IDs without an automatic guide. [Check the profile differences](taxonomy.md#choose-the-smallest-useful-set).
 
 With `strategy-v1`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.
 

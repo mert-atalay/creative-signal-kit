@@ -37,6 +37,8 @@ PAGES = (
     "context/agent.json",
     "context/records.jsonl",
     "board/delivery.csv",
+    "board/groups.html",
+    "board/groups.csv",
     "board/batch.json",
     "board/art/frame-0.webp",
     "board/art/frame-4.webp",
@@ -229,7 +231,11 @@ def build(target):
             path = folder / name
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(data)
-            demo.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
+            # Only the reviewed fictional release is intended for shared hosting.
+            info = ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            demo.writestr(info, data, compress_type=ZIP_DEFLATED)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (target / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n", encoding="utf8")
     return archive

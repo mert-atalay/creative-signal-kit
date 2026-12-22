@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.23,<5", "Pillow>=11.3,<14", "tzdata>=2025.2"]
-# ///
 """Creative Signal Kit • local ad review with opt-in Gemini adapters."""
 
 import argparse, json, os
@@ -39,7 +35,21 @@ def output_cmd(action):
     action.add_argument("--output", required=True, type=Path)
 
 
+def group_options(a):
+    for name in (
+        "campaign-id",
+        "adset-id",
+        "comparison-group",
+        "account-ref",
+        "platform",
+    ):
+        a.add_argument(
+            "--" + name, help="Local alias for selecting comparable creative history"
+        )
+
+
 def memory_options(a):
+    group_options(a)
     a.add_argument("--context-db", type=Path)
     a.add_argument("--as-of")
     a.add_argument("--location")
@@ -121,18 +131,25 @@ def parser():
     )
     output_cmd(a)
     a = actions.add_parser(
-        "campaign-form", help="Make a private, offline two-ad form for an existing workspace"
+        "campaign-form",
+        help="Make a private, offline two-ad form for an existing workspace",
     )
     output_cmd(a)
     a = actions.add_parser(
-        "first-campaign", help="Bind the two-ad form to its exact stills and review locally"
+        "first-campaign",
+        help="Bind the two-ad form to its exact stills and review locally",
     )
     a.add_argument("plan", type=Path)
     media_cmd(a)
     output_cmd(a)
-    a = actions.add_parser("verify-inventory", help="Preview a whole-market coverage confirmation separately from matching")
+    a = actions.add_parser(
+        "verify-inventory",
+        help="Preview a whole-market coverage confirmation separately from matching",
+    )
     a.add_argument("batch", type=Path)
-    a.add_argument("--captured-at", required=True, help="UTC timestamp or now for a current review")
+    a.add_argument(
+        "--captured-at", required=True, help="UTC timestamp or now for a current review"
+    )
     a.add_argument("--confirm", help="Code from the reviewed inventory preview")
     output_cmd(a)
     a = actions.add_parser(
@@ -200,6 +217,7 @@ def parser():
         help="Optional explicit ledger for a standalone or historical draft",
     )
     a.add_argument("--as-of", help="Evidence cutoff, defaults to the current UTC date")
+    group_options(a)
     a.add_argument("--copy-model")
     a.add_argument("--image-model")
     a.add_argument("--allow-upload", action="store_true")
@@ -351,6 +369,27 @@ def encoded(v):
 
 def execute(args):
     cmd = args.action
+    if any(
+        getattr(args, k, None) is not None
+        for k in (
+            "campaign_id",
+            "adset_id",
+            "comparison_group",
+            "account_ref",
+            "platform",
+        )
+    ):
+        check(
+            args.workspace or cmd == "create-ad" and args.context_db,
+            "Choose a workspace for scoped writing, or attach a ledger to create-ad.",
+        )
+        if cmd in ("write", "packet"):
+            from src.creative_signal.learning import CREATIVE_SKILLS
+
+            check(
+                args.skill in CREATIVE_SKILLS or args.context_db,
+                "Choose a creative skill that reads workspace memory.",
+            )
     from src.creative_signal import workspace as ws
 
     cfg = brief = criteria = None
@@ -617,7 +656,12 @@ def execute(args):
             return {"network": False, "saved": "local campaign form"}
         if cmd == "verify-inventory":
             return campaign.verify_inventory(
-                brand, tax, read(args.batch), args.captured_at, args.confirm, args.output
+                brand,
+                tax,
+                read(args.batch),
+                args.captured_at,
+                args.confirm,
+                args.output,
             )
         return campaign.first_campaign(
             brand, tax, cfg, brief, read(args.plan), args.media, args.output
@@ -697,6 +741,35 @@ def execute(args):
             return context.export_folder(snap, args.output)
         if args.operation == "evaluate":
             return context.evaluate(snap, read(args.selection))
+        if cfg:
+            files = learning.paths(args.workspace)
+            check(
+                args.db.resolve() == files.db.resolve(),
+                "Use the workspace history or omit --workspace for a standalone archive.",
+            )
+            # Use the identical current inbox, snapshot and transaction checks as
+            # learn decide. A direct ledger operation must not bypass a correction.
+            event = dict(
+                schema="creative-signal/decision-v1",
+                workspace_id=snap["workspace_id"],
+                context_id=snap["context_id"],
+                as_of=snap["as_of"],
+                location_filter=snap["location_filter"],
+                objective_filter=snap["objective_filter"],
+                primary_metric=snap["primary_metric"],
+                signal_id=args.signal,
+                decision=args.decision,
+                recorded_on=args.recorded_on,
+                reference=args.reference,
+            )
+            return learning.run_learning(
+                argparse.Namespace(
+                    workspace=args.workspace,
+                    operation="decide",
+                    metric=snap["primary_metric"],
+                    event=event,
+                )
+            )
         return context.decide(
             args.db,
             brand,
@@ -889,12 +962,11 @@ def execute(args):
         media = bound_media(unit, args.media)
         if cmd == "tag":
             from src.creative_signal.provider import annotate_unit
-            from src.creative_signal.gemini import GeminiObserver
+            from src.creative_signal import gemini
             import re
 
             check(
-                re.fullmatch("[a-z][a-z0-9_-]{0,70}", args.model.replace(".", "-"))
-                and re.fullmatch("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", args.locale),
+                re.fullmatch("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", args.locale),
                 "Invalid model alias or locale",
             )
             unit["vision"] = annotate_unit(
@@ -902,9 +974,9 @@ def execute(args):
                 brand=brand,
                 taxonomy=tax,
                 media=media,
-                observer=GeminiObserver(args.model),
-                model_ref=args.model.replace(".", "-"),
-                prompt_version="evidence-v3"
+                observer=gemini.GeminiObserver(args.model),
+                model_ref=gemini.model_ref(args.model),
+                prompt_version=gemini.PROMPT_VERSION
                 + ("-glossary" if args.share_glossary else "")
                 + ("-labels" if args.share_labels else ""),
                 share_glossary=args.share_glossary,

@@ -14,6 +14,20 @@ The fictional Driftloom example contains six revisions, two markets and four wee
 4. **Look for a pattern.** Select Patterns and group by headline tactic, hook, need, offer or another tagged property. Select a group label for the underlying revisions. Switch to Table to check the individual rows. A pattern that disappears when you filter by location deserves investigation.
 5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. The two lines in a comparison use the same vertical scale. Missing days and undefined rates break the line. Use the numbers for comparisons.
 
+## When the overall ranking reverses
+
+Open [the campaign comparison](../examples/board/groups.html) from the extracted project. Keep **Outbound CTR** selected. The detail ad leads in the Discovery campaign (9% vs 8%) and in Returning (2% vs 1%). Choose **All groups**. The overall ranking reverses because the two ads received very different volumes in each campaign. The [daily file](../examples/board/groups.csv) uses fictional data for 13–26 April 2026 with a 2 May cutoff.
+
+Rebuild the chart after installation with a fresh output path.
+
+```sh
+python kit.py board examples/board/batch.json examples/board/groups.csv --previews examples/board/art/frame-0.webp examples/board/art/frame-4.webp --output private/groups.html
+```
+
+The board checks pairs in the same location, placement and format. It looks for a strict reversal across two or more named groups with matching observed days in the selected date range. It checks rates and unit costs when both have denominators. Ties, missing groups or unmatched windows can prevent detection. Absence of a warning never establishes equivalent audiences.
+
+All groups totals are for reporting within one account, objective, currency, attribution rule and reporting period. Do not add them to their component groups. The [learning workflow](learning.md#when-an-ad-runs-in-several-campaigns) uses the separate measurements.
+
 ## Reading the dashboard
 
 Choose a metric to change the daily chart and reorder the cards. The solid line follows the selected dates. A dashed line compares the equivalent days of the preceding period when coverage matches. Point, tap or use the arrow keys to read daily values. Home and End jump to the first and last dates. The values beside the legend belong to that day. The large totals cover the full selection.

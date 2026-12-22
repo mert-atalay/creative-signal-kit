@@ -2,11 +2,12 @@
 
 import json
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 from . import ledger
 from .contracts import SLUG, arr, obj, enum, doc
 from .intake import save
-from .metrics import SCOPE, _day
+from .metrics import SCOPE, _day, group_key, group_fields, group_label
 from .review import check, validate
 from .workspace import KPI
 
@@ -64,10 +65,18 @@ def _lessons(db, brand, tax, day):
         return {key: val for key, val in ledger._latest(con, "decision", day + "T24")}
 
 
+def measurement_scope(sc):
+    return {k: sc[k] for k in BASE_SCOPE} | group_fields(sc)
+
+
+def comparison_key(sc):
+    return tuple(sc[k] for k in BASE_SCOPE) + group_key(sc)
+
+
 def _measurement(identity, scope):
     return dict(
         identity=identity,
-        scope={k: scope[k] for k in BASE_SCOPE},
+        scope=measurement_scope(scope),
         totals=scope["totals"],
         flags=scope["flags"],
     )
@@ -85,7 +94,9 @@ def _same_test(con, signal, facts, bindings, prior):
         if key in refs:
             continue
         identity = facts[key]["identity"]
-        scope = tuple(facts[key]["scope"][k] for k in (*SCOPE, "timezone"))
+        scope = tuple(facts[key]["scope"][k] for k in (*SCOPE, "timezone")) + group_key(
+            facts[key]["scope"]
+        )
         rows = bindings[identity["revision"], scope]
         dates = (
             (cutoff,)
@@ -149,6 +160,47 @@ def _eligible(u, sc, metric, day):
     from .readiness import ineligibility
 
     return not ineligibility(u, sc, metric, day, HINTS)
+
+
+def _warn_reversals(signals, facts):
+    """Only compare exactly matched pairs across named groups and identical windows."""
+    pools = defaultdict(list)
+    for signal in signals:
+        pair = signal["comparison"]
+        if not pair or not signal.get("delivery_group"):
+            continue
+        values = {
+            facts[k]["identity"]["revision"]: facts[k]
+            for k in signal["evidence"]
+            if k.startswith("fact-")
+        }
+        first = values[pair["reference"]]
+        key = (tuple(sorted(values)), tuple(first["scope"][k] for k in BASE_SCOPE))
+        pools[key].append((signal, values))
+    for entries in pools.values():
+        if len(entries) < 2:
+            continue
+        first = entries[0][0]["comparison"]
+        # Avoid a claim about consistency when the direction varied or tied.
+        if any(s["comparison"]["reference"] != first["reference"] for s, _ in entries):
+            continue
+        metric = first["metric"]
+        num, denom, _ = HINTS[metric]
+
+        def rate(rid):
+            rows = [v[rid]["totals"] for _, v in entries]
+            return sum(Decimal(row[num]) for row in rows) / sum(
+                Decimal(row[denom]) for row in rows
+            )
+
+        a, b = rate(first["reference"]), rate(first["peer"])
+        reversed_order = a < b if metric == "outbound_ctr_pct" else a > b
+        if reversed_order:
+            for signal, _ in entries:
+                signal["mix_warning"] = (
+                    f"Combining these {len(entries)} groups reverses the ranking. "
+                    "Use the within-group results when planning the next test."
+                )
 
 
 def build(
@@ -242,7 +294,7 @@ def build(
                     u["format"],
                     u["placement"],
                     (u["observation"] or {}).get("source") == "synthetic",
-                    *(sc[k] for k in BASE_SCOPE),
+                    *comparison_key(sc),
                 )
                 pool[scope].append(
                     (sc["totals"][metric], rid, key, evidence_id, u["concept_id"])
@@ -284,6 +336,19 @@ def build(
                 hypothesis,
             )
         )
+        group = group_fields(facts[first[2]]["scope"])
+        if group:
+            window = facts[first[2]]["scope"]
+            group.update(platform=window["platform"], account_ref=window["account_ref"])
+            signals[-1].update(
+                delivery_group=group,
+                group_label=group_label(group)
+                + " · "
+                + group["platform"]
+                + " / "
+                + group["account_ref"],
+            )
+    _warn_reversals(signals, facts)
     if bindings:
         _relink_reexports(db, brand, tax, signals, facts, decisions, bindings)
     for suggestion in signals:
@@ -298,6 +363,7 @@ def build(
             and v["signal_id"] != suggestion["signal_id"]
             and v["revisions"] == relevant
             and v.get("metric") == metric
+            and v.get("delivery_group") == suggestion.get("delivery_group")
         ]
         if prior and not suggestion["decision"]:
             earlier = max(prior, key=lambda x: x["recorded_on"])
@@ -337,7 +403,16 @@ def build(
     return snap
 
 
-def decide(db, brand, tax, snap, signal_id, decision, recorded_on, reference=None):
+def decide(
+    db,
+    brand,
+    tax,
+    snap,
+    signal_id,
+    decision,
+    recorded_on,
+    reference=None,
+):
     check(decision in ACTIONS, "Unknown decision")
     check(
         _day(recorded_on) >= _day(snap["as_of"]),
@@ -367,9 +442,14 @@ def decide(db, brand, tax, snap, signal_id, decision, recorded_on, reference=Non
             {snap["evidence"][k]["identity"]["revision"] for k in signal["evidence"]}
         ),
     )
+    if signal.get("delivery_group"):
+        row.update(
+            delivery_group=signal["delivery_group"], group_label=signal["group_label"]
+        )
     with ledger._connect(
         db, brand["workspace_id"], create=True, settings=ledger._settings(brand, tax)
     ) as (con, _):
+        ledger.require_standalone(con, db)
         # A result entered after a re-export still belongs to the reviewed
         # comparison. Keep the original references for historical replay.
         if signal["decision"]:
@@ -515,6 +595,8 @@ def documents(s):
         comp = signal["comparison"]
         state = signal["decision"]["decision"] if signal["decision"] else "open"
         message = f"{signal['market']} · {signal['classification']} · {state}"
+        if signal.get("group_label"):
+            message += " · " + signal["group_label"]
         if comp:
             facts = next(
                 s["evidence"][r] for r in signal["evidence"] if r.startswith("fact-")
@@ -522,6 +604,8 @@ def documents(s):
             scope = facts["scope"]
             unit = "%" if comp["metric"].endswith("pct") else " " + scope["currency"]
             message += f" · {comp['reference']} {comp['reference_value']:.2f}{unit} vs {comp['peer']} {comp['peer_value']:.2f}{unit} · {scope['first_day']} to {scope['last_day']}"
+        if signal.get("mix_warning"):
+            message += " · " + signal["mix_warning"]
         items.append(
             message
             + "\n"

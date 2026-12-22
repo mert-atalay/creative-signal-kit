@@ -8,6 +8,8 @@
 
 ## Quick start
 
+**v1.0.1** · Compare each ad where it actually ran. Follow the [two-campaign example](docs/board.md#when-the-overall-ranking-reverses) to see how the same creative can lead in both campaigns and still look weaker in the combined report.
+
 Choose **Code → Download ZIP**, extract the project and open **`examples/index.html`**. Try a side-by-side comparison, edit a draft and inspect the evidence behind the next test. The examples are fictional and work offline without an account.
 
 | I want to… | Start here |
@@ -22,8 +24,10 @@ Choose **Code → Download ZIP**, extract the project and open **`examples/index
 With uv installed, one command opens the tour and installs the CLI dependencies.
 
 ```sh
-uv run kit.py launch
+uv run --locked kit.py launch
 ```
+
+The checkout includes a Python lockfile and hashed pip exports. [Check provider access](docs/connections.md) separately. The core workflow runs locally. Automated connector tests use simulated replies. A successful connection check alone cannot establish real tagging quality, attribution accuracy or design fidelity.
 
 [Python installation](docs/commands.md#install-the-cli) · [Setup checks](docs/setup.md) · [Workflow map](docs/workflow-preview.png) · [Release notes](CHANGELOG.md)
 
@@ -37,6 +41,19 @@ Both ads brought in inquiries for about USD 5.70 each. **67%** of the detail ad�
 
 [See the comparison dashboard](docs/comparison-preview.png) · [Reproduce the comparison](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
 
+## When the overall result points the wrong way
+
+In this fictional example, **“Change the pull.” earns a higher outbound click rate in both campaigns**. Most impressions for the other ad came from the easier campaign. Combining the numbers reverses the ranking.
+
+| Ad | Discovery | Returning | Combined |
+|---|---:|---:|---:|
+| Change the pull. | **9%** | **2%** | 2.64% |
+| The everyday carry. | 8% | 1% | **7.36%** |
+
+Open `examples/board/groups.html` after download. Switch the reporting scope to **All groups** to see the warning. The board keeps totals for reporting. The learning engine compares within groups and asks you to select one when several match a draft.
+
+[Reproduce the example](docs/board.md#when-the-overall-ranking-reverses) · [Daily rows](examples/board/groups.csv) · Fictional activity from 13–26 April 2026, reported through 2 May.
+
 ## The next ad remembers your last test
 
 A new designer joins the team. Should they start with a question or show the product in use? In the fictional **Learning** example, Northport’s reviewer chose a demonstration. Lakeside’s team recorded that a question failed. A third market had no clear result. Each decision stays with the evidence behind it.
@@ -49,7 +66,9 @@ A new designer joins the team. Should they start with a question or show the pro
 
 [![Learning dashboard with evidence, reviewed outcomes and suggestions for the next test](docs/learning-preview.png)](docs/learning.md)
 
-**Readiness** explains why a comparison is missing, down to the ad, reporting period and metric. An unchanged re-export keeps the reviewed lesson. A real correction triggers another check, even when overall totals look the same.
+**Readiness** shows what each comparison still needs. Re-exporting unchanged results keeps the lesson. A correction prompts another check, even when totals stay the same. Rejected files pause workspace guidance and decisions until resolved.
+
+**Memory use** records the sources considered for each saved draft, including decisions beyond the five shown in the short list. The kit keeps campaign aliases, reviewer notes and evidence references local when sending workspace guidance. Check the [standalone history-sharing rules](docs/context.md) before sharing an explicit historical packet.
 
 Open **Learning → Outcomes**, then **Memory use**. The demo runs offline. For your own work, [set up performance imports](docs/performance-import.md), [try the complete learning loop](docs/learning.md) or [configure a read-only Meta source](docs/meta-refresh.md). This is human-reviewed memory. No model retraining, spending or publishing happens in the background.
 
@@ -65,7 +84,11 @@ When you authorize a tagging run, the agent sends selected ads and copy to Gemin
 
 Open **Portfolio & tags** to search all supplied versions, including drafts. Each supported tag points to a source such as a headline, card or video interval. Uncertain labels stay visible for review. The demo uses authored observations. [Add your own ads](docs/first-ad.md) · [Tag a batch](docs/tag-batch.md) · [Check the evidence](docs/vision-audit.md)
 
+For video, an opening cue needs evidence within the first segment and the first three seconds. Later details remain available for review. This rule describes creative content. Viewer retention requires separate data. [Video evidence rules](docs/vision-audit.md#what-counts-as-the-opening) · [Image and copy similarity](docs/embeddings.md)
+
 The optional **Strategy** profile separates 26 ad-level fields from 15 visual fields per card or interval. Browse the [field guide](docs/taxonomy.md) and [test similarity thresholds](docs/calibration.md) on independent examples. These are local review rules. [Meta’s published guidance](docs/diversification.md) gives no universal Andromeda cutoff.
+
+Upgrading from 1.0.0? [Read the migration notes](docs/history-upgrades.md#moving-from-100-to-101) before reusing video observations or comparing new visual embeddings with earlier ones.
 
 ## What are competitors showing?
 

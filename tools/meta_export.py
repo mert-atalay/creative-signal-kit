@@ -2,16 +2,18 @@
 
 import argparse
 import csv
+import hashlib
 import http.client
+import io
 import json
 import os
 import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 HEADERS = (
     "workspace_id",
@@ -30,6 +32,8 @@ HEADERS = (
     "inquiries",
     "qualified_inquiries",
 )
+GROUP_FIELDS = ("campaign_id", "adset_id", "comparison_group")
+ALIAS = r"[a-z][a-z0-9_-]{0,70}"
 FIELDS = "ad_id,account_id,account_currency,date_start,date_stop,spend,impressions,outbound_clicks"
 UTC_NAMES = {"UTC", "Etc/UTC", "GMT", "Etc/GMT"}
 MAX_BYTES = 512 * 1024
@@ -42,6 +46,12 @@ class Rejected(Exception):
 def require(ok, message):
     if not ok:
         raise Rejected(message)
+
+
+def _unique(fields):
+    obj = dict(fields)
+    require(len(obj) == len(fields), "Repeated response field. Review the export.")
+    return obj
 
 
 def get_json(path, params, token):
@@ -59,7 +69,7 @@ def get_json(path, params, token):
         )
         raw = response.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "Response exceeds the export limit.")
-        result = json.loads(raw)
+        result = json.loads(raw, object_pairs_hook=_unique)
     finally:
         conn.close()
     require(
@@ -95,6 +105,73 @@ def period(since, until, zone=timezone.utc):
     ]
 
 
+def add_options(parser):
+    for name in GROUP_FIELDS:
+        parser.add_argument("--" + name.replace("_", "-"), help="Local alias only")
+    parser.add_argument(
+        "--confirmed-zero-day",
+        action="append",
+        default=[],
+        metavar="YYYY-MM-DD",
+        help="Missing date independently verified as no delivery. Repeat per date.",
+    )
+    parser.add_argument(
+        "--confirmed-zero-clicks",
+        action="append",
+        default=[],
+        metavar="YYYY-MM-DD",
+        help="Independently verified zero for an omitted click field. Repeat per date.",
+    )
+    parser.add_argument(
+        "--zero-reference", help="Private evidence alias for the confirmed zeros."
+    )
+    parser.add_argument(
+        "--zero-through",
+        help="Exact reporting cutoff to which this verification applies.",
+    )
+
+
+def group_fields(args):
+    group = {
+        k: getattr(args, k) for k in GROUP_FIELDS if getattr(args, k, None) is not None
+    }
+    require(
+        all(matches(ALIAS, val) for val in group.values()),
+        "Use lowercase local grouping aliases.",
+    )
+    require(
+        "adset_id" not in group or "campaign_id" in group,
+        "An ad set requires a campaign alias.",
+    )
+    return group
+
+
+def reconciliation(args, days):
+    """An operator confirms exact missing fields, never a blanket missing-to-zero rule."""
+    empty = getattr(args, "confirmed_zero_day", [])
+    clicks = getattr(args, "confirmed_zero_clicks", [])
+    ref = getattr(args, "zero_reference", None)
+    cutoff = getattr(args, "zero_through", None)
+    if not (empty or clicks or ref is not None or cutoff is not None):
+        return None
+    dates = empty + clicks
+    require(
+        matches(ALIAS, ref)
+        and dates
+        and cutoff == days[-1]
+        and len(set(dates)) == len(dates)
+        and set(dates) <= set(days),
+        "Verify each missing date once, provide a local --zero-reference and bind --zero-through to the current cutoff.",
+    )
+    return dict(
+        reference=ref,
+        zero_delivery_days=sorted(empty),
+        zero_outbound_clicks=sorted(clicks),
+        since=days[0],
+        through=days[-1],
+    )
+
+
 def delivery(args):
     require(
         matches(
@@ -109,6 +186,8 @@ def delivery(args):
             "Unknown reporting timezone. Check your IANA zone data."
         ) from None
     days = period(args.since, args.until, zone)
+    group = group_fields(args)
+    evidence = reconciliation(args, days)
     token = os.environ.get("META_ACCESS_TOKEN", "")
     ad = os.environ.get("META_AD_ID", "")
     require(
@@ -125,9 +204,11 @@ def delivery(args):
         args.usage,
         args.revision,
         args.objective,
+        *group.values(),
+        *([evidence["reference"]] if evidence else []),
     )
     require(
-        all(matches(r"[a-z][a-z0-9_-]{0,70}", name) for name in aliases),
+        all(matches(ALIAS, name) for name in aliases),
         "Use lowercase local aliases beginning with a letter.",
     )
     require(
@@ -142,9 +223,39 @@ def delivery(args):
     )
     data = get_json(f"/{args.api_version}/{ad}/insights", params, token).get("data")
     require(
-        isinstance(data, list) and len(data) == len(days) and isinstance(data[0], dict),
-        "Incomplete daily coverage. Missing days cannot be assumed to be zero.",
+        isinstance(data, list)
+        and 0 < len(data) <= len(days)
+        and isinstance(data[0], dict),
+        "Expected a nonempty, bounded report. No delivery imputed. Check the account and mapping.",
     )
+    empty = set(evidence["zero_delivery_days"]) if evidence else set()
+    missing_clicks = set(evidence["zero_outbound_clicks"]) if evidence else set()
+    observed_days = set()
+    omitted = set()
+    for row in data:
+        require(isinstance(row, dict), "Invalid daily row.")
+        day = row.get("date_start")
+        require(
+            day in days and row.get("date_stop") == day and day not in observed_days,
+            "Expected one daily row per delivery date. Verify the requested date range.",
+        )
+        observed_days.add(day)
+        if "outbound_clicks" not in row:
+            omitted.add(day)
+    gaps = set(days) - observed_days
+    require(
+        gaps == empty,
+        "Incomplete daily coverage or outdated confirmation. Missing dates: "
+        + (", ".join(sorted(gaps)) or "none")
+        + ". Verify delivery independently.",
+    )
+    require(
+        omitted == missing_clicks,
+        "Missing click fields or outdated confirmation. Affected dates: "
+        + (", ".join(sorted(omitted)) or "none")
+        + ". Verify outbound clicks independently.",
+    )
+
     account = data[0].get("account_id")
     require(matches(r"[1-9][0-9]{0,29}", account), "Missing account reference.")
     require(
@@ -182,11 +293,11 @@ def delivery(args):
             "Unexpected ad, account or currency.",
         )
         day = row.get("date_start")
-        require(
-            day in days and row.get("date_stop") == day and day not in rows,
-            "Expected exactly one daily row per requested day.",
+        actions = (
+            row["outbound_clicks"]
+            if day not in missing_clicks
+            else [{"action_type": "outbound_click", "value": "0"}]
         )
-        actions = row.get("outbound_clicks")
         require(
             isinstance(actions, list)
             and len(actions) == 1
@@ -204,7 +315,11 @@ def delivery(args):
             and (int(impressions) or not int(clicks)),
             "Invalid daily delivery values.",
         )
-        rows[day] = (
+        rows[day] = (spend, impressions, clicks)
+    for day in empty:
+        rows[day] = ("0", "0", "0")
+    return [
+        (
             args.workspace,
             "meta",
             args.account_ref,
@@ -215,13 +330,75 @@ def delivery(args):
             args.objective,
             "delivery-only",
             args.until,
-            spend,
-            impressions,
-            clicks,
+            *rows[day],
             "",
             "",
+            *group.values(),
         )
-    return [rows[day] for day in days]
+        for day in days
+    ]
+
+
+def encode(args, rows, *, newline="\n"):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, lineterminator=newline)
+    writer.writerow((*HEADERS, *group_fields(args), "timezone"))
+    writer.writerows((*row, args.timezone) for row in rows)
+    return stream.getvalue().encode("utf8")
+
+
+def _publish(target, data, verify=None):
+    with NamedTemporaryFile(
+        "wb", dir=target.parent, prefix=".meta-", suffix=".partial", delete=False
+    ) as staged:
+        temp = Path(staged.name)
+        try:
+            staged.write(data)
+            staged.flush()
+            os.fsync(staged.fileno())
+        except OSError:
+            staged.close()
+            temp.unlink(missing_ok=True)
+            raise
+    try:
+        if verify:
+            verify()
+        os.link(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def publish(args, target, rows, raw, verify=None):
+    """Keep any attestation beside the export. The watcher sees the CSV last."""
+    evidence = reconciliation(args, [r[4] for r in rows])
+    if evidence is None:
+        receipt = target.with_suffix(".zeros.json")
+        require(
+            not receipt.exists() and not receipt.is_symlink(),
+            "A different confirmation receipt already exists.",
+        )
+        _publish(target, raw, verify)
+        return
+    evidence.update(
+        schema="creative-signal/confirmed-zeros-v1",
+        workspace_id=args.workspace,
+        account_ref=args.account_ref,
+        usage_id=args.usage,
+        revision_id=args.revision,
+        currency=rows[0][6],
+        timezone=args.timezone,
+        objective=args.objective,
+        **group_fields(args),
+        csv_sha256=hashlib.sha256(raw).hexdigest(),
+        basis="operator_confirmation",
+    )
+    receipt = target.with_suffix(".zeros.json")
+    _publish(receipt, (json.dumps(evidence, indent=2, sort_keys=True) + "\n").encode())
+    try:
+        _publish(target, raw, verify)
+    except Exception:
+        receipt.unlink(missing_ok=True)
+        raise
 
 
 def export(args):
@@ -230,19 +407,13 @@ def export(args):
         target.suffix == ".csv"
         and target.parent.is_dir()
         and not target.exists()
-        and not target.is_symlink(),
+        and not target.is_symlink()
+        and not target.with_suffix(".zeros.json").exists()
+        and not target.with_suffix(".zeros.json").is_symlink(),
         "Choose a new local .csv path.",
     )
     rows = delivery(args)
-    # Publish only a complete file. A competing writer cannot be overwritten.
-    with NamedTemporaryFile(
-        "w", encoding="utf-8", newline="", dir=target.parent
-    ) as staged:
-        writer = csv.writer(staged)
-        writer.writerow((*HEADERS, "timezone"))
-        writer.writerows((*r, args.timezone) for r in rows)
-        staged.flush()
-        os.link(staged.name, target)
+    publish(args, target, rows, encode(args, rows, newline="\r\n"))
     return len(rows)
 
 
@@ -269,6 +440,7 @@ def main(argv=None):
         action="store_true",
         help="Confirm the account period, ad, account and unchanged creative mapping.",
     )
+    add_options(parser)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
@@ -284,6 +456,8 @@ def main(argv=None):
         )
         return 2
     print(f"Saved {count} daily delivery rows. Downstream outcomes are unknown.")
+    if args.zero_reference:
+        print("Operator-confirmed zeros recorded in the adjacent .zeros.json receipt.")
     return 0
 
 
