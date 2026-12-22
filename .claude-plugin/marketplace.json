@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "creative-signal",
+  "owner": { "name": "Creative Signal Kit contributors" },
+  "metadata": {
+    "description": "Local creative review and campaign learning tools."
+  },
+  "plugins": [
+    {
+      "name": "creative-signal-kit",
+      "source": "./",
+      "description": "Review ads, compare performance within each campaign and use reviewed results to plan the next creative test."
+    }
+  ]
+}

@@ -20,6 +20,21 @@ The last command checks the pinned packages against public advisories. It can re
 
 **Temporary dependency advisory, 22 December 2026.** The unfiltered audit reports CVE-2026-137940 for Pillow 13.0.0. The [Pillow advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) concerns integer operations in ImageMath. The kit does not use that module. CI emits a warning and permits this single advisory only while the exact version remains pinned, no application source uses ImageMath and the public release is still 13.0.0. The maintainers identify 13.1.0 as the patched version. Once available, upgrade to a fixed release, regenerate the lock and both exports, remove the exception block and arguments in CI, then run the unfiltered audit and the test suite again.
 
+## Maintain the agent plugins
+
+Keep `skills/<name>/SKILL.md` canonical. The [Claude manifest](.claude-plugin/plugin.json) and [portable manifest](plugin.json) both use the standard `skills/` directory. Register the same root in the [Claude marketplace](.claude-plugin/marketplace.json) and [Codex marketplace](.agents/plugins/marketplace.json). A plugin update needs a matching new version in both manifests, the Python package, `pyproject.toml` and `uv.lock`.
+
+Use a plain two-field YAML header with a lowercase hyphenated name matching its folder and one descriptive sentence. Keep names within 60 characters to leave room for optional checkout shortcuts. Update the [skills index](skills/README.md) and its tested counts when changing the catalog. Every Main Quest action must point at [AGENTS.md](AGENTS.md) and the [agent guide](docs/agent-quickstart.md). Keep the root `CLAUDE.md` a one-line import.
+
+```sh
+uv run --locked --extra plugin-check python -m unittest discover -s tests -p 'test_plugins.py' -v
+python -m unittest discover -s tests -p 'test_codex_skills.py' -v
+```
+
+The first command includes the optional YAML parser. The standard suite also enforces the restricted header format without adding a runtime dependency. Cross-platform tests exercise the optional shortcut generator in temporary folders. Never run it against a real workspace during a release check.
+
+For a release, validate both clients against a clean extraction in isolated profiles. Check `claude plugin validate --strict .claude-plugin/marketplace.json` and `claude plugin validate .claude-plugin/plugin.json`. Claude may warn that an installed plugin does not load its root CLAUDE.md as project context. Verify all four entry skills read the shared guide themselves. Follow the [local install guide](docs/agent-quickstart.md) in each client. Check `claude plugin details creative-signal-kit@creative-signal` and `codex plugin list --marketplace creative-signal --json`, then try the local example from an unrelated working folder. Check for extra cache files and duplicate commands. Keep real authorizations and client data out of the rehearsal.
+
 ## Changing a vocabulary
 
 1. For a particular brand, keep the changes private. Override needs, audiences and themes in your brand config. Use `--taxonomy` for a complete alternate vocabulary.

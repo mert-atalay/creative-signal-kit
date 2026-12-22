@@ -29,3 +29,6 @@ __pycache__/
 *.sqlite3
 
 /node_modules/
+
+# Optional, generated shortcuts for checkouts without Codex plugin support
+/.agents/skills/

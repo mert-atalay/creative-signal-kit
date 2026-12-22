@@ -1,45 +1,77 @@
 <p align="center">
   <img src="docs/wordmark.svg" width="440" alt="Creative Signal Kit">
 </p>
-<p align="center"><strong>Turn ad results and reviewed experiments into guidance for your next creative.</strong></p>
-<p align="center">
-  <a href="#quick-start">Try the demo</a> · <a href="docs/learning.md">Learning</a> · <a href="docs/portfolio.md">Portfolio</a> · <a href="docs/taxonomy.md">Labels</a> · <a href="docs/watch.md">Competitors</a> · <a href="docs/create-ad.md">Create an ad</a> · <a href="skills/README.md">Skills</a> · <a href="LICENSE">MIT</a>
-</p>
+<p align="center"><strong>Which ad should you make next?</strong></p>
+
+An ad can lead overall and lose in every campaign. Creative Signal Kit lets you check the artwork, compare the ads where they ran and bring the evidence into your next brief. Use Claude Code, Codex or the local CLI.
+
+**[Open the offline demo](examples/index.html)** · [Get the single-file board](examples/board.html?raw=true) · [Start with an agent](#start-with-claude-code-or-codex) · [MIT](LICENSE)
+
+On GitHub, download the board and open the HTML locally. For the full tour, extract **Code → Download ZIP** and open `examples/index.html`. The fictional campaign works without Python, an account or an API key.
+
+## Main Quest
+
+| Step | What you do | What you get |
+|---|---|---|
+| 1 · Set up | [Start](skills/start/SKILL.md) with a customer question and your brand rules. | A private workspace and one testable brief. |
+| 2 · Review | [Preflight](skills/preflight/SKILL.md) the actual ads. | A short list of fixes, missing evidence and checks for a reviewer. |
+| 3 · Compare & learn | [Compare](skills/compare/SKILL.md) daily results by campaign. [Learn](skills/learn/SKILL.md) from a reviewed test. | A recommendation for the next ad, with its sources and limitations. |
+
+## How it works
+
+Each version of an ad has its own ID. The kit matches that version to daily results, keeps different audiences separate when you supply their group aliases, and shows the supporting evidence. A reviewer records the study outcome. When several campaigns match, choose one before reusing its lessons.
+
+**Try this first.** In the demo, switch from click rate to cost per qualified inquiry. The two ads draw similar click rates, but the close-up costs **28% less per qualified inquiry**. Which part of the ad would you isolate in the next test?
+
+[![Compare the fictional ads, inspect their evidence and edit a draft](docs/walkthrough.gif)](docs/case.md)
+
+[Reproduce the calculation](docs/case.md) · Fictional Northport results, 13–26 April 2026, reported through 2 May.
+
+## Start with Claude Code or Codex
+
+Install once using the commands for your client, or open the extracted repository in either agent. Paste this into a fresh conversation.
+
+```text
+Start Creative Signal Kit with the fictional bag campaign. Show me both ads,
+explain what changes when we count qualified inquiries, and suggest one
+thing to test next. Stay offline and leave my own files alone.
+```
+
+**Claude Code** · Enter these lines one at a time inside Claude Code. Replace `OWNER` with the GitHub account or organization shown at the top of this repository.
+
+```text
+/plugin marketplace add OWNER/creative-signal-kit
+/plugin install creative-signal-kit@creative-signal
+```
+
+Run `/reload-plugins`, then `/creative-signal-kit:start`.
+
+**Codex** · Use the same owner in your terminal.
+
+```sh
+codex plugin marketplace add OWNER/creative-signal-kit
+codex plugin add creative-signal-kit@creative-signal
+```
+
+Start a fresh session and use `$creative-signal-kit:start`. Both clients offer the same four actions and [18 specialist skills](skills/README.md). Installing the plugin adds instructions for using the local tools. It grants no provider access.
+
+**Already downloaded the source?** [Local installation, Windows, older Codex builds and all four commands](docs/agent-quickstart.md). Use a pristine extraction for local installs. A plugin cache can include ignored files. Keep private data in a separate working folder.
 
 ## Quick start
 
-**v1.0.1** · Compare each ad where it actually ran. Follow the [two-campaign example](docs/board.md#when-the-overall-ranking-reverses) to see how the same creative can lead in both campaigns and still look weaker in the combined report.
-
-Choose **Code → Download ZIP**, extract the project and open **`examples/index.html`**. Try a side-by-side comparison, edit a draft and inspect the evidence behind the next test. The examples are fictional and work offline without an account.
-
-| I want to… | Start here |
+| I have… | Open |
 |---|---|
-| Use my own ads | [First campaign](docs/first-campaign.md) · Set up a brand, add two images and make a review with the exact copy. |
-| Bring a spreadsheet | [Import guide](docs/import-wizard.md) · Open `examples/import.html` locally. Try the sample or map an ad-level daily CSV. Preview totals and download a checked file. |
-| Try Gemini Vision | [Vision setup](docs/gemini.md) · Inspect the actual tagging skill and preview a request without uploading anything. |
-| Continue an older workspace | [Upgrade first](docs/history-upgrades.md) · Back up your files and run `learn sync` with the original settings before editing them. |
+| Two real ads | [First campaign](docs/first-campaign.md) to bind the files and copy to their exact versions. |
+| An ad-level CSV | [Import guide](docs/import-wizard.md) to map columns, review totals and export a checked file. |
+| An older workspace | [Upgrade guide](docs/history-upgrades.md) before changing settings or reusing evidence. |
 
-**For your own data**, you’ll need Python 3.11+ or uv and a local folder. The browser forms work offline. Use the CLI to bind actual files, confirm delivery, refresh reports and record decisions. No hosted dashboard or ad account is required.
-
-With uv installed, one command opens the tour and installs the CLI dependencies.
+Use the CLI to process real files and record decisions. With uv installed, run this in the extracted project to open the tour. The first run may download dependencies.
 
 ```sh
 uv run --locked kit.py launch
 ```
 
-The checkout includes a Python lockfile and hashed pip exports. [Check provider access](docs/connections.md) separately. The core workflow runs locally. Automated connector tests use simulated replies. A successful connection check alone cannot establish real tagging quality, attribution accuracy or design fidelity.
-
-[Python installation](docs/commands.md#install-the-cli) · [Setup checks](docs/setup.md) · [Workflow map](docs/workflow-preview.png) · [Release notes](CHANGELOG.md)
-
-## Two ads look tied. Which would you test next?
-
-One ad shows a bag. Another shows a replaceable zipper pull. The two click rates are almost identical, yet the close-up costs **28% less per qualified inquiry**.
-
-[![Switch metrics, compare ads, inspect shared evidence and edit a new headline](docs/walkthrough.gif)](docs/case.md)
-
-Both ads brought in inquiries for about USD 5.70 each. **67%** of the detail ad’s inquiries qualified, compared with **48%** for the whole bag. The photo, headline and call to action all changed. Pick one to test while keeping the original intact.
-
-[See the comparison dashboard](docs/comparison-preview.png) · [Reproduce the comparison](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
+[Python 3.11+ setup](docs/commands.md#install-the-cli) · [Connection checks](docs/connections.md) · [Workflow map](docs/workflow-preview.png) · [Release notes](CHANGELOG.md)
 
 ## When the overall result points the wrong way
 
@@ -90,11 +122,19 @@ The optional **Strategy** profile separates 26 ad-level fields from 15 visual fi
 
 Upgrading from 1.0.0? [Read the migration notes](docs/history-upgrades.md#moving-from-100-to-101) before reusing video observations or comparing new visual embeddings with earlier ones.
 
-## What are competitors showing?
+## Optional Add-ons
 
-In **Competitor watch**, three fictional brands show their products being tested. Inspect the observations, spot the incomplete sample and turn the technique into an original test using your own proof. The report never estimates rival sales or spend.
+Choose only what your team needs. External integrations require separate authorization. Automated provider tests use simulated replies. Check access, pricing and output quality before sending anything.
 
-[Open the walkthrough](docs/watch.md) · [Record an observation](docs/capture.md) · [Refresh from a local inbox](docs/watch-refresh.md) · [Optional EU listing discovery](docs/archive-export.md)
+| Add-on | Use it for |
+|---|---|
+| [Figma](docs/figma.md) | Import the draft into a design file with editable layers through the development plugin. |
+| [Canva](docs/canva.md) | Import an editable presentation or authorize a Connect transfer. |
+| [PPTX](docs/design.md#optional-design-integrations) | Export a local slide deck for review. |
+| [Ad Generation](docs/create-ad.md) | Combine your own photo and copy, or preview optional Gemini requests for copy and backgrounds. |
+| [Competitor Watch](docs/watch.md) | Compare dated, authorized observations and turn a technique into an original test. Rival results remain unknown. |
+| [Gemini Vision](docs/gemini.md) | Tag one ad or a batch, then check the labels and evidence. |
+| [Meta delivery](docs/meta-refresh.md) | Refresh one verified ad mapping at a time. Supply downstream outcomes separately. |
 
 ## Where it fits
 
@@ -103,7 +143,7 @@ Use [Notion](https://www.notion.com/help/views-filters-and-sorts) to manage the 
 - Define what counts as a qualified inquiry. Reproduce the numbers from [your own exports](docs/analytics.md).
 - Change the labels, inspect a disputed assessment and [measure agreement](docs/benchmark.md) against your reviewers.
 - [Generate an editable static ad](docs/create-ad.md) with local inputs or optional AI copy and backgrounds. [Edit in batches](docs/design.md) or continue in Figma or Canva.
-- Give a person and an AI assistant the same [dated evidence](docs/context.md). Choose from [18 standalone skills](skills/README.md).
+- Give a person and an AI assistant the same [dated evidence](docs/context.md). Choose from [four core workflows and 18 specialist skills](skills/README.md).
 
 Your team controls permissions, approvals and publishing. Live connections require separate access. The kit does not run ad accounts, render finished videos or predict platform ranking.
 

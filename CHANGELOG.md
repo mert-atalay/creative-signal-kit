@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 · 2026-12-22
+
+- Install Creative Signal Kit from one repository in [Claude Code or Codex](docs/agent-quickstart.md). Both load the same 22 canonical skills.
+- Open the offline case or follow four actions across three steps, from brand setup through preflight and campaign comparisons to the next brief.
+- Generate optional, checkout-local Codex shortcuts without symbolic links. Validate the shared instructions, plugin metadata, skill headers and release versions together.
+- Existing workspaces, CLI commands, provider permissions and engine behaviour remain unchanged. No MCP service or startup hook is installed.
+
 ## 1.0.1 · 2026-12-22
 
 - Separate campaign, ad-set and comparison groups at ingestion and in evidence, reporting and memory. The [campaign example](docs/board.md#when-the-overall-ranking-reverses) shows how pooled totals can reverse the order.

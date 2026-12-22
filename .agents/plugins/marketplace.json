@@ -1,0 +1,12 @@
+{
+  "name": "creative-signal",
+  "interface": { "displayName": "Creative Signal" },
+  "plugins": [
+    {
+      "name": "creative-signal-kit",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Productivity"
+    }
+  ]
+}

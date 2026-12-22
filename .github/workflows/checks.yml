@@ -42,6 +42,7 @@ jobs:
           set -euo pipefail
           python -m pip install --no-deps uv==0.10.0
           uv lock --check
+          CSK_REQUIRE_YAML=1 uv run --locked --extra plugin-check python -m unittest discover -s tests -p test_plugins.py -v
           uv export --frozen --no-header --no-annotate | cmp - requirements.txt
           uv export --frozen --no-header --no-annotate --extra design | cmp - requirements-design.txt
           uvx ruff==0.17.8 check kit.py src tools tests examples

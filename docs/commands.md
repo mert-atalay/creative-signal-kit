@@ -160,7 +160,7 @@ The `tag` and `embed` commands also require explicit upload permission, matching
 The brief records intent. Vision records observations. Brand rules and the reviewer determine eligibility. Delivery records describe outcomes. Keeping these separate lets a team ask whether an ad actually communicates its intended benefit and whether similar executions perform differently across markets.
 
 - [Creative diversity and Meta Andromeda](andromeda.md) explains the scope of the metadata and why similarity is advisory. No private platform score is inferred or submitted.
-- [18 LLM skills](../skills/README.md) · [Tagging guide](vision.md) · [Editable vocabulary](../config/taxonomy.json) · [Compiled schemas](../schemas/) · [Example brand](../config/brand.example.json)
+- [Four core actions and 18 specialist skills](../skills/README.md) · [Tagging guide](vision.md) · [Editable vocabulary](../config/taxonomy.json) · [Compiled schemas](../schemas/) · [Example brand](../config/brand.example.json)
 - [Reporting research](research.md) maps the analysis questions behind the design. [Evaluation](evaluation.md) shows how to test reliability on your material.
 - [Security and privacy](../SECURITY.md) · [Contribution guide](../CONTRIBUTING.md)
 

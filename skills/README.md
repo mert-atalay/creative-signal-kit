@@ -1,8 +1,21 @@
 # Creative Signal Kit skills
 
-Use these 18 Markdown files to turn a question about a customer need into a creative plan, draft assets and a review record. Each file works on its own. An LLM that can read plain text can use them without an installation.
+## Main Quest
 
-## Choose a starting point
+Start with the question you have. The three steps use four actions. The two clients share the same `SKILL.md` files in this directory.
+
+| Step | Action | Claude Code | Codex |
+|---|---|---|---|
+| 1 · Set up | [Start with a demo or a brand](start/SKILL.md) | `/creative-signal-kit:start` | `$creative-signal-kit:start` |
+| 2 · Review | [Preflight the creative](preflight/SKILL.md) | `/creative-signal-kit:preflight` | `$creative-signal-kit:preflight` |
+| 3 · Compare & learn | [Compare ads within campaigns](compare/SKILL.md) | `/creative-signal-kit:compare` | `$creative-signal-kit:compare` |
+| 3 · Compare & learn | [Trace a lesson into your next brief](learn/SKILL.md) | `/creative-signal-kit:learn` | `$creative-signal-kit:learn` |
+
+[Install the plugin or run from a checkout](../docs/agent-quickstart.md) · [Shared instructions](../AGENTS.md)
+
+## Advanced and optional skills
+
+These 18 specialists help with a specific task. You can read each file directly or invoke it by replacing `start` in the commands above with the skill's folder name. For example, use `/creative-signal-kit:hook-lab` or `$creative-signal-kit:hook-lab` to test alternative openings.
 
 | When you have… | Use | Take away |
 | --- | --- | --- |
@@ -29,7 +42,7 @@ Use these 18 Markdown files to turn a question about a customer need into a crea
 
 For a full project, start with the brief, choose a concept, then follow either or both production paths. Review the draft before spending time on production. Review the actual export again because a crop, edit or sound effect can change the meaning.
 
-## First run
+## Using a specialist on its own
 
 For a hands-on rehearsal with your own images, use [first campaign](../docs/first-campaign.md). [Gemini Vision](../docs/gemini.md) automatically loads the evidence-tagging skill when preparing an observation. Other strategy and production skills are available as separate workflows.
 

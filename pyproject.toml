@@ -1,6 +1,6 @@
 [project]
 name = "creative-signal-kit"
-version = "1.0.1"
+version = "1.0.2"
 description = "Local creative review, performance analysis and reviewed learning."
 requires-python = ">=3.11"
 readme = "README.md"
@@ -13,6 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 design = ["python-pptx>=1.0.2,<2"]
+plugin-check = ["PyYAML==6.0.3"]
 
 [tool.uv]
 # The CLI uses the adjacent examples, skills, templates and schemas in this checkout.

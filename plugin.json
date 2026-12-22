@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "creative-signal-kit",
+  "version": "1.0.2",
+  "description": "Review ads, compare performance within each campaign and use reviewed results to plan the next creative test.",
+  "author": { "name": "Creative Signal Kit contributors" },
+  "license": "MIT",
+  "keywords": ["creative-strategy", "advertising", "performance", "preflight"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/start/SKILL.md",
+      "interface": {
+        "displayName": "Creative Signal Kit",
+        "shortDescription": "Check ads and turn results into a testable next brief.",
+        "longDescription": "Review ads before launch, compare results within campaigns and trace the evidence behind each new brief. Begin with fictional examples or your own local workspace.",
+        "developerName": "Creative Signal Kit contributors",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "brandColor": "#11594B",
+        "defaultPrompt": [
+          "Show me the offline example and explain which ad I should test next.",
+          "Check these two ads against my brief and flag anything that needs approval.",
+          "Compare my campaigns separately and use reviewed lessons for my next brief."
+        ]
+      }
+    }
+  }
+}
