@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["jsonschema>=4.23,<5", "Pillow>=11.3,<14", "tzdata>=2025.2"]
+# ///
 """Creative Signal Kit • local ad review with opt-in Gemini adapters."""
 
 import argparse, json, os
@@ -43,6 +47,44 @@ def parser():
     p.add_argument("--taxonomy", type=Path)
     p.add_argument("--workspace", type=Path, help="Folder created by onboard")
     actions = p.add_subparsers(dest="action", required=True)
+    a = actions.add_parser(
+        "doctor",
+        help="Check local tools and optional settings without using credentials",
+    )
+    a.add_argument("--html", type=Path, help="Save a private setup report")
+    actions.add_parser(
+        "launch", help="Open the offline workflow guide in the default browser"
+    )
+    a = actions.add_parser(
+        "first-ad",
+        help="Review one still and save a draft with an optional local preview",
+    )
+    a.add_argument("image", type=Path)
+    a.add_argument("--brief", type=Path)
+    choice = a.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--preview",
+        action="store_true",
+        default=None,
+        help="Confirm documented rights for this file and embed a local thumbnail",
+    )
+    choice.add_argument(
+        "--no-preview",
+        dest="preview",
+        action="store_false",
+        help="Keep the image out of the report",
+    )
+    output_cmd(a)
+    a = actions.add_parser(
+        "match",
+        help="Preview delivery mappings and confirm the exact ad versions that ran",
+    )
+    a.add_argument("batch", type=Path)
+    a.add_argument("csv", type=Path)
+    a.add_argument("--status", choices=("active", "recent", "archived"), required=True)
+    a.add_argument("--confirm", help="Confirmation code from a reviewed dry run")
+    a.add_argument("--previews", type=Path, nargs="+", default=[])
+    output_cmd(a)
     a = actions.add_parser(
         "status", help="Validate a workspace and show outstanding checks"
     )
@@ -167,6 +209,11 @@ def parser():
                 action="store_true",
                 help="Also send all need IDs and their customer questions, without selecting a target",
             )
+            a.add_argument(
+                "--share-labels",
+                action="store_true",
+                help="Also send all audience and theme display names keyed by ID, without selecting a target",
+            )
         if name != "embed":
             a.add_argument("--model", required=True)
         a.add_argument(
@@ -197,6 +244,21 @@ def execute(args):
             "Use this standalone command without --workspace",
         )
         brand, tax, cfg, brief, criteria = ws.load_workspace(args.workspace)
+    if cmd == "doctor":
+        from src.creative_signal.first_run import readiness
+
+        report = readiness(cfg)
+        if args.html:
+            from src.creative_signal.setup_html import render_setup
+
+            save(args.html, render_setup(report))
+        return report
+    if cmd == "launch":
+        import webbrowser
+
+        page = ROOT / "examples/index.html"
+        check(page.is_file(), "Open a full checkout with the examples folder.")
+        return {"opened": webbrowser.open(page.as_uri()), "file": "examples/index.html"}
     if cmd == "status":
         check(cfg, "Use --workspace FOLDER before status")
         if args.html:
@@ -253,6 +315,33 @@ def execute(args):
         brand = read(args.brand or ROOT / "config/brand.example.json")
         tax = read(args.taxonomy or ROOT / "config/taxonomy.json")
     policy(brand)
+    if cmd == "first-ad":
+        from src.creative_signal.first_run import first_ad
+
+        spec = read(args.brief) if args.brief else brief
+        return first_ad(
+            brand,
+            tax,
+            spec,
+            args.image,
+            args.output,
+            args.preview,
+            (cfg, brief) if cfg else None,
+        )
+    if cmd == "match":
+        from src.creative_signal.first_run import match_delivery
+
+        return match_delivery(
+            brand,
+            tax,
+            read(args.batch),
+            args.csv,
+            args.output,
+            status=args.status,
+            confirm=args.confirm,
+            previews=args.previews,
+            preferences=ws.reporting(cfg, brief) if cfg else None,
+        )
     if cmd == "apply-design":
         from src.creative_signal.design import handoff, apply_design
 
@@ -511,10 +600,11 @@ def execute(args):
                 media=media,
                 observer=GeminiObserver(args.model),
                 model_ref=args.model.replace(".", "-"),
-                prompt_version="evidence-v2-glossary"
-                if args.share_glossary
-                else "evidence-v2",
+                prompt_version="evidence-v2"
+                + ("-glossary" if args.share_glossary else "")
+                + ("-labels" if args.share_labels else ""),
                 share_glossary=args.share_glossary,
+                share_labels=args.share_labels,
                 observed_at=now(),
                 locale=args.locale,
                 processing_authorized=True,

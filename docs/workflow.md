@@ -2,6 +2,10 @@
 
 Creative Signal Kit is a local toolkit for designers and analysts. You bring the files, brief and market rules. It produces a portable review, a coverage matrix and performance splits from supplied delivery. An operator decides what runs.
 
+For one project from brief to results, follow the cycle below. To start with a single task, open the [interactive workflow map](../examples/flow.html) locally.
+
+![A full review cycle from brand rules to creative evidence, checks and results](workflow.svg)
+
 ## Follow the included case
 
 Driftloom is a fictional bag brand. Its approved claim covers replaceable zipper pulls. The example asks whether commuters understand which part they can change. Northport and Lakeside are separate markets.

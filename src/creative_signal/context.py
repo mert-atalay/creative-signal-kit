@@ -99,7 +99,16 @@ def build(
     check(metric in KPI, "Choose a supported primary metric")
     check(location is None or location in brand["locations"], "Unknown location")
     day = _day(as_of)
-    snap = ledger.snapshot(db, brand["workspace_id"], as_of, brand=brand, tax=tax)
+    # An ad may have been delivered under other objectives too. Apply both
+    # constraints before building the evidence shared by every export.
+    snap = ledger.snapshot(
+        db,
+        brand["workspace_id"],
+        as_of,
+        brand=brand,
+        tax=tax,
+        delivery_objective=objective,
+    )
     records = [
         u
         for u in snap["revisions"]
@@ -246,6 +255,14 @@ def build(
         [v for v in decisions.values() if set(v["revisions"]) <= visible],
         key=lambda x: (x["recorded_on"], x["signal_id"]),
     )
+    # Preserve earlier references for audit without presenting superseded
+    # measurements as current evidence. The source ledger stays unchanged.
+    for decision in snap["decisions"]:
+        refs = decision["evidence"]
+        historical = [key for key in refs if key not in facts]
+        if historical:
+            decision["historical_evidence"] = historical
+            decision["evidence"] = [key for key in refs if key in facts]
     if not records:
         snap["flags"].append("no_selected_revisions")
     if metric not in HINTS:
@@ -302,7 +319,8 @@ def decide(db, brand, tax, snap, signal_id, decision, recorded_on, reference=Non
 
 def agent_packet(snap, limit=10):
     suggestions = [s for s in snap["suggestions"] if not s["decision"]][:limit]
-    used = {key for s in suggestions for key in s["evidence"]}
+    decisions = snap["decisions"][-limit:] if limit else []
+    used = {key for s in suggestions + decisions for key in s["evidence"]}
     subset = {
         k: snap[k]
         for k in (
@@ -334,7 +352,7 @@ def agent_packet(snap, limit=10):
     used.update(recent[: limit * 2])
     subset.update(
         suggestions=suggestions,
-        decisions=snap["decisions"][-limit:],
+        decisions=decisions,
         evidence={k: snap["evidence"][k] for k in sorted(used)},
         record_count=len(snap["revisions"]),
         more_available=len(snap["evidence"]) > len(used)
@@ -394,10 +412,31 @@ def evaluate(snap, payload):
     )
 
 
+def _stream(s):
+    """Emit full snapshot metadata and resolve evidence before its first use."""
+    envelope = dict(
+        stream_version="records-v1",
+        workspace_id=s["workspace_id"],
+        context_id=s["context_id"],
+    )
+    collections = {"revisions", "evidence", "unmatched", "suggestions", "decisions"}
+    metadata = {k: v for k, v in s.items() if k not in collections}
+    yield dict(envelope, kind="snapshot", record=metadata)
+    for unit in s["revisions"]:
+        yield dict(envelope, kind="revision", record=unit)
+    for key, value in s["evidence"].items():
+        yield dict(envelope, kind="evidence", evidence_id=key, record=value)
+    for kind in ("unmatched", "suggestions", "decisions"):
+        for record in s[kind]:
+            yield dict(envelope, kind=kind, record=record)
+
+
 def documents(s):
     packet = agent_packet(s)
     js = lambda v: json.dumps(v, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     header = f"{len(s['revisions'])} revisions · Source cutoff {s['as_of']} · {s['primary_metric'].replace('outbound_ctr_pct', 'outbound CTR').replace('_', ' ')}"
+    if s["objective_filter"]:
+        header += " · Objective " + s["objective_filter"]
     items = [
         ("Synthetic examples" if s["synthetic"] else "Private decision context"),
         header,
@@ -427,16 +466,8 @@ def documents(s):
         items.append(
             "Insufficient comparable evidence for a new recommendation. Check coverage and missing inputs."
         )
-    records = [
-        dict(kind="revision", context_id=s["context_id"], record=u)
-        for u in s["revisions"]
-    ]
-    for kind in ("unmatched", "suggestions", "decisions"):
-        records.extend(
-            dict(kind=kind, context_id=s["context_id"], record=r) for r in s[kind]
-        )
     lines = "".join(
-        json.dumps(r, ensure_ascii=False, allow_nan=False) + "\n" for r in records
+        json.dumps(r, ensure_ascii=False, allow_nan=False) + "\n" for r in _stream(s)
     )
     md = (
         "# "

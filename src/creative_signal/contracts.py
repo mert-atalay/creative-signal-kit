@@ -12,6 +12,7 @@ DATE = {"type": "string", "format": "date"}
 NUM = {"type": "number", "minimum": 0, "maximum": 1}
 INT = {"type": "integer", "minimum": 0}
 TEXT = {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": r"\S"}
+DISPLAY_LABELS = {"audience_labels": "audiences", "theme_labels": "themes"}
 
 
 def read(path):
@@ -86,7 +87,7 @@ POS = {"type": "integer", "minimum": 1}
 
 def brand_schema():
     choices = arr(SLUG, 1, 256, True)
-    return doc(
+    schema = doc(
         "Brand policy",
         obj(
             version=SLUG,
@@ -121,6 +122,10 @@ def brand_schema():
             ),
         ),
     )
+    # Keep existing workspaces valid. Only IDs enter the observation enums.
+    for field in DISPLAY_LABELS:
+        schema["properties"][field] = mapping(TEXT, 0)
+    return schema
 
 
 def vocab(brand, tax):

@@ -1,0 +1,148 @@
+# Installation and command reference
+
+For the first session, [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations.
+
+## Install the CLI
+
+With uv installed, run `uv run kit.py launch` from the extracted project. To use another command, replace `python kit.py` with `uv run kit.py`. The first uv run installs the script dependencies. Use the virtual environment below for auxiliary scripts, tests or slide export.
+
+
+Run these commands in the project folder with Python 3.11 or newer.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python kit.py board --output private/board.html
+```
+
+On Windows use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerShell. Use a new output filename for each snapshot.
+
+Open `private/board.html`. Select **Cost / qualified** to reorder the gallery, press **+** on two ads and choose **Compare**. Open **Patterns** to group the same delivery by hook, theme or angle. Switch locations and check whether the same conclusion holds. Select the title of a carousel to see its cards and the evidence for its tags.
+
+### Edit an individual creative or a batch
+
+Select a card and **Edit as draft**, or press **+** on several cards and choose **Edit drafts**. Enable **Apply my next changes to all** to change just the fields you choose. Replace a photo, swap an approved logo or change the headline, copy, CTA, layout, destination market or placement. **Download design** saves an editable JSON file for your next session. The original delivery history stays unchanged.
+
+[![Bulk editor with editable text, placement and artwork](editor-preview.png)](design.md)
+
+Use the [Figma importer](figma.md) for native frames. For PowerPoint or [Canva](canva.md), install the optional dependencies and build an editable deck locally.
+
+```sh
+python -m pip install -r requirements-design.txt
+python tools/canva_import.py examples/design.json --output private/sample.pptx
+```
+
+[Return completed exports to the review queue](design.md). Each new revision starts without inherited approval, tags or performance. Existing text inside flattened media stays embedded. A video draft represents a cover or storyboard frame.
+
+### One workspace for the whole review
+
+Move the downloaded answers file into a private folder. Run the command below from the project root. For a terminal-only interview, omit the answers option.
+
+```sh
+python kit.py onboard private/my-brand --answers private/answers.json
+python kit.py --workspace private/my-brand status
+python kit.py --workspace private/my-brand packet brief-synthesis --output private/brief-packet.md
+```
+
+Open `private/my-brand/index.html`. It links the customer question to a proposed message, a creative test and its success measure. The packet lets you inspect the writing instructions and context before sending anything. Try the [sample answers](../examples/brand-session.json) and [finished summary](../examples/workspace.html) first.
+
+| Your choice | Where it takes effect |
+|---|---|
+| Audience, need and message | Brief synthesis and concept direction. The reviewer checks the intended theme and audience **after** vision tagging. |
+| Brand voice, visual rules and proof | Writing packets, approved wording, local checks and a human review list. |
+| What to tag | Model vocabulary, brand-specific schemas, evaluation criteria and board groupings. |
+| How to measure it | First breakdown in analysis and the board's selected metric. Missing outcomes stay unavailable. |
+
+**Compact** has seven messaging angles, seven whole-ad fields and six visual fields per card or interval. **Full** supports 19 whole-ad and 14 visual fields. Use the smallest set that changes a decision. [Choose a taxonomy](calibration-playbook.md) · [Read the field definitions](vision.md)
+
+### Open a real review
+
+Edit the generated config and brief, then use an approved local still. For an image on your review card, use [first-ad](first-ad.md). The commands below produce a metadata-only report. Supply multiple images in card order for a carousel. MP4 intake requires `ffprobe`.
+
+```sh
+python kit.py --workspace private/my-brand prepare --media private/ad.png --output private/batch.json
+python kit.py --workspace private/my-brand report private/batch.json --output private/review.html
+```
+
+[![Coverage map and preflight with Ready, Refine and Hold decisions](review-preview.png)](../examples/demo.html)
+
+**Ready** goes to a human reviewer. **Refine** identifies uncertainty or a useful change. **Hold** flags a confirmed blocking issue. Check the [review guide](workflow.md) to attach approved previews, verify destinations, add peers and record feedback. The prompts produce briefs, storyboards and production directions. Your design tools produce the finished ads.
+
+### Refresh with delivery data
+
+Use [confirmed creative revisions](first-ad.md) and an [authorized daily CSV](analytics.md). The board keeps accounts, currencies, objectives, attribution policies and reporting cutoffs separate. Drafts stay out of results. Regenerate the board when a new export arrives.
+
+```sh
+python kit.py --workspace private/my-brand board private/verified-batch.json private/delivery.csv --previews private/ad.png --output private/board-updated.html
+```
+
+The [sample campaign](../examples/board/) includes six source pictures and a generator. The kit also accepts delivery data without previews. No database or hosted application is required.
+
+### Keep the evidence for the next brief
+
+Run these commands on the fictional data. Repeat the import to check that the same delivery is counted once. The local SQLite ledger is optional. Each new export is a dated snapshot.
+
+```sh
+python kit.py context ingest examples/board/batch.json --db private/history.sqlite --delivery examples/board/delivery.csv
+python kit.py context export --db private/history.sqlite --as-of 2026-05-02 --output private/context
+python kit.py context evaluate private/context/selection.json --db private/history.sqlite --as-of 2026-05-02
+```
+
+[![Evidence and next-test suggestions for two fictional markets](context-preview.png)](../examples/context/index.html)
+
+The same snapshot produces a [human summary](../examples/context/briefing.md), [compact agent packet](../examples/context/agent.json) and [machine records](../examples/context/records.jsonl). The default example selection abstains. [Learn how to check an AI selection, record an outcome and include it in a new brief](context.md). No model is trained in the background.
+
+### Calibrate before trusting the tags
+
+Change the model **or** the prompt while holding the other fixed. Measure fields separately. Compare response coverage, agreement with human references, supporting evidence and repeatability. The exercise below is fully offline.
+
+```sh
+python examples/benchmark/build.py private/benchmark-demo
+python kit.py benchmark private/benchmark-demo/manifest.json --html private/benchmark.html
+```
+
+[![Synthetic field benchmark with separate accuracy and stability checks](benchmark-preview.png)](../examples/benchmark.html)
+
+The deliberate errors in the demo show why stability and accuracy are different. [Run a controlled model comparison](model-runs.md) with your own approved examples. It previews the call count locally by default and requires explicit authorization and a call limit to send anything.
+
+## Optional connections
+
+Run `python kit.py doctor` to check local components. See [setup status and tested boundaries](setup.md).
+
+The demo and offline reports need no keys. Each optional connector has a separate scope. The kit reads environment variables from your process. Use a secret manager or a prompt that hides your input. Never commit keys, account identifiers, private copy or client exports.
+
+| Integration | Supply | Capability |
+|---|---|---|
+| [Gemini vision and writing](gemini.md) | `GEMINI_API_KEY` and an available model ID | Tag a revision with evidence, or run a writing skill. |
+| [Gemini Embedding 2](embeddings.md) | `GEMINI_API_KEY` | Build separate visual, message and combined vectors for eligible stills and image carousels. |
+| [Meta Insights](meta.md) | `META_ACCESS_TOKEN`, `META_AD_ID` and supported API version | Read daily delivery for a single explicitly mapped ad. No publishing or budget changes. |
+| [Figma](figma.md) | Local development plugin and a design JSON | Create editable layers on the selected page after confirmation. |
+| [Canva](canva.md) | Local PPTX or optional `CANVA_ACCESS_TOKEN` | Convert locally or import a draft with explicit upload and rights flags. |
+| [Data warehouse](connectors.md#use-a-warehouse-export) | Daily CSV and matching creative inventory JSON | Rebuild local reports from files. Direct connections and scheduling are external. |
+| [Other tools](connectors.md) | Your own export or observer implementation | Map delivery to the CSV contract or supply structured observations. |
+
+For example, set `GEMINI_API_KEY` in the environment and replace `MODEL_ID` below. Review the matching packet first. The workspace command sends the assignment, selected skill, writing and visual directions, examples and eligible wording to Google. Reference notes and reviewer reminders remain local. Provider charges can apply.
+
+```sh
+python kit.py --workspace private/my-brand write concept-diversification \
+  --model MODEL_ID --allow-upload \
+  --output private/concepts.md
+```
+
+The `tag` and `embed` commands also require explicit upload permission, matching file digests and documented rights. Tagging sends original media, including embedded metadata. Remove sensitive content before preparing the batch. [See exact inputs, limits and setup](gemini.md).
+
+## What the system knows
+
+The brief records intent. Vision records observations. Brand rules and the reviewer determine eligibility. Delivery records describe outcomes. Keeping these separate lets a team ask whether an ad actually communicates its intended benefit and whether similar executions perform differently across markets.
+
+- [Creative diversity and Meta Andromeda](andromeda.md) explains the scope of the metadata and why similarity is advisory. No private platform score is inferred or submitted.
+- [Eight LLM skills](../skills/README.md) · [Tagging guide](vision.md) · [Editable vocabulary](../config/taxonomy.json) · [Compiled schemas](../schemas/) · [Example brand](../config/brand.example.json)
+- [Reporting research](research.md) maps the analysis questions behind the design. [Evaluation](evaluation.md) shows how to test reliability on your material.
+- [Security and privacy](../SECURITY.md) · [Contribution guide](../CONTRIBUTING.md)
+
+## Operating limits
+
+Creative Signal Kit is a local application. It does not host accounts, synchronize an entire ad account, decide media rights or activate campaigns. **Ready** means ready for a human review. The toolkit checks supplied measurements and declarations. A model’s guess never establishes consent or approval. The production skills generate direction, scripts and prompts, not finished image or video files. Similarity thresholds are editable examples. Compare them against your own labelled cases.
+
+Run `python -m unittest discover -s tests -v` to check the installation. Integration tests use mock transport. A passing test does not verify your credentials, model availability, account permissions or tagging accuracy.

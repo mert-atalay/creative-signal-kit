@@ -6,6 +6,7 @@ from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.design import (
     apply_design,
     design_schema,
+    editor_config,
     handoff,
     validate_design,
 )
@@ -63,3 +64,35 @@ class DesignTests(TestCase):
         self.sample["drafts"][0]["revision"] = self.sample["drafts"][1]["revision"]
         with self.assertRaises(ValueError):
             validate_design(self.sample)
+
+    def test_draft_slots_handle_long_names_without_disclosing_private_peers(self):
+        prefix = "a" * 64
+        visible = {prefix + tail: {} for tail in ("-one", "-two")}
+        used = [*visible, prefix + "-v2", prefix + "-v4", "other-location"]
+        batch = {"units": [{"revision_id": key} for key in used]}
+        cfg = editor_config(self.br, set(), batch, visible)
+        self.assertEqual(set(cfg["draft_ids"]), set(visible))
+        self.assertEqual(
+            set(cfg["draft_ids"].values()), {prefix + "-v3", prefix + "-v5"}
+        )
+        self.assertNotIn("other-location", str(cfg))
+
+    def test_only_observed_tags_include_their_display_names(self):
+        self.br.update(
+            audience_labels={"commuters": "通勤者", "existing_owners": "unseen"},
+            theme_labels={"daily_carry": "包", "small_repairs": "unseen"},
+        )
+        visible = {
+            "field": {
+                "intended_audience": "commuters",
+                "messaging_theme": "daily_carry",
+            }
+        }
+        cfg = editor_config(self.br, set(), self.source, visible)
+        self.assertEqual(
+            cfg["labels"],
+            {
+                "intended_audience": {"commuters": "通勤者"},
+                "messaging_theme": {"daily_carry": "包"},
+            },
+        )

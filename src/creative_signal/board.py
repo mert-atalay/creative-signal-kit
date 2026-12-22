@@ -166,7 +166,10 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None):
     from .design import editor_config, editor_template
 
     value["design"] = editor_config(
-        brand, {u["location"] for u in value["names"].values()}
+        brand,
+        {u["location"] for u in value["names"].values()},
+        batch,
+        {key: row["tags"] for key, row in value["names"].items()},
     )
     if preferences:
         value["preferences"] = preferences

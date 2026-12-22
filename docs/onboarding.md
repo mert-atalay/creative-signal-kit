@@ -28,6 +28,8 @@ python kit.py onboard private/my-brand
 
 Separate list items with `|`. Enter customer questions like `arrival=Where do I go? | timing=When should I arrive?`. Leave optional prompts blank to skip them.
 
+For audiences and themes you can enter IDs alone or add display names in your language. For example, `first=初めての方 | returning=常連のお客様` creates two audience tags. A reviewer reads the Japanese names while reports match the IDs.
+
 To try the fictional studio, run
 
 ```sh
@@ -54,12 +56,19 @@ Start from [the core example](../examples/onboarding.json) or [the extended answ
 | `allowed_ctas`, `forbidden_terms` | Lists of exact actions and disallowed phrases. The first action goes into the brief. Use `[]` if there are no prohibited phrases. |
 | `needs` | Object mapping each need ID to a customer question. |
 | `audiences`, `themes` | Lists of unique situation and message IDs. The kit reserves `unclear` and `inapplicable` across all three tag lists. |
+| `audience_labels`, `theme_labels` | Optional maps from those IDs to distinct display names. For example, `"audience_labels": {"first": "初めての方"}` requires `first` in `audiences`. |
 | `need`, `hypothesis` | One ID from `needs` and a prediction that a reviewer can test. |
 | `objective`, `placement` | Pick `awareness`, `consideration`, `conversion` or `retention`. Choose `portrait` or `vertical` for a starting layout. |
 | `manual_checks` | Optional list of human review steps, including exceptions, tag boundaries or evidence needed. |
 | `tag_mode` | Optional. Use [`full`](../config/taxonomy.json) (default) for all fields including audio and story detail. Choose [`compact`](../config/focus.json) for a smaller set of message and visual fields. |
 | `report_by` | Optional list of whole-ad axis names from the selected tag set or `revision_id`, `concept_id`, `execution_id`, `format`, `location_id`, `placement`. Defaults to `["revision_id"]`. |
 | `integrations` | Optional list drawn from `csv`, `meta`, `gemini_tag`, `gemini_write`, `gemini_embed`, `custom`. Defaults to `[]`. |
+
+### Keep the same IDs across languages
+
+The browser saves the original names and generates short IDs. Changing the order of the names keeps the same IDs. To translate or correct a display name later, edit its value in the existing label map in `brand.json`. Keep the IDs used by previous reports. Only reuse an ID when the meaning stays the same.
+
+The workspace lists the names and IDs together. The writing packet includes the selected display names. Inspect the packet before sharing it. A label can be sensitive even when the ID looks anonymous.
 
 ## Optional strategy and sources
 
@@ -98,7 +107,7 @@ python kit.py --workspace private/my-brand report private/batch.json --output pr
 
 Replace the starter copy before production. The kit keeps placeholders flagged. Specify a different brief as a positional argument to `prepare` to create a different revision. The default `packet` and `write` assignment is regenerated from current settings, even when the original assignment.txt is older. Supply an explicit assignment file to override the task.
 
-**Observe before comparing.** The vision adapter receives allowed tag keys, copy and permitted media. It never gets the selected goal, intended theme, winning label, human answers or prior delivery. With `tag --share-glossary` it also receives all customer questions keyed by need, without marking the intended answer. Inspect them first and leave that option off for sensitive descriptions. The benchmark runner remains blind to the glossary. Do not compare these different recipes as if they were identical.
+**Observe before comparing.** The vision adapter receives allowed tag keys, copy and permitted media. It never gets the selected goal, intended theme, winning label, human answers or prior delivery. With `tag --share-glossary` it also receives all customer questions keyed by need. The separate `--share-labels` option supplies all audience and theme display names keyed by ID. Neither option marks the intended answer. Inspect these fields first and leave sensitive descriptions private. The benchmark runner sees neither dictionary. Treat each combination as a different recipe.
 
 The review checks audience and theme only for drafts matching the working location, need and objective. Local visual and manual instructions stay visible for a person. These instructions cannot self-certify or prevent a human from rejecting a Ready draft. A conflict is a reason to investigate. The board does not receive manual instructions or source notes.
 

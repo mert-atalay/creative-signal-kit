@@ -27,3 +27,5 @@ __pycache__/
 *.db-wal
 *.sqlite-*
 *.sqlite3
+
+/node_modules/

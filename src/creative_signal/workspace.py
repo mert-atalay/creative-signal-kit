@@ -179,6 +179,16 @@ def selected_claims(brand, brief):
     }
 
 
+def _selected_labels(cfg, brand):
+    """Preserve stable keys alongside the chosen display names only."""
+    result = {}
+    for field in ("audience", "theme"):
+        label = brand.get(field + "_labels", {}).get(cfg[field])
+        if label:
+            result[field + "_label"] = label
+    return result
+
+
 def drafting_context(cfg, brand, brief):
     # Allowlist only. No original documents, local references or reviewer notes.
     ctx = {
@@ -194,6 +204,7 @@ def drafting_context(cfg, brand, brief):
         )
         if cfg[k]
     }
+    ctx.update(_selected_labels(cfg, brand))
     ctx.update(
         objective=brief["intent"]["objective"],
         customer_question=brand["needs"][brief["intent"]["need"]],
@@ -213,6 +224,7 @@ def drafting_context(cfg, brand, brief):
 
 def assignment(cfg, brand, brief):
     intent = brief["intent"]
+    labels = _selected_labels(cfg, brand)
     lines = [f"Draft a {brief['placement']} creative brief for {brand['brand_name']}."]
     for label, k in [
         ("Product", "product"),
@@ -222,13 +234,15 @@ def assignment(cfg, brand, brief):
         ("Message to test", "message"),
     ]:
         if cfg[k]:
-            lines.append(f"{label} · {cfg[k]}")
-    if not cfg["audience"]:
-        lines.append(
-            "Choose a relevant audience from " + ", ".join(brand["audiences"]) + "."
-        )
-    if not cfg["theme"]:
-        lines.append("Choose a relevant theme from " + ", ".join(brand["themes"]) + ".")
+            lines.append(f"{label} · {labels.get(k + '_label', cfg[k])}")
+    for key in ("audience", "theme"):
+        if not cfg[key]:
+            # Opaque IDs convey no meaning. Keep unselected display names local.
+            if brand.get(key + "_labels"):
+                lines.append(f"Ask which {key} to use before drafting.")
+            else:
+                options = ", ".join(brand[key + "s"])
+                lines.append(f"Choose a relevant {key} from {options}.")
     lines.extend(
         [
             brand["needs"][intent["need"]],
@@ -290,6 +304,7 @@ def summary(brand, tax, cfg, brief, criteria):
                 k: cfg[k]
                 for k in ["product", "decision", "audience", "theme", "message"]
             },
+            **_selected_labels(cfg, brand),
             "location": brief["location_id"],
             "question": brand["needs"][brief["intent"]["need"]],
             "objective": brief["intent"]["objective"],
@@ -307,7 +322,7 @@ def summary(brand, tax, cfg, brief, criteria):
     )
 
 
-def matching_guidance(cfg, brief, unit, minimum):
+def matching_guidance(cfg, brief, unit, minimum, *, brand=None):
     """Compare AFTER observation. Apply campaign intent only within the working brief's scope."""
     applies = unit["location_id"] == brief["location_id"] and all(
         unit["intent"][k] == brief["intent"][k] for k in ("objective", "need")
@@ -322,11 +337,12 @@ def matching_guidance(cfg, brief, unit, minimum):
             if not cfg[key] or not tag:
                 continue
             if tag["value"] != cfg[key] or (tag["confidence"] or 0) < minimum:
+                label = _selected_labels(cfg, brand or {}).get(key + "_label", cfg[key])
                 findings.append(
                     dict(
                         level="Refine",
                         code="check_" + key,
-                        action=f"Check the intended {key} against the visible evidence. The brief selects {cfg[key]}.",
+                        action=f"Check the intended {key} against the visible evidence. The brief selects {label}.",
                     )
                 )
     if any(unit["copy"][k].startswith("[Replace") for k in ("primary", "headline")):

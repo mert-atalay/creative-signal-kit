@@ -10,7 +10,7 @@ The fictional Driftloom example contains six revisions, two markets and four wee
 
 1. **Choose a metric.** Select Outbound CTR to rank the cards. Changing to Cost / qualified puts the lowest observed cost first. Unavailable results sort last. An ordinal is a sort position, never a statistical judgement.
 2. **Open a creative.** Click the card to see its copy, all matched carousel images, daily measurements and the evidence for each assigned tag. The grid crops covers for browsing. Open the detail to check the full image.
-3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. Selecting a third replaces the oldest selection.
+3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. Selecting a third keeps all three for batch editing and disables Compare until exactly two are selected.
 4. **Look for a pattern.** Select Patterns and group by headline tactic, hook, need, offer or another tagged property. Select a group label for the underlying revisions. Switch to Table to check the individual rows. A pattern that disappears when you filter by location deserves investigation.
 5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. Daily line scales are independent. Missing days break a line. Use the numbers for comparisons.
 

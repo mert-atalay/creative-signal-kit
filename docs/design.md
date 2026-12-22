@@ -6,10 +6,10 @@ Open [the performance board](../examples/board.html) or [preflight report](../ex
 
 ## Try it in the browser
 
-1. Open a card and select **Edit as draft**. On the performance board, use the **+** on several cards or **Select all**, then **Edit drafts**. On the review page use the checkboxes next to the drafts. Compare still works for exactly two selections.
+1. Open a card and select **Edit as draft**. On the performance board, use the **+** on several cards or **Select all**, then **Edit drafts**. In **Patterns**, open a group first. **Select all** picks only the ads in that group. On the review page, use the checkboxes next to the drafts. Compare works with exactly two selections.
 2. The editor starts with a new revision ID. Select a draft from the dropdown. Change the headline, post copy, CTA, market, placement, layout, photo or logo. Open the other carousel parts with the arrows. The primary text is the accompanying post, so it stays off the artwork.
 3. For a batch, turn on **Apply my next changes to all**. Only subsequent edits carry across. A photo swap applies to the same part number on each draft. Missing parts stop that change. A market change updates the configured hostname and clears any prior logo. A shared logo requires a single market. Check the CTA and all copy again after localization.
-4. Use **Undo** for recent edits or **Reset draft** for the current item. **Keep in tab** retains a local working copy until reload. **Preview PNG** downloads the current part. **Download design** saves all drafts open in this editor. Use **Import edits** on the same board to continue from the JSON file.
+4. Use **Undo** for recent edits or **Reset draft** for the current item. **Keep in tab** retains a local working copy until reload. **Preview PNG** downloads the current part. **Download design** saves all drafts open in this editor. Use **Import edits** on the original report to continue from the JSON file.
 5. Save the file before leaving. Neither your edits nor your private images are sent anywhere by the browser. Give the downloaded file the same protection as your source material. It contains embedded images and post copy.
 
 **What is editable?** The kit composes a fresh layout with separate photo, headline, action and brand elements. It cannot separate text or logos already flattened into a JPEG. Use clean high-resolution originals before production. Board thumbnails are reduced for sharing. A missing photo is a placeholder. Video is represented by a cover or storyboard frame only. No change here edits an actual movie.
@@ -44,6 +44,8 @@ python kit.py report private/revised.json --output private/revised.html
 For an actual workspace point both commands at your own files and pass `--workspace private/my-brand` before the command. The importer requires an existing source, unique revision names, the expected number of parts, configured location and placement, a compatible size and actual local files. It measures the rendered files again. Technical or copy issues can still appear on review.
 
 The new draft keeps its source link and intended concept. It does not inherit approval, rights, logo confirmation, evidence of claims, placement bounds, vision labels, embeddings or performance. Check these again. The kit never overwrites the original batch or changes campaign state. New performance belongs to a new verified use after a human releases the revision. Use the [context layer](context.md) to track those stages.
+
+**For another round**, rebuild the board from the updated batch and the same delivery file. Each editor reserves IDs against every revision in the batch, including drafts without results. If the batch already contains `pull-v2`, editing `pull` again offers `pull-v3` when available. Include earlier versions in the batch. Separate snapshots cannot see each other's unsaved work or later changes.
 
 ## Boundaries
 

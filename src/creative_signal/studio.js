@@ -3,21 +3,13 @@ const studio=$('studio'), saved=new Map(), kit=data.design;
 let working=[], active=0, frame=0, historyStack=[],generation=0,pending=false,dirty=false;
 const current=()=>working[active];
 const targets=()=> $('apply-all').checked?working:[current()];
-const draftName=key=>{
- const base=key.slice(0,64);
- for(let i=2;i<=9999;i++){
-  const id=base+'-v'+i;
-  if(!Object.hasOwn(names,id)&&!working.some(x=>x.revision===id)&&![...saved.values()].some(x=>x.revision===id))return id
- }
- throw new Error('No unique draft name available.');
-};
 function notifyEdit(message='',bad=false){
  $('edit-notice').textContent=message;
  $('edit-notice').classList.toggle('error',bad)
 }
 function startDraft(key){
  const u=names[key],p=kit.sizes[u.placement];
- return {source:key,revision:draftName(key),headline:u.headline,primary:u.copy,cta:u.cta,location:u.location,
+ return {source:key,revision:kit.draft_ids[key],headline:u.headline,primary:u.copy,cta:u.cta,location:u.location,
   placement:u.placement,host:kit.hosts[u.location],width:p[0],height:p[1],layout:'split',
   images:Array.from({length:u.parts},(_,i)=>u.covers[i]?'data:image/jpeg;base64,'+u.covers[i]:null),logo:null}
 }
@@ -212,16 +204,6 @@ $('exit-edit').onclick=()=>{if(!pending&&(!dirty||confirm('Discard changes since
 studio.oncancel=e=>{e.preventDefault();$('exit-edit').click()};
 $('all-drafts').onclick=()=>openStudio([...saved.keys()]);
 $('edit-selection').onclick=()=>openStudio(selected);
-$('select-visible').onclick=()=>{
- if($('inspect')){
-  const ticks=[...document.querySelectorAll('.draft-tick')];
-  const enable=ticks.some(x=>!x.checked);
-  for(const tick of ticks)tick.checked=enable;
-  syncDrafts();return
- }
- const keys=rows.filter(i=>i.series.count&&(!$('location').value||i.unit.location===$('location').value)&&(!$('format').value||i.unit.format===$('format').value)).map(i=>i.key);
- selected=selected.length?[]:keys;draw()
-};
 $('quick-edit').onclick=()=>openStudio($('inspect')?[$('detail').dataset.revision]:Array.from($('detail').querySelectorAll('[data-revision]'),x=>x.dataset.revision));
 
 // Reload only data for the matching local sources. No remote images or file paths.
@@ -239,7 +221,7 @@ $('design-file').onchange=async()=>{
    require(Object.hasOwn(names,row.source)&&!fromFile.has(row.source));
    const sample=startDraft(row.source);
    require(Object.keys(row).length===Object.keys(sample).length&&Object.keys(sample).every(k=>Object.hasOwn(row,k)));
-   require(typeof row.revision==='string'&&/^[a-z][a-z0-9_-]{0,70}$/.test(row.revision)&&!ids.has(row.revision)&&!Object.hasOwn(names,row.revision));
+   require(row.revision===sample.revision&&!ids.has(row.revision));
    require(Object.hasOwn(kit.hosts,row.location)&&row.host===kit.hosts[row.location]&&kit.actions.includes(row.cta));
    require(['split','type','overlay'].includes(row.layout)&&Object.hasOwn(kit.sizes,row.placement));
    require(kit.sizes[row.placement][0]===row.width&&kit.sizes[row.placement][1]===row.height);
@@ -253,5 +235,5 @@ $('design-file').onchange=async()=>{
    ids.add(row.revision);fromFile.set(row.source,row);
   }
   openStudio([...fromFile.keys()],fromFile);dirty=true;
- }catch{alert('Use a valid design.json from this board with matching sources and brand settings.')}
+ }catch{alert('Use a valid design.json from the original report. A newer report can assign a different revision ID.')}
 };

@@ -13,6 +13,7 @@ from src.creative_signal.contracts import ROOT, read, vocab
 from src.creative_signal.intake import bound_media, prepare
 from src.creative_signal.onboard import onboard
 from src.creative_signal.review import review
+from src.creative_signal.workspace import drafting_context, load_workspace, summary
 
 
 class Onboarding(TestCase):
@@ -64,6 +65,15 @@ class Onboarding(TestCase):
             {"need": "other"},
             {"themes": ["unclear"]},
             {"audiences": ["x", "x"]},
+            {"audience_labels": {"unknown": "初回"}},
+            {"theme_labels": {"studio_orientation": "a\nb"}},
+            {"theme_labels": {"studio_orientation": "Bearer sensitive-input"}},
+            {
+                "audience_labels": {
+                    "first_time_visitors": "初回",
+                    "returning_makers": "初回",
+                }
+            },
             {"allowed_ctas": ["Master in a day!"]},
             {"host": "https://shop.example"},
             {"palette": ["blue"]},
@@ -81,6 +91,56 @@ class Onboarding(TestCase):
                 onboard(self.out, {**self.answers, **bad})
             self.assertNotIn("sensitive-input", str(error.exception))
             self.assertFalse(self.out.exists())
+
+    def test_display_names_follow_keys_without_changing_report_ids(self):
+        audiences = {"visit": "初めての方", "again": "常連のお客様"}
+        themes = {"tour": "داخل الاستوديو", "tools": "Matériel <A&B>"}
+        onboard(
+            self.out,
+            dict(
+                self.answers,
+                audiences=list(audiences),
+                audience_labels=audiences,
+                themes=list(themes),
+                theme_labels=themes,
+                audience="visit",
+                theme="tour",
+            ),
+        )
+        brand, tax, cfg, brief, criteria = load_workspace(self.out)
+        axes = vocab(brand, tax)["axes"]
+        self.assertEqual(axes["intended_audience"][:-2], list(audiences))
+        self.assertEqual(axes["messaging_theme"][:-2], list(themes))
+        focus = summary(brand, tax, cfg, brief, criteria)["focus"]
+        packet = drafting_context(cfg, brand, brief)
+        for record in (focus, packet):
+            self.assertEqual(record["audience"], "visit")
+            self.assertEqual(record["audience_label"], audiences["visit"])
+            self.assertEqual(record["theme_label"], themes["tour"])
+            self.assertNotIn(audiences["again"], str(record))
+        assignment = (self.out / "assignment.txt").read_text(encoding="utf-8")
+        self.assertIn(audiences["visit"], assignment)
+        self.assertIn(themes["tour"], assignment)
+        self.assertNotIn(audiences["again"], assignment)
+        page = (self.out / "index.html").read_text(encoding="utf-8")
+        self.assertIn(audiences["visit"], page)
+        self.assertIn(audiences["again"], page)
+        self.assertIn(themes["tour"], page)
+        self.assertIn("Matériel &lt;A&amp;B&gt;", page)
+
+    def test_unselected_labels_stay_local(self):
+        onboard(
+            self.out,
+            dict(
+                self.answers,
+                audiences=["vis_a", "vis_b"],
+                audience_labels={"vis_a": "新規の方", "vis_b": "常連のお客様"},
+            ),
+        )
+        task = (self.out / "assignment.txt").read_text(encoding="utf-8")
+        self.assertIn("Ask which audience", task)
+        self.assertNotIn("新規の方", task)
+        self.assertNotIn("vis_a", task)
 
     def test_compact_selects_compatible_splits(self):
         answers = {**self.answers, "tag_mode": "compact"}
@@ -111,8 +171,8 @@ class Onboarding(TestCase):
             "",
             "one=When? | one=Why?",
             "one=When? | two=Why?",
-            "visitors",
-            "timing",
+            "visitors=新規の方",
+            "timing=جدول الورشة",
             "missing",
             "one",
             "awareness",
@@ -134,6 +194,8 @@ class Onboarding(TestCase):
             read(self.out / "taxonomy.json"), read(ROOT / "config/taxonomy.json")
         )
         self.assertEqual(brand["needs"], {"one": "When?", "two": "Why?"})
+        self.assertEqual(brand["audience_labels"], {"visitors": "新規の方"})
+        self.assertEqual(brand["theme_labels"], {"timing": "جدول الورشة"})
         self.assertEqual(brand["forbidden_terms"], [])
         self.assertIn("revision_id", (self.out / "checklist.txt").read_text())
 

@@ -1,7 +1,7 @@
 """Check repeat observations on identical inputs. No external calls."""
 
 import json
-from .review import review, check
+from .review import check, ts, validate_inventory
 
 
 def compare_trials(brand, tax, batches, revision):
@@ -10,8 +10,8 @@ def compare_trials(brand, tax, batches, revision):
     keys = set()
     times = set()
     for batch in batches:
-        review(brand, tax, batch)
-        u = next((x for x in batch["units"] if x["revision_id"] == revision), None)
+        _, units, _ = validate_inventory(brand, tax, batch)
+        u = next((x for x in units if x["revision_id"] == revision), None)
         check(
             u and u["vision"] and all(p["sha256"] for p in u["parts"]),
             "Missing tagged revision or identity",
@@ -35,7 +35,7 @@ def compare_trials(brand, tax, batches, revision):
                 sort_keys=True,
             )
         )
-        times.add(obs["observed_at"])
+        times.add(ts(obs["observed_at"]))
         fields = {("unit", k): v["value"] for k, v in obs["axes"].items()}
         for s in obs["segments"]:
             locator = (s["part"], s["start_ms"], s["end_ms"])

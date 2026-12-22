@@ -5,7 +5,17 @@ import re
 import sys
 from pathlib import Path
 
-from .contracts import ROOT, SLUG, TEXT, arr, brand_schema, enum, read, schemas
+from .contracts import (
+    DISPLAY_LABELS,
+    ROOT,
+    SLUG,
+    TEXT,
+    arr,
+    brand_schema,
+    enum,
+    read,
+    schemas,
+)
 from .intake import save
 from .metrics import DIMENSIONS
 from .review import check, clean, policy, validate
@@ -62,9 +72,9 @@ def _questions(taxonomies, placements):
         "allowed_ctas": ("Calls to action, preferred first", brand["allowed_ctas"]),
         "forbidden_terms": ("Prohibited phrases, if any", brand["forbidden_terms"]),
         "needs": ("Customer needs as id=question | id=question", brand["needs"]),
-        "audiences": ("Audience IDs, e.g. first_time_visitors", brand["audiences"]),
+        "audiences": ("Audience IDs or id=display name", brand["audiences"]),
         "themes": (
-            "Recurring message theme IDs, e.g. getting_started",
+            "Recurring theme IDs or id=display name",
             brand["themes"],
         ),
         "need": ("Which need ID should the first brief address?", SLUG),
@@ -131,6 +141,7 @@ def _verify(name, value, schema, answers):
 
 
 def _collect(questions, supplied):
+    labels_for = {source: field for field, source in DISPLAY_LABELS.items()}
     if supplied is None:
         print(
             "Local setup. Never enter keys, account identifiers or personal data.\n"
@@ -139,20 +150,32 @@ def _collect(questions, supplied):
         )
     else:
         check(
-            isinstance(supplied, dict) and supplied.keys() <= questions.keys(),
+            isinstance(supplied, dict)
+            and supplied.keys() <= questions.keys() | DISPLAY_LABELS.keys(),
             "Expected only the fields in examples/onboarding.json",
         )
     answers = {}
     for name, (prompt, schema) in questions.items():
+        field = labels_for.get(name)
         if name == "report_by":
             schema = schema[answers["tag_mode"]]
         while True:
             try:
                 if supplied is None:
                     value = _interactive_value(name, prompt, schema)
+                    if field:
+                        pairs = [s.partition("=") for s in value]
+                        value = [k.strip() for k, _, _ in pairs]
+                        labels = {k.strip(): v.strip() for k, sep, v in pairs if sep}
                 else:
                     value = supplied.get(name, OPTIONAL.get(name))
+                    if field:
+                        labels = supplied.get(field, {})
                 _verify(name, value, schema, answers)
+                if field:
+                    _verify(field, labels, brand_schema()["properties"][field], answers)
+                    if labels:
+                        answers[field] = labels
             except EOFError:
                 raise ValueError("Interview ended before setup was complete") from None
             except ValueError as exc:
@@ -191,6 +214,7 @@ def onboard(directory: Path, answers: dict | None = None):
     tax = taxonomies[a["tag_mode"]]
     site = a["location_id"]
     brand = {field: a[field] for field in BRAND_FIELDS}
+    brand.update({field: a[field] for field in DISPLAY_LABELS if field in a})
     brand.update(
         version="local-1",
         locations={site: {"host": a["host"], "mark": a["mark"]}},

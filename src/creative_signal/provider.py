@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 from typing import Protocol
-from .contracts import ROOT, schemas
+from .contracts import DISPLAY_LABELS, ROOT, schemas
 from .review import validate, policy, verify_unit, ts, check
 
 
@@ -28,6 +28,7 @@ def annotate_unit(
     processing_authorized: bool = False,
     synthetic: bool = False,
     share_glossary: bool = False,
+    share_labels: bool = False,
 ):
     """Use only under an external, scoped access decision. The example runs offline."""
     from hashlib import sha256
@@ -60,6 +61,10 @@ def annotate_unit(
     )
     if share_glossary is True:
         text["need_definitions"] = dict(brand["needs"])
+    if share_labels is True:
+        for field in DISPLAY_LABELS:
+            if brand.get(field):
+                text[field] = dict(brand[field])
     rules = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf-8")
     reply = observer.observe(
         instructions=rules, schema=deepcopy(model), media=media, text=text

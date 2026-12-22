@@ -5,13 +5,15 @@ Help with the requested task in the user's language. The [brand interview](skill
 ## Choose a starting point
 
 - **Set up a brand or decide what to tag.** Read the interview, [answer format](docs/onboarding.md#answer-format) and [fictional example](examples/onboarding.json). Reuse prior answers and material the owner has cleared for this assistant and market. Ask one missing question at a time, starting with the decision that would change the next brief.
-- **See what the kit does.** Open the [example board](examples/board.html) locally. The images and results are synthetic.
+- **See what the kit does.** Open [the offline case](examples/index.html) or the [example board](examples/board.html) locally. The images and results are synthetic.
 - **Plan or review creative.** Choose a task in the [skills index](skills/README.md). Keep approved facts, observations and hypotheses distinct.
 - **Compare ads.** Check scope, dates, denominators, outcome coverage and revision mapping before using the [board guide](docs/board.md). Describe differences. A causal claim needs a valid experiment.
 - **Check tag quality.** Start with the offline [calibration playbook](docs/calibration-playbook.md). Model comparisons default to a dry run.
 
 - **Change a design.** Use the [draft editor](docs/design.md). Keep originals unchanged. Importing to another service requires permission for the content and destination.
 - **Use previous results.** Read the [context guide](docs/context.md), restrict to the current workspace and time window and use [evidence selection](skills/evidence-selection/SKILL.md). Abstain when evidence is weak. Keep model output separate from human decisions.
+
+For a new photo, use [first-ad](docs/first-ad.md) with permission for a local preview. Never opt in or confirm delivery on the owner’s behalf. Show the mapping preview, orphan counts and reporting scope. Keep credentials out of the session. [Check local readiness](docs/setup.md) before recommending a service.
 
 ## Before saving a setup
 

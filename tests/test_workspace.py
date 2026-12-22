@@ -151,12 +151,19 @@ class WorkspaceTests(TestCase):
     def test_visual_observer_receives_only_opted_in_complete_glossary(self):
         unit = read(ROOT / "examples/driftloom.json")["units"][0]
         brand = read(ROOT / "config/brand.example.json")
+        brand["audience_labels"] = {"commuters": "通勤客", "existing_owners": "所有者"}
+        brand["theme_labels"] = {"daily_carry": "النقل اليومي"}
         original = unit["vision"]
         with patch("src.creative_signal.provider.Observer") as client:
             client.observe.return_value = {
                 k: original[k] for k in ("segments", "axes", "evidence")
             }
-            for consent in (False, True):
+            for consent, labels in [
+                (False, False),
+                (True, False),
+                (False, True),
+                (True, True),
+            ]:
                 annotate_unit(
                     unit=unit,
                     brand=brand,
@@ -169,8 +176,11 @@ class WorkspaceTests(TestCase):
                     locale="en",
                     processing_authorized=True,
                     share_glossary=consent,
+                    share_labels=labels,
                 )
                 request = client.observe.call_args.kwargs["text"]
+                for key in ("audience_labels", "theme_labels"):
+                    self.assertEqual(request.get(key), brand[key] if labels else None)
                 self.assertEqual(
                     request.get("need_definitions"), brand["needs"] if consent else None
                 )

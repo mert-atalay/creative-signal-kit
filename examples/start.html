@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-U4YbMnhaC0hv59dfuXyPfuIN7SXA8/etrUO+4wJMiH0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-76fV41oGv3o0sIjrGkig75CROjQmihzZqyieeTPgWMQ='; script-src 'sha256-/AxFf/Tq8/GjtlKKrTvWBgaetr/NfIriaxxHbJEzJg0='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -312,17 +312,23 @@ const display = id => get(id).selectedOptions[0]?.textContent || "";
 let current = 0, sample = false, dirty = false, invalid = null;
 const sensitive = /:\/\/|www\.\S+\/|\S+@\S+|\bbearer\s+|-----BEGIN |\b(?:api[_ -]?key|token|secret|password)\s*[:=]|\b(?:sk-|ghp_|AIza|EAA)[\w-]{16,}|\b\d{12,}\b/i;
 
-function slug(text, fallback) {
-  const base = text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "");
-  if (!base) return fallback;
+function slug(text, prefix) {
+  const latin = text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
+  const base = latin.replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "");
+  // Non-Latin names must keep the same key if the list is reordered. This short
+  // identifier is for matching only. The wizard rejects collisions below.
+  if (!base || /[^\x00-\x7F]/.test(latin.replace(/\p{P}/gu, ""))) {
+    let id = 2166136261;
+    for (const char of text.normalize("NFC")) id = Math.imul(id ^ char.codePointAt(0), 16777619);
+    return prefix + "_" + (id >>> 0).toString(36);
+  }
   return (/^[a-z]/.test(base) ? base : "item_" + base).slice(0, 71);
 }
 function labels(id) {
-  return lines(id).map((text, i) => {
+  return lines(id).map(text => {
     // Keep the example's short aliases only while that question is unchanged.
     const match = sample && id === "needs" && Object.keys(example.needs).find(key => example.needs[key] === text);
-    return [match || slug(text, id + "_" + (i + 1)), text];
+    return [match || slug(text, id), text];
   });
 }
 function updateChoices(preferred = {}) {
@@ -330,7 +336,7 @@ function updateChoices(preferred = {}) {
     const field = get(id), previous = preferred[id] || field.value;
     const choices = labels(source);
     field.replaceChildren(new Option(id === "need" ? "Choose a question" : "Leave open", ""));
-    for (const [key, text] of choices) field.add(new Option(text.replaceAll("_"," "), key));
+    for (const [key, text] of choices) field.add(new Option(key === text ? text.replaceAll("_"," ") : text, key));
     if (choices.some(([key]) => key === previous)) field.value = previous;
     else if (choices.length === 1) field.value = choices[0][0];
   }
@@ -430,10 +436,14 @@ function answers() {
     brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
     mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
     allowed_ctas: lines("allowed_ctas"), forbidden_terms: lines("forbidden_terms"),
-    needs: Object.fromEntries(labels("needs")), audiences: labels("audiences").map(([key]) => key),
-    themes: labels("themes").map(([key]) => key), manual_checks: lines("manual_checks"),
+    needs: Object.fromEntries(labels("needs")), manual_checks: lines("manual_checks"),
     report_by: checked("report_by"), integrations: checked("integrations")
   };
+  for (const [source, field] of [["audiences", "audience_labels"], ["themes", "theme_labels"]]) {
+    const entries = labels(source);
+    result[source] = entries.map(([key]) => key);
+    if (entries.some(([key, name]) => key !== name)) result[field] = Object.fromEntries(entries);
+  }
   for (const id of ["need","objective","placement","hypothesis","tag_mode","audience","theme","product","decision","message","primary_metric"])
     if (value(id)) result[id] = value(id);
   for (const id of ["visual_rules","voice_examples"]) if (value(id)) result[id] = lines(id);

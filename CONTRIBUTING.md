@@ -27,3 +27,22 @@ Contributions must be original or licensed for inclusion under the repository's 
 Use the instructions in [Creative board](docs/board.md) and [Benchmark](docs/benchmark.md). Keep real content out of all tracked HTML, images and manifests. The fixture generator uses six supplied AI-generated stills for the fictional brand. Never submit working credentials, real customer photographs or external report data as examples.
 
 Check both a desktop browser and a phone-width viewport. Exercise the period, location, format, sort direction, grouped results, comparison controls and evidence drawer. Test missing metrics and a draft linked in error. The example benchmark is a teaching fixture with intentional disagreements. Never convert it to a public reliability claim.
+
+## Test and package a release
+
+Run the offline Python suite with both requirements files installed. For browser checks install the development tools in your checkout.
+
+```sh
+npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+npx playwright install chromium
+node tests/tour_browser.cjs
+node tests/board_browser.cjs
+node tests/start_browser.cjs
+python tools/package_demo.py dist/preview
+```
+
+Set `PYTHON` to the interpreter in your environment if it is not named `python`. To use an installed Chrome browser set `CHROME_CHANNEL=chrome`. Point `DEMO_ROOT` at `dist/preview/site` and rerun the tour test to exercise the package.
+
+Build from a clean checkout. The packager copies an explicit list of synthetic pages, media, inputs, references and the license. Review these files and their embedded content before distribution. Open `dist/preview/site/index.html` or extract the ZIP. Each build requires a new destination. Publishing and hosting are separate actions.
+
+The checks workflow runs Python on Linux, macOS and Windows. It runs the browser tests on Linux. Verify each run before claiming compatibility. Record provider checks separately with sanitized files, explicit permission and a cost ceiling.

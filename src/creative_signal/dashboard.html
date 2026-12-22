@@ -153,6 +153,7 @@ const results = new Map(report.results.map(r => [r.revision_id, r]));
 const local = units.filter(u => u.local);
 const market = byId('market'), axis = byId('axis'), state = byId('state');
 const unique = values => [...new Set(values)];
+const tagLabel = (axis, key) => Object.hasOwn(data.design.labels[axis] || {}, key) ? data.design.labels[axis][key] : human(key);
 const human = key => ({below_screen:'Below similarity thresholds',safe_rect:'Placement overlap',declared_headline_test:'Headline test',mark_visibility:'Mark visibility',video_review:'Video review'}[key] || key).replaceAll('_', ' ').replace(/^./, s => s.toUpperCase());
 const time = item => item.start_ms == null ? '' : ' · ' + item.start_ms/1000 + '–' + item.end_ms/1000 + ' s';
 const inLocation = u => u.location_id === market.value;
@@ -210,7 +211,7 @@ function matrix() {
     const body = el('tbody', '');
     table.append(body);
     for (const value of unique(rows.map(group))) {
-      const heading = el('th', '', human(value), el('br', ''), el('span', 'muted', human(status)));
+      const heading = el('th', '', tagLabel(axis.value, value), el('br', ''), el('span', 'muted', human(status)));
       heading.scope = 'row';
       const row = el('tr', '', heading);
       body.append(row);
@@ -335,7 +336,7 @@ function tagList(tags, anchors) {
   const list = el('div', '');
   const unknown = [];
   for (const [key, tag] of Object.entries(tags)) {
-    const title = human(key) + ' · ' + human(tag.value);
+    const title = human(key) + ' · ' + tagLabel(key, tag.value);
     if (tag.confidence === null && !tag.evidence_ids.length) {
       unknown.push(title);
       continue;
@@ -417,8 +418,17 @@ let selected=[];
 function syncDrafts(){
  selected=Array.from(document.querySelectorAll('.draft-tick:checked'),t=>t.value);
  $('edit-selection').disabled=!selected.length;
- $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts'
+ $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts';
+ const total=document.querySelectorAll('.draft-tick').length;
+ $('select-visible').disabled=!total;
+ $('select-visible').textContent=total&&selected.length===total?'Clear selection':'Select all'
 }
+$('select-visible').onclick=()=>{
+ const ticks=[...document.querySelectorAll('.draft-tick')];
+ const enable=ticks.some(x=>!x.checked);
+ for(const tick of ticks)tick.checked=enable;
+ syncDrafts()
+};
 refresh();
 @studio-js@
 </script>

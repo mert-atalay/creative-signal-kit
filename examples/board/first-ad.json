@@ -1,0 +1,24 @@
+{
+  "revision_id": "field",
+  "concept_id": "field",
+  "execution_id": "field-one",
+  "intent": {
+    "need": "routine",
+    "objective": "consideration",
+    "hypothesis": "Test whether this opening answers the customer question: Where does this fit in my commute?"
+  },
+  "copy": {
+    "primary": "A clean silhouette for the commute. Look closer at the Field bag.",
+    "headline": "The everyday carry.",
+    "cta": "Explore the bag",
+    "host": "northport.example",
+    "claim_refs": []
+  },
+  "location_id": "northport",
+  "checks": {
+    "rights": "unknown",
+    "mark": null,
+    "claim_review": "needs_review"
+  },
+  "placement": "portrait"
+}

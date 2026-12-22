@@ -61,7 +61,7 @@ Any identity mix-up, fabricated source or disclosure of restricted material bloc
 
 ## Compare saved observations
 
-Run `tag` independently on the same frozen input and recipe three times, saving separate files. Model calls can incur charges. Compare those files locally.
+Run `tag` independently on the same frozen input and recipe three times, saving separate files. Model calls can incur charges. Compare those files locally. The three inventories may contain only active ads. No draft is required. Use the same revision ID and status in each trial.
 
 ```sh
 python kit.py --brand private/brand.json consistency \

@@ -4,6 +4,7 @@ const data = JSON.parse($('snapshot').textContent);
 const names = data.names;
 const labels = {spend:'Spend', ctr:'Outbound CTR', q:'Qualified inquiries', cpq:'Cost / qualified', imp:'Impressions', clicks:'Outbound clicks', cpc:'Cost / click', leads:'Inquiries', cpl:'Cost / inquiry'};
 const by = (value='')=> value.replaceAll('_',' ').replace(/^./,s=>s.toUpperCase());
+const tagLabel=(axis,value)=>Object.hasOwn(data.design.labels[axis]||{},value)?data.design.labels[axis][value]:by(value);
 const uniq = xs=>[...new Set(xs)];
 const desc = ['spend','ctr','q','cpq'];
 const rates = new Set(['cpq','cpc','cpl']);
@@ -14,6 +15,7 @@ const date=x=>new Date(x+'T00:00:00Z');
 const pretty=x=>date(x).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 const move=(s,d)=>new Date(date(s).getTime()+d*86400000).toISOString().slice(0,10);
 let mode='creatives', metric=data.preferences?.sort || 'ctr', selected=[], currency, scope, dates, previous, rows;
+let pattern=null, visibleKeys=[];
 const number=(n,k)=>n.toLocaleString('en-US',{maximumFractionDigits:k,minimumFractionDigits:k});
 const fmt=(m,n)=>n==null?'—':m==='ctr'?number(n,2)+'%':m==='spend'||rates.has(m)?currency+' '+number(n,m==='spend'&&n>=1000?0:2):number(n,0);
 const ratio=(a,b)=>b&&a!=null?a/b:null;
@@ -90,7 +92,13 @@ function compareState(){
  $('compare').textContent=selected.length>2?'Pick 2 to compare':'Compare ('+selected.length+'/2)';
  $('edit-selection').disabled=!selected.length;
  $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts';
- $('select-visible').textContent=selected.length?'Clear selection':'Select all';
+ $('select-visible').disabled=!visibleKeys.length;
+ $('select-visible').textContent=selected.length&&selected.length===visibleKeys.length?'Clear selection':'Select all';
+}
+function setVisible(items){
+ visibleKeys=items.map(i=>i.key);
+ selected=selected.filter(k=>visibleKeys.includes(k));
+ compareState();
 }
 function watch(item){
  const {now:n,old:o}=item.series;
@@ -120,8 +128,9 @@ function table(entries,field){
  const t=el('table',''), keys=uniq([metric,'spend','imp','ctr','clicks','leads','q','cpq']);
  t.append(el('thead','',el('tr','',...[by(field),'Daily trend','Change',...keys.map(k=>labels[k])].map(label=>el('th','',label)))));
  const body=el('tbody','');
- for(const {label,s,click} of entries){
+ for(const {label,s,click,pressed} of entries){
   const cell=el('td','',click?btn(label,click):label);
+  if(pressed!==undefined)control(cell.firstChild,pressed);
   body.append(el('tr','',cell,el('td','',spark(s,metric)),el('td','',delta(s,metric)),...keys.map(k=>el('td','',fmt(k,s.now[k])))))
  }
  t.append(body);return el('div','scroll',t)
@@ -144,7 +153,7 @@ function describe(item,compact){
  for(const [i,d] of dates.entries())source.append(el('div','spread',pretty(d),fmt(metric,s.days[i][metric])));
  b.append(source,el('h3','','Creative signals'));
  for(const [k,v] of Object.entries(u.tags))if(!['unclear','inapplicable'].includes(v)){
-  const d=el('details','',el('summary','',by(k)+' · '+by(v)));
+  const d=el('details','',el('summary','',by(k)+' · '+tagLabel(k,v)));
   for(const n of u.notes[k]||[])d.append(note(n));
   b.append(d)
  }
@@ -165,7 +174,7 @@ function draw(){
  const scopeRows=rows.filter(i=>(!$('location').value||i.unit.location===$('location').value)&&(!$('format').value||i.unit.format===$('format').value));
  const items=scopeRows.filter(u=>u.series.count).sort((a,b)=>order(a.series,b.series));
  const total=series(scopeRows.filter(u=>u.series.count||previous.some(d=>u.days.has(d))));
- selected=selected.filter(k=>items.some(x=>x.key===k));compareState();
+ if(mode!=='patterns'||!items.length)setVisible(items);
  const context=items.length+(items.length===1?' creative · ':' creatives · ')+pretty(dates[0])+' – '+pretty(dates.at(-1))+' · '+currency;
  $('caption').textContent=context+(data.preferences?' · Primary metric: '+labels[data.preferences.sort]+(total.now[data.preferences.sort]==null?' (unavailable)':''):'');
  $('kpis').replaceChildren();
@@ -191,11 +200,19 @@ function draw(){
    const value=Object.hasOwn(dim,key)?dim[key]:(i.unit.tags[key]||'unclear');
    if(!groups.has(value))groups.set(value,[]);groups.get(value).push(i)
   }
-  const entries=Array.from(groups,([k,list])=>({label:by(k)+' ('+list.filter(u=>u.series.count).length+')',s:series(list),list})).filter(e=>e.s.count).sort((x,y)=>order(x.s,y.s));
-  const area=el('div','box',el('h2','',by(key)),note('Each revision contributes to one row. Select a label to see its creatives.'));
-  const grid=el('div','grid');
-  for(const e of entries)e.click=()=>grid.replaceChildren(...e.list.filter(i=>i.series.count).sort((x,y)=>order(x.series,y.series)).map(card));
-  area.append(table(entries,key));dest.append(area,grid)
+  const entries=Array.from(groups,([k,list])=>({
+   label:tagLabel(key,k)+' ('+list.filter(u=>u.series.count).length+')',
+   s:series(list),pressed:pattern===k,click:()=>{
+    pattern=k;draw();
+    dest.querySelector('td button[aria-pressed=true]')?.focus({preventScroll:true})
+   }
+  })).filter(e=>e.s.count).sort((x,y)=>order(x.s,y.s));
+  const subset=items.filter(i=>groups.get(pattern)?.includes(i));
+  if(!subset.length)pattern=null;
+  setVisible(subset);
+  const instruction=pattern===null?'Select a row label to see its creatives.':'Select all applies only to the '+subset.length+' displayed creative'+(subset.length===1?'':'s')+'.';
+  const area=el('div','box',el('h2','',by(key)),note('Each revision contributes to one row. '+instruction));
+  area.append(table(entries,key));dest.append(area,el('div','grid',...subset.map(card)))
  }
 }
 function refresh(){
@@ -223,8 +240,25 @@ $('sort').value=metric;
 for (const button of document.querySelectorAll('nav button'))button.onclick=()=>{
  mode=button.dataset.mode;for(const b of document.querySelectorAll('nav button'))control(b,b===button);draw()
 };
-for(const id of ['account','range'])$(id).onchange=()=>{selected=[];if(id==='account'){$('location').value='';$('format').value=''} refresh()};
-for(const id of ['location','format','group','sort'])$(id).onchange=()=>{metric=$('sort').value;draw()};
+for(const id of ['account','range'])$(id).onchange=()=>{selected=[];if(id==='account'){pattern=null;$('location').value='';$('format').value=''} refresh()};
+for(const id of ['location','format','group','sort'])$(id).onchange=()=>{if(id==='group')pattern=null;metric=$('sort').value;draw()};
+$('select-visible').onclick=()=>{
+ selected=selected.length===visibleKeys.length?[]:[...visibleKeys];draw()
+};
 $('compare').onclick=()=>inspect(selected.map(k=>rows.find(x=>x.key===k)));
 $('close').onclick=()=>$('dialog').close();
 refresh();
+
+// The offline tour can open the two fictional controls or a copy of one.
+// Use fixed example IDs only. Links cannot inject edits or trigger exports.
+window.addEventListener('load', () => {
+ const route=window.location.hash;
+ if(!data.synthetic || !['#compare-example','#edit-example'].includes(route))return;
+ const pair=['field','detail'].map(key=>rows.find(r=>r.key===key));
+ if(!pair.every(r=>r?.unit.location==='northport' && r.series.count))return;
+ $('location').value='northport';
+ $('sort').value=metric='cpq';
+ draw();
+ if(route==='#compare-example')inspect(pair);
+ else openStudio(['detail']);
+},{once:true});

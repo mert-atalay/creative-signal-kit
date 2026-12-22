@@ -1,6 +1,7 @@
 import base64
 import csv
 import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -65,6 +66,23 @@ class BoardTests(TestCase):
             self.snap([self.root / "art/frame-2.webp"])
         with self.assertRaises(ValueError):
             self.snap([self.root / "batch.json"])
+
+    def test_unmeasured_drafts_reserve_ids_without_entering_the_board(self):
+        private = dict(
+            self.batch["units"][0],
+            status="draft",
+            revision_id="field-v2",
+            parent_revision_id="field",
+            last_delivery=None,
+            vision=None,
+        )
+        self.batch["units"].append(private)
+        html = board(self.brand, self.tax, self.batch, self.delivery)
+        payload = html.split('<script type="application/json" id="snapshot">', 1)[1]
+        data = json.loads(payload.split("</script>", 1)[0])
+        self.assertEqual(data["design"]["draft_ids"]["field"], "field-v3")
+        self.assertEqual(set(data["design"]["draft_ids"]), set(data["names"]))
+        self.assertNotIn("field-v2", html)
 
     def test_no_private_storage_fields(self):
         p = self.batch["units"][0]

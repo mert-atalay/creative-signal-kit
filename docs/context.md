@@ -11,7 +11,7 @@ The local context layer retains dated creative revisions, visual observations, a
 | Human | [Interactive summary](../examples/context/index.html) or [briefing](../examples/context/briefing.md) | Expand evidence, decide whether a test is useful, and record the decision. |
 | AI through your own tools | [agent.json](../examples/context/agent.json) and the [selection skill](../skills/evidence-selection/SKILL.md) | Request only structured, evidence-linked choices. Validate the result locally. |
 | Human with AI assistance | Preview a scoped writing packet | Approve the exact inputs, choose a drafting model, check its output and keep a control. |
-| Data team or retrieval system | [context.json](../examples/context/context.json) and [records.jsonl](../examples/context/records.jsonl) | Index dated objects by workspace, context ID and type. Keep the original receipt and reference key. |
+| Data team or retrieval system | [Full snapshot](../examples/context/context.json) or [standalone JSONL](../examples/context/records.jsonl) | Index each record by workspace, snapshot and type. Trace a suggestion back to the exact observations and results behind it. |
 
 ## Reproduce the example offline
 
@@ -31,6 +31,20 @@ Open `private/snapshot/index.html`. The example compares two treatments within e
 Re-run the first command with identical data. Every added count should be zero. To add feedback, supply the exact batch and pass `--feedback private/event-a.json private/event-b.json` with verified events downloaded from the review. Feedback belongs to a finding, not an approval. A same-key conflict rolls back the entire increment. See [ledger semantics](ledger.md) for when a correction supersedes an earlier fact.
 
 **Your brand.** Put `--workspace private/my-brand` before `context` for all commands, and replace example data with material from that workspace. Use a separate database per workspace and settings version. Export again to a fresh directory when data changes. Filtering a packet is not access control. Restrict input data and storage permissions to the intended team before processing.
+
+## Trace a recommendation
+
+In the [sample brief](../examples/context/briefing.md), Northport’s Field ad earned a 1.70% outbound click rate and Detail earned 1.64%. Which opening should the designer test next? You can inspect the exact evidence before accepting a suggestion.
+
+- **Check the scope.** The fictional results cover March 30 to April 26, 2026, with a May 2 cutoff. The suggestion compares different openings. The performance gap alone cannot explain what caused it.
+- **Follow a reference.** Find the Northport suggestion in [the stream](../examples/context/records.jsonl). Match each ID in its `evidence` list to an earlier row’s `evidence_id`. A `fact-` row gives the metric inputs and reporting scope. An `obs-` row gives the creative labels and observation source. Use the revision ID to find supporting card or frame references.
+- **Narrow the next brief.** Use `--location northport --objective consideration` on the export. Both the brief and each delivery group must match the selected objective. If the only results came from awareness, the ad still appears with missing delivery for consideration. Omit the objective filter to inspect all uses separately.
+
+### Read the JSONL without a companion file
+
+Every `records-v1` line includes a workspace, context ID, kind and record. The first row holds snapshot metadata, filters and limits. Revision and evidence rows come before unmatched delivery, suggestions and decisions. Check the context ID before joining references. Keep revision-level annotation IDs local to that revision.
+
+A later correction can replace an earlier result. The old decision then lists any superseded IDs under `historical_evidence`. Look up those IDs in the original archived snapshot using the decision’s `evidence_through` date. Only `evidence` refers to current rows. Keep earlier snapshots if you need to reproduce past decisions.
 
 ## Where suggestions come from
 

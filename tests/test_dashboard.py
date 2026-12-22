@@ -41,6 +41,7 @@ class DashboardTests(TestCase):
         self.assertNotIn("forbidden_terms", html)
 
     def test_overlap_does_not_create_local_coverage(self):
+        self.batch["units"][2]["revision_id"] = "control-v2"
         self.batch["overlaps"] = [
             dict(
                 locations=["northport", "lakeside"],
@@ -50,7 +51,9 @@ class DashboardTests(TestCase):
             )
         ]
         data = snapshot(self.export())
-        remote = next(u for u in data["units"] if u["revision_id"] == "remote")
+        remote = next(u for u in data["units"] if u["revision_id"] == "control-v2")
+        self.assertEqual(data["design"]["draft_ids"]["control"], "control-v3")
+        self.assertNotIn("control-v2", data["design"]["draft_ids"])
         self.assertFalse(remote["local"])
         self.assertNotIn("vision", remote)
         self.assertNotIn("parts", remote)

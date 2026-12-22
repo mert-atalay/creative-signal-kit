@@ -8,7 +8,7 @@ from hashlib import sha256
 
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image, ImageOps
-from .contracts import brand_schema, schemas
+from .contracts import DISPLAY_LABELS, brand_schema, schemas
 
 
 def check(condition, reason):
@@ -73,6 +73,15 @@ def fingerprint(path):
 
 def policy(brand):
     validate(brand, brand_schema())
+    for field, source in DISPLAY_LABELS.items():
+        labels = brand.get(field, {})
+        check(labels.keys() <= set(brand[source]), f"Unknown ID in {field}")
+        check(
+            all(t.isprintable() and t.strip() == t for t in labels.values()),
+            "Use plain, single-line display names",
+        )
+        names = {unicodedata.normalize("NFC", labels.get(k, k)) for k in brand[source]}
+        check(len(names) == len(brand[source]), f"Use distinct names in {field}")
     for p in brand["placements"].values():
         check(box_ok(p["safe_rect"]), "Invalid safe rectangle")
     for v in brand["claims"].values():
@@ -535,7 +544,7 @@ def review(brand, tax, batch, *, workspace=None):
             from .workspace import matching_guidance
 
             extra, checks = matching_guidance(
-                *workspace, a, brand["policy"]["minimum_confidence"]
+                *workspace, a, brand["policy"]["minimum_confidence"], brand=brand
             )
             issues.extend(extra)
         grade = (

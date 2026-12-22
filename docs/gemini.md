@@ -6,7 +6,12 @@ Both commands below send content to Google and may incur charges. For local revi
 
 Preview the text payload locally with `python kit.py --workspace private/my-brand packet brief-synthesis --output private/draft-packet.md`. Run the same skill and optional assignment through `write` only after checking it. The packet includes the product, decision, customer question, chosen message, CTA, voice, examples, visual guidance, reporting goal and confirmed wording referenced by this brief that is current and in scope. Source notes, unselected claim records and manual checks are excluded. You can still disclose sensitive material in an assignment or user-defined field. Review the entire packet before sharing.
 
-For `tag`, customer question text is withheld by default. Explicit `--share-glossary` sends every need ID and its definition, without disclosing the selected need. Document the recipe change. The commands below use the standalone profile flags and show their data boundaries.
+The workspace writing packet includes the selected audience and theme display names when configured. For `tag`, the model sees allowed IDs by default. If those IDs are opaque, you can provide extra definitions after checking the contents and permissions.
+
+- `--share-glossary` sends all customer questions keyed by need ID.
+- `--share-labels` sends the audience and theme display names keyed by ID.
+
+These switches are independent. Neither identifies the brief's target choices. Keep the same settings across repeated trials. The commands below use the standalone profile flags and show their data boundaries.
 
 ## Before sending anything
 

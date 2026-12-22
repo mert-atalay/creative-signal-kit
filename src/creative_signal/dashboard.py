@@ -111,8 +111,18 @@ def render(brand, batch, report, previews=()) -> str:
         template = template.replace(f"@{tag}-hash@", digest)
 
     snapshot = _snapshot(brand, batch, report)
+    editable = [u for u in snapshot["units"] if u["local"]]
     snapshot["design"] = editor_config(
-        brand, {u["location_id"] for u in snapshot["units"] if u["local"]}
+        brand,
+        {u["location_id"] for u in editable},
+        batch,
+        {
+            u["revision_id"]: {
+                axis: label["value"]
+                for axis, label in (u["vision"] or {}).get("axes", {}).items()
+            }
+            for u in editable
+        },
     )
     if previews:
         _previews(snapshot, batch, previews)

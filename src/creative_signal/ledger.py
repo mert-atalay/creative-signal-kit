@@ -331,10 +331,13 @@ def _scope(scope, rows):
     )
 
 
-def _join(con, until, revisions):
+def _join(con, until, revisions, delivery_objective):
     groups = defaultdict(list)
     cutoffs = set()
     for _, row in _latest(con, "delivery", until):
+        # Filter after resolving corrections and before measuring coverage.
+        if delivery_objective is not None and row["objective"] != delivery_objective:
+            continue
         row["day"] = _day(row["day"])
         row["spend"] = Decimal(row["spend"])
         status, rid = _group(revisions.get(row["revision_id"]), "revision_id")
@@ -391,8 +394,9 @@ def snapshot(
     *,
     brand: dict | None = None,
     tax: dict | None = None,
+    delivery_objective: str | None = None,
 ) -> dict:
-    """Read the most recent eligible version of each fact through a source date."""
+    """Read facts as of a date. A delivery filter leaves the inventory intact."""
     check(isinstance(as_of, str), "Expected a valid YYYY-MM-DD date")
     until = _day(as_of).isoformat() + "T24"
     check((brand is None) == (tax is None), "Supply both brand and taxonomy")
@@ -423,7 +427,7 @@ def snapshot(
                 counts = revisions[rid]["feedback"]
                 key = event["response"]
                 counts[key] = counts.get(key, 0) + 1
-        unmatched, flags = _join(con, until, revisions)
+        unmatched, flags = _join(con, until, revisions, delivery_objective)
     for unit in revisions.values():
         _flag(unit, revisions, settings["minimum_confidence"])
     if not revisions:

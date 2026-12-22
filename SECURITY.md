@@ -26,7 +26,7 @@ A performance board includes all supplied reporting scopes even when the viewer 
 
 Keep the wizard download, local setup summary and writing packets inside your private area. A setup summary includes your own reference notes. It does not contact providers. Source notes never grant rights. The workspace writer excludes those notes and reviewer reminders, but includes the voice examples and visual directions that you deliberately supply for drafting. Review the exact packet before uploading. An explicit assignment is transmitted as supplied, so do not paste internal references into it.
 
-The visual observer receives the available label values, not your target selections. The optional `--share-glossary` flag also supplies the complete dictionary of customer questions. Check it for sensitive content first. The local review HTML carries the human checklist and visual instructions for relevant drafts. Performance exports receive metric and grouping preferences only from the workspace profile. As always, separately inspect the batch and CSV for private content.
+The visual observer receives the available tag IDs. The optional `--share-glossary` flag supplies the complete dictionary of customer questions. The separate `--share-labels` flag supplies all audience and theme display names by ID. Neither identifies your target selections. Review the dictionaries for sensitive content first. Selected display names also appear in workspace writing packets. Review and performance files can contain display names. The local review HTML carries the human checklist and visual instructions for relevant drafts. Separately inspect the batch and CSV for private content.
 
 ## Design and context boundaries
 

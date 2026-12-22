@@ -204,8 +204,37 @@ def apply_design(brand, tax, batch, design, renders):
     return output
 
 
-def editor_config(brand, locations):
+def _next_drafts(batch, visible):
+    """One draft slot per editable source. Keep unshown inventory out of the page."""
+    used = {u["revision_id"] for u in batch["units"]}
+    assigned = {}
+    for key in sorted(visible):
+        # Leave room for the suffix, even when long source keys share a prefix.
+        base = key[:64]
+        version = 2
+        while f"{base}-v{version}" in used:
+            version += 1
+        assigned[key] = f"{base}-v{version}"
+        used.add(assigned[key])
+    return assigned
+
+
+def editor_config(brand, locations, batch, visible):
+    """Reserve across the supplied inventory, expose labels for displayed tags only."""
+    labels = {}
+    for axis, field in (
+        ("intended_audience", "audience_labels"),
+        ("messaging_theme", "theme_labels"),
+    ):
+        names = brand.get(field, {})
+        labels[axis] = {
+            tags[axis]: names[tags[axis]]
+            for tags in visible.values()
+            if tags.get(axis) in names
+        }
     return dict(
+        draft_ids=_next_drafts(batch, visible),
+        labels=labels,
         palette=brand["palette"][:10],
         hosts={
             key: v["host"] for key, v in brand["locations"].items() if key in locations

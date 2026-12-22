@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import sqlite3
 from copy import deepcopy
 from pathlib import Path
@@ -57,7 +58,8 @@ class LedgerTests(TestCase):
         self.assertEqual(scope["currency"], "USD")
         self.assertEqual(scope["timezone"], "UTC")
         self.assertEqual(self.export(), snapshot(self.db, "demo", "2026-04-30"))
-        self.assertEqual(self.db.stat().st_mode & 0o077, 0)
+        if os.name == "posix":
+            self.assertEqual(self.db.stat().st_mode & 0o077, 0)
 
     def test_late_correction_out_of_order_and_partial_replacement(self):
         first, second = self.rows[0], self.rows[2]

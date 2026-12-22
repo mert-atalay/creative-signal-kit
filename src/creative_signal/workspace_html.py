@@ -46,6 +46,15 @@ def render_workspace(brand, tax, cfg, brief, criteria):
 
     digest = base64.b64encode(hashlib.sha256(STYLE.encode()).digest()).decode()
     f = s["focus"]
+    focus = chips([f["location"]])
+    for field in ("audience", "theme"):
+        label = f.get(field + "_label")
+        focus += (
+            f'<span class="chip" dir="auto">{e(label)}</span>'
+            if label
+            else chips([f[field]])
+        )
+    focus += chips([f["objective"]])
     h = [
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -55,7 +64,7 @@ def render_workspace(brand, tax, cfg, brief, criteria):
 <small>Brand workspace &nbsp; / &nbsp; {e(brand["version"])}</small>
 <h1>{e(brand["brand_name"])}</h1>
 <p>{e(cfg["product"] or f["location"])}</p>
-<div>{chips([f["location"], f["audience"], f["theme"], f["objective"]])}</div>
+<div>{focus}</div>
 <section class="key"><small>Customer question</small><h2>{e(f["question"])}</h2>
 <small>Message to test</small><p>{e(cfg["message"] or brief["intent"]["hypothesis"])}</p></section>
 <div class="grid"><section><small>Creative direction</small><h3>{e(cfg["decision"] or "First decision")}</h3>
@@ -76,6 +85,14 @@ def render_workspace(brand, tax, cfg, brief, criteria):
             + bullets(brand["forbidden_terms"]),
         )
     )
+    vocabulary = ""
+    for field, title in (("audience_labels", "Audiences"), ("theme_labels", "Themes")):
+        if brand.get(field):
+            vocabulary += f"<h3>{title}</h3>" + bullets(
+                [f"{label} · {key}" for key, label in brand[field].items()]
+            )
+    if vocabulary:
+        h.append(fold("Display names and tag IDs", vocabulary))
     refs = "".join(
         f'<div class="row"><small>{e(r["basis"])} · {e(r["kind"])} · {e(r["as_of"])}</small><p>{e(r["note"])}</p><p class="muted">{e(r["id"])}</p></div>'
         for r in cfg["references"]
