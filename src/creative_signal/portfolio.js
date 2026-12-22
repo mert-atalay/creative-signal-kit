@@ -21,7 +21,10 @@ function tagOptions(){
  const k=$('axis').value;
  list('value',uniq(keys.map(id=>value(names[id],k))).sort(),'Any value',k)
 }
-function showTag(k,v){$('axis').value=k; tagOptions();$('value').value=v;draw()}
+function showTag(k,v){
+ $('axis').value=k;tagOptions();$('value').value=v;draw();
+ $('value').focus();
+}
 function toggle(id,b){
  selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id];
  const checked=selected.includes(id);b.textContent=checked?'✓':'+';

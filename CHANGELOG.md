@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 · 2026-12-21
+
+- Compare two ads on one chart, inspect individual days with a pointer, touch or keyboard and change the metric inside the comparison. Percentage charts offer a zero baseline when the range is fitted.
+- Show selected and prior periods together. Align totals and keep missing observations separate from zero.
+- Improve editing on smaller devices, make table rows selectable and keep selected-ad actions accessible while scrolling.
+- Update delivery, evidence history and benchmark reports with labelled bars and responsive layouts. Add browser regression and automated accessibility checks.
+
+Regenerate old HTML exports to get these improvements. Existing inputs and reporting contracts are unchanged.
+
 ## 0.7.0 · 2026-12-21
 
 - Explore a Strategy vocabulary with 26 whole-ad fields, 15 visual fields and definitions for hooks, mechanisms, voice and creative treatment. Existing Compact and Full workspaces retain their vocabulary.

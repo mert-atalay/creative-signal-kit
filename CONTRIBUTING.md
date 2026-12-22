@@ -33,13 +33,17 @@ Check both a desktop browser and a phone-width viewport. Exercise the period, lo
 Run the offline Python suite with both requirements files installed. For browser checks install the development tools in your checkout.
 
 ```sh
-npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 axe-core@4.11.1
 npx playwright install chromium
 node tests/tour_browser.cjs
 node tests/board_browser.cjs
 node tests/portfolio_browser.cjs
 node tests/watch_browser.cjs
 node tests/start_browser.cjs
+node tests/trends_browser.cjs
+node tests/metrics_browser.cjs
+node tests/studio_browser.cjs
+node tests/accessibility_browser.cjs
 python tools/package_demo.py dist/preview
 ```
 

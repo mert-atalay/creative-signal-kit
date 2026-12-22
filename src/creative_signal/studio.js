@@ -22,8 +22,19 @@ function record(){
  if(historyStack.length>15)historyStack.shift();
  dirty=true;$('undo-edit').disabled=false
 }
+const editorBody=studio.querySelector('.studio-body');
+function goToEditorSection(preview){
+ const anchor=preview ? $('dimensions') : $('edit-headline');
+ anchor.focus({preventScroll:true});
+ editorBody.scrollTop=preview ? 0 : $('preview-zone').offsetHeight;
+}
+$('jump-to-preview').onclick=()=>goToEditorSection(editorBody.scrollTop>30);
+editorBody.addEventListener('scroll',()=>{
+ $('jump-to-preview').textContent=editorBody.scrollTop>30?'Preview':'Edit copy';
+});
 function openStudio(keys,fromFile){
- if(!keys.length)return;
+ if(!keys.length||keys.some(k=>!Object.hasOwn(names,k)))return;
+ keys=uniq(keys);
  if(!fromFile && keys.some(k=>names[k].parts<1))return;
  if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
  if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
@@ -38,26 +49,40 @@ function openStudio(keys,fromFile){
  $('apply-all').checked=false;
  $('apply-box').hidden=working.length<2;
  $('bulk-label').textContent='Apply my next changes to all '+working.length+' drafts';
- $('studio-title').textContent=working.length===1?'Edit a draft':working.length+' drafts · bulk editor';
- options('current-draft',working.map((x,i)=>[(i+1)+' · '+x.revision,i]));
+ $('draft-picker').hidden=working.length===1;
+ $('reset-edit').title='Reset the selected draft only';
+ $('studio-title').textContent=working.length===1?'Edit draft':'Edit '+working.length+' drafts';
+ const titles=working.map(x=>names[x.source].headline);
+ options('current-draft',working.map((x,i)=>[titles.indexOf(titles[i])===titles.lastIndexOf(titles[i])?
+  titles[i]:titles[i]+' · '+x.revision,i]));
  options('edit-cta',uniq([...kit.actions,...working.map(x=>x.cta)]).map(x=>[x,x]));
  options('edit-location',Object.keys(kit.hosts).map(x=>[by(x),x]));
- options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x)+' · '+kit.sizes[x].join('×'),x]));
+ options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x),x]));
+ $('fields').querySelector('details').open=false;
  studio.showModal();populate();
+ editorBody.scrollTop=0;$('fields').scrollTop=0;studio.scrollTop=0;
+ $('jump-to-preview').textContent='Edit copy';
+ $('studio-title').focus({preventScroll:true});
 }
 function populate(){
  const d=current();
  $('current-draft').value=String(active);
  for(const k of ['headline','primary','cta','location','layout','placement'])$('edit-'+k).value=d[k];
  $('undo-edit').disabled=!historyStack.length;
+ $('part-strip').hidden=d.images.length===1;
+ $('remove-logo').disabled=!targets().some(x=>x.logo);
+ $('current-draft').title=names[d.source].headline+' · '+d.revision;
+ $('reset-edit').setAttribute('aria-label','Reset draft '+(active+1)+' only');
+ $('draft-picker').querySelector('label').textContent='Draft '+(active+1)+' of '+working.length;
  $('prev-frame').disabled=frame===0;
  $('next-frame').disabled=frame===d.images.length-1;
  $('frame-name').textContent='Part '+(frame+1)+' / '+d.images.length;
- $('change-photo').textContent=$('apply-all').checked?'Replace part '+(frame+1)+' across drafts':'Replace photo';
+ $('change-photo').textContent=$('apply-all').checked?'Replace part '+(frame+1)+' for all':d.images[frame]?'Replace photo':'Add photo';
  $('dimensions').textContent=d.width+' × '+d.height+' · '+d.revision;
  $('destination').textContent='Destination · '+d.host;
- $('hint').textContent=names[d.source].format==='video'?'Storyboard cover only. Return the actual video for review.':'Illustrative layout. Use a clean source image for production.';
- notifyEdit($('apply-all').checked?'Only the fields you change are copied. Location changes also reset the logo.':'The original ad and its results stay unchanged.');
+ $('edit-placement').title=d.width+' × '+d.height+' pixels';
+ $('hint').textContent=names[d.source].format==='video'?'Storyboard cover only. Return the actual video for review.':'Check the crop and logo before production.';
+ notifyEdit($('apply-all').checked?'Editing all '+working.length+' drafts. Location changes clear the logo.':working.length===1?'Your original ad stays unchanged.':'Editing draft '+(active+1)+' of '+working.length+'. The original ads stay unchanged.');
  paint();
 }
 function loadPixels(src){
@@ -93,6 +118,7 @@ function writeLines(ctx,str,x,y,width,height,max,ink,center=false){
 async function paint(){
  const token=++generation,d=current(),canvas=$('render');
  $('save-proof').disabled=true;
+ canvas.setAttribute('aria-label','Preview of '+d.revision+', part '+(frame+1)+'. '+d.headline+' — '+d.cta);
  try{
   const [im,mark]=await Promise.all([loadPixels(d.images[frame]),loadPixels(d.logo)]);
   if(token!==generation)return;
@@ -117,7 +143,7 @@ async function paint(){
   writeLines(ctx,d.headline,w*.064,h*(type?.33:.618),w*.872,h*(type?.43:.205),m*(type?.145:.096),ink);
   ctx.fillStyle=accent;ctx.fillRect(w*.064,h*.851,w*.43,h*.092);
   writeLines(ctx,d.cta,w*.08,h*.857,w*.398,h*.08,m*.04,contrasting(accent,bg),true);
-  $('save-proof').disabled=false
+  $('save-proof').disabled=pending
  }catch{if(token===generation)notifyEdit('This image could not be decoded. Replace it before export.',true)}
 }
 function setField(key,value){
@@ -128,7 +154,10 @@ function setField(key,value){
   if(key==='placement')[d.width,d.height]=kit.sizes[value];
   d[key]=value
  }
- if(['headline','primary'].includes(key)){paint();notifyEdit('Draft changes only. No ads are updated.')}
+ if(['headline','primary'].includes(key)){
+  if(key==='headline')paint();
+  notifyEdit($('apply-all').checked?'Editing all '+working.length+' drafts.':key==='primary'?'Post text stays off the artwork.':'Your original ad stays unchanged.')
+ }
  else populate()
 }
 for(const k of ['headline','primary','cta','location','layout','placement']){
@@ -151,6 +180,7 @@ for(const type of ['photo','logo']){
   if(logo&&uniq(affected.map(x=>x.location)).length>1)return notifyEdit('Choose one location for each logo. Turn off bulk changes to set it per draft.',true);
   if(!logo&&affected.some(x=>x.images.length<=slot))return notifyEdit('Some drafts lack this part. Choose a shared part or edit individually.',true);
   let url;pending=true;$('fields').inert=true;
+  $('part-strip').inert=true;$('save-proof').disabled=true;
   try{
    if(img.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(img.type))throw Error();
    const decoded=await createImageBitmap(img);if(decoded.width*decoded.height>40000000){decoded.close();throw Error()}
@@ -162,9 +192,9 @@ for(const type of ['photo','logo']){
    if(url.length>11184835)throw Error();
    if(session!==working)return;
    record();for(const d of affected){if(logo)d.logo=url;else d.images[slot]=url}
-   populate();notifyEdit('Changed '+affected.length+' draft(s). Verify rights and crop before production.')
+   populate();notifyEdit('Updated '+affected.length+(affected.length===1?' draft.':' drafts.')+' Check rights and crop.')
   }catch{notifyEdit('Choose a JPEG, PNG or WebP under 8 MiB and 40 megapixels.',true)}
-  finally{pending=false;$('fields').inert=false}
+  finally{pending=false;$('fields').inert=false;$('part-strip').inert=false;paint()}
  }
 }
 function downloadDraft(blob,name){
@@ -189,7 +219,7 @@ function keep(download){
   const out=makePacket();
   for(const d of working)saved.set(d.source,{...d,images:[...d.images]});
   dirty=false;updateSaved();
-  if(download){downloadDraft(out,'design.json');notifyEdit('Design file prepared. Import in Figma or convert to a Canva deck. Confirm all layers before use.')}
+  if(download){downloadDraft(out,'design.json');notifyEdit('Design downloaded. Check each layer after import.')}
   else studio.close();
  }catch(e){notifyEdit(e.message,true)}
 }

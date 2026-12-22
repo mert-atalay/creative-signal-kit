@@ -1,0 +1,63 @@
+// Developer-only scan of the rendered examples. No third-party scripts ship in reports.
+const { chromium } = require('playwright');
+const axe = require('axe-core');
+const assert = require('node:assert/strict');
+const { resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
+  try {
+    const errors = [];
+    for (const width of [1366, 390]) {
+      const page = await browser.newPage({ offline: true, viewport: { width, height: 844 } });
+      page.setDefaultTimeout(8000);
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('request', (r) => {
+        if (/^https?:/.test(r.url())) errors.push('Unexpected external request');
+      });
+      const scan = async (name) => {
+        const findings = await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const report = await window.axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }
+          });
+          return report.violations.map((rule) => ({
+            id: rule.id,
+            targets: rule.nodes.map((node) => node.target)
+          }));
+        });
+        if (findings.length) errors.push({ width, name, findings });
+      };
+      for (const name of ['board','portfolio','index','metrics','context/index','benchmark','demo','flow',
+                          'start','workspace','labels','capture','watch/index','thresholds']) {
+        await page.goto(pathToFileURL(resolve(process.env.DEMO_ROOT || 'examples', name + '.html')).href);
+        await page.evaluate(axe.source);
+        await scan(name);
+        if (name === 'board') {
+          await page.locator('.pick').nth(0).click();
+          await page.locator('.pick').nth(1).click();
+          await page.click('#compare');
+          await scan('comparison');
+          await page.click('#quick-edit');
+          await scan('editor');
+          await page.click('#exit-edit');
+          await page.click('[data-mode=patterns]');
+          await scan('patterns');
+          await page.click('[data-mode=table]');
+          await scan('table');
+        }
+        if (name === 'portfolio') {
+          await page.locator('.link').first().click();
+          await scan('portfolio inspection');
+        }
+      }
+      await page.close();
+    }
+    assert.deepEqual(errors, []);
+    console.log('Automated accessibility checks passed on 19 views at both widths.');
+  } finally {
+    await browser.close();
+  }
+})().catch((e)=>{console.error(e);process.exitCode=1});

@@ -12,7 +12,21 @@ The fictional Driftloom example contains six revisions, two markets and four wee
 2. **Open a creative.** Click the card to see its copy, all matched carousel images, daily measurements and the evidence for each assigned tag. The grid crops covers for browsing. Open the detail to check the full image.
 3. **Compare two.** Press the plus control on two cards, then Compare. Review both the denominator and the message. Selecting a third keeps all three for batch editing and disables Compare until exactly two are selected.
 4. **Look for a pattern.** Select Patterns and group by headline tactic, hook, need, offer or another tagged property. Select a group label for the underlying revisions. Switch to Table to check the individual rows. A pattern that disappears when you filter by location deserves investigation.
-5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. Daily line scales are independent. Missing days break a line. Use the numbers for comparisons.
+5. **Check the trend.** The selected period ends at the last supplied delivery date in the reporting scope. The preceding period has equal length. Only identical usage coverage on every day in both windows earns a change label. The two lines in a comparison use the same vertical scale. Missing days and undefined rates break the line. Use the numbers for comparisons.
+
+## Reading the dashboard
+
+Choose a metric to change the daily chart and reorder the cards. The solid line follows the selected dates. A dashed line compares the equivalent days of the preceding period when coverage matches. Point, tap or use the arrow keys to read daily values. Home and End jump to the first and last dates. The values beside the legend belong to that day. The large totals cover the full selection.
+
+On a narrow range of percentages, a fitted axis makes movement legible. Choose **Start at zero** to check the absolute scale. Small charts start at zero and share a ceiling across the displayed cards or rows. Curves connect the daily observations without passing above or below adjacent points. They do not estimate activity between reports.
+
+**Compare ads** identifies A with green circles and B with copper squares. Change the metric inside the comparison without reordering the board. The difference uses A as the reference. Share qualified is qualified inquiries divided by all inquiries. A zero or missing denominator gives an unavailable rate. The comparison table, daily rows and supporting tags remain available below the chart.
+
+![Two ads on the same scale](comparison-preview.png)
+
+[Phone layout](comparison-mobile.png) · [Dashboard audit](ui-audit.md)
+
+Enable **Table** to select ads by checkbox. Selected ads retain an action bar when the top controls scroll away. Open an ad image to inspect it at a larger size.
 
 ![A fictional product card opened alongside its performance and tag evidence](board-detail.png)
 
@@ -44,7 +58,7 @@ python kit.py --brand private/my-brand/brand.json \
 - Use the review before delivery and this board after delivery. A creative with no matching performance stays in the review workflow. Draft, incomplete and unknown mappings are excluded from ranking and appear as excluded spend for the scope and date range. Use `analyze` to reconcile all supplied rows.
 - Omit `--previews` for metadata only. To embed images, supply permitted JPEG, PNG or WebP files bound to documented rights and exact digests in the batch. No folder scanning, remote fetching or inferred matches. If a visual is missing, the card keeps its measurements and shows a placeholder. Video rows retain metrics and tags. This board does not play clips or claim to measure retention.
 - Use one account, objective, currency, attribution policy and reporting cutoff at a time. The scope picker appears when the CSV contains several compatible sets. Use a separate export per reporting timezone. Empty downstream columns stay unknown. When qualified inquiries are unavailable, the board offers clicks and cost per click in the summary.
-- Count a ratio from summed numerators and denominators, never by averaging ad percentages. The response fields use the [same meanings as the CSV report](analytics.md). CTR changes use percentage points. Other changes are relative percentages. The previous value must exist, and relative changes require a nonzero base.
+- Count a ratio from summed numerators and denominators, never by averaging ad percentages. The response fields use the [same meanings as the CSV report](analytics.md). CTR and share-qualified changes use percentage points. Other changes are relative percentages. The previous value must exist, and relative changes require a nonzero base.
 - Group labels use the supplied brand confidence floor. Low-confidence and missing tags are grouped as unclear. Tag membership is descriptive. A model’s confidence is not an observed accuracy rate.
 - The example **Review trend** badge requires an active creative and two fully comparable windows, each with at least 1,000 impressions and 10 qualified inquiries. It appears only when outbound CTR drops at least 20% relative and cost per qualified inquiry rises at least 20%. These are illustrative screening rules, not fitted thresholds. No frequency, audience saturation or causal diagnosis is inferred. Review the destination and distribution mix first.
 

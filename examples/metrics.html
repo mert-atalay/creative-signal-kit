@@ -2,44 +2,134 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bA1mepbgotODrENV/GP0XCPUIshGunMGRPvDeouLqwk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-JJ3BisfNS8z7hxhxvsUwpEzrATC9iqaJhOFOdY6pFZg='">
 <title>Creative Signal Kit · Delivery</title>
 <style>
-:root{--ink:#133936;--muted:#536962;--lime:#c1f175;--line:#dcded6;--paper:#fffefa}
+:root{--dark:#0d332e;--ink:#153b36;--muted:#50685f;--lime:#c0f578;--line:#d6ded4;--paper:#fffefa;--green:#0f745d;--bg:#f5f5ef}
 *{box-sizing:border-box}
-body{margin:0;background:#f3f2ea;color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
-main,header div{width:min(92%,1210px);margin:auto}
-header{background:var(--ink);color:var(--paper)}
-header div{padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-strong{font-size:18px;letter-spacing:-.5px}
-small{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
-header small{background:var(--lime);color:var(--ink);padding:5px 11px;border-radius:6px}
-h1{font:normal clamp(34px,5vw,68px)/1.1 Georgia,serif;letter-spacing:-.05em;margin:38px 0 10px}
-h2{font-size:23px;letter-spacing:-.6px;margin:4px 0}
-h3{font-size:17px;margin:22px 0 7px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main,header div{width:min(93%,1240px);margin:auto}
+header{background:var(--dark);color:var(--paper)}
+header div,.scope,.box-title,.label,summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header div{padding:15px 0;min-height:65px}
+header strong{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.55px}
+header svg{color:var(--lime)}
+small{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+header small{background:var(--lime);color:var(--dark);font-size:11px;padding:5px 10px;border-radius:6px}
+h1{font:normal clamp(34px,4.4vw,53px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:31px 0 8px}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.45px;margin:0}
+h3{font-size:19px;line-height:1.25;letter-spacing:-.35px;margin:0}
 p,footer{margin:4px 0;color:var(--muted)}
-section{margin:24px 0;padding:clamp(16px,2.5vw,32px);border:1px solid var(--line);border-radius:20px;background:var(--paper)}
+section{margin:19px 0 35px;border-top:1px solid var(--line)}
+.scope{padding:17px 0}.scope small{display:block;color:var(--green);margin-bottom:5px}
+.scope p{margin:0;font-size:14px;text-align:right}.scope time{display:block}
+.kpis,.plots{display:grid;gap:13px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi,figure,.box{background:var(--paper);border:1px solid var(--line);border-radius:15px;min-width:0}
+.kpi{padding:17px 19px;color:var(--muted);font-size:14px;font-weight:550;display:flex;flex-direction:column;justify-content:space-between}
+.kpi b{display:block;font-size:clamp(22px,2.25vw,31px);color:var(--dark);letter-spacing:-.9px;line-height:1.16;margin-top:10px}
+.kpi:first-child{background:var(--dark);color:#eaf4ed;border-color:var(--dark)}
+.kpi:first-child b{color:var(--lime)}
+.plots{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:13px}
+figure{margin:0;padding:18px 20px}
+figcaption{margin-bottom:12px;font-weight:650;font-size:16px}
+.label{font-size:14px;margin-bottom:6px;gap:2px 9px}
+.label span{font-weight:560}.label b{color:var(--dark)}
+.track{display:block;width:100%;height:10px;margin-bottom:12px;border-radius:3px;overflow:hidden;background:#e8eee7;color:var(--green)}
+.track:last-of-type{margin-bottom:0}
+figure:nth-child(2) .track{color:#946021}
+figure p,.hint{font-size:13px}
+figure p{margin:12px 0 0}
+.box{margin-top:16px;padding:19px 20px}
+.box-title{margin-bottom:13px}
+.box-title .hint{margin:0}
 .scroll{overflow:auto}
-table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
-th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--line)}
 th{font-weight:600}
 td{white-space:nowrap}
-thead th{font-size:13px;background:#eef1e9;vertical-align:bottom}
-th:first-child{text-align:left;position:sticky;left:0;min-width:128px;max-width:240px}
+thead th{font-size:13px;background:#edf2eb;vertical-align:bottom;overflow-wrap:normal}
+thead th:first-child{border-top-left-radius:8px}
+thead th:last-child{border-top-right-radius:8px}
+th:first-child{text-align:left;max-width:245px;min-width:110px}
 tbody th{background:var(--paper)}
-tfoot th,tfoot td{font-weight:650;background:#e1f5c9}
-summary{padding:12px 0;font-weight:600;cursor:pointer}
+tbody tr:hover td,tbody tr:hover th{background:#f2f7ef}
+tfoot th,tfoot td{font-weight:650;background:#e2efde;border-bottom:0}
+tfoot th{border-radius:0 0 0 8px}tfoot td:last-child{border-bottom-right-radius:8px}
+summary{font-weight:600;cursor:pointer;list-style:none;padding:14px 3px}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--green)}
+summary::after{content:"+";font-size:20px;line-height:1;color:var(--green)}
+details[open] summary::after{content:"−"}
 details{border-top:1px solid var(--line)}
-details:first-of-type{margin-top:12px}
-details[open]{padding-bottom:14px}
-:focus-visible{outline:3px solid #b45b06;outline-offset:2px}
-footer{padding-bottom:32px}
-@media print{body{background:white}table,thead th{font-size:9pt}td,th{padding:4px}.scroll{overflow:visible}}
+details[open]{padding-bottom:9px}
+details:last-child:not([open]) summary{padding-bottom:0}
+summary .hint{margin-left:auto;font-weight:450;color:var(--muted)}
+:focus-visible{outline:3px solid #a95a13;outline-offset:-3px}
+footer{padding-bottom:32px;font-size:14px}
+@media(max-width:960px){
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scope p{text-align:left}.scope{align-items:start;flex-direction:column}
+.scope time{display:inline}.scope time::before{content:" · "}
+section{margin-top:14px}
+.box{padding:15px}.box-title{gap:5px}
+table,thead,tbody,tfoot{display:block}
+thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+tbody,tfoot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+tbody tr:only-child,tfoot tr{grid-column:1/-1}
+tr{display:block;min-width:0}
+tbody tr{background:#f3f6ef;border-radius:9px}
+th:first-child{display:block;max-width:none;min-width:0}
+tbody th,tbody tr:hover td,tbody tr:hover th{background:transparent}
+tbody th,tfoot th{padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+td{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;white-space:normal;padding:5px 12px;border:0}
+td::before{color:var(--muted);font-size:13px;font-weight:450}
+th+td{padding-top:9px}td:last-child{padding-bottom:11px}
+tfoot{margin-top:10px}tfoot th:first-child{border-radius:9px 9px 0 0}
+tfoot td:last-child{border-radius:0 0 9px 9px}
+.delivery td:nth-child(2)::before{content:"Days"}
+.delivery td:nth-child(3)::before{content:"Spend"}
+.delivery td:nth-child(4)::before{content:"Impressions"}
+.delivery td:nth-child(5)::before{content:"Outbound clicks"}
+.delivery td:nth-child(6)::before{content:"Outbound CTR"}
+.delivery td:nth-child(7)::before{content:"CPM"}
+.delivery td:nth-child(8)::before{content:"Cost per click"}
+.outcomes td:nth-child(2)::before{content:"Inquiries"}
+.outcomes td:nth-child(3)::before{content:"Per 100 clicks"}
+.outcomes td:nth-child(4)::before{content:"Cost per inquiry"}
+.outcomes td:nth-child(5)::before{content:"Qualified"}
+.outcomes td:nth-child(6)::before{content:"Qualified share"}
+.outcomes td:nth-child(7)::before{content:"Cost per qualified inquiry"}
+.weekly td:nth-child(2)::before{content:"Days"}
+.weekly td:nth-child(3)::before{content:"Spend"}
+.weekly td:nth-child(4)::before{content:"Impressions"}
+.weekly td:nth-child(5)::before{content:"Outbound clicks"}
+.weekly td:nth-child(6)::before{content:"Outbound CTR"}
+.weekly td:nth-child(7)::before{content:"CTR change"}
+}
+@media(max-width:620px){
+main,header div{width:92%}h1{margin-top:21px}
+header strong{font-size:17px}header small{font-size:10px}
+.kpis,.plots,tbody{gap:9px}.plots{margin-top:9px}
+.kpi{padding:12px;font-size:13px}.kpi b{font-size:clamp(19px,5.4vw,25px);letter-spacing:-.6px}
+.plots,tbody{grid-template-columns:1fr}
+figure{padding:14px}figcaption{margin-bottom:8px}
+.scope{gap:7px;padding:15px 0}.scope time{display:block}.scope time::before{content:""}
+section{margin-bottom:21px}.box{margin-top:10px;padding:13px}
+summary{padding:13px 0;gap:5px}.box-title h3{font-size:18px}
+}
+@media print{
+body{background:#fff;font-size:10pt}main,header div{width:100%}
+thead,table thead{display:table-header-group;position:static;clip-path:none;width:auto;height:auto}
+table{display:table}tbody{display:table-row-group}tfoot{display:table-footer-group}
+tr{display:table-row}table th:first-child,td,th{display:table-cell;padding:4px;font-size:8pt}
+td::before,summary::after{display:none}.scroll{overflow:visible}.kpi,figure,tr{break-inside:avoid}
+header,header small,.kpi:first-child,.kpi:first-child b{color:var(--dark);background:white}
+details::details-content{display:block;content-visibility:visible}
+}
 </style></head>
-<body><header><div><strong>Creative Signal Kit</strong><small>Local report</small></div></header>
+<body><header><div><strong><svg aria-hidden="true" width="32" height="23" viewBox="0 0 32 22">
+<path d="M2 10v2m5-7v12m6-16v20m6-17v14m6-11v8m5-5v2" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>Creative Signal Kit</strong><small>Local report</small></div></header>
 <main><h1>Performance by headline tactic</h1>
-<p>Supplied rows only. Coverage and attribution are unverified. Each reporting scope stands alone.</p>
-<p>A dash means a measure or comparison is unavailable. Costs use the currency shown in each table.</p>
-<section><small>example · regional</small><h2>2026-03-16 to 2026-03-29 · USD</h2><p>consideration · click7-qualified14-v1 · Data through 2026-04-30 UTC</p><h3>Delivery · USD</h3><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Headline tactic</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CPM</th><th scope="col">Cost per click</th></tr></thead><tbody><tr><th scope="row">feature</th><td>14</td><td>175.00</td><td>14,000</td><td>245</td><td>1.750%</td><td>12.5000</td><td>0.7143</td></tr><tr><th scope="row">question</th><td>14</td><td>420.00</td><td>42,000</td><td>525</td><td>1.250%</td><td>10.0000</td><td>0.8000</td></tr></tbody><tfoot><tr><th scope="row">All rows</th><td>14</td><td>595.00</td><td>56,000</td><td>770</td><td>1.375%</td><td>10.6250</td><td>0.7727</td></tr></tfoot></table></div><h3>Outcomes · USD</h3><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Headline tactic</th><th scope="col">Inquiries</th><th scope="col">Per 100 clicks</th><th scope="col">Cost per inquiry</th><th scope="col">Qualified</th><th scope="col">Qualified share</th><th scope="col">Cost per qualified inquiry</th></tr></thead><tbody><tr><th scope="row">feature</th><td>56</td><td>22.8571</td><td>3.1250</td><td>28</td><td>50.000%</td><td>6.2500</td></tr><tr><th scope="row">question</th><td>84</td><td>16.0000</td><td>5.0000</td><td>42</td><td>50.000%</td><td>10.0000</td></tr></tbody><tfoot><tr><th scope="row">All rows</th><td>140</td><td>18.1818</td><td>4.2500</td><td>70</td><td>50.000%</td><td>8.5000</td></tr></tfoot></table></div><h3>Weekly delivery · USD</h3><p>CTR changes compare consecutive weeks with the same mapped uses and seven days per use. Changes are in percentage points.</p><details open><summary>feature</summary><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Week starting</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CTR change</th></tr></thead><tbody><tr><th scope="row">2026-03-16</th><td>7</td><td>87.50</td><td>7,000</td><td>140</td><td>2.000%</td><td>—</td></tr><tr><th scope="row">2026-03-23</th><td>7</td><td>87.50</td><td>7,000</td><td>105</td><td>1.500%</td><td>-0.500 pp</td></tr></tbody></table></div></details><details><summary>question</summary><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Week starting</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CTR change</th></tr></thead><tbody><tr><th scope="row">2026-03-16</th><td>7</td><td>210.00</td><td>21,000</td><td>210</td><td>1.000%</td><td>—</td></tr><tr><th scope="row">2026-03-23</th><td>7</td><td>210.00</td><td>21,000</td><td>315</td><td>1.500%</td><td>+0.500 pp</td></tr></tbody></table></div></details></section>
-<footer>Duplicate rows excluded · 0. Rates use summed counts.
-Differences in delivery mix can affect comparisons.</footer></main></body></html>
+<p>All supplied rows contribute to the totals. Coverage and attribution are unverified. Each scope stands alone.</p>
+<section><div class="scope"><div><small>example · regional</small><h2>16 Mar 2026 – 29 Mar 2026</h2></div><p>consideration · click7-qualified14-v1<time datetime="2026-04-30">Data through 2026-04-30 UTC</time></p></div><div class="kpis"><div class="kpi">Cost per qualified inquiry<b>USD 8.50</b></div><div class="kpi">Spend<b>USD 595.00</b></div><div class="kpi">Outbound CTR<b>1.375%</b></div><div class="kpi">Qualified inquiries<b>70</b></div></div><div class="plots"><figure><figcaption>Qualified inquiries</figcaption><div class="label"><span>Question</span><b>42</b></div><svg aria-hidden="true" class="track"><rect width="100.00000%" height="10" fill="currentColor"/></svg><div class="label"><span>Feature</span><b>28</b></div><svg aria-hidden="true" class="track"><rect width="66.66667%" height="10" fill="currentColor"/></svg><p>Highest spend first</p></figure><figure><figcaption>Cost per qualified inquiry</figcaption><div class="label"><span>Question</span><b>USD 10.00</b></div><svg aria-hidden="true" class="track"><rect width="100.00000%" height="10" fill="currentColor"/></svg><div class="label"><span>Feature</span><b>USD 6.25</b></div><svg aria-hidden="true" class="track"><rect width="62.50000%" height="10" fill="currentColor"/></svg><p>Spend divided by qualified inquiries</p></figure></div><div class="box delivery"><div class="box-title"><h3>Delivery · USD</h3></div><div class="scroll" role="region" aria-label="Delivery by Headline tactic" tabindex="0"><table><thead><tr><th scope="col">Headline tactic</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CPM</th><th scope="col">Cost per click</th></tr></thead><tbody><tr><th scope="row" title="feature">Feature</th><td>14</td><td>175.00</td><td>14,000</td><td>245</td><td>1.750%</td><td>12.50</td><td>0.71</td></tr><tr><th scope="row" title="question">Question</th><td>14</td><td>420.00</td><td>42,000</td><td>525</td><td>1.250%</td><td>10.00</td><td>0.80</td></tr></tbody><tfoot><tr><th scope="row" title="All rows">All rows</th><td>14</td><td>595.00</td><td>56,000</td><td>770</td><td>1.375%</td><td>10.63</td><td>0.77</td></tr></tfoot></table></div></div><div class="box outcomes"><div class="box-title"><h3>Outcomes · USD</h3></div><div class="scroll" role="region" aria-label="Outcomes by Headline tactic" tabindex="0"><table><thead><tr><th scope="col">Headline tactic</th><th scope="col">Inquiries</th><th scope="col">Per 100 clicks</th><th scope="col">Cost per inquiry</th><th scope="col">Qualified</th><th scope="col">Qualified share</th><th scope="col">Cost per qualified inquiry</th></tr></thead><tbody><tr><th scope="row" title="feature">Feature</th><td>56</td><td>22.86</td><td>3.13</td><td>28</td><td>50.000%</td><td>6.25</td></tr><tr><th scope="row" title="question">Question</th><td>84</td><td>16.00</td><td>5.00</td><td>42</td><td>50.000%</td><td>10.00</td></tr></tbody><tfoot><tr><th scope="row" title="All rows">All rows</th><td>140</td><td>18.18</td><td>4.25</td><td>70</td><td>50.000%</td><td>8.50</td></tr></tfoot></table></div></div><div class="box weekly"><div class="box-title"><h3>Weekly delivery · USD</h3><p class="hint">CTR change is in percentage points for matching uses in consecutive full weeks.</p></div><details open><summary>Feature<span class="hint">2 weeks</span></summary><div class="scroll" role="region" aria-label="Weekly by Week starting" tabindex="0"><table><thead><tr><th scope="col">Week starting</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CTR change</th></tr></thead><tbody><tr><th scope="row" title="2026-03-16">2026-03-16</th><td>7</td><td>87.50</td><td>7,000</td><td>140</td><td>2.000%</td><td>—</td></tr><tr><th scope="row" title="2026-03-23">2026-03-23</th><td>7</td><td>87.50</td><td>7,000</td><td>105</td><td>1.500%</td><td>-0.500 pp</td></tr></tbody></table></div></details><details><summary>Question<span class="hint">2 weeks</span></summary><div class="scroll" role="region" aria-label="Weekly by Week starting" tabindex="0"><table><thead><tr><th scope="col">Week starting</th><th scope="col">Days</th><th scope="col">Spend</th><th scope="col">Impressions</th><th scope="col">Outbound clicks</th><th scope="col">Outbound CTR</th><th scope="col">CTR change</th></tr></thead><tbody><tr><th scope="row" title="2026-03-16">2026-03-16</th><td>7</td><td>210.00</td><td>21,000</td><td>210</td><td>1.000%</td><td>—</td></tr><tr><th scope="row" title="2026-03-23">2026-03-23</th><td>7</td><td>210.00</td><td>21,000</td><td>315</td><td>1.500%</td><td>+0.500 pp</td></tr></tbody></table></div></details></div></section>
+<footer>Duplicate rows excluded · 0. A dash means unavailable. Rates use summed counts. Costs use the table currency. The mix of ads can affect comparisons.</footer></main></body></html>

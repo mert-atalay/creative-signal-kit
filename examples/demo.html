@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-aoATO/OR+I0A3f7qJOwqLBljnbAPTvClbUs/chEc0kc='; script-src 'sha256-gNKs4GhbFwMziWgVnaQjoeg9odEekkXUQuJkuBp/sHY='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-AT6csngH7mt7eL0EYB9Be/KiPQY19LMHaFFhbhQeMKg='; script-src 'sha256-zX6ZHVbhCqB2JEL/mZnYh1F1mwypuPP95BQ3DaMNAWM='">
 <title>Creative Signal Kit · Batch review</title>
 <style>
 :root{--ink:#133936;--muted:#536962;--lime:#c1f175;--line:#dcded6;--paper:#fffefa}
@@ -92,50 +92,135 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
 }
 .feedback-save {padding:10px 12px;border:0;background:#183b36;color:white;border-radius:7px;cursor:pointer} .finding .row{flex-wrap:wrap}
 .thumb {float:right;width:72px;max-height:100px;object-fit:contain;margin:0 0 10px 12px;border-radius:6px} .preview{width:min(100%,340px);max-height:420px;object-fit:contain;display:block;margin:14px auto;border-radius:8px}
+/* Controls shared by the creative board, portfolio and batch review. */
 [hidden]{display:none!important}
-#studio {width:min(1040px,96vw);background:var(--white)}
-.studio-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-#preview-zone{background:#e6ebe2;padding:20px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:center}
-#preview-zone .spread{width:100%}
-#preview-zone canvas{max-height:54vh;max-width:100%;height:auto;display:block;box-shadow:0 6px 18px #15241f17;border-radius:4px}
-.draft-label{padding:3px 10px;background:var(--lime);font-weight:650;font-size:12px;border-radius:6px}
-#fields{display:flex;flex-direction:column;gap:13px;padding:20px 26px;min-width:0}
-#fields label,#fields summary{font-size:13px;font-weight:600;display:block}
-#fields input:not([type=checkbox]),#fields textarea,#fields select{display:block;font:400 14px/1.45 system-ui;margin-top:4px;width:100%;max-width:100%;color:var(--ink);background:#fff;border:1px solid #cdd6cd;border-radius:7px;padding:8px 10px}
-#fields textarea{resize:vertical}
-#fields #current-draft{max-width:70%;margin:0}
-#fields #apply-box{background:#e0f6cb;border-radius:7px;padding:10px;cursor:pointer}
-#fields .field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-#fields .muted,#fields details p{font-size:12px}
-#fields .row,.studio-bottom .row{gap:6px}
-#edit-notice.error{color:var(--rust)}
-.studio-bottom{position:sticky;bottom:0;background:var(--white);padding:14px 18px;border-top:1px solid var(--rule)}
-#export-design,#edit-selection:not(:disabled){background:var(--lime);border-color:#9aca65;color:var(--dark)}
-#studio .control{font-size:13px}
+#edit-selection:not(:disabled){background:var(--lime);border-color:#9aca65;color:var(--dark)}
 #quick-edit{background:var(--lime);color:var(--ink);padding:6px 12px;border-radius:7px;font-size:14px;font-weight:600}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools .control,#all-drafts{min-height:36px;max-width:100%;font-size:13px;font-weight:600;border:1px solid #c7d3ca;padding:6px 11px;border-radius:8px;color:#173b36}
+.tools .control:not(#edit-selection),#all-drafts{background:#fffefa}
 #drafts-banner{background:#e5efdb;margin-bottom:18px;padding:9px 12px;border-radius:9px}
 #edit-access{font-size:13px}
 #edit-access summary{padding:0}
-@media(max-width:850px){.studio-body{grid-template-columns:1fr}#preview-zone canvas{max-height:32vh}#preview-zone,#fields,.studio-bottom{padding:13px}.studio-bottom{position:static}#fields .field-pair{gap:6px}#studio .control{font-size:12px}.tools{width:100%}.tools button{flex:1}}
-#studio{--white:#fffefa;--dark:#0d332e;--rule:#dce1d9;--muted:#60716d;--rust:#b34d20;--lime:#c0f578}
-#studio .bar{padding:13px 20px;background:#0d332e;color:white;display:flex;justify-content:space-between;align-items:center}
-#studio .bar button{color:white;background:transparent}
-#studio .control,.tools .control,#all-drafts{min-height:36px;max-width:100%;font-size:13px;font-weight:600;border:1px solid #c7d3ca;padding:6px 11px;border-radius:8px;color:#173b36}
-#studio .control:not(#export-design),.tools .control:not(#edit-selection){background:#fffefa}
-#studio .row,#studio .spread{display:flex;align-items:center;flex-wrap:wrap}
 .item-wrap{display:grid;gap:10px;align-items:center;grid-template-columns:auto minmax(0,1fr)}
 .draft-tick,#apply-all{width:17px;height:17px;accent-color:#0d332e;vertical-align:middle}
-#drafts-banner[hidden],#apply-box[hidden]{display:none!important}
-#studio .muted,#studio .faint{color:#536962;font-size:12px}
-#studio select{cursor:pointer}
-#studio :disabled{opacity:.56;cursor:default}
-#apply-box{font-size:14px}
 #reviews+.tabs+.tools{margin-top:12px}
-#studio canvas{max-height:clamp(190px,48vh,520px)}
-@media(max-width:720px){#studio canvas{max-height:260px}#studio .field-pair{grid-template-columns:1fr 1fr}}
-#fields input:not([type=checkbox]),#fields select,#fields textarea{box-sizing:border-box;min-width:0}
-#fields label{min-width:0}
+@media(max-width:850px){.tools{width:100%}.tools button{flex:1}}
+
+/* The dialog has its own layout. The preview and actions stay reachable while editing. */
+body:has(#studio[open]){overflow:hidden}
+#studio{
+ --white:#fffefa;--dark:#0d332e;--rule:#d6ded6;--muted:#49635a;--rust:#9a370e;--lime:#c0f578;
+ --gutter:clamp(18px,2vw,28px);
+ width:min(1080px,96vw);height:min(810px,94vh);height:min(810px,94dvh);max-width:100%;max-height:100%;
+ margin:auto;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--white);color:var(--dark);
+ box-shadow:0 26px 74px #02191136;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+#studio[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#studio::backdrop{background:#061e1bb8}
+#studio button,#studio select,#studio summary{cursor:pointer}
+#studio button{min-height:38px;min-width:0;padding:7px 12px;background:var(--white);border:1px solid #bdccc3;border-radius:9px;font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;color:var(--dark);text-align:center}
+#studio button:enabled:hover{background:#edf5e7;border-color:#91ad9b}
+#studio :disabled{opacity:.5;cursor:default}
+#studio :focus-visible{outline:3px solid #287962;outline-offset:2px}
+#studio .studio-header,#studio .studio-bottom,#studio .studio-actions,#preview-zone .preview-head,#part-strip,#draft-picker,#studio .studio-assets{
+ display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+#studio .studio-header{padding:10px var(--gutter);background:var(--dark);color:white;position:static;flex-wrap:nowrap}
+#studio #studio-title{outline:none;font-size:19px;line-height:1.2;letter-spacing:-.4px;font-weight:600}
+#studio .studio-actions{gap:8px}
+#studio .studio-header button{color:var(--white);border-color:#50776a;background:transparent}
+#studio .studio-header button:enabled:hover{border-color:var(--lime);color:var(--lime)}
+#studio .studio-header :focus-visible{outline-color:var(--lime)}
+#studio #exit-edit{display:grid;place-items:center;padding:0;width:38px;margin-left:8px;border-color:transparent}
+#exit-edit svg{color:currentColor}
+#studio .studio-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.07fr);min-height:0}
+#preview-zone{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;justify-items:center;min-height:0;background:#e7eee6;padding:19px var(--gutter) 10px;border-right:1px solid var(--rule)}
+#preview-zone .preview-head{width:100%}
+#studio #dimensions{color:var(--muted);font:600 12px/1.5 ui-monospace,monospace;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+#studio #save-proof{flex:none;font-size:13px}
+#preview-zone canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 6px 22px #0d332e16;border-radius:5px}
+#part-strip{grid-row:3;justify-content:center;gap:18px;font-size:14px;font-weight:600}
+#studio #part-strip button{width:40px;font-size:18px;padding:0}
+#studio .muted,#studio .faint,#studio details p{color:var(--muted);font-size:13px;line-height:1.45;margin:0}
+#studio #hint{grid-row:4;text-align:center}
+#fields{display:flex;flex-direction:column;gap:16px;padding:22px var(--gutter) 19px;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px}
+#fields label,#fields summary{display:block;color:var(--dark);font-size:14px;font-weight:600;min-width:0}
+#fields input:not([type=checkbox]),#fields textarea,#fields select{
+ display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;font-family:inherit;font-size:15px;font-weight:400;line-height:1.4;
+ min-height:41px;margin:5px 0 0;color:var(--dark);background:#fff;border:1px solid #b8c9bf;border-radius:8px;padding:9px 11px;cursor:text
+}
+#fields select{cursor:pointer}
+#fields textarea{resize:vertical;min-height:62px}
+#fields .field-note{float:right;color:var(--muted);font-size:13px;font-weight:400}
+#draft-picker{padding-bottom:16px;border-bottom:1px solid var(--rule)}
+#draft-picker label{flex:none}
+#fields #current-draft{margin:0;font-weight:600;flex:1}
+#fields #apply-box{display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--rule);background:#f3f6ef;border-radius:9px;padding:10px}
+#fields #apply-box:has(input:checked){background:#e0f6cb;border-color:#84ab69}
+#apply-all{flex:none;cursor:pointer;margin:0;width:19px;height:19px}
+#fields .field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#destination{overflow-wrap:anywhere}
+#studio .studio-assets{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#studio #remove-logo{border-color:transparent;background:none}
+#studio #remove-logo:enabled:hover{text-decoration:underline}
+#fields details{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0;padding:0;background:none;overflow:visible}
+#fields summary{display:list-item;padding:12px 0 4px}
+#studio details p{margin:6px 0 8px}
+#studio .studio-bottom{background:var(--white);position:static;border-top:1px solid var(--rule);padding:13px var(--gutter)}
+#studio .studio-bottom .studio-actions{flex-shrink:0}
+#studio #edit-notice.error{color:var(--rust);font-weight:600}
+#studio #export-design{background:var(--lime);border-color:#a5da6c}
+#studio #export-design:hover{background:#acee61;border-color:#87b954}
+#jump-to-preview{display:none}
+@media(min-width:781px) and (max-height:850px){
+ #fields{gap:11px;padding-block:15px}#draft-picker{padding-bottom:11px}
+ #fields .field-pair{gap:10px}#fields textarea{height:67px}
+ #studio .studio-header,#studio .studio-bottom{padding-block:8px}
+ #preview-zone{gap:10px;padding-block:14px}
+}
+@media(max-width:780px){
+ #studio{width:100%;height:100%;height:100dvh;max-width:100vw;border-radius:0;--gutter:16px}
+ #studio .studio-body{display:block;overflow:auto;overscroll-behavior:contain;scroll-padding:14px}
+ #studio .studio-header{padding-block:8px}
+ #studio .studio-actions{gap:6px}
+ #studio #studio-title{font-size:17px}
+ #studio button{padding-inline:10px;font-size:13px;min-height:40px}
+ #studio #exit-edit{margin:0;width:32px}
+ #preview-zone{grid-template-rows:auto auto auto auto;padding:12px var(--gutter) 5px;border:0;gap:10px}
+ #preview-zone canvas{max-height:clamp(185px,32dvh,340px)}
+ #fields{padding-block:14px;gap:13px;overflow:visible}
+ #fields input:not([type=checkbox]),#fields textarea,#fields select{font-size:16px}
+ #fields .field-pair{gap:10px}
+ #draft-picker{padding-bottom:10px}
+ #studio .studio-bottom{padding-block:9px max(10px,env(safe-area-inset-bottom));display:block}
+ #studio .studio-bottom .studio-actions{display:grid;grid-template-columns:auto auto minmax(0,1fr)}
+ #studio #edit-notice{margin-bottom:7px;font-size:12px}
+ #jump-to-preview{display:block}
+ #fields #apply-box{font-size:13px}
+}
+@media(max-width:429px){
+ #fields .field-pair{grid-template-columns:1fr}
+ #studio #hint{font-size:12px}
+}
+@media(max-width:360px){
+ #studio{--gutter:10px}
+ #studio button{padding-inline:7px;font-size:12px}
+ #studio #studio-title{font-size:15px}
+ #studio .studio-actions{gap:4px}
+ #studio .studio-header{gap:4px}
+ #fields .field-note{font-size:12px}
+}
+@media(max-height:460px){
+ #studio{height:100dvh;max-height:100dvh}
+ #studio .studio-header,#studio .studio-bottom{padding-block:5px}
+ #studio .studio-bottom{display:flex;flex-wrap:wrap;gap:3px}
+ #studio #edit-notice:not(.error),#studio #hint{display:none}
+ #studio .studio-bottom .studio-actions{width:100%;justify-content:flex-end}
+ #preview-zone{gap:5px;padding-block:6px}
+ #preview-zone canvas{max-height:clamp(120px,44dvh,200px)}
+ #studio #edit-notice.error{max-height:45px;overflow:auto;min-width:0;margin-bottom:0}
+}
 
 </style>
 </head>
@@ -186,19 +271,30 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
   <div id="detail"></div>
 </dialog>
 <dialog id="studio" aria-labelledby="studio-title">
- <div class="bar spread"><strong id="studio-title">Draft editor</strong><button id="exit-edit" aria-label="Close editor">Close ×</button></div>
+ <div class="bar studio-header">
+  <strong id="studio-title" tabindex="-1">Draft editor</strong>
+  <div class="studio-actions">
+   <button id="undo-edit" disabled>Undo</button>
+   <button id="reset-edit" title="Reset this draft only">Reset draft</button>
+   <button id="exit-edit" aria-label="Close editor">
+    <svg aria-hidden="true" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 12 12M4 16 16 4"/></svg>
+   </button>
+  </div>
+ </div>
  <div class="studio-body">
   <div id="preview-zone">
-   <div class="spread"><small id="dimensions"></small><span class="draft-label">Draft</span></div>
+   <div class="preview-head"><small id="dimensions" tabindex="-1"></small><button id="save-proof" class="control" disabled>Preview PNG</button></div>
    <canvas id="render" aria-label="Draft design preview"></canvas>
-   <div class="spread strip"><button class="control" id="prev-frame" aria-label="Previous frame">←</button><span id="frame-name"></span><button class="control" id="next-frame" aria-label="Next frame">→</button></div>
+   <div id="part-strip" hidden>
+    <button class="control" id="prev-frame" aria-label="Previous frame">←</button><span id="frame-name" aria-live="polite"></span><button class="control" id="next-frame" aria-label="Next frame">→</button>
+   </div>
    <p class="faint" id="hint"></p>
   </div>
-  <section id="fields">
-   <div class="spread"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
-   <label id="apply-box"><input type="checkbox" id="apply-all"> <span id="bulk-label">Apply new changes to all</span></label>
-   <label>Headline<input id="edit-headline" maxlength="180"></label>
-   <label>Primary text · post copy<textarea rows="3" id="edit-primary" maxlength="2000"></textarea></label>
+  <section id="fields" aria-label="Draft settings">
+   <div id="draft-picker"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
+   <label id="apply-box"><input type="checkbox" id="apply-all"><span id="bulk-label">Apply new changes to all</span></label>
+   <label>Headline<input id="edit-headline" maxlength="180" required></label>
+   <label>Primary text <span class="field-note">Post only</span><textarea rows="3" id="edit-primary" maxlength="2000" required></textarea></label>
    <div class="field-pair">
     <label>Call to action<select id="edit-cta"></select></label>
     <label>Location<select id="edit-location"></select></label>
@@ -206,20 +302,27 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
     <label>Layout<select id="edit-layout"><option value="split">Photo + band</option><option value="overlay">Overlay</option><option value="type">Type first</option></select></label>
    </div>
    <div id="destination" class="muted"></div>
-   <div class="row"><button id="change-photo" class="control">Replace photo</button><button id="change-logo" class="control">Set logo</button><button id="remove-logo" class="control">Clear logo</button></div>
+   <div class="studio-assets">
+    <button id="change-photo" class="control">Replace photo</button>
+    <button id="change-logo" class="control">Set logo</button>
+    <button id="remove-logo" class="control">Clear logo</button>
+   </div>
    <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
    <input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-   <p id="edit-notice" class="muted" aria-live="polite"></p>
    <details><summary>Export to Figma or Canva</summary>
-   <p>Use cleared assets only. Download the design file for the Figma importer or Canva slide converter. A photo with text baked in stays flat. Replace it with a clean original to edit the copy separately.</p>
-   <p>Post copy stays in the handoff notes. Preview images may be smaller than production artwork. Review any text wrapping after import. Use one size per Canva deck.</p>
-   <p>Drafts stay in this tab until you download them. Nothing is posted to an ad account.</p>
+    <p>Download the design file for the Figma importer or Canva slide converter. Text baked into a photo stays flat. Use a cleared, clean original for separate copy and image layers.</p>
+    <p>Post copy stays in the handoff notes. Review wrapping and image resolution after import. Use one size per Canva deck.</p>
+    <p>Keep in tab saves until you reload or close this page. Nothing is posted to an ad account.</p>
    </details>
   </section>
  </div>
- <div class="spread studio-bottom">
-  <div class="row"><button id="undo-edit" class="control">Undo</button><button id="reset-edit" class="control">Reset draft</button></div>
-  <div class="row"><button id="save-proof" class="control">Preview PNG</button><button id="save-edit" class="control">Keep in tab</button><button id="export-design" class="control">Download design</button></div>
+ <div class="studio-bottom">
+  <p id="edit-notice" class="muted" aria-live="polite"></p>
+  <div class="studio-actions">
+   <button id="jump-to-preview" class="control">Preview</button>
+   <button id="save-edit" class="control">Keep in tab</button>
+   <button id="export-design" class="control">Download design</button>
+  </div>
  </div>
 </dialog>
 
@@ -543,8 +646,19 @@ function record(){
  if(historyStack.length>15)historyStack.shift();
  dirty=true;$('undo-edit').disabled=false
 }
+const editorBody=studio.querySelector('.studio-body');
+function goToEditorSection(preview){
+ const anchor=preview ? $('dimensions') : $('edit-headline');
+ anchor.focus({preventScroll:true});
+ editorBody.scrollTop=preview ? 0 : $('preview-zone').offsetHeight;
+}
+$('jump-to-preview').onclick=()=>goToEditorSection(editorBody.scrollTop>30);
+editorBody.addEventListener('scroll',()=>{
+ $('jump-to-preview').textContent=editorBody.scrollTop>30?'Preview':'Edit copy';
+});
 function openStudio(keys,fromFile){
- if(!keys.length)return;
+ if(!keys.length||keys.some(k=>!Object.hasOwn(names,k)))return;
+ keys=uniq(keys);
  if(!fromFile && keys.some(k=>names[k].parts<1))return;
  if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
  if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
@@ -559,26 +673,40 @@ function openStudio(keys,fromFile){
  $('apply-all').checked=false;
  $('apply-box').hidden=working.length<2;
  $('bulk-label').textContent='Apply my next changes to all '+working.length+' drafts';
- $('studio-title').textContent=working.length===1?'Edit a draft':working.length+' drafts · bulk editor';
- options('current-draft',working.map((x,i)=>[(i+1)+' · '+x.revision,i]));
+ $('draft-picker').hidden=working.length===1;
+ $('reset-edit').title='Reset the selected draft only';
+ $('studio-title').textContent=working.length===1?'Edit draft':'Edit '+working.length+' drafts';
+ const titles=working.map(x=>names[x.source].headline);
+ options('current-draft',working.map((x,i)=>[titles.indexOf(titles[i])===titles.lastIndexOf(titles[i])?
+  titles[i]:titles[i]+' · '+x.revision,i]));
  options('edit-cta',uniq([...kit.actions,...working.map(x=>x.cta)]).map(x=>[x,x]));
  options('edit-location',Object.keys(kit.hosts).map(x=>[by(x),x]));
- options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x)+' · '+kit.sizes[x].join('×'),x]));
+ options('edit-placement',Object.keys(kit.sizes).filter(x=>kit.sizes[x].every(n=>n>=320&&n<=4096)).map(x=>[by(x),x]));
+ $('fields').querySelector('details').open=false;
  studio.showModal();populate();
+ editorBody.scrollTop=0;$('fields').scrollTop=0;studio.scrollTop=0;
+ $('jump-to-preview').textContent='Edit copy';
+ $('studio-title').focus({preventScroll:true});
 }
 function populate(){
  const d=current();
  $('current-draft').value=String(active);
  for(const k of ['headline','primary','cta','location','layout','placement'])$('edit-'+k).value=d[k];
  $('undo-edit').disabled=!historyStack.length;
+ $('part-strip').hidden=d.images.length===1;
+ $('remove-logo').disabled=!targets().some(x=>x.logo);
+ $('current-draft').title=names[d.source].headline+' · '+d.revision;
+ $('reset-edit').setAttribute('aria-label','Reset draft '+(active+1)+' only');
+ $('draft-picker').querySelector('label').textContent='Draft '+(active+1)+' of '+working.length;
  $('prev-frame').disabled=frame===0;
  $('next-frame').disabled=frame===d.images.length-1;
  $('frame-name').textContent='Part '+(frame+1)+' / '+d.images.length;
- $('change-photo').textContent=$('apply-all').checked?'Replace part '+(frame+1)+' across drafts':'Replace photo';
+ $('change-photo').textContent=$('apply-all').checked?'Replace part '+(frame+1)+' for all':d.images[frame]?'Replace photo':'Add photo';
  $('dimensions').textContent=d.width+' × '+d.height+' · '+d.revision;
  $('destination').textContent='Destination · '+d.host;
- $('hint').textContent=names[d.source].format==='video'?'Storyboard cover only. Return the actual video for review.':'Illustrative layout. Use a clean source image for production.';
- notifyEdit($('apply-all').checked?'Only the fields you change are copied. Location changes also reset the logo.':'The original ad and its results stay unchanged.');
+ $('edit-placement').title=d.width+' × '+d.height+' pixels';
+ $('hint').textContent=names[d.source].format==='video'?'Storyboard cover only. Return the actual video for review.':'Check the crop and logo before production.';
+ notifyEdit($('apply-all').checked?'Editing all '+working.length+' drafts. Location changes clear the logo.':working.length===1?'Your original ad stays unchanged.':'Editing draft '+(active+1)+' of '+working.length+'. The original ads stay unchanged.');
  paint();
 }
 function loadPixels(src){
@@ -614,6 +742,7 @@ function writeLines(ctx,str,x,y,width,height,max,ink,center=false){
 async function paint(){
  const token=++generation,d=current(),canvas=$('render');
  $('save-proof').disabled=true;
+ canvas.setAttribute('aria-label','Preview of '+d.revision+', part '+(frame+1)+'. '+d.headline+' — '+d.cta);
  try{
   const [im,mark]=await Promise.all([loadPixels(d.images[frame]),loadPixels(d.logo)]);
   if(token!==generation)return;
@@ -638,7 +767,7 @@ async function paint(){
   writeLines(ctx,d.headline,w*.064,h*(type?.33:.618),w*.872,h*(type?.43:.205),m*(type?.145:.096),ink);
   ctx.fillStyle=accent;ctx.fillRect(w*.064,h*.851,w*.43,h*.092);
   writeLines(ctx,d.cta,w*.08,h*.857,w*.398,h*.08,m*.04,contrasting(accent,bg),true);
-  $('save-proof').disabled=false
+  $('save-proof').disabled=pending
  }catch{if(token===generation)notifyEdit('This image could not be decoded. Replace it before export.',true)}
 }
 function setField(key,value){
@@ -649,7 +778,10 @@ function setField(key,value){
   if(key==='placement')[d.width,d.height]=kit.sizes[value];
   d[key]=value
  }
- if(['headline','primary'].includes(key)){paint();notifyEdit('Draft changes only. No ads are updated.')}
+ if(['headline','primary'].includes(key)){
+  if(key==='headline')paint();
+  notifyEdit($('apply-all').checked?'Editing all '+working.length+' drafts.':key==='primary'?'Post text stays off the artwork.':'Your original ad stays unchanged.')
+ }
  else populate()
 }
 for(const k of ['headline','primary','cta','location','layout','placement']){
@@ -672,6 +804,7 @@ for(const type of ['photo','logo']){
   if(logo&&uniq(affected.map(x=>x.location)).length>1)return notifyEdit('Choose one location for each logo. Turn off bulk changes to set it per draft.',true);
   if(!logo&&affected.some(x=>x.images.length<=slot))return notifyEdit('Some drafts lack this part. Choose a shared part or edit individually.',true);
   let url;pending=true;$('fields').inert=true;
+  $('part-strip').inert=true;$('save-proof').disabled=true;
   try{
    if(img.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(img.type))throw Error();
    const decoded=await createImageBitmap(img);if(decoded.width*decoded.height>40000000){decoded.close();throw Error()}
@@ -683,9 +816,9 @@ for(const type of ['photo','logo']){
    if(url.length>11184835)throw Error();
    if(session!==working)return;
    record();for(const d of affected){if(logo)d.logo=url;else d.images[slot]=url}
-   populate();notifyEdit('Changed '+affected.length+' draft(s). Verify rights and crop before production.')
+   populate();notifyEdit('Updated '+affected.length+(affected.length===1?' draft.':' drafts.')+' Check rights and crop.')
   }catch{notifyEdit('Choose a JPEG, PNG or WebP under 8 MiB and 40 megapixels.',true)}
-  finally{pending=false;$('fields').inert=false}
+  finally{pending=false;$('fields').inert=false;$('part-strip').inert=false;paint()}
  }
 }
 function downloadDraft(blob,name){
@@ -710,7 +843,7 @@ function keep(download){
   const out=makePacket();
   for(const d of working)saved.set(d.source,{...d,images:[...d.images]});
   dirty=false;updateSaved();
-  if(download){downloadDraft(out,'design.json');notifyEdit('Design file prepared. Import in Figma or convert to a Canva deck. Confirm all layers before use.')}
+  if(download){downloadDraft(out,'design.json');notifyEdit('Design downloaded. Check each layer after import.')}
   else studio.close();
  }catch(e){notifyEdit(e.message,true)}
 }

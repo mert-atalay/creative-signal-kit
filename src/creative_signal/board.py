@@ -181,6 +181,9 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None):
     template = template.replace(
         "@logic@", Path(__file__).with_name("board.js").read_text(encoding="utf-8")
     )
+    template = template.replace(
+        "@charts@", Path(__file__).with_name("trends.js").read_text(encoding="utf-8")
+    )
     template = editor_template(template)
     for field in ("style", "script"):
         raw = template.split("<" + field + ">", 1)[1].split("</" + field + ">", 1)[0]

@@ -1,17 +1,28 @@
 <dialog id="studio" aria-labelledby="studio-title">
- <div class="bar spread"><strong id="studio-title">Draft editor</strong><button id="exit-edit" aria-label="Close editor">Close ×</button></div>
+ <div class="bar studio-header">
+  <strong id="studio-title" tabindex="-1">Draft editor</strong>
+  <div class="studio-actions">
+   <button id="undo-edit" disabled>Undo</button>
+   <button id="reset-edit" title="Reset this draft only">Reset draft</button>
+   <button id="exit-edit" aria-label="Close editor">
+    <svg aria-hidden="true" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 12 12M4 16 16 4"/></svg>
+   </button>
+  </div>
+ </div>
  <div class="studio-body">
   <div id="preview-zone">
-   <div class="spread"><small id="dimensions"></small><span class="draft-label">Draft</span></div>
+   <div class="preview-head"><small id="dimensions" tabindex="-1"></small><button id="save-proof" class="control" disabled>Preview PNG</button></div>
    <canvas id="render" aria-label="Draft design preview"></canvas>
-   <div class="spread strip"><button class="control" id="prev-frame" aria-label="Previous frame">←</button><span id="frame-name"></span><button class="control" id="next-frame" aria-label="Next frame">→</button></div>
+   <div id="part-strip" hidden>
+    <button class="control" id="prev-frame" aria-label="Previous frame">←</button><span id="frame-name" aria-live="polite"></span><button class="control" id="next-frame" aria-label="Next frame">→</button>
+   </div>
    <p class="faint" id="hint"></p>
   </div>
-  <section id="fields">
-   <div class="spread"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
-   <label id="apply-box"><input type="checkbox" id="apply-all"> <span id="bulk-label">Apply new changes to all</span></label>
-   <label>Headline<input id="edit-headline" maxlength="180"></label>
-   <label>Primary text · post copy<textarea rows="3" id="edit-primary" maxlength="2000"></textarea></label>
+  <section id="fields" aria-label="Draft settings">
+   <div id="draft-picker"><label for="current-draft">Editing</label><select id="current-draft"></select></div>
+   <label id="apply-box"><input type="checkbox" id="apply-all"><span id="bulk-label">Apply new changes to all</span></label>
+   <label>Headline<input id="edit-headline" maxlength="180" required></label>
+   <label>Primary text <span class="field-note">Post only</span><textarea rows="3" id="edit-primary" maxlength="2000" required></textarea></label>
    <div class="field-pair">
     <label>Call to action<select id="edit-cta"></select></label>
     <label>Location<select id="edit-location"></select></label>
@@ -19,19 +30,26 @@
     <label>Layout<select id="edit-layout"><option value="split">Photo + band</option><option value="overlay">Overlay</option><option value="type">Type first</option></select></label>
    </div>
    <div id="destination" class="muted"></div>
-   <div class="row"><button id="change-photo" class="control">Replace photo</button><button id="change-logo" class="control">Set logo</button><button id="remove-logo" class="control">Clear logo</button></div>
+   <div class="studio-assets">
+    <button id="change-photo" class="control">Replace photo</button>
+    <button id="change-logo" class="control">Set logo</button>
+    <button id="remove-logo" class="control">Clear logo</button>
+   </div>
    <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
    <input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-   <p id="edit-notice" class="muted" aria-live="polite"></p>
    <details><summary>Export to Figma or Canva</summary>
-   <p>Use cleared assets only. Download the design file for the Figma importer or Canva slide converter. A photo with text baked in stays flat. Replace it with a clean original to edit the copy separately.</p>
-   <p>Post copy stays in the handoff notes. Preview images may be smaller than production artwork. Review any text wrapping after import. Use one size per Canva deck.</p>
-   <p>Drafts stay in this tab until you download them. Nothing is posted to an ad account.</p>
+    <p>Download the design file for the Figma importer or Canva slide converter. Text baked into a photo stays flat. Use a cleared, clean original for separate copy and image layers.</p>
+    <p>Post copy stays in the handoff notes. Review wrapping and image resolution after import. Use one size per Canva deck.</p>
+    <p>Keep in tab saves until you reload or close this page. Nothing is posted to an ad account.</p>
    </details>
   </section>
  </div>
- <div class="spread studio-bottom">
-  <div class="row"><button id="undo-edit" class="control">Undo</button><button id="reset-edit" class="control">Reset draft</button></div>
-  <div class="row"><button id="save-proof" class="control">Preview PNG</button><button id="save-edit" class="control">Keep in tab</button><button id="export-design" class="control">Download design</button></div>
+ <div class="studio-bottom">
+  <p id="edit-notice" class="muted" aria-live="polite"></p>
+  <div class="studio-actions">
+   <button id="jump-to-preview" class="control">Preview</button>
+   <button id="save-edit" class="control">Keep in tab</button>
+   <button id="export-design" class="control">Download design</button>
+  </div>
  </div>
 </dialog>

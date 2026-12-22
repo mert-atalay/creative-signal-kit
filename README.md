@@ -26,7 +26,7 @@ One ad shows a bag. Another shows a replaceable zipper pull. The two click rates
 
 Both ads brought in inquiries for about USD 5.70 each. **67%** of the detail ad’s inquiries qualified, compared with **48%** for the whole bag. The photo, headline and call to action all changed. Pick one to test while keeping the original intact.
 
-[Reproduce the comparison](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
+[See the comparison dashboard](docs/comparison-preview.png) · [Reproduce the comparison](docs/case.md) · Fictional Northport campaign, 13–26 April 2026, data through 2 May 2026.
 
 ## What the vision agent does
 

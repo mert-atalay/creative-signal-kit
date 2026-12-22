@@ -1,62 +1,157 @@
 """Script-free, self-contained summary of a private evidence snapshot."""
 
-import hashlib
 import base64
+import hashlib
 from html import escape as e
-from .metrics_html import _STYLE
+
+from .metrics_html import _LOGO, _STYLE
+
+_FIELDS = ("Revision", "Location", "Status", "Need", "Angle", "Feedback", "Scopes")
+_CSS = """
+.grid,.suggestions{display:grid;gap:14px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+.grid .kpi{line-height:1.3}
+.suggestions{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));align-items:start}
+.suggestions h3{font-size:18px;margin:13px 0 10px}
+.finding{padding:18px;border-radius:12px;background:#f2f6f0;min-width:0;break-inside:avoid}
+.finding small{color:#17604b}
+.finding details{margin-top:13px}
+.finding details p{margin-top:13px}
+.finding p{font-size:14px}
+.finding .window{font-size:13px;margin:10px 0}
+.window span{display:inline-block}
+.finding .next{color:var(--ink);margin-top:12px}
+.rates{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,2.4fr) minmax(0,max-content);
+  gap:6px 14px;align-items:center;font-size:14px}
+.rates svg{display:block;width:100%;height:9px;background:#dbe5db;border-radius:3px}
+.rates b{font-size:16px;text-align:right}
+code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.intro{margin:6px 0 15px}
+.inventory td,.inventory th{white-space:normal}
+.inventory th:first-child{max-width:none}
+@media(max-width:960px){
+.inventory td{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.inventory td span{max-width:100%}
+.inventory td::before{content:attr(data-label)}
+}
+@media(max-width:650px){
+.grid{gap:7px}.grid .kpi{font-size:12px;padding:10px;border-radius:10px}
+.grid .kpi b{font-size:24px}
+.finding{padding:13px}.rates{gap:6px 9px}
+}
+@media(max-width:365px){.grid .kpi{padding:10px 7px;font-size:11px}}
+@media print{.inventory td::before{display:none}.inventory td{display:table-cell}}
+"""
 
 
 def display(x):
     return e(str(x).replace("outbound_ctr_pct", "outbound CTR").replace("_", " "))
 
 
-def render(s, items):
-    css = (
-        _STYLE
-        + """
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    article{background:var(--paper);border:1px solid var(--line);padding:18px;border-radius:15px}
-    main>.grid{margin-top:16px}article b{font-size:34px;display:block;letter-spacing:-1px}
-    article:last-child{background:var(--ink);color:var(--lime)}
-    header small{color:#133936}.finding{padding:18px 0;border-top:1px solid var(--line)}
-    .pill{color:#185544;background:#e1f3d8;border-radius:8px;padding:4px 9px;display:inline-block}
-    h3{margin:10px 0}p{max-width:88ch}code{font-size:12px}details p{margin:10px 0}
-    @media(max-width:670px){.grid{grid-template-columns:1fr 1fr;gap:8px}article:last-child{grid-column:span 2}}
-    """
+def _comparison(cmp, scope, maximum):
+    # Zero baseline, one scale per metric and currency across the snapshot.
+    pct = cmp["metric"].endswith("pct")
+    heading = display(cmp["metric"])
+    rows = []
+    for key, ink in (("reference", "#11705a"), ("peer", "#667e75")):
+        value = cmp[key + "_value"]
+        width = 100 * value / maximum if maximum else 0
+        number = f"{value:,.2f}%" if pct else f"{e(scope['currency'])} {value:,.2f}"
+        rows.append(
+            f'<span>{e(cmp[key])}</span><svg aria-hidden="true">'
+            f'<rect width="{width:.5f}%" height="9" fill="{ink}"/></svg><b>{number}</b>'
+        )
+    return (
+        f"<h3>{heading[:1].upper() + heading[1:]}</h3>"
+        f'<div class="rates">{"".join(rows)}</div>'
+        f'<p class="window"><span>{e(scope["first_day"])} to {e(scope["last_day"])}</span> · '
+        f"<span>data through {e(scope['data_through'])} · {e(scope['timezone'])}</span></p>"
     )
+
+
+def _inventory(rows):
+    body = []
+    for row in rows:
+        cells = [
+            display(row["location_id"]),
+            display(row["status"]),
+            display(row["tags"].get("need", {}).get("value", "unknown")),
+            display(row["tags"].get("angle", {}).get("value", "unknown")),
+            sum(row["feedback"].values()),
+            len(row["scopes"]),
+        ]
+        body.append(
+            f'<tr role="row"><th scope="row" role="rowheader">{e(row["revision_id"])}</th>'
+            + "".join(
+                f'<td role="cell" data-label="{k}"><span>{v}</span></td>'
+                for k, v in zip(_FIELDS[1:], cells)
+            )
+            + "</tr>"
+        )
+    if not body:
+        return "<p>No revisions match this scope.</p>"
+    return (
+        '<table class="inventory" role="table" aria-label="Evidence by revision">'
+        '<thead role="rowgroup"><tr role="row">'
+        + "".join(f'<th scope="col" role="columnheader">{k}</th>' for k in _FIELDS)
+        + '</tr></thead><tbody role="rowgroup">'
+        + "".join(body)
+        + "</tbody></table>"
+    )
+
+
+def _context(s, signal):
+    return next(
+        s["evidence"][k]["scope"] for k in signal["evidence"] if k.startswith("fact-")
+    )
+
+
+def _limits(s):
+    maxima = {}
+    for signal in s["suggestions"]:
+        cmp = signal["comparison"]
+        if cmp:
+            key = (cmp["metric"], _context(s, signal)["currency"])
+            maxima[key] = max(
+                maxima.get(key, 0), cmp["reference_value"], cmp["peer_value"]
+            )
+    return maxima
+
+
+def render(s, items):
+    css = _STYLE + _CSS
     digest = base64.b64encode(hashlib.sha256(css.encode()).digest()).decode()
+    maxima = _limits(s)
     out = [
         f"""<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{digest}'; base-uri 'none'">
-    <title>Creative context</title><style>{css}</style>
-    <header><div><strong>Creative Signal Kit</strong><small>{e(items[0])}</small></div></header>
+    <title>Creative context · Creative Signal Kit</title><style>{css}</style>
+    <header><div><strong>{_LOGO}Creative Signal Kit</strong><small>{e(items[0])}</small></div></header>
     <main><h1>Creative context</h1><p>{e(items[1])} · {e(s["location_filter"] or "All markets")}</p>
-    <div class="grid"><article><small>With delivery</small><b>{sum(bool(r["scopes"]) for r in s["revisions"])}</b></article>
-    <article><small>Decisions</small><b>{len(s["decisions"])}</b></article>
-    <article><small>Open suggestions</small><b>{sum(not r["decision"] for r in s["suggestions"])}</b></article></div>
-    <section><h2>What to check next</h2><p>These comparisons describe observed differences. Test one change at a time. No result grants approval.</p>"""
+    <div class="grid"><article class="kpi">Open suggestions<b>{sum(not r["decision"] for r in s["suggestions"])}</b></article>
+    <article class="kpi">With delivery<b>{sum(bool(r["scopes"]) for r in s["revisions"])}</b></article>
+    <article class="kpi">Decisions<b>{len(s["decisions"])}</b></article></div>
+    <section class="box"><h2>What to check next</h2><p class="intro">Compare the observed results. Test one change at a time before drawing conclusions.</p>
+    <div class="suggestions">"""
     ]
     if not s["suggestions"]:
         out.append(
-            "<p>There are no eligible suggestions. Check missing evidence, comparable windows and input scope.</p>"
+            "<p>No eligible suggestions. Check missing evidence, comparable windows and input scope.</p>"
         )
     for r in s["suggestions"]:
         label = r["decision"]["decision"] if r["decision"] else "open"
         out.append(
-            f'<div class="finding"><small>{display(r["market"])} · {display(r["classification"])} · {display(label)}</small>'
+            f'<article class="finding"><small>{display(r["market"])} · {display(r["classification"])} · {display(label)}</small>'
         )
         cmp = r["comparison"]
         if cmp:
-            context = next(
-                s["evidence"][k] for k in r["evidence"] if k.startswith("fact-")
-            )["scope"]
-            suffix = "%" if cmp["metric"].endswith("pct") else " " + context["currency"]
+            scope = _context(s, r)
             out.append(
-                f"<h3>{display(cmp['reference'])} {cmp['reference_value']:.2f}{e(suffix)} vs {display(cmp['peer'])} {cmp['peer_value']:.2f}{e(suffix)}</h3><p>{display(cmp['metric'])} · {context['first_day']} to {context['last_day']} · data through {context['data_through']} · {e(context['timezone'])}</p>"
+                _comparison(cmp, scope, maxima[(cmp["metric"], scope["currency"])])
             )
         out.append(
-            "<p>"
+            '<p class="next">'
             + e(r["question"])
             + "</p><details><summary>Inspect evidence</summary><code>"
             + e(r["signal_id"])
@@ -73,45 +168,29 @@ def render(s, items):
                     display(v[k] or "unclear") for k in ("need", "angle", "hook")
                 )
             out.append(
-                f"<p>{display(record['revision'])} · {display(record['format'])} · {extra}<br><code>{e(key)}</code></p>"
+                f"<p>{e(record['revision'])} · {display(record['format'])} · {extra}<br><code>{e(key)}</code></p>"
             )
-        out.append("</details></div>")
+        out.append("</details></article>")
     out.append(
-        '</section><section><h2>Evidence by revision</h2><div class="scroll"><table><thead><tr><th>Revision</th><th>Location</th><th>Status</th><th>Need</th><th>Angle</th><th>Events</th><th>Scopes</th></tr></thead><tbody>'
-    )
-    for row in s["revisions"]:
-        value = lambda k: row["tags"].get(k, {}).get("value", "unknown")
-        fields = [
-            row["location_id"],
-            row["status"],
-            value("need"),
-            value("angle"),
-            sum(row["feedback"].values()),
-            len(row["scopes"]),
-        ]
-        out.append(
-            "<tr><th>"
-            + display(row["revision_id"])
-            + "</th>"
-            + "".join("<td>" + display(v) + "</td>" for v in fields)
-            + "</tr>"
-        )
-    out.append("</tbody></table></div><details><summary>Coverage and limits</summary>")
-    for u in s["revisions"]:
-        out.append(
-            f"<p>{display(u['revision_id'])} · {display(', '.join(u['flags']) or 'no extra flags')}</p>"
-        )
-    out.append(
-        f"<p>Unmatched scopes · {len(s['unmatched'])}. {display(', '.join(s['flags']))}</p></details></section><section><h2>Decision history</h2>"
+        '</div></section><section class="box"><h2>Evidence by revision</h2>'
+        '<p class="intro">Feedback counts reviewer responses. Scopes count distinct reporting groups.</p>'
+        + _inventory(s["revisions"])
+        + '</section><section class="box"><h2>Decision history</h2>'
     )
     for d in s["decisions"]:
         out.append(
-            f"<p>{d['recorded_on']} · {display(d['decision'])} · {display(', '.join(d['revisions']))} · <code>{e(d['signal_id'])}</code></p>"
+            f"<p>{e(d['recorded_on'])} · {display(d['decision'])} · {e(', '.join(d['revisions']))} · <code>{e(d['signal_id'])}</code></p>"
         )
     if not s["decisions"]:
         out.append("<p>No decisions recorded for this scope.</p>")
+    out.append("</section><details><summary>Coverage and limits</summary>")
+    for u in s["revisions"]:
+        out.append(
+            f"<p>{e(u['revision_id'])} · {display(', '.join(u['flags']) or 'no extra flags')}</p>"
+        )
     out.append(
-        "</section><footer>Private export · Supplied rows only · "
+        f"<p>Unmatched scopes · {len(s['unmatched'])}. {display(', '.join(s['flags']))}</p><p>Comparison bars start at zero and share a scale for each metric and currency. A result never grants approval.</p></details>"
+        + "<footer>Supplied rows only · "
         + e(s["context_id"])
         + "</footer></main></html>"
     )

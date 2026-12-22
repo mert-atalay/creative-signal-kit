@@ -1,5 +1,7 @@
 # Compare creative performance
 
+The [delivery dashboard](metrics-preview.png) shows the selected outcome beside its denominator and compares labelled groups on zero-based bars. Expand a group for weekly values.
+
 Run these commands from the checkout with the project environment active. Both read local files and print JSON.
 
 ```sh
