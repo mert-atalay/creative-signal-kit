@@ -219,7 +219,7 @@ class LearningSafeguards(TestCase):
         self.assertEqual(read(self.files.root / "agent.json")["suggestions"], [])
         self.assertEqual(read(self.files.root / "agent.json")["status"], "review")
         report = self.root / "portfolio.html"
-        self.cli("portfolio", self.files.inventory, "--output", report)
+        self.cli("portfolio", self.files.inventory, "--with-editor", "--output", report)
         html = report.read_text(encoding="utf8")
         self.assertIn("Some files were rejected", html)
         self.assertNotIn("must-not-leak", html)

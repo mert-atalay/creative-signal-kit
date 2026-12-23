@@ -4,7 +4,7 @@ Use a labelled set to compare models on one prompt, or prompts on one model. Sco
 
 ## Try it offline
 
-Run from the repository root with the [environment active](../README.md#quick-start). Pick a new folder. The builder creates three fictional PNGs, a blind batch, reference labels and authored answers. No credentials, model calls or downloads are involved.
+Run from the repository root with the [environment active](../README.md#run-locally). Pick a new folder. The builder creates three fictional PNGs, a blind batch, reference labels and authored answers. No credentials, model calls or downloads are involved.
 
 ```sh
 python examples/benchmark/build.py private/benchmark-demo

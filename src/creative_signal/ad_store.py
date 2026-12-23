@@ -1,0 +1,1244 @@
+"""Keep many ads, their versions and daily results in a workspace. No network access.
+
+`plan` works out the new state without writing. `Store.commit` saves one ad at a time,
+each whole or not at all, so an import that stopped continues when it is run again.
+Meta's IDs stay in ids.json. Everything else uses names such as ad-001.
+"""
+
+import csv
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import tempfile
+import unicodedata
+from copy import deepcopy
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from itertools import zip_longest
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageOps
+
+from .ad_folder import PICTURES, stop
+from .ad_groups import labels, sums
+from .contracts import NOT_SORTED, read
+from .intake import mp4, now
+from .learning import write_current
+from .shapes import same_picture
+from .metrics import COLUMNS, GROUP_FIELDS
+from .problems import listed
+from .review import check, clean, fingerprint
+
+LIMIT = 500  # The most ads a batch holds.
+SAVED_AGAIN = 20  # Out of 255. How much one spot changes when a JPEG is saved again.
+SETTLED = 28  # Meta says a day's results stop changing after this many days.
+WORDS = {
+    "headline": "Headline",
+    "text": "Post text",
+    "button": "Button",
+    "host": "Link",
+}
+ANSWERS = {"question": "Question", "market": "Market", "goal": "Goal"}
+ABOUT = ("permission", "question", "market", "goal", "layout", "format", "changed")
+SOFT = {"Permission", "Version start date"}  # These don't hold an ad back.
+GOALS = ("awareness", "consideration", "conversion", "retention")
+NUMBERS = ("spend", "impressions", "clicks")
+ORIGIN = "Imported from an ad that already ran. Nobody recorded what it was testing."
+
+
+@dataclass
+class State:
+    ids: dict
+    settings: dict
+    records: dict
+
+
+@dataclass
+class Plan(State):
+    files: dict = field(default_factory=dict)
+    new: list = field(default_factory=list)
+    edited: list = field(default_factory=list)
+    totals: dict = field(default_factory=dict)
+    here: set = field(default_factory=set)  # The ads this folder is about.
+    alike: set = field(default_factory=set)  # Pictures saved again, by their look.
+    replaced: int = 0
+    older: int = 0
+    read_on: str = ""
+    counted: str = ""  # What the results were before, if they count another thing now.
+    unsure: dict = field(default_factory=dict)  # Ads with days nobody has a number for.
+    earlier: str = ""  # The first of such days before this file starts.
+    apart: list = field(default_factory=list)  # Ads to ask about: is it one idea?
+    words_from: str = ""  # When an ads.csv that was here before was read first.
+    code: str = ""
+
+    def key(self, name):
+        """Ties a row of the sheet to one ad, without showing Meta's ID."""
+        ident = next((i for i, n in self.ids["ads"].items() if n == name), "")
+        return "k-" + hashlib.sha256(ident.encode()).hexdigest()[:10]
+
+
+@dataclass
+class Built:
+    ads: list
+    batch: dict | None
+    delivery: str | None
+    left_out: Decimal  # Spend of ads that need something first.
+
+
+def _dump(value):
+    return json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False) + "\n"
+
+
+class Store:
+    def __init__(self, workspace):
+        self.root = Path(workspace).resolve() / "ads"
+        self.media = self.root / "media"
+
+    def load(self):
+        for folder in (self.root, self.media, self.root / "records"):
+            check(
+                not folder.is_symlink(),
+                "The ads folder in your workspace has to be an ordinary folder.",
+            )
+        ids, settings = self.root / "ids.json", self.root / "settings.json"
+        return State(
+            read(ids) if ids.exists() else {"ads": {}, "campaigns": {}, "adsets": {}},
+            read(settings) if settings.exists() else {},
+            {
+                path.stem: read(path)
+                for path in sorted((self.root / "records").glob("ad-*.json"))
+            },
+        )
+
+    def sheet(self):
+        """What the kit last wrote in to-fix.csv."""
+        path = self.root / "sheet.json"
+        return read(path) if path.exists() else {}
+
+    def _keep(self, source, part):
+        """Copy a picture under its fingerprint, whole or not at all."""
+        target = self.media / part["file"]
+        if target.exists():
+            return
+        with tempfile.TemporaryDirectory(dir=self.root, prefix=".copy-") as folder:
+            copy = Path(folder) / "file"
+            shutil.copyfile(source, copy)
+            with copy.open("rb") as file:
+                same = hashlib.file_digest(file, "sha256").hexdigest() == part["sha256"]
+            check(same, "A picture changed while it was being saved. Run it again.")
+            os.replace(copy, target)
+
+    def commit(self, planned):
+        for folder in (self.root, self.media, self.root / "records"):
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # The names come first. A stopped import then gives every ad the same name.
+        write_current(self.root / "ids.json", _dump(planned.ids))
+        write_current(self.root / "settings.json", _dump(planned.settings))
+        for name, record in planned.records.items():
+            for version in record["versions"]:
+                others = [other["part"] for other in version.get("others", [])]
+                for part in filter(None, version["parts"] + others):
+                    if source := planned.files.get(part["sha256"]):
+                        self._keep(source, part)
+            write_current(self.root / "records" / f"{name}.json", _dump(record))
+
+
+# Reading pictures
+
+
+def _inspect(path):
+    """A picture's fingerprint, or None with the reason it can't be used."""
+    if path.suffix.lower() not in PICTURES:
+        return None, "can’t be read. Use PNG, JPEG, WebP or MP4."
+    video = path.suffix.lower() == ".mp4"
+    try:
+        values = mp4(path) if video else dict(**fingerprint(path), duration_ms=None)
+    except (ValueError, OSError, Image.DecompressionBombError) as exc:
+        reason = "can’t be read. Save it again as PNG or JPEG."
+        if video:
+            reason = "can’t be read. Check the MP4, and that ffprobe is installed."
+        elif "single image" in str(exc):
+            reason = "is animated or has over 40 million pixels."
+        return None, reason
+    return dict(
+        values,
+        media="video" if video else "image",
+        file=values["sha256"] + path.suffix.lower(),
+    ), None
+
+
+def _plain(text):
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def looks_same(a, b):
+    """The same picture saved again differs a little everywhere, an edit a lot somewhere."""
+    with Image.open(a) as one, Image.open(b) as two:
+        one, two = (ImageOps.exif_transpose(i).convert("RGB") for i in (one, two))
+    # A quarter of the size smooths out what saving does, and keeps small print.
+    size = [max(1, min(sides) // 4) for sides in zip(one.size, two.size)]
+    small = [i.resize(size, Image.Resampling.BOX) for i in (one, two)]
+    difference = ImageChops.difference(*small)
+    exact = {path.suffix.lower() for path in (a, b)} == {".png"}
+    limit = 4 if exact else SAVED_AGAIN
+    return max(high for _, high in difference.getextrema()) <= limit
+
+
+# Planning
+
+
+def _new_version(n, today):
+    return dict(
+        n=n,
+        **dict.fromkeys(WORDS, ""),
+        parts=[],
+        problems=[],
+        cards=[],
+        **dict.fromkeys((*ANSWERS, "permission", "layout", "format"), ""),
+        changed=None,
+        fixed=[],
+        source=dict(**dict.fromkeys(WORDS, ""), parts=[], cards=[]),
+        first_seen=today,
+        last_seen=None,
+        vision=None,
+    )
+
+
+def _same_words(a, b):
+    return _plain(a) == _plain(b)
+
+
+# The labels that say what an ad is about.
+IDEAS = {"need", "intended_audience", "messaging_theme"}
+# Names the kit gives to files from Meta. Another name there is another picture.
+META_NAME = re.compile(r"[a-f0-9]{32}|video-[0-9]+|creative-[0-9]+-[0-9]+")
+
+
+def _from_meta(*names):
+    """The plain names, if all of these are Meta's own."""
+    plain = [name.rpartition(".")[0] for name in names]
+    return plain if all(map(META_NAME.fullmatch, plain)) else None
+
+
+def _same_file(new, old):
+    """Meta gives one name to one picture, however it's saved."""
+    known = _from_meta(new, old)
+    return bool(known) and known[0] == known[1]
+
+
+def _other_file(new, old, part, before):
+    """Another picture by its name, when there's no picture to compare."""
+    if part and before or not new or not old or new == old:
+        return False
+    if known := _from_meta(new, old):
+        return known[0] != known[1]
+    return bool(before and not part)
+
+
+def _still_shown(version, row, parts):
+    """If the file proves these pictures. One that is gone now proves nothing."""
+    names = version["source"].get("names", [])
+    pairs = zip_longest(version["parts"], parts, names, row["names"], fillvalue="")
+    return all(new or not old or _same_file(b, a) for old, new, a, b in pairs)
+
+
+class _Planner:
+    def __init__(self, store, brand, today):
+        self.store, self.brand, self.today = store, brand, today
+        state = store.load()
+        self.plan = Plan(state.ids, deepcopy(state.settings), deepcopy(state.records))
+        self.sheet = store.sheet()
+        self.seen, self.wrong, self.open, self.now = {}, [], [], None
+        self.uncounted = []  # Days where Meta gave no number of results.
+        self.again = False  # If this ads.csv was read before.
+
+    def parts(self, row):
+        """The row's pictures. A missing or unreadable one keeps its place."""
+        parts, problems = [], []
+        for path in row["files"]:
+            if path and path not in self.seen:
+                self.seen[path] = _inspect(path)
+            part, problem = self.seen[path] if path else (None, None)
+            if part:
+                self.plan.files.setdefault(part["sha256"], path)
+            parts.append(part)
+            problems.append(problem)
+        return parts, problems
+
+    def _path(self, part):
+        kept = self.store.media / part["file"]
+        return kept if kept.exists() else self.plan.files.get(part["sha256"])
+
+    def _same_part(self, new, old, source):
+        if not new or not old or new["sha256"] in (old["sha256"], source):
+            return True
+        if new["media"] != "image" or old["media"] != "image":
+            return False
+        shape = new["width"] * old["height"] / (new["height"] * old["width"])
+        if abs(shape - 1) > 0.02 or not looks_same(self._path(new), self._path(old)):
+            return False
+        self.plan.alike.add(self.now)
+        return True
+
+    def same(self, version, row, parts):
+        """Whether a row still describes this version. An empty cell says nothing."""
+        source = version["source"]
+        was, kind = source.get("format") or version["format"], row["format"]
+        if was and kind and was != kind and UNSURE & {was, kind}:
+            if "format" not in version["fixed"]:
+                return False
+        names = [*zip(row["names"], source.get("names", []))]
+        if any(
+            _other_file(*pair, new, old)
+            for pair, new, old in zip(names, parts, version["parts"])
+        ):
+            return False
+        both = row["names"], source.get("names") or []
+        before = [other["name"] for other in version.get("others", [])]
+        others = [name for name, _ in row["others"]]
+        if all(both) and _from_meta(*both[0], *both[1], *before, *others):
+            if sorted(_from_meta(*before)) != sorted(_from_meta(*others)):
+                return False
+        for key in WORDS:
+            known = [text for text in (version[key], source[key]) if text]
+            if row[key] and known and not any(_same_words(row[key], t) for t in known):
+                return False
+        cards = [[*map(_plain, c)] for c in (version["cards"], source["cards"]) if c]
+        if row["cards"] and cards and [*map(_plain, row["cards"])] not in cards:
+            return False
+        if not parts or not version["parts"]:
+            return True
+        if len(parts) != len(version["parts"]):
+            return len(parts) == len(source["parts"]) and all(
+                not p or p["sha256"] == s for p, s in zip(parts, source["parts"])
+            )
+        known = source["parts"] + [None] * len(parts)
+        names += [("", "")] * len(parts)
+        return all(
+            _same_file(*pair) or self._same_part(new, old, was)
+            for pair, new, old, was in zip(names, parts, version["parts"], known)
+        )
+
+    def record(self, ident):
+        names = self.plan.ids["ads"]
+        if ident not in names:
+            names[ident] = f"ad-{len(names) + 1:03d}"
+        name = names[ident]
+        if name not in self.plan.records:
+            self.plan.new.append(name)
+            self.plan.records[name] = dict(
+                schema="creative-signal/ad-v1",
+                ad=name,
+                name="",
+                running=None,
+                campaign="",
+                adset="",
+                versions=[],
+                days={},
+            )
+        self.plan.here.add(name)
+        self.now = name
+        return self.plan.records[name]
+
+    def short(self, kind, name, key):
+        """A campaign's own name, as the board's short names allow. Drop long IDs."""
+        known = self.plan.ids[kind]
+        if key not in known:
+            text = unicodedata.normalize("NFKD", re.sub(r"[0-9]{8,}", "", name))
+            text = text.encode("ascii", "ignore").decode().lower()
+            text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:50].strip("-")
+            base = text if re.match("[a-z]", text) else f"{kind[:-1]}-{text}".strip("-")
+            taken, short, n = set(known.values()), base, 1
+            while short in taken:
+                n += 1
+                short = f"{base}-{n}"
+            known[key] = short
+        return known[key]
+
+    def about(self, record, row):
+        for key in ("name", "campaign", "adset"):
+            record[key] = row[key] or record[key]
+        if row["running"] is not None:
+            record["running"] = row["running"]
+
+    def answer(self, row, file):
+        """Take a question, market or layout the way a person writes it."""
+        lists = {
+            "question": _questions(self.brand),
+            "market": self.brand["locations"],
+            "layout": self.brand["placements"],
+        }
+        found = {}
+        for key, choices in lists.items():
+            said = clean(row[key])
+            match = next(
+                (
+                    name
+                    for name in choices
+                    if said == clean(name)
+                    or (key == "question" and said == clean(choices[name]))
+                ),
+                "",
+            )
+            if said and not match:
+                title = "Layout" if key == "layout" else ANSWERS[key]
+                self.wrong.append(
+                    f"{file}, row {row['line']}: {title} should be"
+                    f" {listed(choices, 'or')}."
+                    if choices
+                    else f"{file}, row {row['line']}: Leave {title} empty for now."
+                )
+            found[key] = match
+        found["goal"] = row["goal"] if row["goal"] in GOALS else ""
+        return {**row, **found}
+
+    def describe(self, version, row, *, fix=False):
+        """Take the answers a row gives. What a person fixed by hand stays."""
+        for key in ABOUT:
+            if not row[key] or (fix and row[key] == version[key]):
+                continue
+            no = key == "permission" and row[key] == "restricted"
+            if fix or no or key not in version["fixed"]:
+                version[key] = row[key]
+            if fix and key not in version["fixed"]:
+                version["fixed"].append(key)
+
+    def _add(self, record, place, seen):
+        versions = record["versions"]
+        version = _new_version(max((v["n"] for v in versions), default=0) + 1, seen)
+        if versions:
+            near = versions[max(place - 1, 0)]
+            for key in ANSWERS:
+                version[key] = near[key]
+            # New words or pictures need a new look at the permission.
+            version["format"] = near["format"] if near["format"] in UNSURE else ""
+            if record["ad"] not in self.plan.edited:
+                self.plan.edited.append(record["ad"])
+        versions.insert(place, version)
+        return version
+
+    def _match(self, versions, row, parts):
+        return next((v for v in versions if self.same(v, row, parts)), None)
+
+    def _take(self, version, row, parts, problems):
+        for key in WORDS:
+            version[key] = version[key] or row[key]
+            version["source"][key] = row[key] or version["source"][key]
+        # Another page of the same site is no new version. The newest one counts.
+        version["page"] = row["page"] or version.get("page", "")
+        for key in ("names", "format"):
+            version["source"][key] = row[key] or version["source"].get(key, row[key])
+        version["cards"] = version["cards"] or row["cards"]
+        version["source"]["cards"] = row["cards"] or version["source"]["cards"]
+        if parts:
+            old = version["parts"] or [None] * len(parts)
+            if len(old) == len(parts):
+                version["parts"] = [o or p for o, p in zip(old, parts)]
+                version["problems"] = [
+                    None if have else problem
+                    for have, problem in zip(version["parts"], problems)
+                ]
+            version["source"]["parts"] = [p and p["sha256"] for p in parts]
+        if row["single"]:
+            version.pop("others", None)
+        self._place(version, row["others"])
+        self.describe(version, row)
+
+    def _place(self, version, others):
+        """The pictures of other placements, and if each is the same one reshaped."""
+        first = next((p for p in version["parts"] if p), None)
+        known = {other["name"]: other for other in version.get("others", [])}
+        found = []
+        for name, path in others:
+            part = self.parts(dict(files=[path]))[0][0]
+            old = known.get(name) or dict(part=None, beside=None, same=None)
+            part, same = part or old["part"], None
+            film = Path(name).suffix.lower() in (".mp4", ".mov")
+            if first and (first["media"] == "video") != film:
+                same = False
+            elif part and first and first["media"] == "image":
+                pair = [part["sha256"], first["sha256"]]
+                same = old["same"]
+                if old["beside"] != pair:
+                    same = same_picture(self._path(first), self._path(part))
+            beside = part and first and [part["sha256"], first["sha256"]]
+            other = dict(name=name, part=part, beside=beside, same=same)
+            if "told" in old and old["beside"] == beside:
+                other["told"] = old["told"]  # What a person said about these two.
+            found.append(other)
+        self._link(found)
+        if found:
+            version["others"] = found
+
+    def _link(self, others):
+        """A shape that looks like a shape of the ad's picture is that picture too."""
+        linked = [other for other in others if other["same"]]
+        for near in linked:  # It grows while it runs.
+            for other in others:
+                pair = other["part"], near["part"]
+                if other["same"] or not all(p and p["media"] == "image" for p in pair):
+                    continue
+                if same_picture(*map(self._path, pair)):
+                    other["same"] = True
+                    linked.append(other)
+
+    def ad(self, rows, seen):
+        """One row is the ad as it is now. Several rows are its history, in order."""
+        record = self.record(rows[0]["id"])
+        versions, last, before, sure = record["versions"], None, None, True
+        if len(rows) > 1 and rows[0]["changed"] and not all(r["changed"] for r in rows):
+            self.wrong.append(
+                f"ads.csv, row {rows[0]['line']}: Put the versions of an ad oldest"
+                " first, and give each newer one its Version start date."
+            )
+            return
+        place = 0
+        for row in rows:
+            self.about(record, row)
+            parts, problems = self.parts(row)
+            if last and row["names"] == before and self.same(last, row, parts):
+                row = {**row, "changed": ""}  # The same row twice.
+                version = last
+            elif len(rows) == 1:
+                stale = versions and seen < versions[-1]["first_seen"]
+                look = versions[::-1] if stale else versions[-1:]
+                version = self._match(look, row, parts)
+                place = len(versions)
+                if self.again and versions and not version:
+                    # The file is the same, so the picture beside it is what's new.
+                    seen, stale = self.today, False
+                if stale and not version:  # An older export of words that are gone.
+                    later = (v["first_seen"] > seen for v in versions)
+                    place = list(later).index(True)
+            else:
+                version = self._match(versions[place:], row, parts)
+                if not version and row is rows[-1]:
+                    place = len(versions)
+            version = version or self._add(record, place, seen)
+            place = versions.index(version) + 1
+            sure = _still_shown(version, row, parts)
+            self._take(version, row, parts, problems)
+            last, before = version, row["names"]
+        if sure and (last is versions[-1] or last["last_seen"] is None):
+            last["last_seen"] = max(last["last_seen"] or seen, seen)
+
+    def fix(self, row):
+        """A row of to-fix.csv corrects the version it names."""
+        where = f"to-fix.csv, row {row['line']}: "
+        record = self.plan.records.get(row["ad"])
+        version = record and next(
+            (v for v in record["versions"] if v["n"] == row["version"]), None
+        )
+        key = row["raw"].get("key")
+        if key and key != self.plan.key(row["ad"]):
+            self.wrong.append(
+                where + "This sheet belongs to another workspace. Delete it, or use its"
+                " own workspace."
+            )
+            return
+        if not version:
+            self.wrong.append(where + "There is no such ad and version here.")
+            return
+        # The kit wrote answers it already had into the sheet. Only what a person
+        # changed since then is a correction.
+        wrote = self.sheet.get(f"{row['ad']}|{row['version']}", {})
+        same = {k for k, cell in row["raw"].items() if wrote.get(k) == cell}
+        empty = {"files": [], "cards": [], "changed": ""}
+        for name in same & (row.keys() - {"ad", "version"}):
+            row[name] = empty.get(name, "")
+        if "link" in same:
+            row["host"] = row["page"] = ""
+        if "status" in same:
+            row["running"] = None
+        row = self.answer(row, "to-fix.csv")
+        self.plan.here.add(row["ad"])
+        self.about(record, row)
+        before = [version[key] for key in WORDS] + [version["parts"]]
+        for name in (*WORDS, "page"):
+            version[name] = row[name] or version.get(name, "")
+        parts, problems = self.parts(row)
+        have = {p["sha256"] for p in version["parts"] if p}
+        holes = [i for i, part in enumerate(version["parts"]) if not part]
+        if parts and len(parts) == len(holes) < len(version["parts"]):
+            kept, wrong = list(version["parts"]), list(version["problems"])
+            for place, part, problem in zip(holes, parts, problems):
+                kept[place], wrong[place] = part, problem
+            version["parts"], version["problems"] = kept, wrong
+        elif len(parts) >= len(version["parts"]):
+            if parts:
+                version["parts"], version["problems"] = parts, problems
+        elif parts and not all(p and p["sha256"] in have for p in parts):
+            self.wrong.append(
+                where + f"Give all {len(version['parts'])} files in card order, or only"
+                " the missing ones."
+            )
+        if before != [version[key] for key in WORDS] + [version["parts"]]:
+            version["vision"] = None  # The labels were for other words or pictures.
+        self.describe(version, row, fix=True)
+
+    def recount(self, result, read_on, none=False):
+        """Another result or another counting rule replaces the first. Never mix them."""
+        settings = self.plan.settings
+        before = settings.get("result")
+        if result == before or not (result or none):
+            return
+        check(
+            none
+            or all(
+                day["read_on"] <= read_on
+                for record in self.plan.records.values()
+                for day in record["days"].values()
+            ),
+            f"These results count {counted_as(result)}, but the file is older than what"
+            f" is saved, which counts {counted_as(before)}. Export it again.",
+        )
+        settings["result"] = result
+        if not result:
+            settings.pop("result")
+            settings.pop("attribution", None)
+        for record in self.plan.records.values():
+            for day in record["days"].values():
+                if day["leads"] is not None or before:
+                    self.plan.counted = counted_as(before)
+                day.update(leads=None, qualified=None)
+                for mark in ("unknown", "said"):
+                    day.pop(mark, None)
+
+    def results(self, rows, read_on):
+        check(
+            all(r["day"] <= read_on for r in rows),
+            "Some results are for days after the day they were read. Check the dates"
+            " and --read-on.",
+        )
+        for row in rows:
+            record = self.record(row["id"])
+            if not record["versions"]:
+                record["versions"].append(_new_version(1, read_on))
+            old = record["days"].get(row["day"], {})
+            day = {k: row.get(k, old.get(k)) for k in (*NUMBERS, "leads", "qualified")}
+            if day["clicks"] is None and day["impressions"] is not None:
+                if old.get("clicks") == 0:  # A zero that was proven before stays.
+                    day.update(clicks=0, zero=True)
+            if day["leads"] is None and old.get("said"):
+                day.update(leads=0, said=True)  # A person looked it up.
+            if "leads" in row and day["leads"] is None:
+                day["unknown"] = True  # Someone asked, and got no number.
+            differs = old and any(
+                day[k] != old[k] for k in day if k not in ("zero", "unknown", "said")
+            )
+            if old and old["read_on"] > read_on:
+                self.plan.older += bool(differs)
+                continue
+            self.plan.replaced += bool(differs)
+            record["days"][row["day"]] = saved = dict(day, read_on=read_on)
+            if saved.get("unknown"):
+                self.uncounted.append(saved)
+            if saved["clicks"] is None and saved["impressions"] is not None:
+                self.open.append(saved)
+            total, open_ = self.plan.unsure.get(record["ad"], (0, False))
+            self.plan.unsure[record["ad"]] = (
+                total + (saved["leads"] or 0),
+                open_ or bool(saved.get("unknown")),
+            )
+        start = min((r["day"] for r in rows), default="")
+        for record in self.plan.records.values():
+            record["days"] = dict(sorted(record["days"].items()))
+            before = [d for d, v in record["days"].items() if v.get("unknown")]
+            first = min((d for d in before if d < start), default="")
+            self.plan.earlier = min(
+                filter(None, (self.plan.earlier, first)), default=""
+            )
+        self.plan.unsure = {
+            ad: n for ad, (n, open_) in self.plan.unsure.items() if open_
+        }
+
+    def order(self):
+        """A later version can't start before an earlier one."""
+        for record in self.plan.records.values():
+            dates = [v["changed"] for v in record["versions"] if v["changed"]]
+            if dates != sorted(set(dates)):
+                self.wrong.append(
+                    f"{record['ad']}: Put its versions oldest first, and give each a"
+                    " later start date than the one before it."
+                )
+
+
+def counted_as(result):
+    return f"{result['name']} ({result['rule']})" if result else "leads"
+
+
+def _questions(brand):
+    return {k: v for k, v in brand["needs"].items() if k != NOT_SORTED}
+
+
+def filled(records, brand):
+    """Records with the answers an ad shares with its campaign, worked out each time.
+
+    One answer in a campaign counts for its other ads. Two answers don't.
+    """
+    records = deepcopy(records)
+    only = {
+        "question": set(_questions(brand)),
+        "market": set(brand["locations"]),
+        "goal": set(),
+    }
+    for key in ANSWERS:
+        given = {}
+        for record in records.values():
+            own = {v[key] for v in record["versions"] if v[key]}
+            if record["campaign"]:
+                given.setdefault(record["campaign"], set()).update(own)
+        for record in records.values():
+            own = {v[key] for v in record["versions"] if v[key]}
+            for options in (own, given.get(record["campaign"], set()), only[key]):
+                if len(options) == 1:
+                    for version in record["versions"]:
+                        version[key] = version[key] or next(iter(options))
+                    break
+    return records
+
+
+def plan(
+    store,
+    folder,
+    brand,
+    *,
+    today,
+    read_on=None,
+    permission=False,
+    zeros=False,
+    currency=None,
+    timezone=None,
+    attribution=None,
+    none=False,
+    same=None,
+):
+    """`none` means that the person wants no leads or purchases counted.
+
+    `same` is what they said of pictures that look different: yes, no or some names.
+    """
+    work = _Planner(store, brand, today)
+    planned, settings = work.plan, work.plan.settings
+    each = read_on if isinstance(read_on, dict) else {}
+    read_on = None if each else read_on
+    try:
+        good = not read_on or date.fromisoformat(read_on).isoformat() == read_on
+    except ValueError:
+        good = False
+    check(good, "The day in --read-on should look like 2026-10-31.")
+    check(not read_on or read_on <= today, "The day in --read-on is later than today.")
+    # A file that was here before is as old as it was then, however often it's used.
+    known, seen = settings.setdefault("read", {}), {}
+    for name in ("ads", "results"):
+        digest = folder.digests.get(name)
+        seen[name] = read_on or each.get(name) or known.get(digest, today)
+        if name == "ads" and digest in known and not read_on and not each:
+            work.again = True
+        if digest:
+            known[digest] = seen[name]
+    planned.read_on = seen["results"]
+    if work.again and seen["ads"] < seen["results"]:
+        planned.words_from = seen["ads"]
+    code = folder.currency or currency or settings.get("currency")
+    if folder.results:
+        check(
+            code and re.fullmatch("[A-Z]{3}", code),
+            "Which currency is the spend in? Add it, such as --currency USD.",
+        )
+        check(
+            code == settings.get("currency", code) and code == (currency or code),
+            f"These results are in {code}, but"
+            f" {settings.get('currency') or currency} was used before. Keep each"
+            " currency in its own workspace.",
+        )
+        settings["currency"] = code
+    settings["timezone"] = timezone or settings.get("timezone", "UTC")
+    named = settings.get("result")
+    check(
+        folder.result or not folder.leads or not named,
+        "results.csv has leads, but not which ones. The saved results are"
+        f" {counted_as(named)}. If these are the same, call the column Results"
+        f" ({named and named['name']}, {named and named['rule']}).",
+    )
+    work.recount(folder.result, seen["results"], none and not folder.leads)
+    if folder.result and not attribution:
+        rule = re.sub(r"[^a-z0-9]+", "-", folder.result["rule"].lower()).strip("-")
+        attribution = f"counted-{rule}".strip("-")
+    settings["attribution"] = attribution or settings.get(
+        "attribution", "ads-manager-setting"
+    )
+    # Corrections first. A corrected ads.csv then matches the corrected version.
+    for row in folder.fixes:
+        work.fix(row)
+    history = {}
+    for row in folder.ads:
+        history.setdefault(row["id"], []).append(work.answer(row, "ads.csv"))
+    for rows in history.values():
+        work.ad(rows, seen["ads"])
+    work.results(folder.results, seen["results"])
+    work.order()
+    stop(work.wrong)
+    for record in planned.records.values():
+        if record["campaign"]:
+            campaign = work.short("campaigns", record["campaign"], record["campaign"])
+            if record["adset"]:
+                work.short("adsets", record["adset"], f"{campaign}|{record['adset']}")
+    check(
+        sum(len(r["versions"]) for r in planned.records.values()) <= LIMIT,
+        f"A workspace holds up to {LIMIT} ad versions. Split these ads over more"
+        " workspaces.",
+    )
+    planned.totals = _file_totals(folder.results, folder.leads)
+    text = _dump([planned.ids, planned.settings, planned.records])
+    # The code stands for what the person looked at. Their two answers come after it.
+    planned.code = hashlib.sha256(text.encode()).hexdigest()[:16]
+    for name in planned.here if permission else ():
+        for version in planned.records[name]["versions"]:
+            version["permission"] = version["permission"] or "documented"
+    for day in work.open if zeros else ():
+        day.update(clicks=0, zero=True)
+    for day in work.uncounted if zeros else ():
+        day.update(leads=0, said=True)
+        day.pop("unknown")
+        planned.unsure = {}
+    planned.apart = _same_idea(planned.records, same)
+    return planned
+
+
+def _file_totals(rows, leads=False):
+    if not rows:
+        return {}
+    return dict(
+        first_day=min(r["day"] for r in rows),
+        last_day=max(r["day"] for r in rows),
+        rows=len(rows),
+        spend=format(sum(Decimal(r["spend"] or 0) for r in rows), "f"),
+        impressions=sum(r["impressions"] or 0 for r in rows),
+        outbound_clicks=sum(r["clicks"] or 0 for r in rows),
+        empty_cells=sum(r[k] is None for r in rows for k in NUMBERS),
+        **({"results": sum(r["leads"] or 0 for r in rows)} if leads else {}),
+    )
+
+
+# Building what the kit's other pages read
+
+
+def owner(versions, day):
+    """Which version ran that day. None for the day of a change, or if nobody knows."""
+    current = versions[0]
+    if current["changed"] and day <= current["changed"]:
+        return None
+    for before, after in zip(versions, versions[1:]):
+        if after["changed"]:
+            if day == after["changed"]:
+                return None
+            if day < after["changed"]:
+                return current
+        else:
+            seen = before["last_seen"] or ""
+            if day < seen:
+                return current
+            if day <= after["first_seen"]:
+                return None
+        current = after
+    return current
+
+
+# Meta gives one total for these, and nobody can tell what people saw.
+UNSURE = {"mixed", "placed"}
+
+
+def unsure(version):
+    """Why this ad can't be compared, or None: a mix, or two different pictures."""
+    if version["format"] in UNSURE:
+        return version["format"]
+    apart = any(not _told(version, other) for other in _different(version))
+    return "apart" if apart else None
+
+
+def _different(version):
+    return [other for other in version.get("others", []) if other["same"] is False]
+
+
+def _told(version, other):
+    """What a person said about these two pictures. Nothing if one has changed."""
+    first = next((p for p in version["parts"] if p), None)
+    pair = other["part"] and first and [other["part"]["sha256"], first["sha256"]]
+    return other.get("told") if pair and other["beside"] == pair else None
+
+
+def confirmed(version):
+    """If a person said that pictures that look different are one ad idea."""
+    found = _different(version)
+    return bool(found) and not unsure(version)
+
+
+def _open(version):
+    """The pictures a person can answer for. Not other words, a mix or a video."""
+    found = _different(version)
+    pictures = [*version["parts"], *(other["part"] for other in found)]
+    if version["format"] in UNSURE or not all(
+        part and part["media"] == "image" for part in pictures
+    ):
+        return []
+    return found
+
+
+def _same_idea(records, answer):
+    """Keep one answer for all ads, or a yes for the ads someone names."""
+    ads = {
+        name: [(v, _open(v)) for v in record["versions"] if _open(v)]
+        for name, record in records.items()
+    }
+    waiting = lambda name: any(
+        _told(version, other) is None for version, found in ads[name] for other in found
+    )
+    ask = [name for name in ads if waiting(name)]
+    titles = [record["name"].casefold() for record in records.values()]
+    called = {
+        name: title
+        if (title := record["name"]) and titles.count(title.casefold()) == 1
+        else " ".join(filter(None, [title, f"({name})" if title else name]))
+        for name, record in records.items()
+    }
+    if not answer:
+        return [called[name] for name in ask]
+    first = answer[0].casefold() if len(answer) == 1 else ""
+    yes, no = [], ask
+    if first == "yes":
+        yes, no = ask or [name for name in ads if ads[name]], []
+    elif first != "no":
+        for said in answer:
+            key = " ".join(said.split()).casefold()
+            match = [
+                name
+                for name, record in records.items()
+                if key in (name, record["name"].casefold(), called[name].casefold())
+            ]
+            check(match, f"There is no ad called {said}.")
+            check(
+                len(match) == 1,
+                f"More than one ad is called {said}. Use its short name:"
+                f" {', '.join(match[:10])}.",
+            )
+            check(
+                ads[match[0]],
+                f"{said} isn’t left out for a picture that looks different, so there"
+                " is nothing to confirm.",
+            )
+            yes += match
+    for name in {*yes, *no}:
+        for version, found in ads[name]:
+            for other in found:
+                first = version["parts"][0]["sha256"]
+                other.update(told=name in yes, beside=[other["part"]["sha256"], first])
+    return []
+
+
+def _format(version):
+    if version["format"]:
+        return version["format"]
+    parts = version["parts"]
+    if len(parts) > 1:
+        return "carousel"
+    return "video" if parts and parts[0] and parts[0]["media"] == "video" else "static"
+
+
+def _picture_gap(version, kind):
+    parts, problems = version["parts"], version["problems"]
+    thing = "video" if kind == "video" else "picture"
+    if not parts:
+        return f"Add the {thing}."
+    for place, (part, problem) in enumerate(zip(parts, problems), 1):
+        which = f"for card {place}" if len(parts) > 1 else ""
+        if problem:
+            return f"The {thing} {which} {problem}".replace("  ", " ")
+        if not part:
+            return f"Add the {thing} {which}".strip() + "."
+    if kind == "carousel" and len(parts) < 2:
+        return "Add the other cards."
+    fits = {
+        "static": len(parts) == 1 and parts[0]["media"] == "image",
+        "video": len(parts) == 1 and parts[0]["media"] == "video",
+    }
+    if not fits.get(kind, True):
+        return "The format doesn’t fit the files. Correct one of them."
+    return None
+
+
+def gaps(version, brand, *, first=True):
+    """What is missing, as the column to fill and a sentence for a person."""
+    kind, found = _format(version), []
+    if unsure(version):  # Only what its spend needs to count.
+        if version["goal"] not in GOALS:
+            found.append(("Goal", f"Pick the goal: {listed(GOALS, 'or')}."))
+        return found
+    picture = _picture_gap(version, kind)
+    if picture:
+        found.append(("Files", picture))
+    for key, title in WORDS.items():
+        if not version[key]:
+            none = "" if key in ("headline", "text") else ", or write none"
+            found.append((title, f"Add the {title.lower()}{none}."))
+    choices = {
+        "question": _questions(brand),
+        "market": brand["locations"],
+        "goal": GOALS,
+    }
+    if not choices["question"]:
+        choices.pop("question")  # Nobody wrote the questions yet. That can wait.
+    elif NOT_SORTED in brand["needs"] and not version["question"]:
+        choices.pop("question")
+    names = {"question": "customer question", "market": "market", "goal": "goal"}
+    for key, title in ANSWERS.items():
+        if key in choices and version[key] not in choices[key]:
+            found.append(
+                (title, f"Pick the {names[key]}: {listed(choices[key], 'or')}.")
+            )
+    if not version["permission"]:
+        found.append(("Permission", "Say if you may use the picture: yes or no."))
+    if not first and not version["changed"]:
+        found.append(
+            ("Version start date", "Add the day this version started, if you know it.")
+        )
+    return found
+
+
+def _layout(version, brand):
+    """The chosen layout, or the one closest to the first picture's shape."""
+    if version["layout"] in brand["placements"]:
+        return version["layout"]
+    part = version["parts"][0]
+    shape = part["width"] / part["height"]
+    return min(
+        brand["placements"],
+        key=lambda name: abs(
+            brand["placements"][name]["width"] / brand["placements"][name]["height"]
+            - shape
+        ),
+    )
+
+
+def revision(record, version):
+    return record["ad"] + (f"-v{version['n']}" if version["n"] > 1 else "")
+
+
+def _unit(record, version, brand, status, last):
+    market = version["market"]
+    return dict(
+        concept_id=record["ad"],
+        execution_id=record["ad"],
+        revision_id=revision(record, version),
+        location_id=market,
+        parent_revision_id=None,
+        experiment="none",
+        status=status,
+        last_delivery=last,
+        intent=dict(
+            need=version["question"] or NOT_SORTED,
+            objective=version["goal"],
+            hypothesis=ORIGIN,
+        ),
+        placement=_layout(version, brand),
+        format=_format(version),
+        completeness="full",
+        copy=dict(
+            primary=version["text"],
+            headline=version["headline"],
+            cta=version["button"],
+            host=brand["locations"][market]["host"]
+            if version["host"] == "none"
+            else version["host"],
+            claim_refs=[],
+        ),
+        checks=dict(
+            rights=version["permission"] or "unknown",
+            mark=None,
+            claim_review="needs_review",
+        ),
+        parts=[
+            dict(
+                part=n,
+                asset_id="file-" + p["sha256"],
+                regions=[],
+                **{k: p[k] for k in ("media", "sha256", "dhash64")},
+                **{k: p[k] for k in ("width", "height", "duration_ms")},
+            )
+            for n, p in enumerate(version["parts"], 1)
+        ],
+        vision=version["vision"],
+        vectors=dict(visual=None, message=None, joint=None),
+    )
+
+
+def _status(record, version, days, today, brand):
+    if not days:
+        return "draft"
+    if record["running"] and version is record["versions"][-1]:
+        return "active"
+    age = (date.fromisoformat(today) - date.fromisoformat(days[-1])).days
+    return "recent" if age < brand["policy"]["recent_days"] else "archived"
+
+
+def _spend(days):
+    return sum((Decimal(d["spend"] or 0) for d in days), Decimal(0))
+
+
+def _outcome(days):
+    """How many results, on how many days, and what those days cost."""
+    known = [d for d in days if d["leads"] is not None]
+    unknown = sum(bool(d.get("unknown")) for d in days)
+    many = sum(d["leads"] for d in known)
+    # A day without a number can hide a zero. The other days would look too cheap.
+    fair = many and not unknown and all(d["spend"] is not None for d in known)
+    each = format(_spend(known) / many, "f") if fair else None
+    return dict(count=many, known=len(known), unknown=unknown, each=each)
+
+
+def built(state, brand, today, *, taxonomy=None):
+    """Everything the gallery, the labels and the board need, from the saved ads."""
+    ads, units, rows, left_out = [], [], [], Decimal(0)
+    records = filled(state.records, brand)
+    cutoff = max(
+        (d["read_on"] for r in state.records.values() for d in r["days"].values()),
+        default=None,
+    )
+    for record in records.values():
+        for version in record["versions"]:
+            if (
+                taxonomy
+                and (version["vision"] or {}).get("taxonomy_version", taxonomy)
+                != taxonomy
+            ):
+                version["vision"] = None  # Labels from an earlier list of choices.
+        days = record["days"]
+        empty = [d for d, v in days.items() if any(v[k] is None for k in NUMBERS)]
+        owned = {day: owner(record["versions"], day) for day in days}
+        versions = []
+        for version in record["versions"]:
+            mine = [day for day, who in owned.items() if who is version]
+            unit = None
+            found = gaps(version, brand, first=version is record["versions"][0])
+            mixed = unsure(version)
+            ready = not mixed and all(title in SOFT for title, _ in found)
+            if ready:
+                status = _status(record, version, mine, today, brand)
+                last = mine[-1] if mine else None
+                unit = _unit(record, version, brand, status, last)
+                units.append(unit)
+            versions.append(
+                dict(
+                    version,
+                    name=revision(record, version),
+                    format=_format(version),
+                    gaps=found,
+                    mixed=mixed,
+                    ready=ready,
+                    days=len(mine),
+                    sums=sums(days[day] for day in mine),
+                    labels=unit
+                    and labels(
+                        unit,
+                        brand["policy"]["minimum_confidence"],
+                        version.get("agreed"),
+                    ),
+                )
+            )
+        ready = {v["n"] for v in versions if v["ready"]}
+        latest = versions[-1]
+        group = {}
+        if record["campaign"]:
+            group["campaign_id"] = state.ids["campaigns"][record["campaign"]]
+            if record["adset"]:
+                key = f"{group['campaign_id']}|{record['adset']}"
+                group["adset_id"] = state.ids["adsets"][key]
+        for day, value in days.items():
+            who = owned[day]
+            counted = who and who["n"] in ready
+            goal = who["goal"] if counted else latest["goal"]
+            if empty or goal not in GOALS:
+                continue
+            rows.append(
+                dict(
+                    workspace_id=brand["workspace_id"],
+                    platform="meta",
+                    account_ref="meta-account",
+                    usage_id=revision(record, who)
+                    if counted
+                    else record["ad"] + "-other",
+                    day=day,
+                    revision_id=revision(record, who) if counted else "",
+                    currency=state.settings["currency"],
+                    objective=goal,
+                    attribution=state.settings["attribution"],
+                    data_through=cutoff,
+                    spend=value["spend"],
+                    impressions=value["impressions"],
+                    outbound_clicks=value["clicks"],
+                    inquiries=value["leads"],
+                    qualified_inquiries=value["qualified"],
+                    timezone=state.settings["timezone"],
+                    **group,
+                )
+            )
+        lacking = bool(empty) or not (
+            latest["goal"] in GOALS if latest["mixed"] else latest["ready"]
+        )
+        if lacking:
+            left_out += _spend(days.values())
+        ads.append(
+            dict(
+                ad=record["ad"],
+                name=record["name"],
+                campaign=record["campaign"],
+                running=record["running"],
+                daily=days,
+                versions=versions,
+                ready=latest["ready"],
+                mixed=latest["mixed"],
+                labelled=bool(latest["vision"]),
+                sorted=bool(IDEAS & (latest["vision"] or {}).get("axes", {}).keys()),
+                lacking=lacking,
+                compare=latest["ready"] and not empty,
+                counted=not empty and latest["goal"] in GOALS,
+                results=dict(
+                    days=len(days),
+                    spend=format(_spend(days.values()), "f"),
+                    empty=empty,
+                    outcome=_outcome(days.values()),
+                    unassigned=sum(who is None for who in owned.values()),
+                    changing=sum(
+                        (date.fromisoformat(v["read_on"]) - date.fromisoformat(d)).days
+                        < SETTLED
+                        for d, v in days.items()
+                    ),
+                    first=next(iter(days), None),
+                    last=next(reversed(days), None),
+                ),
+            )
+        )
+    batch = units and dict(
+        schema_version="1.0",
+        workspace_id=brand["workspace_id"],
+        brand_version=brand["version"],
+        as_of=now(),
+        inventory=dict(captured_at=None, complete=False, scope_verified=False),
+        overlaps=[],
+        units=units,
+    )
+    return Built(ads, batch or None, _delivery(rows), left_out)
+
+
+def _delivery(rows):
+    if not rows:
+        return None
+    out = io.StringIO(newline="")
+    names = [*sorted(COLUMNS), *GROUP_FIELDS, "timezone"]
+    writer = csv.DictWriter(out, names, restval="", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return out.getvalue()

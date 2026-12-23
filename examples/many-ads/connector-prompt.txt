@@ -1,0 +1,29 @@
+Read my Meta ads for ACCOUNT NAME for START to END. Take the 20 ads that spent the most in those days, or all of them if there are fewer. Only read. Don’t create, change, pause or delete anything.
+
+First show me which results people had after they clicked, such as website leads or purchases, by plain name with their totals. Then ask me once which one counts.
+
+Make a folder called my-ads with these two files and a folder called media.
+
+ads.csv: Ad ID, Ad name, Campaign, Ad set, Status, Headline, Post text, Button, Link, Files, Other placements, Card headlines, Format, Goal
+results.csv: Ad ID, Day, Amount spent (USD), Impressions, Outbound clicks, Results (NAME, 7-day click)
+
+For ads.csv:
+- Write one row per ad. Copy the words exactly as people see them. Don’t fix or translate them.
+- Button is what the button says, such as Learn more. Write none if the ad has no button, no headline or no link.
+- Format is image, carousel, video or mixed. Use mixed if Meta itself picks which words or pictures go together. Use by placement if the words differ between feed, stories and other places.
+- Goal is the campaign’s objective.
+- To get the pictures, take every image hash from each ad’s own creative, also for each carousel card and each placement. The account’s first list of images can leave some out. Then ask for those hashes, and name the field download_url, or you won’t get the full size. Links stop working after a while, so save each file straight away.
+- Save each picture at full size in media, named after the ad ID, such as 123.jpg. For a carousel, use 123-1.jpg, 123-2.jpg and so on, in card order.
+- Write those file names in Files, in card order with | between them. If you can’t save a file, still write its name there, and tell me which ones are missing. For a video, write 123.mp4, and I’ll add the file myself. Never use its still instead.
+- Many ads have a picture of their own for the feed, stories and other places. That’s one ad. Put the feed picture in Files, such as 123.jpg. Save all the others as 123-other-1.jpg, 123-other-2.jpg and so on, and write them in Other placements with | between them.
+- For a carousel, write each card’s headline in Card headlines, in the same order with | between them.
+
+For results.csv:
+- Write one row per ad per day, for all placements together. Use outbound clicks, not link clicks or all clicks.
+- In the title of the last column, NAME is the result I chose. Count only that one, within 7 days after a click. Don’t add other results, or people who only saw the ad. If Meta can’t count it that way, write the rule it used in the title instead of 7-day click. If I say no result counts, leave the column out.
+- If Meta gives no value, leave the cell empty. Don’t estimate, and don’t write 0 yourself.
+- Don’t add total rows.
+
+Keep every Ad ID as text, with all its digits. If you couldn’t read an ad, say which one.
+
+Then tell me the ad account’s timezone, the number of ads, the first and last day, and the total spend, impressions, outbound clicks and results. Tell me which ads were edited while they ran, if you can see it. Don’t guess.

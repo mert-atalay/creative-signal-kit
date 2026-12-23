@@ -13,7 +13,7 @@ Ask this first, unless they’ve said it.
 
 > Are you making a new ad, or comparing ads you’ve already run?
 
-Save the answer as `start_with`, either `new_ad` or `compare_ads`. For ads that ran, also ask how many there are, and whether they have the pictures, permission to use them and daily results. [Start](../start/SKILL.md) says what each route needs.
+Save the answer as `start_with`, either `new_ad` or `compare_ads`. For ads that ran, also ask how many there are, and whether they have the pictures, permission to use them and daily results. [Start](../start/SKILL.md) says what each route needs. If they want to see their Meta ads, load those first. That needs no interview, and the ads help you suggest questions and themes. In a workspace that `load-ads` made, save the agreed topics with `save-topics`.
 
 Read the [answer format](../../docs/onboarding.md#answer-format) and [fictional example](../../examples/onboarding.json). Reuse the conversation, previous settings and sanitized references cleared for this assistant and market. Preserve existing IDs and choices unless the owner changes them. Keep demo values out of real setups.
 
@@ -86,4 +86,4 @@ python kit.py --workspace private/shop schemas private/shop/schemas
 
 In text-only chat, give the complete reviewed JSON using only shareable material and these commands. Say they are unrun. Otherwise summarize actual results. Flag both copy placeholders, the empty claims register, unknown rights and the mark awaiting review. Nothing is activated or published.
 
-For a new ad, finish with `brief.html`, the page for whoever designs it. For two ads that ran, open `campaign.html`. For more, [add each ad](../../docs/portfolio.md#add-your-existing-ads) next.
+For a new ad, finish with `brief.html`, the page for whoever designs it. For two ads that ran, open `campaign.html`. For more, [bring them in from one folder](../../docs/many-ads.md) next.

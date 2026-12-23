@@ -1,5 +1,6 @@
 """Describe what a pair shares, without guessing a platform's decision."""
 
+from .contracts import STRATEGY
 from .vision_audit import audit_unit, opening_tags
 
 # Only compare observable choices. Brand recognition, CTA text and colour are not ideas.
@@ -61,7 +62,7 @@ def explain(a, b, match, policy, signatures=None):
 
     one, two = get(a), get(b)
     extended = any(
-        (u.get("vision") or {}).get("taxonomy_version") == "strategy-v1" for u in (a, b)
+        (u.get("vision") or {}).get("taxonomy_version") in STRATEGY for u in (a, b)
     )
     lenses = {
         k: overlap(one, two, axes + (STRATEGY_FIELDS[k] if extended else ()))

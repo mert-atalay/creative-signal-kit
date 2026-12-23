@@ -1,5 +1,7 @@
 # Edit a draft in Figma
 
+> **In development.** Making ad pictures isn’t part of the main flow. [Pick a brief](strategy-workflows.md) first. You need a design file, which the [draft editor](design.md) makes. It’s off by default. To try it, add `--with-editor` when you build a board or portfolio.
+
 This optional development plugin turns a [design handoff](design.md) into editable layers in a Figma Design file. Start with the fictional [Driftloom handoff](../examples/design.json) on a blank page.
 
 **Check the destination before importing.** The plugin requests no network access. Reading a handoff shows a local summary. Choosing **Create frames** puts the supplied artwork and copy in the open file, where Figma can sync them and collaborators may see them. Use only assets and text cleared for that file. No access token, REST API or published plugin is needed.

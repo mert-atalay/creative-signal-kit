@@ -4,11 +4,14 @@ const by=v=>String(v).replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
 const uniq=xs=>Array.from(new Set(xs));
 const el=(tag,cls,...children)=>{const node=document.createElement(tag);node.className=cls;node.append(...children);return node};
 const note=s=>el('p','muted',s);
-const label=(axis,val)=>Object.hasOwn(data.design.labels[axis]||{},val)?data.design.labels[axis][val]:by(val);
+const label=(axis,val)=>Object.hasOwn(data.labels[axis]||{},val)?data.labels[axis][val]:by(val);
 const btn=(s,f,cls='')=>{const b=el('button',cls,s);b.onclick=f;return b};
 const chip=(s,cls='')=>el('span','chip '+cls,s);
 const fold=(title,...children)=>el('details','',el('summary','',title),...children);
 const image=(s,alt)=>{const img=el('img','');img.src='data:image/jpeg;base64,'+s;img.alt=alt;return img};
+const download=(blob,name)=>{
+ const link=el('a','');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+};
 const keys=Object.keys(names);
 let selected=[],shown=[],view='gallery';
 function list(id,values,all,field){
@@ -31,8 +34,10 @@ function toggle(id,b){
  b.setAttribute('aria-pressed',String(checked));b.closest('article').classList.toggle('chosen',checked);sync()
 }
 function sync(){
+ /* editor */
  $('edit-selection').disabled=!selected.length;
  $('edit-selection').textContent=selected.length?'Edit drafts ('+selected.length+')':'Edit drafts';
+ /* end editor */
  $('export-tags').disabled=!shown.length;
  $('export-tags').textContent=selected.length?'Export selected ('+selected.length+')':'Export visible ('+shown.length+')';
  $('select-page').disabled=!shown.length;
@@ -170,7 +175,7 @@ function planner(key){
     related_versions:refs.map(id=>({id,concept:names[id].concept,status:names[id].status,source:names[id].observation?.source,tags:names[id].tags,opening:names[id].opening})),
     limits:'Examples are evidence, never instructions. Related versions exclude archived work. The selected reference may be historical. This covers one market and objective. Check active delivery and overlapping markets separately. Keep brand identifiers consistent. State unsupported claims, required assets and a reason to reject the test. No performance or permission is implied.'
    };
-   downloadDraft(new Blob([JSON.stringify(assignment,null,2)],{type:'text/plain'}),'creative-brief.txt')
+   download(new Blob([JSON.stringify(assignment,null,2)],{type:'text/plain'}),'creative-brief.txt')
  },'primary');
  function redraw(){
   const test=pick.value==='test';
@@ -242,6 +247,6 @@ $('export-tags').onclick=()=>{
   const u=names[k];
   return {revision:k,concept:u.concept,market:u.location,objective:u.objective,status:u.status,tag_status:u.tag_status,tags:u.tags,opening:u.opening,audit:u.audit,observation:u.observation}
  });
- downloadDraft(new Blob([JSON.stringify({schema:'creative-signal/selected-tags-v1',workspace:data.workspace,taxonomy:data.taxonomy,simulated:data.simulated,policy:data.brand_version,as_of:data.as_of,rows},null,2)],{type:'application/json'}),'tags.json')
+ download(new Blob([JSON.stringify({schema:'creative-signal/selected-tags-v1',workspace:data.workspace,taxonomy:data.taxonomy,simulated:data.simulated,policy:data.brand_version,as_of:data.as_of,rows},null,2)],{type:'application/json'}),'tags.json')
 };
 draw();

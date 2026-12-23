@@ -1,0 +1,55 @@
+{
+  "briefs": [
+    {
+      "title": "Two hands, one bowl",
+      "question": "good_present",
+      "audience": "gift_givers",
+      "knows": "situation",
+      "theme": "small_classes",
+      "angle": "benefit",
+      "hook": "story",
+      "picture_type": "photo",
+      "visual_format": "still_scene",
+      "format": "static",
+      "message": "Give an afternoon they’ll remember, and a bowl to take home.",
+      "show": "Two people at one wheel, seen from the side. Both have clay up to the wrists. The finished bowl stands in front, with a gift tag around it.",
+      "why": "No ad speaks to people who look for a present. “First hour” shows the wheel to someone who wants to try it. This shows it to someone who pays for it.",
+      "based_on": ["ad-003"],
+      "check": ["Does the studio sell a class as a gift?", "Can they take a bowl home, and when?"]
+    },
+    {
+      "title": "Ask the teacher anything",
+      "question": "teacher_time",
+      "audience": "returning_makers",
+      "knows": "decision",
+      "theme": "small_classes",
+      "angle": "proof",
+      "hook": "question",
+      "picture_type": "creator_piece",
+      "visual_format": "direct_to_camera",
+      "format": "video",
+      "message": "Eight seats, so your question gets an answer.",
+      "show": "A student looks into the camera and asks why their pots crack. The teacher comes into the picture, takes the pot and shows the spot. No music, only their voices.",
+      "why": "One ad, “Seat”, says that classes are small. It got 8% of the spend and speaks to beginners. Nobody has shown it to people who took a class before.",
+      "based_on": ["ad-005"],
+      "check": ["Is a student happy to be filmed?", "Are there still eight seats in every class?"]
+    },
+    {
+      "title": "Your first mug, both ways",
+      "question": "choose_clay",
+      "audience": "first_time_visitors",
+      "knows": "problem",
+      "theme": "material_choices",
+      "angle": "comparison",
+      "hook": "problem",
+      "picture_type": "graphic",
+      "visual_format": "side_by_side",
+      "format": "carousel",
+      "message": "Start with the clay that forgives you.",
+      "show": "Card 1: a mug that lost its handle. Card 2: the same mug in stoneware, still whole. Card 3: the two clays next to each other, with one word under each.",
+      "why": "“Two clays” compares clays for people who know them already, and it got the most money. Beginners have the same choice and no ad that compares.",
+      "based_on": ["ad-006", "ad-007"],
+      "check": ["Does the teacher agree that stoneware is easier for a first mug?"]
+    }
+  ]
+}

@@ -1,5 +1,15 @@
 # Designing for creative diversity in a retrieval system
 
+**In short.** Meta’s ad system first picks which ads could fit a person, and then ranks them. The first step is called [Andromeda](https://engineering.fb.com/2024/12/02/production-engineering/meta-andromeda-advantage-automation-next-gen-personalized-ads-retrieval-engine/). Meta [advises advertisers](https://www.facebook.com/business/news/demystifying-creative-diversification) to make ads that really differ. It gives no number to aim for, and it doesn’t show how it groups your ads in that first step.
+
+What the kit does with that:
+
+1. **Label** what each ad says and how it looks, from the ad itself.
+2. **Group** the ads, and show where many ads are really one idea. That’s the [variety check](many-ads.md#variety-check). It keeps pictures and messages apart, because Ads Manager’s own [Creative diversity label](https://www.facebook.com/business/help/2371176336684086) is about pictures and videos only.
+3. **Brief** ads with another reason to care, or a known reason shown in another way. You choose from the [briefs](many-ads.md#briefs).
+
+The rest of this page has the details and the limits.
+
 ## What “Andromeda-aware” means here
 
 Meta describes Andromeda as the retrieval stage that selects eligible candidates for subsequent ranking. Its engineering publications describe the system at a high level. They do not provide a public signal dictionary or a score that this project can compute. [Meta’s retrieval overview](https://engineering.fb.com/2024/12/02/production-engineering/meta-andromeda-advantage-automation-next-gen-personalized-ads-retrieval-engine/) · [Next-generation architecture](https://engineering.fb.com/2026/10/28/ml-applications/meta-andromeda-next-gen-ads-retrieval-gpu-co-design/)

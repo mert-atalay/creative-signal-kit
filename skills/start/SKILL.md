@@ -11,6 +11,16 @@ Read the [assistant guide](../../docs/assistant-guide.md) and [agent quickstart]
 
 **Already set up?** Run only the status check below on the supplied workspace. Check [history compatibility](../../docs/history-upgrades.md) before changing settings.
 
+**“Load my ads”?** Skip the interview. Run the command below with a short name for the brand, or the name you find in `private/` before `-ads`, tell the person what it says under `say`, and do what it says under `then`. It first asks how they want to connect to Meta. Then it guides them, shows what it found and opens My ads. In an installed plugin, use an absolute path outside the plugin for the workspace.
+
+```sh
+python kit.py --workspace private/my-brand load-ads
+```
+
+Put the questions under `ask` in one short message. Add `--confirm` only after their yes to the numbers, and `--permission yes` only if they may use the pictures. They paste a Meta token in the file the kit names, never in the chat. Never ask for it, and never open, print or copy the token file.
+
+**“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Briefs come first, and the person chooses. Don’t make a picture or a template unless they ask for one after that.
+
 **New brand?** Ask this first and wait for the answer.
 
 > Are you making a new ad, or comparing ads you’ve already run?
@@ -21,9 +31,9 @@ For ads that ran, also ask how many there are, and whether they have the picture
 | --- | --- | --- |
 | A new ad | The questions their customers ask. No past ads or results. | `brief.html`, one page for whoever designs the ad |
 | Two ads that ran | Both pictures, their exact words and a CSV with one row per ad per day | [The two-ad form](../../docs/first-campaign.md) and a board to compare them |
-| Many ads that ran | The same for every ad | [Add each ad](../../docs/portfolio.md#add-your-existing-ads), [label them](../evidence-tagging/SKILL.md#save-the-labels), then map the CSV with [Import results](../../docs/import-wizard.md) |
+| Many ads that ran | A Meta ad account, or the same files for every ad | [`load-ads`](../../docs/many-ads.md), which works before any interview. Then a page with every ad in groups, [labels](../evidence-tagging/SKILL.md#save-the-labels) and briefs to choose from |
 
-No route needs an API key. If they’d rather not export a CSV, show them [the ways to get Meta results](../../docs/meta.md) and their limits. The kit’s own Meta reader takes one ad at a time, so many ads go through a CSV.
+No route needs an API key for an AI model. If they’d rather not export a CSV, show them [the ways to get Meta results](../../docs/meta.md) and their limits. For ads from another platform, [add each ad](../../docs/portfolio.md#add-your-existing-ads) and map the CSV with [Import results](../../docs/import-wizard.md).
 
 Continue with the [brand interview](../brand-onboarding/SKILL.md) one question at a time, or offer the [offline form](../../examples/start.html). An answer you found in a document or an earlier chat is a suggestion. List those answers with the source of each. Preview the customer question, message, observable proof, metric, changes and conflicts, then wait for a yes before you create anything.
 
@@ -34,7 +44,7 @@ python kit.py onboard "$WORKSPACE" --answers "$PRIVATE/answers.json"
 python kit.py --workspace "$WORKSPACE" status
 ```
 
-For a new ad, hand over the workspace’s `brief.html`. For two ads that ran, open `campaign.html`. For more, start with [adding each ad](../../docs/portfolio.md#add-your-existing-ads). Return `index.html` as well, with outstanding checks and one next step. Flag placeholder copy, rights and claims still needing review.
+For a new ad, hand over the workspace’s `brief.html`. For two ads that ran, open `campaign.html`. For more, run `load-ads`. Return `index.html` as well, with outstanding checks and one next step. Flag placeholder copy, rights and claims still needing review.
 
 **Set up → Review → Compare & learn**
 

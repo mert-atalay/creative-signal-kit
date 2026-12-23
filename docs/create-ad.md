@@ -1,6 +1,8 @@
 # Create an editable static ad
 
-Start with one existing still in a board or review. Choose a local photo, request a generated background or use a type-only layout. Supply your own words or ask Gemini for a headline and post. The output is a [design file](../schemas/design.schema.json) you can edit locally. Your team reviews the finished artwork.
+> **In development.** Making ad pictures isn’t part of the main flow. [Pick a brief](strategy-workflows.md) first. The draft editor is off by default. To try it, add `--with-editor` when you build a board or portfolio.
+
+Start with one existing still in a board or portfolio. Choose a local photo, request a generated background or use a type-only layout. Supply your own words or ask Gemini for a headline and post. The output is a [design file](../schemas/design.schema.json) you can edit locally. Your team reviews the finished artwork.
 
 ## Make the sample variation offline
 
@@ -10,9 +12,10 @@ After [installation](commands.md#install-the-cli), run from the project folder. 
 python kit.py create-ad examples/board/batch.json examples/creation/local.json \
   --source detail --photo examples/board/art/frame-4.webp --photo-rights \
   --output private/detail.json
+python kit.py board --with-editor --output private/drafts.html
 ```
 
-1. Open `examples/board.html` locally. Choose **Import edits** and select `private/detail.json`.
+1. Open `private/drafts.html`. Choose **Import edits** and select `private/detail.json`.
 2. Check the replacement headline, “Swap the pull. Keep the bag.” The post text, action and original photo remain the same. The editor composes a fresh layout. To isolate the headline, render both the control and challenger in that same layout.
 3. Replace the brand text with your approved mark, inspect the crop and download the design. You can also [continue in Figma or Canva](design.md#optional-design-integrations).
 
@@ -51,7 +54,7 @@ Only after confirming permission, model access and costs, supply `GEMINI_API_KEY
 
 [Import the final render](design.md#return-final-renders-to-review) using the same source batch. Each new revision starts without approval, media rights, tags or delivery history. Tag the actual exported pixels before comparing the new ad with earlier work. If the customer need or offer changes, create a separate brief with a new concept ID.
 
-The editor supports one working draft per source in a snapshot. Apply the first export and rebuild the report before making another revision. This command creates static drafts only. For sequences use the [carousel](../skills/still-carousel/SKILL.md) or [video](../skills/video-storyboard/SKILL.md) skill.
+The editor supports one working draft per source in a snapshot. Apply the first export and rebuild the page before making another revision. This command creates static drafts only. For sequences use the [carousel](../skills/still-carousel/SKILL.md) or [video](../skills/video-storyboard/SKILL.md) skill.
 
 ## How memory affects an ad
 

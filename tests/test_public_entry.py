@@ -152,13 +152,13 @@ class EntryChecks(TestCase):
         for text in (page, readme):
             text = re.sub(r"<[^>]+>|\]\([^)]*\)|[*\[]", "", text)
             self.assertIn("Meta developer access", text)
-            self.assertIn("one ad at a time", text)
+            self.assertIn("Load my ads", text)
             self.assertIn("connector (MCP)", text)
             self.assertIn("not every ad account has it yet", text)
         self.assertIn("docs/meta.md", page)
         self.assertIn("docs/meta.md", readme)
         top = (ROOT / "docs/meta.md").read_text(encoding="utf8").split("\n## ")[0]
-        for words in ("CSV", "connector (MCP)", "one ad at a time", "read-only"):
+        for words in ("CSV", "connector (MCP)", "load-ads", "read-only"):
             self.assertIn(words, top)
 
     def test_logo_has_no_version_that_can_go_stale(self):

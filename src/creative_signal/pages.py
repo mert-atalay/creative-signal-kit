@@ -57,8 +57,12 @@ def _state(folder, settings):
         inbox = shown(files.inbox) if files.inventory else None
     except ValueError:  # A file of the history is missing. Learn sync says which.
         inbox = None
+    from .ad_import import counts
+
+    ads = counts(folder, *settings[:2])
     return dict(
-        labels=label_count(folder, *settings[:2]),
+        ads=ads,
+        labels=label_count(folder, *settings[:2]) or ads,
         learned=(Path(folder) / "learning/index.html").is_file(),
         inbox=inbox,
     )

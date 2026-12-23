@@ -169,8 +169,9 @@ class PluginTests(TestCase):
                 )
                 self.assertIn("`start_with`", body)
                 self.assertRegex(body, r"wait for a (clear )?yes")
-        # What each route needs, with the limit that surprises people with many ads.
-        self.assertIn("one ad at a time", start)
+        # Many ads from Meta take one command and no interview.
+        self.assertIn("load-ads", start)
+        self.assertIn("never open, print or copy the token file", start)
         self.assertIn("../../docs/import-wizard.md", start)
         self.assertIn("../../docs/meta.md", start)
         self.assertIn("three to five customer questions", interview)

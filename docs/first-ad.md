@@ -36,7 +36,7 @@ All figures come from the [fictional daily export](../examples/board/delivery.cs
 python kit.py match private/first/draft.json examples/board/delivery.csv --status archived --output private/result --confirm CODE --previews examples/board/art/frame-0.webp
 ```
 
-Open `private/result/board.html`. Select the ad title to check daily results, then **Edit as draft**. The folder also contains `verified-batch.json`, the matched `delivery.csv` and `receipt.json`. Confirmed means the operator checked the mapping. This file does not certify a complete market inventory, rights, claims or eligibility to run.
+Open `private/result/board.html`. Select the ad title to check daily results. The folder also contains `verified-batch.json`, the matched `delivery.csv` and `receipt.json`. Confirmed means the operator checked the mapping. This file does not certify a complete market inventory, rights, claims or eligibility to run.
 
 ## Use a real ad
 

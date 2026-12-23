@@ -2,13 +2,20 @@
 const { chromium } = require('playwright');
 const axe = require('axe-core');
 const assert = require('node:assert/strict');
-const { resolve } = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { join, resolve } = require('node:path');
+const { tmpdir } = require('node:os');
 const { pathToFileURL } = require('node:url');
-const { readFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
+  const folder = mkdtempSync(join(tmpdir(), 'creative-access-'));
   try {
+    // No example has the draft editor, so build a board that does.
+    const drafts = join(folder, 'drafts.html');
+    execFileSync(process.env.PYTHON || 'python', ['kit.py', 'board', '--with-editor', '--output', drafts],
+      { cwd: resolve(__dirname, '..') });
     const errors = [];
     let scans=0;
     for (const width of [1366, 390]) {
@@ -33,7 +40,7 @@ const { readFileSync } = require('node:fs');
         });
         if (findings.length) errors.push({ width, name, findings });
       };
-      for (const name of ['board','board/groups','portfolio','index','metrics','context/index','benchmark','demo','flow',
+      for (const name of ['my-ads','board','board/groups','portfolio','index','metrics','context/index','benchmark','demo','flow',
                           'start','campaign','import','workspace','labels','capture','watch/index','thresholds','learning/index']) {
         await page.goto(pathToFileURL(resolve(process.env.DEMO_ROOT || 'examples', name + '.html')).href);
         await page.evaluate(axe.source);
@@ -43,9 +50,7 @@ const { readFileSync } = require('node:fs');
           await page.locator('.pick').nth(1).click();
           await page.click('#compare');
           await scan('comparison');
-          await page.click('#quick-edit');
-          await scan('editor');
-          await page.click('#exit-edit');
+          await page.click('#close');
           await page.click('[data-mode=patterns]');
           await scan('patterns');
           await page.click('[data-mode=table]');
@@ -77,11 +82,16 @@ const { readFileSync } = require('node:fs');
           await scan('portfolio inspection');
         }
       }
+      await page.goto(pathToFileURL(drafts).href + '#compare-example');
+      await page.evaluate(axe.source);
+      await page.click('#quick-edit');
+      await scan('editor');
       await page.close();
     }
     assert.deepEqual(errors, []);
     console.log('Automated accessibility checks passed on '+(scans/2)+' views at both widths.');
   } finally {
     await browser.close();
+    rmSync(folder, { recursive: true, force: true });
   }
 })().catch((e)=>{console.error(e);process.exitCode=1});

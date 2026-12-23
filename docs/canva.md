@@ -1,10 +1,12 @@
 # Editable slides for Canva
 
+> **In development.** Making ad pictures isn’t part of the main flow. [Pick a brief](strategy-workflows.md) first. You need a design file, which the [draft editor](design.md) makes. It’s off by default. To try it, add `--with-editor` when you build a board or portfolio.
+
 Generate a PowerPoint file locally, then choose whether to import it into Canva. The local export works without an account. Each draft gets one slide per card, in input order. The [fictional example](../examples/design.json) gives you a two-card carousel and a single ad.
 
 ## Try the offline export
 
-Complete the [quick start](../README.md#quick-start). Install the optional slide dependency with `python -m pip install -r requirements-design.txt`. You can also open the [sample deck](../examples/design.pptx). Run these commands from the project folder. Choose an existing private directory and a fresh output name.
+Complete the [quick start](../README.md#run-locally). Install the optional slide dependency with `python -m pip install -r requirements-design.txt`. You can also open the [sample deck](../examples/design.pptx). Run these commands from the project folder. Choose an existing private directory and a fresh output name.
 
 ```sh
 python tools/canva_import.py examples/design.json --output private/sample.pptx

@@ -11,6 +11,12 @@ from .intake import fingerprint, now
 from .review import check, validate, validate_inventory, review
 
 MAX_BYTES = 32 * 1024 * 1024
+# In a page's HTML, styles and script, these marks surround what only the editor uses.
+_EDITOR_PART = re.compile(
+    r"[ \t]*(?:/\*|<!--) editor (?:\*/|-->)\n?(.*?)"
+    r"[ \t]*(?:/\*|<!--) end editor (?:\*/|-->)\n?",
+    re.S,
+)
 
 
 def design_schema():
@@ -224,8 +230,8 @@ def _next_drafts(batch, visible):
     return assigned
 
 
-def editor_config(brand, locations, batch, visible):
-    """Reserve across the supplied inventory, expose labels for displayed tags only."""
+def shown_labels(brand, visible):
+    """The brand's own names for the audiences and themes on the page, no others."""
     labels = {}
     for axis, field in (
         ("intended_audience", "audience_labels"),
@@ -237,9 +243,13 @@ def editor_config(brand, locations, batch, visible):
             for tags in visible.values()
             if tags.get(axis) in names
         }
+    return labels
+
+
+def editor_config(brand, locations, batch, visible):
+    """What the draft editor needs. Reserve across the supplied inventory."""
     return dict(
         draft_ids=_next_drafts(batch, visible),
-        labels=labels,
         palette=palette(brand),
         hosts={
             key: v["host"] for key, v in brand["locations"].items() if key in locations
@@ -251,7 +261,9 @@ def editor_config(brand, locations, batch, visible):
     )
 
 
-def editor_template(template):
+def editor_template(template, editor):
+    """Fill in the draft editor, or leave out every part that only it uses."""
+    template = _EDITOR_PART.sub(lambda part: part[1] if editor else "", template)
     for ext in ["html", "css", "js"]:
         fragment = Path(__file__).with_name("studio." + ext).read_text(encoding="utf8")
         template = template.replace("@studio-" + ext + "@", fragment)

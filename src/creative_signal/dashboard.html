@@ -92,7 +92,9 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
 }
 .feedback-save {padding:10px 12px;border:0;background:#183b36;color:white;border-radius:7px;cursor:pointer} .finding .row{flex-wrap:wrap}
 .thumb {float:right;width:72px;max-height:100px;object-fit:contain;margin:0 0 10px 12px;border-radius:6px} .preview{width:min(100%,340px);max-height:420px;object-fit:contain;display:block;margin:14px auto;border-radius:8px}
+/* editor */
 @studio-css@
+/* end editor */
 </style>
 </head>
 <body>
@@ -114,7 +116,10 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
     </div>
     <label>Location<select id="market"></select></label>
   </section>
-  <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div><div class="grid">
+  <!-- editor -->
+  <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div>
+  <!-- end editor -->
+  <div class="grid">
     <section class="panel dark" aria-labelledby="coverage">
       <span class="label">01 / Inventory</span>
       <h2 id="coverage">Ad idea coverage</h2>
@@ -131,17 +136,22 @@ blockquote{margin:8px 0 10px;border-left:3px solid #a4cf6b;padding-left:12px}
       <span class="label">02 / Preflight</span>
       <h2 id="reviews">Drafts for review</h2>
       <div id="grades" class="tabs" role="group" aria-label="Filter drafts by review grade"></div>
-      <div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div><div id="queue" aria-live="polite"></div>
+      <!-- editor -->
+      <div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div>
+      <!-- end editor -->
+      <div id="queue" aria-live="polite"></div>
       <p class="muted">Select a draft for findings, comparisons and evidence. Ready still requires human review.</p>
     </section>
   </div>
   <footer class="spread"><span id="meaning"></span><span id="versions"></span></footer>
 </main>
 <dialog id="inspect" aria-labelledby="revision">
-  <div class="bar spread"><strong id="revision"></strong><button id="quick-edit">Edit as draft</button><button id="close" autofocus>Close ×</button></div>
+  <div class="bar spread"><strong id="revision"></strong><!-- editor --><button id="quick-edit">Edit as draft</button><!-- end editor --><button id="close" autofocus>Close ×</button></div>
   <div id="detail"></div>
 </dialog>
+<!-- editor -->
 @studio-html@
+<!-- end editor -->
 <script type="application/json" id="snapshot">@snapshot@</script>
 <script>
 'use strict';
@@ -153,7 +163,7 @@ const results = new Map(report.results.map(r => [r.revision_id, r]));
 const local = units.filter(u => u.local);
 const market = byId('market'), axis = byId('axis'), state = byId('state');
 const unique = values => [...new Set(values)];
-const tagLabel = (axis, key) => Object.hasOwn(data.design.labels[axis] || {}, key) ? data.design.labels[axis][key] : human(key);
+const tagLabel = (axis, key) => Object.hasOwn(data.labels[axis] || {}, key) ? data.labels[axis][key] : human(key);
 const human = key => ({below_screen:'Below similarity thresholds',safe_rect:'Placement overlap',declared_headline_test:'Headline test',mark_visibility:'Mark visibility',video_review:'Video review'}[key] || key).replaceAll('_', ' ').replace(/^./, s => s.toUpperCase());
 const time = item => item.start_ms == null ? '' : ' · ' + item.start_ms/1000 + '–' + item.end_ms/1000 + ' s';
 const inLocation = u => u.location_id === market.value;
@@ -264,12 +274,17 @@ function queue() {
       if(u.parts[0]?.preview) b.append(thumbnail(u.parts[0],'thumb'));
       const summary = unique(r.issues.map(i => human(i.code))).join(' · ') || 'No preflight flags';
       b.append(el('strong', '', u.copy.headline), el('span', 'muted', summary + '  ↗'));
+      list.append(b);
+      /* editor */
       const lineItem=el('div','item-wrap');
       const tick=el('input','draft-tick');tick.type='checkbox';tick.value=u.revision_id;
       tick.setAttribute('aria-label','Select '+u.copy.headline);
-      tick.onchange=syncDrafts;lineItem.append(tick,b);list.append(lineItem);
+      tick.onchange=syncDrafts;b.replaceWith(lineItem);lineItem.append(tick,b);
+      /* end editor */
     }
+    /* editor */
     syncDrafts();
+    /* end editor */
     if (!list.children.length) list.append(note('No matching drafts in this location.'));
   }
   for (const grade of ['All', 'Ready', 'Refine', 'Hold']) {
@@ -420,6 +435,7 @@ function refresh() {
 byId('close').onclick = () => byId('inspect').close();
 market.onchange = refresh;
 axis.onchange = state.onchange = matrix;
+/* editor */
 const $=byId, by=human, uniq=unique;
 const names=Object.fromEntries(local.map(u=>[u.revision_id,{...u.copy,copy:u.copy.primary,location:u.location_id,placement:u.placement,format:u.format,parts:u.parts.length,covers:u.parts.map(p=>p.preview||null)}]));
 let selected=[];
@@ -437,8 +453,11 @@ $('select-visible').onclick=()=>{
  for(const tick of ticks)tick.checked=enable;
  syncDrafts()
 };
+/* end editor */
 refresh();
+/* editor */
 @studio-js@
+/* end editor */
 </script>
 </body>
 </html>

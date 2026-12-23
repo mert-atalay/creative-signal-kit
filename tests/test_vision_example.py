@@ -163,10 +163,10 @@ class VisionExample(TestCase):
             for row in rows
             if not row.startswith("|---")
         ]
-        self.assertEqual(len(page), 5)
+        self.assertEqual(len(page), 6)
         self.assertEqual(page, readme)
-        self.assertEqual([r[2] for r in page[1:]], ["No"] * 4)
-        # Both lists lead to the same four places.
+        self.assertEqual([r[2] for r in page[1:]], ["No, or a Meta token"] + ["No"] * 4)
+        # Both lists lead to the same five places.
         self.assertEqual(
             [
                 u.replace("#", SITE + "#", 1) if u.startswith("#") else u

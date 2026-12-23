@@ -1,0 +1,1719 @@
+{
+ "ad-001": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Your first class starts here” speaks to someone new"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "A green door on a blue wall"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "first_visit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "studio_orientation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "direct_address",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "invitation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "local_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "specific_offer",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "one_idea",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-001-v2": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“The red door is ours” tells people where to go"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "A wide red door fills the picture"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "first_visit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "studio_orientation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "pattern_break",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "local_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "decision",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "one_idea",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-002": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Wear what you like” answers a worry about clothes"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "The red door again, with a small apron on a hook next to it"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "first_visit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "studio_orientation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "objection",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "direct_address",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "invitation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "specific_offer",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "objection_answer",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-003": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Your first hour at the wheel” promises a look at the steps"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "The same pot grows on three cards"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "first_visit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "first_pot",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "how_to",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "walkthrough",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "step_sequence",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "demonstration",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "approach",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "tutorial",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   },
+   {
+    "part": 2,
+    "tags": {}
+   },
+   {
+    "part": 3,
+    "tags": {}
+   }
+  ]
+ },
+ "ad-004": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Watch a bowl take shape” asks people to look"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "The wheel turns under one bowl",
+    "start_ms": 0,
+    "end_ms": 3000
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "first_visit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "first_pot",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "discovery",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "sensory_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "command",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "animation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "macro_demo",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "demonstration",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "situation",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "demo_reveal",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    },
+    "start_ms": 0,
+    "end_ms": 3000
+   }
+  ]
+ },
+ "ad-005": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Eight wheels, eight seats” and “small enough for the teacher to reach your wheel”"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "Eight seats in two rows"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "teacher_time",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "small_classes",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "benefit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "number",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "feature_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "specific_offer",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "one_idea",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-006": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Stoneware or porcelain?” compares two clays"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "A dark pot next to a light pot"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "returning_makers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "material_choices",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "comparison",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "comparison",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "question",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "side_by_side",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "feature_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "problem",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "comparison",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-007": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“while you learn to pull a handle” speaks to beginners"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "One brown mug"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "first_time_visitors",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "material_choices",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "benefit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "result_first",
+    "confidence": 0.55,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "feature_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "problem",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "one_idea",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-008": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“A tall vase wants grog” explains a material"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "One tall vase"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "returning_makers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "material_choices",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "result_first",
+    "confidence": 0.55,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "feature_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "approach",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "problem_solution",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-009": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Thin bowls start with porcelain” explains a material"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "One wide, thin bowl"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "returning_makers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "material_choices",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "result_first",
+    "confidence": 0.55,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "feature",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "feature_detail",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "approach",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "tutorial",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "plain_scene",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "ad-010": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“See the glaze before you choose” takes away a doubt"
+   },
+   {
+    "id": "text",
+    "source": "primary",
+    "note": "The words above the ad, written by the studio"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "Twenty tiles in six colours"
+   },
+   {
+    "id": "button",
+    "source": "platform_cta",
+    "note": "The button under the ad"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "returning_makers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "glaze_colours",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "risk_reduction",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "demonstration",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "headline_tactic": {
+    "value": "command",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "flat_lay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "proof_type": {
+    "value": "demonstration",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "look"
+    ]
+   },
+   "offer_type": {
+    "value": "none",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "seasonality": {
+    "value": "evergreen",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "call_to_action": {
+    "value": "learn",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "button"
+    ]
+   },
+   "awareness_cue": {
+    "value": "decision",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "story_structure": {
+    "value": "one_idea",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words",
+     "text"
+    ]
+   },
+   "speaker_role": {
+    "value": "brand",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "text"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {
+     "visual_device": {
+      "value": "catalogue",
+      "confidence": 0.9,
+      "evidence_ids": [
+       "look"
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

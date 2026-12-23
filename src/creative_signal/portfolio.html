@@ -30,7 +30,7 @@ button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visi
 nav{border-radius:11px;background:#e6eae2;gap:3px;padding:4px}nav button{border:0}
 nav [aria-pressed=true],.primary{background:var(--dark);color:var(--white);border-color:var(--dark)}
 nav [aria-pressed=true]:hover,.primary:hover{color:var(--lime)}
-.tools{margin:24px 0 12px}.tools .actions{gap:7px}
+.tools{margin:24px 0 12px;gap:8px}.tools .actions{gap:7px}
 #filters{padding:12px 0;border-block:1px solid var(--rule);gap:8px}
 #filters label{font-size:13px;font-weight:600}#filters button{color:var(--sea);border:0}
 #caption,footer,.muted,.faint{color:var(--muted);font-size:13px}
@@ -61,7 +61,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;border-radius:7px
 footer{margin-top:22px}
 dialog{color:var(--ink);border:0;padding:0;width:min(1040px,96vw);max-width:96vw;max-height:94vh;border-radius:17px;background:var(--bg)}
 dialog::backdrop{background:#123d36a6}.bar{position:sticky;top:0;z-index:3;padding:13px 20px;background:var(--dark);color:white}
-.bar button{border-color:#64877e}#quick-edit{color:var(--ink);background:var(--lime)}
+.bar button{border-color:#64877e}
 #detail{display:grid;grid-template-columns:minmax(250px, .86fr) minmax(320px,1.14fr);gap:22px;padding:20px}
 #detail .left,#detail .right{min-width:0}#detail img{width:100%;display:block;max-height:385px;object-fit:contain;border-radius:10px}
 #detail h2,#detail h3,#detail p{margin:10px 0}#detail .left h2{font:normal 32px/1.12 Georgia,serif;letter-spacing:-.7px}
@@ -75,8 +75,10 @@ dialog::backdrop{background:#123d36a6}.bar{position:sticky;top:0;z-index:3;paddi
 [hidden]{display:none!important}
 @media(max-width:1050px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{gap:15px}.stat{padding-left:11px}.head{align-items:center}}
 @media(max-width:740px){main{padding-top:18px}header>div{gap:9px}.word{font-size:17px}.metrics{width:100%;justify-content:space-between;gap:6px}.stat{font-size:12px;padding-left:8px}.stat strong{font-size:22px}.tools{margin-top:15px}.actions,nav{gap:5px}#filters>*{flex:1 1 40%;width:100%;max-width:none}#filters input{flex-basis:100%}#detail{grid-template-columns:1fr;gap:9px;padding:15px}.bar{padding:10px 13px}.bar button,.actions button,nav button{font-size:13px;padding:7px 9px}.group{padding:10px}dialog{max-height:96vh}.gallery{gap:12px}}
-@media(max-width:570px){.gallery{grid-template-columns:minmax(0,1fr)}nav{width:100%;justify-content:space-around}.stat{font-size:11px}.stat strong{font-size:20px}#filters label{display:none}#filters select{font-size:13px}.group .card .pic{aspect-ratio:1.76}}
+@media(max-width:570px){.gallery{grid-template-columns:minmax(0,1fr)}nav{width:100%;justify-content:space-around}nav button{flex:1}.stat{font-size:11px}.stat strong{font-size:20px}#filters label{display:none}#filters select{font-size:13px}.group .card .pic{aspect-ratio:1.76}}
+/* editor */
 @studio-css@
+/* end editor */
 </style>
 </head>
 <body>
@@ -95,11 +97,13 @@ python kit.py --workspace private/brand portfolio private/first/draft.json --out
 <pre>python kit.py --workspace private/brand save-labels private/first/draft.json --media private/ad.png</pre>
 <p><strong>Label them with Gemini.</strong> You need your own API key.</p>
 <pre>python kit.py --workspace private/brand tag-batch private/first/draft.json --media private/ad.png --model MODEL_ID --output private/tagged</pre>
-<p>Preview the request count, verify permission and confirm separately. Rebuild the portfolio with the resulting <code>private/tagged/batch.json</code>. The browser never uploads files. For AI draft creation, see <code>docs/create-ad.md</code> in the full source.</p>
+<p>Preview the request count, verify permission and confirm separately. Rebuild the portfolio with the resulting <code>private/tagged/batch.json</code>. The browser never uploads files.<!-- editor --> For AI draft creation, see <code>docs/create-ad.md</code> in the full source.<!-- end editor --></p>
 </details>
 <div class="spread tools"><nav aria-label="Portfolio views"><button data-view="gallery" aria-pressed="true">Gallery</button><button data-view="topics" aria-pressed="false">Topics</button><button data-view="check" aria-pressed="false">Needs review</button></nav>
-<div class="actions"><button class="control" id="load-design">Import edits</button><input hidden type="file" id="design-file" accept=".json"><button id="export-tags">Export tags</button><button id="select-page">Select all</button><button id="edit-selection" class="primary" disabled>Edit drafts</button></div></div>
+<div class="actions"><!-- editor --><button class="control" id="load-design">Import edits</button><input hidden type="file" id="design-file" accept=".json"><!-- end editor --><button id="export-tags">Export tags</button><button id="select-page">Select all</button><!-- editor --><button id="edit-selection" class="primary" disabled>Edit drafts</button><!-- end editor --></div></div>
+<!-- editor -->
 <div id="drafts-banner" hidden class="spread"><span id="draft-count"></span><button id="all-drafts"></button></div>
+<!-- end editor -->
 <div id="filters" class="row"><input id="query" type="search" aria-label="Search ads and tags" placeholder="Find an ad or tag"><select id="market" aria-label="Market"></select><select id="status" aria-label="Delivery status"></select><select id="format" aria-label="Ad format"></select><label for="axis">Filter by</label><select id="axis" aria-label="Tag field"></select><select id="value" aria-label="Tag value"></select><button id="reset">Reset</button></div>
 <p id="caption" aria-live="polite"></p><div id="results"></div>
 <details id="method"><summary>Which ads and labels count?</summary><p id="limits"></p>
@@ -107,10 +111,14 @@ python kit.py --workspace private/brand portfolio private/first/draft.json --out
 <p>The nearest comparisons use the entire eligible batch, even if a filter hides a card. Exact media and text, declared tests and shared parts come before looser matches. A similar layout or repeated end card alone cannot establish a repeated idea. These checks cannot predict delivery or diagnose fatigue.</p></details>
 <footer id="foot"></footer>
 </main>
-<dialog id="inspect" aria-labelledby="name"><div class="spread bar"><strong id="name">Vision review</strong><div class="row"><button id="quick-edit">Edit as draft</button><button id="close">Close ×</button></div></div><div id="detail"></div></dialog>
+<dialog id="inspect" aria-labelledby="name"><div class="spread bar"><strong id="name">Vision review</strong><div class="row"><!-- editor --><button id="quick-edit">Edit as draft</button><!-- end editor --><button id="close">Close ×</button></div></div><div id="detail"></div></dialog>
+<!-- editor -->
 @studio-html@
+<!-- end editor -->
 <script type="application/json" id="snapshot">@data@</script>
 <script>
 @logic@
+/* editor */
 @studio-js@
+/* end editor */
 </script></body></html>

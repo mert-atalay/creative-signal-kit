@@ -116,13 +116,16 @@ def _previews(data, batch, paths):
     refuse(refused)
 
 
-def render(brand, batch, report, previews=(), *, advice=None) -> str:
-    """Embed data as inert JSON. No input is interpolated into executable code."""
+def render(brand, batch, report, previews=(), *, advice=None, editor=False) -> str:
+    """Embed data as inert JSON. No input is interpolated into executable code.
+
+    `editor` adds the draft editor, which is in development. Only it shows `advice`.
+    """
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
     from .board import _attach_advice
-    from .design import editor_config, editor_template
+    from .design import editor_config, editor_template, shown_labels
 
-    template = editor_template(template)
+    template = editor_template(template, editor)
     for tag in ("style", "script"):
         content = template.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
         digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
@@ -130,19 +133,18 @@ def render(brand, batch, report, previews=(), *, advice=None) -> str:
 
     snapshot = _snapshot(brand, batch, report)
     editable = [u for u in snapshot["units"] if u["local"]]
-    snapshot["design"] = editor_config(
-        brand,
-        {u["location_id"] for u in editable},
-        batch,
-        {
-            u["revision_id"]: {
-                axis: label["value"]
-                for axis, label in (u["vision"] or {}).get("axes", {}).items()
-            }
-            for u in editable
-        },
-    )
-    _attach_advice(snapshot["design"], advice)
+    tags = {
+        u["revision_id"]: {
+            axis: label["value"]
+            for axis, label in (u["vision"] or {}).get("axes", {}).items()
+        }
+        for u in editable
+    }
+    snapshot["labels"] = shown_labels(brand, tags)
+    if editor:
+        places = {u["location_id"] for u in editable}
+        snapshot["design"] = editor_config(brand, places, batch, tags)
+        _attach_advice(snapshot["design"], advice)
     if previews:
         _previews(snapshot, batch, previews)
     data = json.dumps(snapshot, allow_nan=False, separators=(",", ":"))

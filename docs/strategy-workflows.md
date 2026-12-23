@@ -42,7 +42,7 @@ The two stills ran in Northport from 13 to 26 April 2026. The [fictional daily r
 
 **Next brief.** If the qualification check holds, preserve the `detail` layout, picture, post text and action. Compare “Change the pull.” with “Swap the pull. Keep the bag.” Confirm that nobody reads the second line as a warranty. Define the minimum worthwhile effect and the end of the outcome window with the measurement owner. Without a comparable test the result remains exploratory.
 
-**Production.** Use the [editable variation](create-ad.md), then inspect both final files. The [preflight example](../examples/review.json) is a separate fictional review dated 3 April 2026. Its `local-video` destination issue illustrates an independent release block. Do not attach that video's status or results to the stills.
+**Production.** Give the brief to whoever makes your ads, then inspect both final files. Making the picture in the kit is [in development](create-ad.md). The [preflight example](../examples/review.json) is a separate fictional review dated 3 April 2026. Its `local-video` destination issue illustrates an independent release block. Do not attach that video's status or results to the stills.
 
 ## Keep planning and observation independent
 

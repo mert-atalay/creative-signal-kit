@@ -17,11 +17,14 @@ python kit.py portfolio --output private/portfolio.html
 1. Open **Topics**. Choose Northport, then **Need → Repair**. Two ads address the same problem through different themes.
 2. Open **Change the pull.** Expand an evidence label to inspect its source. Expand **Compare similar work** and **See what changed**. The still is also the second card in the carousel. It plays a different role in each opening.
 3. Open **Plan the next ad**. Choose a headline test or explore a customer question. Download the brief. Its inputs include the reference post and up to eight eligible related records in that market and objective. Check the evidence before supplying it to an assistant.
-4. Choose **Edit as draft**. You can also choose **Import edits** and select [the local variation](../examples/creation/design.json) to see the headline “Swap the pull. Keep the bag.” in the editor. The photo, copy and layout remain editable. [Create your own variation](create-ad.md).
+
+Making the picture in the kit is [in development](create-ad.md).
 
 ![A shared picture has different roles in a single ad and a carousel](portfolio-comparison.png)
 
 ## Add your existing ads
+
+**Many ads that ran on Meta?** [Bring them in from one folder](many-ads.md) with one command. The steps below suit ads from other places, or drafts beside them.
 
 Put every ad that ran in one batch file. You need each ad’s picture, its exact words and your own [workspace](onboarding.md), separate from the fictional example. A coding assistant can do this part for you. Ask it:
 

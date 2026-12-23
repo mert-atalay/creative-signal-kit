@@ -342,5 +342,5 @@ def create_ad(
         "requests_sent": len(requests),
         "approval": False,
         "published": False,
-        "next": "Import edits on the matching board or review. Check crop, claims, rights and artwork. Add the approved mark locally.",
+        "next": "Build the matching board or portfolio with --with-editor and choose Import edits. Check crop, claims, rights and artwork. Add the approved mark locally.",
     }

@@ -19,7 +19,7 @@ brand=read(ROOT/'config/brand.example.json')
 tax=read(ROOT/'config/taxonomy.json')
 advice={'field':dict(status='ready',as_of='2026-05-02',summary=['Private example line.']),
         'detail':dict(status='review',as_of='2026-05-03',summary=['Private reviewer warning.'])}
-html=board(brand,tax,read(base/'batch.json'),base/'delivery.csv',advice=advice)
+html=board(brand,tax,read(base/'batch.json'),base/'delivery.csv',advice=advice,editor=True)
 Path(sys.argv[1]).write_text(html,encoding='utf8')
 `;
 (async()=>{

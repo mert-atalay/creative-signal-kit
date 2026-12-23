@@ -1,0 +1,566 @@
+"""Group loaded ads by what they say and how they look, and add up their results.
+
+Every ad is in one group of a page, so nothing goes missing. Only labels that passed
+the evidence checks count. A total never calls an ad or a group a winner.
+"""
+
+from collections import Counter
+from datetime import date, timedelta
+from decimal import Decimal
+
+from .contracts import NOT_SORTED, ROOT, read, vocab
+from .vision_audit import ABSTENTIONS, audit_unit
+
+# The label, its page in the menu and the question that page answers.
+SAY = (
+    ("messaging_theme", "Themes", "What do your ads talk about?"),
+    ("need", "Customer questions", "Which question does each ad answer?"),
+    ("intended_audience", "Audiences", "Who do your ads speak to?"),
+    ("angle", "Reasons to care", "Why should someone care?"),
+    ("offer_type", "Offers", "What do your ads offer?"),
+    ("proof_type", "Proof", "What makes your ads believable?"),
+)
+LOOK = (
+    ("hook_tactic", "Hooks", "What makes someone stop and look first?"),
+    ("headline_tactic", "Headlines", "What kind of headline do your ads use?"),
+    ("asset_type", "Picture types", "What kind of picture or video is it?"),
+    ("visual_format", "Visual formats", "How is the picture or video set up?"),
+    ("format", "Image or video", "Is it an image, a carousel or a video?"),
+    ("seasonality", "Season", "Is there a moment, date or season in the ad?"),
+)
+MORE = (
+    ("awareness_cue", "What people know", "How much does someone already know?"),
+    ("story_structure", "Story", "How does the ad make its point?"),
+    ("speaker_role", "Who speaks", "Who says it in the ad?"),
+    ("visual_device", "On the screen", "What do you see that makes the point?"),
+    ("page", "Landing pages", "Where does each ad lead?"),
+)
+SIDES = {"say": SAY, "look": LOOK, "more": MORE}
+PAGES = SAY + LOOK + MORE
+# These need no label. The kit reads them from the ad itself.
+READ = ("format", "page")
+# A field that each part of an ad has for itself. The first part that shows one counts.
+PARTS = ("visual_device",)
+# Answers that aren't an idea someone could still try.
+NO_IDEA = {"none", "mixed", "other", *ABSTENTIONS, NOT_SORTED}
+PAIRS = ("hook_tactic", "visual_format", "messaging_theme", "intended_audience")
+MESSAGE = ("need", "intended_audience")
+KNOWS = "awareness_cue"
+# How marketers call these five. The IDs describe what the opening takes for granted.
+KNOWN_AS = {
+    "situation": "Unaware",
+    "problem": "Problem aware",
+    "approach": "Solution aware",
+    "specific_offer": "Product aware",
+    "decision": "Most aware",
+}
+FORMATS = {"static": "Image", "carousel": "Carousel", "video": "Video"}
+LOOSE = {
+    "@unclear": ("Not clear", "The ad itself doesn’t show this."),
+    "@check": ("Needs your check", "The label is saved, but its proof isn’t strong."),
+    "@none": ("No label yet", "Ask your assistant to label these ads."),
+    "@nolink": ("No link", "These ads have no link, or it isn’t loaded."),
+}
+# The same photo with another place name on it differs by about 5 of 64 steps, and
+# another photo in the same template by 11 or more.
+NEAR = 8
+WHY = {
+    "low_confidence": "The labeller wasn’t sure enough.",
+    "missing_evidence": "Nothing in the ad was named as proof.",
+    "needs_headline": "This has to come from the headline.",
+    "needs_visual": "This has to come from the picture.",
+    "needs_opening": "This has to come from the start of the ad.",
+    "needs_action_cue": "This has to come from the button or the words.",
+    "needs_content": "This has to come from the words or the picture.",
+    "needs_attributed_words": "This has to come from what someone says or writes.",
+    "needs_pixels": "This has to come from what you see in the picture.",
+    "needs_matching_visual": "This has to come from that part of the picture.",
+    "annotation_gap": "The labeller didn’t look at the whole video.",
+}
+WHERE = {
+    "pixels": "in the picture",
+    "ocr": "words in the picture",
+    "headline": "headline",
+    "primary": "post text",
+    "platform_cta": "button",
+    "speech": "spoken words",
+    "sound": "sound",
+    "sequence": "order of the cards",
+    "destination": "link",
+}
+
+
+def plain_guide():
+    """A short sentence for each label, for a person and not for a model."""
+    return read(ROOT / "config/plain-labels.json")
+
+
+def choices(brand, tax):
+    """What a label of this workspace can be, for each field."""
+    lists = vocab(brand, tax)
+    return {**lists["axes"], **lists["frames"]}
+
+
+def words(value):
+    """still_scene → Still scene"""
+    return value.replace("_", " ").capitalize()
+
+
+def labels(unit, minimum, agreed=None):
+    """Each label of an ad, whether it counts, and what in the ad it came from.
+
+    `agreed` holds the unsure labels that a person said are right.
+    """
+    vision = unit["vision"]
+    if not vision:
+        return None
+    audit, found = audit_unit(unit, minimum), {}
+    notes = {e["id"]: e for e in vision["evidence"]}
+    rows = [
+        (axis, tag, audit["axis_issues"].get(axis))
+        for axis, tag in vision["axes"].items()
+    ]
+    for axis in PARTS:
+        seen = [
+            (axis, part["tags"][axis], checked["tag_issues"].get(axis))
+            for part, checked in zip(vision["segments"], audit["segments"])
+            if axis in part["tags"]
+        ]
+        clear = [row for row in seen if row[2] not in ABSTENTIONS]
+        rows += (clear or seen)[:1]
+    for axis, tag, issue in rows:
+        state = "sure"
+        if issue:
+            state = issue if issue in ABSTENTIONS else "check"
+        yes = state == "check" and (agreed or {}).get(axis) == tag["value"]
+        found[axis] = dict(
+            value=tag["value"],
+            state="sure" if yes else state,
+            seen=[
+                [WHERE.get(notes[k]["source"], notes[k]["source"]), notes[k]["note"]]
+                for k in tag["evidence_ids"]
+                if k in notes
+            ],
+        )
+        if yes:
+            found[axis]["agreed"] = True
+        elif state == "check":
+            found[axis]["why"] = WHY.get(issue, "What it points to can’t prove it.")
+    return found
+
+
+def sums(days):
+    """What some days add up to, in a form that adds up again without mistakes."""
+    row = dict(
+        days=0, spend=Decimal(0), seen=0, clicks=0, known=0, paid=Decimal(0), unknown=0
+    )
+    row.update(count=0, impressions=0, bare=0)
+    for day in days:
+        spend = Decimal(day["spend"] or 0)
+        row["days"] += 1
+        row["spend"] += spend
+        row["impressions"] += day["impressions"] or 0
+        if day["impressions"] is not None and day["clicks"] is not None:
+            row["seen"] += day["impressions"]
+            row["clicks"] += day["clicks"]
+        row["unknown"] += bool(day.get("unknown"))
+        if day["leads"] is not None:
+            row["known"] += 1
+            row["count"] += day["leads"]
+            row["paid"] += spend
+            row["bare"] += day["spend"] is None
+    return row
+
+
+def total(rows):
+    """One line for a page. The cost stays open if a day could hide a result."""
+    rows = list(rows)
+    add = lambda key: sum(row[key] for row in rows)
+    fair = add("count") and not add("unknown") and not add("bare")
+    return dict(
+        days=add("days"),
+        spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
+        impressions=add("impressions"),
+        clicks=add("clicks"),
+        ctr=add("clicks") / add("seen") if add("seen") else None,
+        results=add("count") if add("known") else None,
+        unknown=add("unknown"),
+        each=format(sum((r["paid"] for r in rows), Decimal(0)) / add("count"), ".2f")
+        if fair
+        else None,
+    )
+
+
+def _versions(ads):
+    return [(ad, version) for ad in ads for version in ad["versions"]]
+
+
+def _sorted(rows):
+    return sorted(rows, key=lambda row: (-row[1]["sums"]["spend"], row[1]["name"]))
+
+
+def naming(axis, value, brand, guide):
+    """The name of a group and a sentence about it."""
+    if value in LOOSE:
+        return LOOSE[value]
+    if axis == "need":
+        return brand["needs"].get(value, words(value)), ""
+    if axis == "format":
+        return FORMATS.get(value, words(value)), ""
+    if axis == "page":
+        return value, ""
+    if axis in ("intended_audience", "messaging_theme"):
+        field = "audience_labels" if axis == "intended_audience" else "theme_labels"
+        about = brand.get(field, {}).get(value, "")
+        same = about.casefold().strip(" .") == words(value).casefold()
+        return words(value), "" if same else about
+    about = guide.get(axis, {}).get(value, "")
+    if axis == KNOWS:
+        return KNOWN_AS.get(value, words(value)), about
+    if value == "none":
+        single = {"hook_tactic": "hook", "offer_type": "offer", "proof_type": "proof"}
+        single["speaker_role"] = "speaker"
+        return f"No {single.get(axis, 'clear type')}", about
+    return words(value), about
+
+
+def page_of(version):
+    """Where an ad leads. Ads from before the kit kept the page only have the site."""
+    page = version.get("page") or version.get("host")
+    return "" if page in (None, "none") else page
+
+
+def _group_of(axis, version):
+    if axis == "format":
+        return version["format"]
+    if axis == "page":
+        return page_of(version) or "@nolink"
+    if version["mixed"]:
+        return None  # Nobody can tell which mix people saw.
+    label = (version["labels"] or {}).get(axis)
+    if not label:
+        return "@none"
+    return label["value"] if label["state"] == "sure" else _loose(label["state"])
+
+
+def _loose(state):
+    return "@check" if state == "check" else "@unclear"
+
+
+def _beside(axis, versions, brand, guide):
+    """The labels that the ads of a group have most often besides this one."""
+    found = {}
+    for other in PAIRS:
+        if other == axis:
+            continue
+        counts = Counter(
+            value
+            for version in versions
+            if (value := _group_of(other, version)) and not value.startswith("@")
+        )
+        if counts:
+            found[other] = [
+                [naming(other, value, brand, guide)[0], n]
+                for value, n in counts.most_common(3)
+            ]
+    return found
+
+
+def _left(axis, ads, lists, brand, guide):
+    """What no ad has tried yet. Empty as long as no ad has a label for it."""
+    if axis == "format":
+        used = {version["format"] for _, version in _versions(ads)}
+        values = FORMATS if ads else ()
+    else:
+        found = [(v["labels"] or {}).get(axis) for _, v in _versions(ads)]
+        # An unsure label may still turn out to be right.
+        used = {f["value"] for f in found if f and f["state"] in ("sure", "check")}
+        values = lists.get(axis, ()) if used else ()
+    rows = [(v, *naming(axis, v, brand, guide)) for v in values]
+    return [
+        dict(value=value, name=name, about=about)
+        for value, name, about in rows
+        if value not in used | NO_IDEA
+    ]
+
+
+def _short(rows):
+    """Leave out the site if every page is on the same one."""
+    rows = [row for row in rows if not row["value"].startswith("@")]
+    if len({row["value"].partition("/")[0] for row in rows}) == 1:
+        for row in rows:
+            _, slash, path = row["value"].partition("/")
+            row.update(name=slash + path or "Home page", about=row["value"])
+
+
+def axes(ads, brand, guide, lists=None):
+    """Each page of the menu with its groups, the one with the most spend first.
+
+    `lists` holds the choices of this workspace. A field it doesn't have gets no page.
+    """
+    pages, everything = [], sum((v["sums"]["spend"] for _, v in _versions(ads)), 0)
+    for key, title, question in PAGES:
+        if lists is not None and key not in lists and key not in READ:
+            continue
+        groups = {}
+        for ad, version in _sorted(_versions(ads)):
+            if value := _group_of(key, version):
+                groups.setdefault(value, []).append((ad, version))
+        rows = []
+        for value, found in groups.items():
+            name, about = naming(key, value, brand, guide)
+            spend = sum(v["sums"]["spend"] for _, v in found)
+            rows.append(
+                dict(
+                    total(v["sums"] for _, v in found),
+                    value=value,
+                    name=name,
+                    about=about,
+                    ads=[v["name"] for _, v in found],
+                    count=len({ad["ad"] for ad, _ in found}),
+                    running=len({ad["ad"] for ad, _ in found if ad["running"]}),
+                    share=float(spend / everything) if everything else 0,
+                    **{"with": _beside(key, [v for _, v in found], brand, guide)},
+                )
+            )
+        if key == "page":
+            _short(rows)
+        order = list(LOOSE)
+        rows.sort(
+            key=lambda r: (
+                order.index(r["value"]) + 1 if r["value"] in order else 0,
+                -Decimal(r["spend"]),
+                -r["count"],
+            )
+        )
+        pages.append(
+            dict(
+                key=key,
+                title=title,
+                question=question,
+                side=next(s for s, p in SIDES.items() if (key, title, question) in p),
+                groups=rows,
+                left=_left(key, ads, lists or {}, brand, guide),
+            )
+        )
+    return pages
+
+
+def _share(rows, everything):
+    spend = sum(version["sums"]["spend"] for _, version in rows)
+    return float(spend / everything) if everything else 0
+
+
+def _look(version):
+    part = next((p for p in version["parts"] if p), None)
+    return part and (part.get("dhash64") or part["sha256"])
+
+
+def _alike(rows):
+    """Ads with nearly the same first picture, each next to the biggest one like it."""
+    families = []
+    for row in rows:
+        look = _look(row[1])
+        if not look:
+            continue
+        for family in families:
+            first = family["look"]
+            if look == first or (
+                len(look) == len(first) == 16
+                and (int(look, 16) ^ int(first, 16)).bit_count() <= NEAR
+            ):
+                family["rows"].append(row)
+                break
+        else:
+            families.append(dict(look=look, rows=[row]))
+    return [family["rows"] for family in families]
+
+
+def to_check(ads, brand, guide):
+    """The unsure labels, one row for each label with the ads that have it."""
+    rows = {}
+    for ad in ads:
+        for version in ad["versions"]:
+            for key, title, _ in PAGES:
+                label = (version["labels"] or {}).get(key)
+                if label and label["state"] == "check":
+                    value = label["value"]
+                    row = rows.setdefault(
+                        (key, value),
+                        dict(
+                            key=key,
+                            title=title,
+                            value=value,
+                            name=naming(key, value, brand, guide)[0],
+                            why=label["why"],
+                            ads=[],
+                        ),
+                    )
+                    row["ads"].append(version["name"])
+    return sorted(rows.values(), key=lambda row: -len(row["ads"]))
+
+
+def _knows(rows, spent):
+    """How much of the spend expects people to know nothing, a little or a lot."""
+    parts = {}
+    for row in rows:
+        value = _group_of(KNOWS, row[1])
+        name = KNOWN_AS.get(value, "Not clear")
+        parts.setdefault(name, []).append(row)
+    order = [*KNOWN_AS.values(), "Not clear"]
+    return [[name, _share(parts[name], spent)] for name in order if name in parts]
+
+
+def _grid(rows, messages, spent, brand, guide):
+    """Each question next to each audience, with what the ads in between got."""
+    lists = [
+        [key for key in keys if key != NOT_SORTED]
+        for keys in (brand["needs"], brand["audiences"])
+    ]
+    if not messages:
+        return None
+    told = [_group_of(KNOWS, version) or "@none" for _, version in rows]
+    told = any(not value.startswith("@") for value in told)
+    here = [row for found in messages.values() for row in found]
+    cell = lambda found: (
+        found
+        and dict(
+            count=len(found),
+            share=_share(found, spent),
+            knows=_knows(found, spent) if told else [],
+            ads=[version["name"] for _, version in found],
+        )
+    )
+    return dict(
+        columns=[naming(MESSAGE[1], who, brand, guide)[0] for who in lists[1]],
+        rows=[
+            dict(
+                name=naming(MESSAGE[0], need, brand, guide)[0],
+                cells=[cell(messages.get((need, who))) for who in lists[1]],
+            )
+            for need in lists[0]
+        ],
+        missing=len(rows) - len(here),
+        apart=_share(rows, spent) - _share(here, spent),
+    )
+
+
+def variety(ads, brand, guide):
+    """How many really different pictures and messages there are behind the ads.
+
+    A message is the question an ad answers and the audience it speaks to.
+
+    It looks at the newest version of each ad. This isn't a score from Meta.
+    """
+    rows = _sorted([(ad, ad["versions"][-1]) for ad in ads])
+    spent = sum(version["sums"]["spend"] for _, version in rows)
+    families = _alike(rows)
+    messages, unknown = {}, 0
+    for row in rows:
+        values = tuple(_group_of(axis, row[1]) or "@none" for axis in MESSAGE)
+        if any(value.startswith("@") for value in values):
+            unknown += 1
+        else:
+            messages.setdefault(values, []).append(row)
+    family = lambda found, **more: dict(
+        more, ads=[v["name"] for _, v in found], share=_share(found, spent)
+    )
+    labelled = any(version["labels"] for _, version in rows)
+    lists = dict(
+        need=[k for k in brand["needs"] if k != NOT_SORTED],
+        messaging_theme=[k for k in brand["themes"] if k != NOT_SORTED],
+        intended_audience=[k for k in brand["audiences"] if k != NOT_SORTED],
+    )
+    if not labelled:
+        lists = {}
+    open_ = {}
+    for axis, values in {**lists, "format": FORMATS}.items():
+        used = {_group_of(axis, version) for _, version in rows}
+        if left := [v for v in values if v not in used]:
+            open_[axis] = [naming(axis, v, brand, guide)[0] for v in left]
+    return dict(
+        ads=len(rows),
+        pictures=len(families),
+        no_picture=len(rows) - sum(map(len, families)),
+        alike=[family(found) for found in families if len(found) > 1],
+        messages=len(messages),
+        message_unknown=unknown,
+        same_message=[
+            family(
+                found,
+                says=[naming(a, v, brand, guide)[0] for a, v in zip(MESSAGE, values)],
+            )
+            for values, found in sorted(
+                messages.items(),
+                key=lambda item: -sum(v["sums"]["spend"] for _, v in item[1]),
+            )
+            if len(found) > 1
+        ],
+        open=open_,
+        grid=_grid(rows, messages, spent, brand, guide),
+    )
+
+
+def _range(ads):
+    days = [day for ad in ads for day in ad["daily"]]
+    return (date.fromisoformat(min(days)), date.fromisoformat(max(days))) if days else 0
+
+
+def over_time(ads):
+    """Each day, or weeks counted back from the last day if there are many."""
+    if not (span := _range(ads)):
+        return dict(by="day", rows=[])
+    first, last = span
+    length = (last - first).days + 1
+    step, rows, end = 1 if length <= 14 else 7, [], last
+    while end >= first:
+        start = max(first, end - timedelta(step - 1))
+        inside = [
+            day
+            for ad in ads
+            for key, day in ad["daily"].items()
+            if start.isoformat() <= key <= end.isoformat()
+        ]
+        rows.append(
+            dict(
+                total([sums(inside)]),
+                first=start.isoformat(),
+                last=end.isoformat(),
+                days=(end - start).days + 1,
+            )
+        )
+        end = start - timedelta(1)
+    return dict(by="day" if step == 1 else "week", rows=rows[::-1])
+
+
+def last_days(ads, count, skip=0):
+    """The first and last of so many days, counted back from the newest one."""
+    last = _range(ads)[1] - timedelta(skip)
+    return [(last - timedelta(count - 1)).isoformat(), last.isoformat()]
+
+
+def changes(ads):
+    """Each ad's last seven days next to the seven before. Empty for a short load."""
+    span = _range(ads)
+    if not span or (span[1] - span[0]).days < 13:
+        return {}
+    middle = (span[1] - timedelta(6)).isoformat()
+    before = (span[1] - timedelta(13)).isoformat()
+    found = {}
+    for ad in ads:
+        spent = lambda start, end: sum(
+            Decimal(day["spend"] or 0)
+            for key, day in ad["daily"].items()
+            if start <= key < end
+        )
+        old, new = spent(before, middle), spent(middle, "9999")
+        started = min(ad["daily"], default="")
+        if not ad["running"]:
+            found[ad["ad"]] = dict(kind="off")
+        elif started > before and not old and new:
+            found[ad["ad"]] = dict(kind="new")
+        elif old:
+            change = float(new / old) - 1
+            kind = "up" if change >= 0.2 else "down" if change <= -0.2 else "steady"
+            found[ad["ad"]] = dict(kind=kind, spend=round(change, 4))
+    return found

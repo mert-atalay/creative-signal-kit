@@ -13,6 +13,7 @@ from .contracts import (
     arr,
     brand_schema,
     enum,
+    longer_list,
     read,
     schemas,
 )
@@ -221,7 +222,7 @@ def onboard(directory: Path, answers: dict | None = None):
     taxonomies = {
         "full": read(ROOT / "config/taxonomy.json"),
         "compact": read(ROOT / "config/focus.json"),
-        "strategy": read(ROOT / "config/strategy.json"),
+        "strategy": longer_list()[0],
     }
     from .workspace import EXTRA, assignment, profile, metric
     from .pages import signed, workspace_pages

@@ -17,7 +17,7 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
      await p.click(fromDemo);
      await p.waitForURL(to=>to.href.split('#')[0]===url);
     }else await p.goto(url);
-    for(const href of await p.locator("a").evaluateAll(as=>as.map(a=>a.href))){
+    for(const href of await p.locator("a[href]").evaluateAll(as=>as.map(a=>a.href))){
      if(href.startsWith('https:'))assert.match(href,/^https:\/\/(github\.com\/mert-atalay\/creative-signal-kit|mertatalay\.com)(\/|$)/);
      else assert.ok(fs.existsSync(fileURLToPath(href)),href);
     }
@@ -25,9 +25,11 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    };
    await visit('index');
    assert.deepEqual(await p.locator('nav a').evaluateAll(links=>links.map(a=>[a.textContent,a.getAttribute('href')])),[
-    ['Demo','index.html'],['Performance','board.html'],['Learning','learning/index.html'],['More','flow.html']
+    ['Demo','index.html'],['My ads','my-ads.html'],['Performance','board.html'],['Learning','learning/index.html'],['More','flow.html']
    ]);
    assert.equal(await p.locator('nav [aria-current=page]').textContent(),'Demo');
+   assert.equal(await p.locator('h1').count(),1);
+   assert.ok(await p.locator('.page img').evaluate(i=>i.naturalWidth>1000));
    assert.equal(await p.locator("article img").evaluateAll(imgs=>imgs.every(i=>i.naturalWidth>0)),true);
    assert.deepEqual(await p.locator('.value').allTextContents(),['1.76%','1.74%']);
    assert.deepEqual(await p.locator('.mix tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells,c=>c.textContent))),[
@@ -134,13 +136,22 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    }
    await p.click('.actions a[href="#start"]');
    assert.ok(await p.locator('#bring').evaluate(n=>n.getBoundingClientRect().top<innerHeight/2));
-   assert.equal(await p.locator('.need tbody tr').count(),4);
+   assert.equal(await p.locator('.need tbody tr').count(),5);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
-   await p.click('.primary'); await p.waitForSelector('#dialog[open]');
+   // The public example of My ads opens on its own and leads back here.
+   await p.click('.mine .primary');
+   await p.waitForFunction(()=>document.querySelector('h1')?.textContent==='My ads');
+   assert.match(await p.innerText('main'),/Made-up example/);
+   if(await p.locator('#menu-button').isVisible())await p.click('#menu-button');
+   await p.click('#menu a[data-to="briefs"]');
+   await p.waitForFunction(()=>document.querySelector('h1').textContent==='Briefs');
+   assert.equal(await p.locator('main article').count(),3);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+   await p.click('#home-link');
+   await p.waitForSelector('#question');
+   await p.click('.case .primary'); await p.waitForSelector('#dialog[open]');
    const content=await p.locator('#detail').innerText();
    assert.match(content,/11\.91/);assert.match(content,/8\.53/);
-   await visit('index'); await p.click('.actions a[href="board.html#edit-example"]');await p.waitForSelector('#studio[open]');
-   assert.equal(await p.inputValue('#edit-headline'),'Change the pull.');
    await visit('index');await visit('learning/index','.learning a');
    await p.click('[data-view=outcomes]');
    assert.equal(await p.locator('#content article').count(),3);
@@ -189,6 +200,6 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    assert.deepEqual(errors,[]);
    await p.close();
   }
-  console.log("Offline tour, metric switch, campaign reversal, learning, comparison, editor, map and links passed.");
+  console.log("Offline tour, metric switch, campaign reversal, learning, comparison, map and links passed.");
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

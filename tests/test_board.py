@@ -140,7 +140,7 @@ class BoardTests(TestCase):
             vision=None,
         )
         self.batch["units"].append(private)
-        html = board(self.brand, self.tax, self.batch, self.delivery)
+        html = board(self.brand, self.tax, self.batch, self.delivery, editor=True)
         payload = html.split('<script type="application/json" id="snapshot">', 1)[1]
         data = json.loads(payload.split("</script>", 1)[0])
         self.assertEqual(data["design"]["draft_ids"]["field"], "field-v3")

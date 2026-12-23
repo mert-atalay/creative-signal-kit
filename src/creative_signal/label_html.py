@@ -4,7 +4,7 @@ from base64 import b64encode
 from hashlib import sha256
 from html import escape
 
-from .contracts import ROOT, read
+from .contracts import longer_list
 
 _STYLE = """
 :root{--dark:#0d332e;--ink:#173b36;--soft:#506c64;--sea:#10674e;--line:#d3ddd3;--lime:#c0f578;--paper:#fffefa;--bg:#f5f5ef}
@@ -138,7 +138,7 @@ def _panel(field, spec, group):
 
 def render_labels():
     """Always render the supplied generic strategy guide, without brand configuration."""
-    guide = read(ROOT / "config/strategy-guide.json")
+    _, guide = longer_list()
     fields = [
         (key, spec, group)
         for group in ("axes", "frames")

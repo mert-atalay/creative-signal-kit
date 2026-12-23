@@ -30,7 +30,7 @@ python kit.py --workspace private/lab packet brief-synthesis \
 
 Find `creative_memory` in the packet. It includes the approved opening direction. The other markets’ tests and private takeaway sentences are absent. Use the fixed date above only to reproduce the teaching case. Current runs ask you to recheck older evidence.
 
-To inspect exactly how each generation request changes, run the following local preview. Replace model placeholders only after checking the provider and costs. The fictional example uses no claim on behalf of a real advertiser.
+Making ad pictures is [in development](create-ad.md). To inspect exactly how each generation request changes, run the following local preview. Replace model placeholders only after checking the provider and costs. The fictional example uses no claim on behalf of a real advertiser.
 
 ```sh
 python kit.py --workspace private/lab create-ad \
@@ -117,9 +117,9 @@ For a supported or contradicted result, choose an optional future direction. For
 
 | Workflow | How history is used |
 |---|---|
-| `create-ad` with a workspace | Imports pending files, checks the selected source, adds eligible guidance to the copy and background requests, and records successful output. Local supplied copy remains unchanged. |
+| `create-ad` with a workspace, in development | Imports pending files, checks the selected source, adds eligible guidance to the copy and background requests, and records successful output. Local supplied copy remains unchanged. |
 | Creative `packet` or `write` | Uses the active brief's scope. Packet preparation stays local. A connected writing request with relevant history also requires `--share-context` and `--allow-upload`. |
-| Offline editor | Displays dated guidance bundled when a workspace report was built. Switching markets or placements hides it. Manual edits do not write to SQLite. |
+| Draft editor, in development | Shows dated guidance on a page built with `--with-editor`. Switching markets or placements hides it. Manual edits do not write to SQLite. |
 | Vision and calibration | Remain blind to performance and reviewer outcomes. |
 | Competitor watch | Stays separate. A competitor appearance never becomes a first-party result. |
 

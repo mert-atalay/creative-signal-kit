@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-v+FSsuWqYM1WfeXj2gURkZOPRx5Asi93mu6VRF6SuJQ='; script-src 'sha256-+n9NT2YgJeO0Zz6YQ2bL1TWP9g6YX7HK42Do5AiZxbk='">
-<title>Which ad would you test next? · Creative Signal Kit</title>
-<meta name="description" content="Type in two ads and see if the winner is real or just lucky. Free, with nothing to install. Your numbers stay in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-o+rsHIgdOk0JHLGjseVuhCvxs5lzQf7FMVAp4ZkZs8I='; script-src 'sha256-+n9NT2YgJeO0Zz6YQ2bL1TWP9g6YX7HK42Do5AiZxbk='">
+<title>See what your Meta ads say, and what to make next · Creative Signal Kit</title>
+<meta name="description" content="Your Meta ads in groups by theme, hook and audience, with briefs for new ones. Or type in two ads and see if the winner is real or just lucky. Free.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mert-atalay.github.io/creative-signal-kit/">
 <meta property="og:title" content="Is your winning ad real, or just lucky?">
@@ -36,7 +36,16 @@ main{padding-top:clamp(18px,2.5vw,32px)}
 .eyebrow,.label{font:700 12px/1.4 ui-monospace,"Courier New",monospace;letter-spacing:1px;text-transform:uppercase;color:var(--green)}
 h1,h2,p{margin:0}
 h1{font:normal clamp(42px,4.45vw,59px)/1.04 Georgia,serif;letter-spacing:-2px;margin:15px 0;text-wrap:balance}
+#question{font:normal clamp(32px,3.5vw,46px)/1.08 Georgia,serif;letter-spacing:-1.4px;margin:12px 0}
 h2{font-size:clamp(23px,2.1vw,27px);line-height:1.2;letter-spacing:-.75px;margin:8px 0;text-wrap:balance}
+.mine{display:grid;grid-template-columns:1fr 1.32fr;gap:clamp(20px,3.8vw,52px);align-items:center;padding-bottom:clamp(26px,3.2vw,44px);margin-bottom:clamp(26px,3.2vw,44px);border-bottom:1px solid var(--line)}
+.mine h1{font-size:clamp(36px,3.9vw,52px)}
+.mine ul{margin:14px 0 0;padding-left:20px;max-width:46ch}
+.mine li{margin-bottom:6px;text-wrap:pretty}
+.mine .found{margin:14px 0 0;max-width:46ch;padding-left:14px;border-left:3px solid #c9a14a;text-wrap:pretty}
+.mine .actions{margin-top:18px}
+.page img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #1139341f}
+.page:hover img{border-color:var(--green)}
 .intro{font-size:18px;color:var(--muted);max-width:39ch}
 .choice{background:#e2e8df;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap;width:max-content;max-width:100%;margin:20px 0 14px}
 button{font:600 15px/1.35 Arial,sans-serif;color:var(--ink);padding:10px 16px;border:0;border-radius:9px;background:transparent;cursor:pointer}
@@ -153,7 +162,9 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
   .word{font-size:19px}
   nav{gap:18px;font-size:14px}
   h1{margin:8px 0 12px;font-size:clamp(33px,7vw,44px);letter-spacing:-1.3px}
-  .case,.mix,.tool{grid-template-columns:1fr;gap:12px}
+  .mine,.case,.mix,.tool{grid-template-columns:1fr;gap:12px}
+  .mine{gap:18px}
+  .mine .actions{margin-top:14px}
   .tool{gap:22px}
   .lead,.row p{font-size:15px}
   .story{display:contents}
@@ -207,17 +218,34 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
   <div class="word"><svg aria-hidden="true" width="46" height="34" viewBox="0 0 32 22"><path d="M2 10v2m5-7v12m6-16v20m6-17v14m6-11v8m5-5v2" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"/></svg>Creative Signal Kit</div>
   <nav aria-label="Examples">
     <a href="index.html" aria-current="page">Demo</a>
+    <a href="my-ads.html">My ads</a>
     <a href="board.html">Performance</a>
     <a href="learning/index.html">Learning</a>
     <a href="flow.html">More</a>
   </nav>
 </header>
 <main>
+  <section class="mine" id="my-ads" aria-labelledby="mine">
+    <div>
+      <div class="eyebrow">Kilnleaf Studio · Made-up example</div>
+      <h1 id="mine">See what your ads say, and what to make next.</h1>
+      <p class="intro">Tell your coding assistant “Load my ads”. Your Meta ads come in with their pictures, words and results. It labels them, and you browse them in groups.</p>
+      <ul>
+        <li><strong>What they say</strong>: themes, customer questions and audiences</li>
+        <li><strong>How they look</strong>: hooks, headlines and formats</li>
+        <li><strong>What works</strong>: what a result costs in each group, and what you haven’t tried</li>
+        <li><strong>What’s next</strong>: where your ads are too alike, and briefs you choose from</li>
+      </ul>
+      <p class="found"><strong>In the example, 10 labelled ads say only 4 different things</strong>, and 2 ads share nearly the same picture. <a href="my-ads.html#variety">See the variety check</a></p>
+      <div class="actions"><a class="primary" href="my-ads.html">Open the example →</a><a href="#start">What do I need?</a></div>
+    </div>
+    <a class="page" href="my-ads.html#g/messaging_theme"><img src="my-ads.webp" width="1475" height="1075" alt="My ads, open on Themes. A menu on the left, and cards for Material choices, Studio orientation and First pot with their spend, bookings and cost."></a>
+  </section>
   <section class="case" aria-labelledby="question">
     <div class="story">
       <div>
         <div class="eyebrow">Driftloom / Northport · Synthetic data</div>
-        <h1 id="question">Which ad would you test next?</h1>
+        <h2 id="question">Which ad would you test next?</h2>
         <p class="intro">You want more qualified inquiries for the same spend. Compare the whole bag with a close-up of its zipper pull, or <a href="#check">check your own two ads</a>.</p>
       </div>
       <div class="choice" role="group" aria-label="Compare a metric">
@@ -225,7 +253,7 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
         <button id="outcome" aria-pressed="false">Cost per qualified inquiry</button>
       </div>
       <p id="takeaway" aria-live="polite">The click rates are nearly tied. Switch to cost per qualified inquiry to see how the choice changes.</p>
-      <div class="actions"><a class="primary" href="board.html#compare-example">Compare both ads →</a><a href="board.html#edit-example">Edit the detail ad</a><a href="#start">What do I need?</a></div>
+      <div class="actions"><a class="primary" href="board.html#compare-example">Compare both ads →</a></div>
     </div>
     <div class="cards">
       <div class="pair">
@@ -398,18 +426,19 @@ Button:
   <section class="need" id="start" aria-labelledby="bring">
     <div class="eyebrow">Getting started</div>
     <h2 id="bring">What do you need?</h2>
-    <p>Creative Signal Kit is free. It helps you see which ad really did better, what was in it and what to test next. At minimum, you need a browser and the numbers for two ads. You never have to connect your ad account.</p>
+    <p>Creative Signal Kit is free. It groups your ads by what they say and how they look, shows which one really did better and helps you brief the next one. At minimum, you need a browser and the numbers for two ads. You never have to connect your ad account.</p>
     <table>
       <thead><tr><th scope="col">You want to</th><th scope="col">You need</th><th scope="col">API key?</th></tr></thead>
       <tbody>
+        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/many-ads.md">See all your Meta ads in groups</a></th><td>A Meta ad account, the kit on your computer, and a coding assistant such as Claude Code or Codex</td><td>No, or a Meta token</td></tr>
         <tr><th scope="row"><a href="#check">Check if a winner is real</a></th><td>Spend and leads for two ads</td><td>No</td></tr>
         <tr><th scope="row"><a href="#own-ad">See what’s in an ad</a></th><td>The ad’s picture, and an AI chat that takes pictures, such as Claude or ChatGPT</td><td>No</td></tr>
         <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/first-campaign.md">Compare your ads side by side</a></th><td>Your ads’ pictures and words, a CSV of their daily results, and the kit on your computer</td><td>No</td></tr>
         <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/vision.md#four-ways-to-run-it">Label many ads</a></th><td>Your ads’ pictures and words, the kit on your computer, and a coding assistant such as Claude Code or Codex</td><td>No</td></tr>
       </tbody>
     </table>
-    <p>For the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant to do it. You can also label ads with your own Gemini API key. That route hasn’t been tried with a real Gemini account yet, only with simulated replies.</p>
-    <p><strong>Want your results straight from Meta?</strong> You need your own Meta developer access, and the kit’s reader takes one ad at a time. Or connect Meta’s official connector (MCP) to your AI app. Your AI plan has to allow custom connectors, and not every ad account has it yet. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/meta.md">See each way and its limits</a>.</p>
+    <p>For the first one and the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant to do it. You can also label ads with your own Gemini API key. That route hasn’t been tried with a real Gemini account yet, only with simulated replies.</p>
+    <p><strong>Want your ads straight from Meta?</strong> With the kit on your computer, tell your coding assistant “Load my ads”. In Claude Code you can take a quick look with Meta’s official connector (MCP): the 20 ads that spent the most, for 7 days. Your own Meta developer access loads every ad for 30 days. That way was only tested with simulated replies so far. For the connector, your AI plan has to allow custom connectors, and not every ad account has it yet. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/meta.md">See each way and its limits</a>.</p>
   </section>
   <section class="learning" aria-labelledby="brief">
     <div>
@@ -424,7 +453,7 @@ Button:
     <p>Divide each ad’s total spend by its qualified inquiries. Use <a href="board.html#compare-example">Northport and the last 14 days</a> to check the figures. The images, copy and calls to action differ, so the results alone cannot tell us which change mattered.</p>
   </details>
   <details><summary>How would you test a single change?</summary>
-    <p>Keep the close-up as the control. <a href="board.html#edit-example">Edit a copy</a> and change only the headline to “Swap the pull. Keep the bag.” Keep the image, post text, call to action and delivery conditions fixed. Agree on the test duration and how to measure cost per qualified inquiry before you start.</p>
+    <p>Keep the close-up as the control. Brief a second version that changes only the headline to “Swap the pull. Keep the bag.” Keep the image, post text, call to action and delivery conditions fixed. Agree on the test duration and how to measure cost per qualified inquiry before you start.</p>
   </details>
   <footer><span>Made by <a href="https://mertatalay.com">Yigit Mert Atalay</a> · <a href="https://github.com/mert-atalay/creative-signal-kit">Code on GitHub</a></span><span>Fictional examples · No ad account connected</span><a href="flow.html">Explore more workflows →</a></footer>
 </main>

@@ -4,6 +4,7 @@ import base64
 import hashlib
 from html import escape as e
 
+from .contracts import NOT_SORTED, NOT_WRITTEN
 from .workspace import plain, split_name, summary
 
 GUIDE = "https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/"
@@ -64,7 +65,88 @@ def _start(choice, page):
     )
 
 
-def _steps(choice, page, command, labels, learned, inbox):
+def _welcome(page, ads):
+    """The first screen of a workspace that began with loading ads."""
+    if not ads:
+        return ""
+    say = (
+        "See which themes, hooks and formats your money goes to, and what to make next."
+        if ads["labelled"]
+        else "See your ads and results now. Labels are next: they put your ads in groups,"
+        " such as themes and hooks."
+    )
+    return (
+        '<section class="key"><small>Your ads</small>'
+        f"<h2>{ads['ads']} ad{'s' * (ads['ads'] != 1)}, {ads['ready']} ready to compare</h2>"
+        f'<p>{say}</p><a class="go" href="{e(page("ads/index.html"))}">Open My ads →</a>'
+        "</section>"
+    )
+
+
+def _ads_steps(page, command, ads):
+    """What to do with loaded ads. Every step opens its own page of My ads."""
+    my_ads = lambda place, words: (
+        f'<a href="{e(page("ads/index.html"))}#{place}">{words}</a>'
+    )
+    steps = [
+        (
+            "Load newer ads",
+            f"<p>{my_ads('ads', 'See all your ads')}. Say “Load my ads” to your assistant"
+            " to bring in new ads and newer results. Nothing is saved before you say yes."
+            "</p>" + command("load-ads"),
+        ),
+        (
+            "Label what each ad shows",
+            f'<span class="chip">{ads["labelled"]} of {ads["ads"]} ads have labels</span>'
+            "<p>Say “Label my ads” to your assistant, or use your own vision agent. "
+            f"{my_ads('labels', 'See both ways, and the labels to check')}.</p>"
+            + command("save-labels"),
+        ),
+        (
+            "Look at the groups",
+            f"<p>Your ads by {my_ads('g/messaging_theme', 'theme')}, "
+            f"{my_ads('g/need', 'customer question')}, {my_ads('g/hook_tactic', 'hook')} "
+            f"and {my_ads('g/visual_format', 'format')}. "
+            f"{my_ads('variety', 'The variety check')} shows ads that say or look the"
+            " same.</p>",
+        ),
+        (
+            "Choose what to make next",
+            "<p>Say “Suggest my next briefs” to your assistant. It writes creative"
+            f" briefs from your groups. {my_ads('briefs', 'You choose which ones')} to"
+            " make.</p>" + command("next-briefs"),
+        ),
+    ]
+    return (
+        '<section><h2>What to do next</h2><ol class="steps">'
+        + "".join(f"<li><h3>{name}</h3>{body}</li>" for name, body in steps)
+        + '</ol><p class="muted">Your assistant runs these commands for you. To run one'
+        " yourself, open a terminal in the kit folder. If you use uv, type <kbd>uv run"
+        " --locked kit.py</kbd> in place of <kbd>python kit.py</kbd>. "
+        f'<a href="{GUIDE}many-ads.md">Read the guide</a></p></section>'
+    )
+
+
+def _many(page, command, ads, quick):
+    """Many ads at once, or the page with the ones that are here."""
+    line = command(
+        "load-ads" if quick else "add-ads private/my-ads",
+        "The first run saves nothing. It shows what it found and what is missing.",
+    )
+    guide = f'<a href="{GUIDE}many-ads.md">See what goes in the folder</a>'
+    if ads:
+        return (
+            f'<p><b><a href="{e(page("ads/index.html"))}">Open My ads</a></b> · '
+            f"{ads['ads']} ad{'s' * (ads['ads'] != 1)}, {ads['ready']} ready. To add more ads or newer results, "
+            f"use the same command. {guide}</p>{line}"
+        )
+    return (
+        "<p><b>Many ads you ran.</b> Put their words, pictures and results in one folder "
+        f"and bring them in together. {guide}</p>{line}"
+    )
+
+
+def _steps(choice, page, command, labels, learned, inbox, ads, quick, title=None):
     form = f'<a href="{e(page("campaign.html"))}">two-ad form</a>'
     new_ad = (
         "When the new ad is finished, check it against your brand rules. "
@@ -83,6 +165,9 @@ def _steps(choice, page, command, labels, learned, inbox):
     ready = {"new_ad": "<p>" + new_ad, "compare_ads": "<p>" + pair}.get(
         choice, f"<p><b>A new ad.</b> {new_ad}<p><b>Two ads you ran.</b> {pair}"
     )
+    if not title and (choice != "new_ad" or ads):
+        many = _many(page, command, ads, quick)
+        ready = many + ready if ads else ready + many
     # The later commands continue with the file that the first one saved.
     draft, pictures = "private/pair/draft.json", "private/a.png private/b.png"
     if choice == "new_ad":
@@ -108,7 +193,11 @@ def _steps(choice, page, command, labels, learned, inbox):
             "Your assistant",
             "For one ad or many, if it can open your files, like Claude Code or Codex. No "
             "API key. The pictures and words go to that company."
-            + command(f"save-labels {draft} --media {pictures}"),
+            + (command("save-labels", "For the ads in My ads.") if ads else "")
+            + command(
+                f"save-labels {draft} --media {pictures}",
+                "For the ads in one batch file." if ads else "",
+            ),
         ),
         (
             "Gemini",
@@ -123,7 +212,8 @@ def _steps(choice, page, command, labels, learned, inbox):
         else ""
     )
     later = (
-        f"put the new file in <kbd>{e(inbox)}</kbd> and run this.</p>" + command("learn sync")
+        f"put the new file in <kbd>{e(inbox)}</kbd> and run this.</p>"
+        + command("learn sync")
         if inbox
         else "do step 3 again with the new file and a new folder name, such as "
         "<kbd>private/result-2</kbd>. Days you already added count once.</p>"
@@ -141,7 +231,13 @@ def _steps(choice, page, command, labels, learned, inbox):
         ),
         (
             "Add your results",
-            f'<p>Open <a href="{e(page("import.html"))}">Import results</a> with a daily CSV '
+            (
+                "<p>The results of the ads in My ads come in with them.</p>"
+                if ads
+                else ""
+            )
+            + f"<p>{'For other ads, open' if ads else 'Open'} "
+            f'<a href="{e(page("import.html"))}">Import results</a> with a daily CSV '
             "from your ad account. Then check which row belongs to which ad.</p>"
             + command(
                 f"match {draft} private/delivery.csv --status active --output private/result",
@@ -157,17 +253,18 @@ def _steps(choice, page, command, labels, learned, inbox):
             "See what to test next",
             memory
             + "<p>Your results land on a learning page that says what to compare and what is "
-            "still missing. For later results, "
-            + later,
+            "still missing. For later results, " + later,
         ),
     ]
     return (
-        '<section><h2>What to do next</h2><ol class="steps">'
+        ("" if title else "<section><h2>What to do next</h2>")
+        + '<ol class="steps">'
         + "".join(f"<li><h3>{name}</h3>{body}</li>" for name, body in steps)
         + '</ol><p class="muted">Run a command in the kit folder, with your own file names, '
         "or ask your assistant to do the step. If you use uv, type <kbd>uv run --locked "
         "kit.py</kbd> in place of <kbd>python kit.py</kbd>. "
-        f'<a href="{GUIDE}first-campaign.md">Read the full guide</a></p></section>'
+        f'<a href="{GUIDE}first-campaign.md">Read the full guide</a></p>'
+        + ("" if title else "</section>")
     )
 
 
@@ -183,6 +280,7 @@ def render_workspace(
     labels=None,
     learned=False,
     inbox=None,
+    ads=None,
 ):
     """`folder` is what a person types in a command. `base` leads from a copy of this
     page back to the workspace. `labels` counts the ads that have results. `inbox` takes
@@ -195,9 +293,7 @@ def render_workspace(
     def command(text, note=""):
         line = e(f"python kit.py --workspace {folder} {text}")
         note = f'<p class="muted">{note}</p>' if note else ""
-        return (
-            f"<details><summary>The command</summary><code>{line}</code>{note}</details>"
-        )
+        return f"<details><summary>The command</summary><code>{line}</code>{note}</details>"
 
     def bullets(rows):
         return (
@@ -227,6 +323,20 @@ def render_workspace(
     focus += chips([f["objective"]])
     from .context import HINTS
 
+    # Made by the first load of ads. It stays simple until someone writes the brief.
+    quick = brief["intent"]["need"] == NOT_SORTED or bool(
+        ads and brief["intent"]["hypothesis"] == NOT_WRITTEN
+    )
+
+    more = "Compare only two ads, or check a new one"
+    simple = quick and ads  # The steps for loaded ads come first, the others wait.
+    todo = _steps(
+        None if simple else s["start_with"],
+        *(page, command, None if simple else labels, learned, inbox),
+        *(None if simple else ads, quick, more if simple else None),
+    )
+    if simple:
+        todo = _ads_steps(page, command, ads) + fold(more, todo)
     help_text = (
         "This metric supports comparisons when enough data is available."
         if s["reporting"]["primary_metric"] in HINTS
@@ -235,34 +345,46 @@ def render_workspace(
     h = [
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{
+            digest
+        }'; base-uri 'none'; form-action 'none'">
 <title>{e(brand["brand_name"])} · Brand workspace</title><style>{STYLE}</style></head>
 <body><header><div>Creative Signal Kit<small>Private setup · Offline</small></div></header><main>
 <small>Brand workspace &nbsp; / &nbsp; {e(brand["version"])}</small>
 <h1>{e(brand["brand_name"])}</h1>
-{f'<p>{e(cfg["product"])}</p>' if cfg["product"] else ""}
-<div>{focus}</div>
-<section class="key"><small>Customer question</small><h2>{e(f["question"])}</h2>
-<small>Message to test</small><p>{e(cfg["message"] or brief["intent"]["hypothesis"])}</p>{_start(s["start_with"], page)}</section>
-{_steps(s["start_with"], page, command, labels, learned, inbox)}
-<div class="grid"><section><small>Creative direction</small><h3>{e(cfg["decision"] or "First decision")}</h3>
+{"<p>" + e(cfg["product"]) + "</p>" if cfg["product"] else ""}
+{"" if quick else f"<div>{focus}</div>"}
+{
+            _welcome(page, ads)
+            if quick
+            else f'''<section class="key"><small>Customer question</small><h2>{e(f["question"])}</h2>
+<small>Message to test</small><p>{e(cfg["message"] or brief["intent"]["hypothesis"])}</p>{_start(s["start_with"], page)}</section>'''
+        }
+{todo}
+{
+            ""
+            if quick
+            else f'''<div class="grid"><section><small>Creative direction</small><h3>{e(cfg["decision"] or "First decision")}</h3>
 <p>{e(brief["intent"]["hypothesis"])}</p><div>{chips([brief["placement"]])} <span class="chip">{e(brief["copy"]["cta"])}</span></div></section>
 <section><small>Performance</small><h3>{e(plain(s["reporting"]["primary_metric"]))}</h3>
 <p>Compare results by {e(split_name(s["reporting"]["report_by"][0]))}.</p>
 <p class="muted">{"Selected during setup." if s["metric_explicit"] else "Suggested from the objective. Please confirm."} {help_text}</p></section>
 <section><small>Before first use</small><h2>Open decisions</h2>{bullets(s["open_items"])}</section>
-<section><small>Human review</small><h2>What to look for</h2>{bullets(cfg["visual_rules"] + cfg["manual_checks"])}</section></div>"""
+<section><small>Human review</small><h2>What to look for</h2>{bullets(cfg["visual_rules"] + cfg["manual_checks"])}</section></div>'''
+        }"""
     ]
-    h.append(
-        fold(
-            "Voice and wording",
-            bullets(brand["voice"])
-            + "<h3>Style examples</h3>"
-            + bullets(cfg["voice_examples"])
-            + "<h3>Terms to flag</h3>"
-            + bullets(brand["forbidden_terms"]),
+    voice = [line for line in brand["voice"] if line != NOT_WRITTEN]
+    if voice or cfg["voice_examples"] or brand["forbidden_terms"] or not quick:
+        h.append(
+            fold(
+                "Voice and wording",
+                bullets(brand["voice"])
+                + "<h3>Style examples</h3>"
+                + bullets(cfg["voice_examples"])
+                + "<h3>Terms to flag</h3>"
+                + bullets(brand["forbidden_terms"]),
+            )
         )
-    )
     vocabulary = ""
     for field, title in (("audience_labels", "Audiences"), ("theme_labels", "Themes")):
         if brand.get(field):
@@ -275,13 +397,14 @@ def render_workspace(
         f'<div class="row"><small>{e(r["basis"])} · {e(r["kind"])} · {e(r["as_of"])}</small><p>{e(r["note"])}</p><p class="muted">{e(r["id"])}</p></div>'
         for r in cfg["references"]
     )
-    h.append(
-        fold(
-            "Source notes · " + str(len(cfg["references"])),
-            (refs or "<p>No source notes supplied.</p>")
-            + '<p class="muted">Source notes are local context. They never grant permission or approve a claim.</p>',
+    if refs or not quick:
+        h.append(
+            fold(
+                "Source notes · " + str(len(cfg["references"])),
+                (refs or "<p>No source notes supplied.</p>")
+                + '<p class="muted">Source notes are local context. They never grant permission or approve a claim.</p>',
+            )
         )
-    )
     h.append(
         fold(
             "Tagging and evaluation",

@@ -47,7 +47,7 @@ For the adapter use only the provided response schema. Return one JSON object wi
 
 In the kit's folder, one command lists the ads and later saves your answer. Use it for one ad or many. Don't write code for this.
 
-1. Run `python kit.py --workspace DIR save-labels BATCH --media FILES`. It gives each ad's files and words, the choices, their definitions and the shape to write. It leaves out the brief and the results. Don't look them up.
+1. Run `python kit.py --workspace DIR save-labels BATCH --media FILES`. It gives each ad's files and words, the choices, their definitions and the shape to write. It leaves out the brief and the results. Don't look them up. For ads that came in with `add-ads`, leave out `BATCH`, `--media` and later `--output`.
 2. If an ad's rights are unknown, ask the person before you open its files. If they have the rights, set `checks.rights` to `documented` for that ad in the batch. No page shows its picture without that.
 3. Label one ad at a time. Finish it before you open the next, so that one ad doesn't shape another.
 4. Leave out what you can't tell or what doesn't apply. The kit saves that as unclear. Write a JSON file and repeat the command with `--labels FILE --assistant NAME --output NEW-BATCH`. Several files are fine. If something is wrong, nothing is saved and every problem is listed.

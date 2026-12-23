@@ -4,7 +4,7 @@ Use this runner to ask one question at a time. Which model tags the same copy an
 
 ## Try the offline preview
 
-From the repository root, with the [Python environment](../README.md#quick-start) active, build a new fictional benchmark. If you already built it, skip the first command.
+From the repository root, with the [Python environment](../README.md#run-locally) active, build a new fictional benchmark. If you already built it, skip the first command.
 
 ```sh
 python examples/benchmark/build.py private/benchmark-demo

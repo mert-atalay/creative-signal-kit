@@ -1,5 +1,6 @@
 """Contract, source and multilingual checks for the opt-in strategy vocabulary."""
 
+import hashlib
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -8,11 +9,23 @@ from unittest import TestCase
 
 from jsonschema import Draft202012Validator
 
-from src.creative_signal.contracts import ROOT, SLUG, read, schemas, vocab
+from src.creative_signal.contracts import (
+    ROOT,
+    SLUG,
+    longer_list,
+    read,
+    schemas,
+    vocab,
+)
 from src.creative_signal.gemini import _request
 from src.creative_signal.onboard import onboard
 from src.creative_signal.portfolio import portfolio
-from src.creative_signal.provider import annotate_unit, instructions
+from src.creative_signal.provider import (
+    annotate_unit,
+    definition_scope,
+    field_guide,
+    instructions,
+)
 from src.creative_signal.review import policy, validate_inventory
 from src.creative_signal.workspace import load_workspace
 
@@ -179,8 +192,47 @@ class StrategyTaxonomyTests(TestCase):
             answers.update(tag_mode="strategy")
             onboard(destination, answers)
             _, chosen, config, _, _ = load_workspace(destination)
-            self.assertEqual(chosen, self.tax)
-            self.assertEqual(config["taxonomy_version"], self.tax["version"])
+            self.assertEqual(chosen, longer_list()[0])
+            self.assertEqual(config["taxonomy_version"], "strategy-v2")
+
+    def test_the_first_list_stays_as_it_was_published(self):
+        """Saved workspaces and labels carry this version, so it can't change."""
+        for data, digest in (
+            (self.tax, "1ede1921e2aab6d5"),
+            (self.guide, "e14be03eea7e4779"),
+        ):
+            text = json.dumps(data, sort_keys=True, ensure_ascii=False)
+            self.assertEqual(hashlib.sha256(text.encode()).hexdigest()[:16], digest)
+        self.assertEqual(field_guide(self.tax), self.guide)
+
+    def test_the_longer_list_only_adds_choices(self):
+        tax, guide = longer_list()
+        more = read(ROOT / "config/strategy-additions.json")
+        self.assertEqual((tax["version"], guide["version"]), ("strategy-v2",) * 2)
+        self.assertEqual(definition_scope(tax), "strategy")
+        self.assertEqual(field_guide(tax), guide)
+        added = {}
+        for group in ("axes", "frames"):
+            self.assertEqual(list(tax[group]), list(self.tax[group]))
+            for field, values in tax[group].items():
+                before = self.tax[group][field]
+                if values != before:
+                    self.assertEqual(values[: len(before)], before)
+                    added[field] = values[len(before) :]
+                    words = guide[group][field]["values"]
+                    self.assertEqual(list(words), values)
+                    self.assertEqual(len(set(words.values())), len(values))
+        self.assertEqual(
+            added, {f: list(v) for g in ("axes", "frames") for f, v in more[g].items()}
+        )
+        self.assertIn("creator", added["speaker_role"])
+        self.assertIn("giveaway", added["offer_type"])
+        self.assertLessEqual({"vlog", "meme", "quiz"}, set(added["visual_format"]))
+        self.assertLessEqual(
+            {"email_screen", "search_screen"}, set(added["visual_device"])
+        )
+        for contract in schemas(self.brand, tax).values():
+            Draft202012Validator.check_schema(contract)
 
     def test_adapter_builds_an_ordered_request_without_a_live_provider(self):
         fixture = self._annotation()

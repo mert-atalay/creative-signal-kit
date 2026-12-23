@@ -6,8 +6,9 @@ const kit=(...args)=>execFileSync(process.env.PYTHON||'python',['kit.py',...args
 const b=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
 const box=fs.mkdtempSync(join(os.tmpdir(),'vision-kit-'));
 try{
- const src=join(box,'portfolio.html'),design=join(box,'design.json');
+ const src=join(box,'portfolio.html'),drafts=join(box,'drafts.html'),design=join(box,'design.json');
  kit('portfolio','--output',src);
+ kit('portfolio','--with-editor','--output',drafts);
  kit('create-ad','examples/board/batch.json','examples/creation/local.json','--source','detail','--photo','examples/board/art/frame-4.webp','--photo-rights','--output',design);
  for(const width of [1440,390,320,810]){
   const page=await b.newPage({viewport:{width,height:970},offline:true,acceptDownloads:true});
@@ -19,6 +20,7 @@ try{
   await page.goto(pathToFileURL(src).href);
   const snap=async name=>{if(process.env.WRITE_PREVIEW && [1440,390].includes(width))await page.screenshot({path:'.venv/'+name+width+'.png'})};
   const fit=async()=>assert.equal(await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll("dialog[open]")].map(e=>e.scrollWidth-e.clientWidth))),0);
+  for(const id of ['edit-selection','load-design','design-file','drafts-banner','quick-edit','studio'])assert.equal(await page.locator('#'+id).count(),0,id);
   assert.deepEqual(errors,[]);assert.equal(await page.locator('.card').count(),6);await snap('portfolio');await fit();
   await page.locator('.tick').first().click();
   const single=page.waitForEvent('download');await page.click('#export-tags');
@@ -29,7 +31,7 @@ try{
   await page.selectOption('#market','northport');
   await page.selectOption('#axis','need');await page.selectOption('#value','repair');
   assert.equal(await page.locator('.card').count(),2);await page.click('#select-page');
-  await page.click('#edit-selection');await page.waitForSelector('#studio[open]');assert.equal(await page.locator('#current-draft option').count(),2);await page.click('#exit-edit');
+  assert.equal(await page.textContent('#export-tags'),'Export selected (2)');
   await page.fill('#query','Change the pull.');
   assert.equal(await page.locator('.card').count(),1);
   const download=page.waitForEvent('download');await page.click('#export-tags');
@@ -51,9 +53,18 @@ try{
   assert.equal(packet.reference_revision,'detail');assert.equal(packet.market,'northport');
   assert.ok(packet.related_versions.every(x=>x.id!=='bike' && x.id!==packet.reference_revision));await fit();
   kit('packet','concept-diversification',await (await brief).path(),'--output',join(box,'plan-'+width+'.md'));
-  await page.click('#quick-edit');assert.equal(await page.inputValue('#edit-headline'),'Change the pull.');await page.click('#exit-edit');
+  await page.click('#close');
   assert.match(await page.locator('#limits').textContent(),/at least 80% sure\. That’s the labeller’s own estimate, not a measured accuracy\./);
   await page.click('#help');assert.ok(await page.locator('#setup').isVisible());await fit();
+  assert.doesNotMatch(await page.innerText('#setup'),/create-ad/);
+  // The draft editor is an experiment. It needs its own page.
+  await page.goto(pathToFileURL(drafts).href);await fit();
+  await page.selectOption('#market','northport');
+  await page.selectOption('#axis','need');await page.selectOption('#value','repair');
+  await page.click('#select-page');await page.click('#edit-selection');await page.waitForSelector('#studio[open]');
+  assert.equal(await page.locator('#current-draft option').count(),2);await page.click('#exit-edit');
+  await page.locator('.card').filter({hasText:'Change the pull.'}).locator('.link').click();
+  await page.click('#quick-edit');assert.equal(await page.inputValue('#edit-headline'),'Change the pull.');await page.click('#exit-edit');
   await page.setInputFiles('#design-file',design);await page.waitForSelector('#studio[open]');
   assert.equal(await page.inputValue('#edit-headline'),'Swap the pull. Keep the bag.');
   await page.waitForFunction(()=>!document.getElementById('save-proof').disabled);await fit();

@@ -38,11 +38,9 @@ This only checks for luck. It can’t say why an ad did better. Choose the end d
 
 ## Give the designer a specific test
 
-Select **Edit the detail ad**. Use “Change the pull.” as the control. Try “Swap the pull. Keep the bag.” as the challenger. Keep the photo, post text, action, placement, audience and delivery conditions the same. Agree on a test duration and required outcome volume before launch. If the result is inconclusive, keep that in the review record.
+Use “Change the pull.” as the control. Try “Swap the pull. Keep the bag.” as the challenger. Keep the photo, post text, action, placement, audience and delivery conditions the same. Agree on a test duration and required outcome volume before launch. If the result is inconclusive, keep that in the review record.
 
-![Headline editing on the creative board](editor-preview.png)
-
-Download the editable design and review the new export. An edit carries no performance or approval history of its own. The kit never launches the test.
+Check the new picture before it runs. It has no results or approval of its own yet. The kit never launches the test. Making the picture in the kit is [in development](design.md).
 
 ## Check a recommendation before using it
 

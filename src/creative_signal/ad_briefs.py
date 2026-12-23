@@ -1,0 +1,361 @@
+"""Briefs for new ads: suggested from the groups, then chosen by a person. Offline.
+
+An assistant reads what ran and what has no ad yet, and writes a few briefs. The kit
+refuses one that gives the same reason in the same look as an ad that already ran.
+Nothing here makes a picture.
+"""
+
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .ad_groups import FORMATS, axes, choices, naming, over_time, variety
+from .ad_status import explain, moved, quick_look, rule
+from .ad_status import of as status
+from .contracts import NOT_SORTED, read, vocab
+from .review import check
+
+STATUS = ("suggested", "chosen", "dropped")
+MOST = 10  # In one go. More than a person can choose from isn't a help.
+# A field of a brief and the label it is chosen from.
+CHOSEN = {
+    "question": "need",
+    "audience": "intended_audience",
+    "theme": "messaging_theme",
+    "angle": "angle",
+    "hook": "hook_tactic",
+    "picture_type": "asset_type",
+    "visual_format": "visual_format",
+    "format": "format",
+}
+# Only in a workspace whose tag list has it.
+KNOWS = {"knows": "awareness_cue"}
+REASON = ("question", "audience", "angle")
+LOOK = ("picture_type", "visual_format", "format")
+WORDS = {"title": 80, "message": 300, "show": 600, "why": 600}
+LISTS = {"based_on": 20, "check": 10}
+SHAPE = dict(
+    briefs=[
+        dict(
+            title="A short name for the idea",
+            question="an id from choices",
+            audience="an id from choices",
+            theme="an id from choices",
+            angle="an id from choices",
+            hook="an id from choices",
+            picture_type="an id from choices",
+            visual_format="an id from choices",
+            format="static, carousel or video",
+            message="The one thing this ad says",
+            show="What a person sees, from the first moment to the last",
+            why="What in the ads that ran led to this",
+            based_on=["ad-001"],
+            check=["A fact somebody has to confirm before the ad is made"],
+        )
+    ]
+)
+RULES = (
+    "Suggest 3 to 5 briefs. Give each one another reason to care: another question,"
+    " audience or angle. If a reason already works for them, show it in another way.",
+    "Start from groups, moved, who_and_what and no_ad_yet. Say in why what you saw"
+    " there, with the numbers.",
+    "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
+    " try every hook or format.",
+    "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
+    " different places and at different times.",
+    "Don’t make up facts, prices, dates, reviews or results. What has to be true goes"
+    " in check.",
+    "Don’t make a picture. The person chooses first.",
+    "This isn’t a score from Meta, and nobody can promise how Meta will show an ad.",
+)
+
+
+def _path(workspace):
+    return Path(workspace) / "ads/briefs.json"
+
+
+def saved(workspace):
+    path = _path(workspace)
+    return read(path)["briefs"] if path.exists() else []
+
+
+def _choices(brand, tax):
+    lists = vocab(brand, tax)["axes"]
+    leave = {"unclear", "inapplicable", NOT_SORTED}
+    found = {
+        field: [v for v in lists[axis] if v not in leave]
+        for field, axis in (CHOSEN | KNOWS).items()
+        if axis in lists
+    }
+    return dict(found, format=list(FORMATS))
+
+
+def _loaded(workspace):
+    from .ad_import import load
+
+    brand, tax, ads, guide, settings = load(workspace)
+    check(
+        any(version["labels"] for ad in ads for version in ad["versions"]),
+        "Label your ads first. The briefs come from the groups those labels make.",
+    )
+    return brand, tax, ads, guide, settings
+
+
+def listed(workspace):
+    """What an assistant needs to suggest briefs. No Meta IDs and no pictures."""
+    brand, tax, ads, guide, settings = _loaded(workspace)
+    rows = over_time(ads)["rows"]
+    quick = quick_look([day for ad in ads for day in ad["daily"]])
+    groups, now = {}, rule(ads, settings, quick)
+    pages = axes(ads, brand, guide, choices(brand, tax))
+    for page in pages:
+        groups[page["title"]] = [
+            dict(
+                # Ads without a clear label have no id that a brief could use.
+                id=None if group["value"].startswith("@") else group["value"],
+                name=group["name"],
+                ads=group["count"],
+                spend=group["spend"],
+                share_of_spend=round(group["share"], 3),
+                results=group["results"],
+                cost_per_result=group["each"],
+                click_rate=group["ctr"] and round(group["ctr"], 5),
+                which=group["ads"][:10],
+                status=(status(group, now) or {}).get("name"),
+            )
+            for group in page["groups"]
+        ]
+    found, allowed = variety(ads, brand, guide), _choices(brand, tax)
+    shape = SHAPE
+    if "knows" in allowed:
+        shape = dict(briefs=[SHAPE["briefs"][0] | {"knows": "an id from choices"}])
+    period = [rows[0]["first"], rows[-1]["last"]] if rows else None
+    from .load_ads import _kit
+
+    return dict(
+        network=False,
+        saved=False,
+        period=period,
+        currency=settings.get("currency"),
+        counted=(settings.get("result") or {}).get("name"),
+        groups=groups,
+        almost_the_same=dict(
+            ads=found["ads"],
+            different_pictures=found["pictures"],
+            different_messages=found["messages"],
+            pictures=[dict(ads=f["ads"], share=f["share"]) for f in found["alike"]],
+            messages=[
+                dict(ads=f["ads"], says=f["says"]) for f in found["same_message"]
+            ],
+        ),
+        no_ad_yet={
+            page["title"]: [row["name"] for row in page["left"]]
+            for page in pages
+            if page["left"]
+        },
+        who_and_what=found["grid"],
+        moved=moved(ads, now)["lists"],
+        status_rule=explain(now),
+        briefs=[
+            {k: b[k] for k in ("id", "status", "title", *REASON, *LOOK)}
+            for b in saved(workspace)
+        ],
+        choices=allowed,
+        questions={k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
+        rules=list(RULES),
+        write=shape,
+        next="Write the briefs to a JSON file in the shape under write. Then run "
+        + _kit(workspace, "next-briefs --briefs FILE --assistant NAME")
+        + ".",
+    )
+
+
+def _faults(brief, choices, names, forbidden):
+    """What is wrong with one brief, each in a sentence."""
+    if not isinstance(brief, dict):
+        return ["Give it as a group of named answers."]
+    every = [*choices, *WORDS, *LISTS]
+    said = [
+        f"Leave out {key}. The kit doesn’t know it." for key in brief.keys() - every
+    ]
+    said += [f"Add {key}." for key in every if key not in brief]
+    for key in choices:
+        if key in brief and brief[key] not in choices[key]:
+            said.append(f"Choose {key} from: {', '.join(choices[key])}.")
+    for key, most in WORDS.items():
+        text = brief.get(key, "x")
+        if not isinstance(text, str) or not text.strip():
+            said.append(f"Write a sentence for {key}.")
+        elif len(text) > most or re.search(r"[\x00-\x1f\x7f]", text):
+            said.append(f"Keep {key} on one line of up to {most} characters.")
+    for key, most in LISTS.items():
+        rows = brief.get(key, [])
+        good = isinstance(rows, list) and len(rows) <= most
+        if not good or not all(
+            isinstance(r, str) and 0 < len(r.strip()) <= 300 for r in rows
+        ):
+            said.append(f"Give {key} as a list of up to {most} short lines.")
+        elif key == "based_on":
+            unknown = [r for r in rows if r not in names]
+            if not rows or unknown:
+                said.append(
+                    f"Name the ads it’s based on. There is no {', '.join(unknown)}."
+                    if unknown
+                    else "Name at least one ad it’s based on."
+                )
+    text = " ".join(str(brief.get(key, "")) for key in WORDS).casefold()
+    said += [f"The brand doesn’t use “{t}”." for t in forbidden if t.casefold() in text]
+    return said
+
+
+def _ideas(ads):
+    """The reason and the look of each ad, as far as its labels say."""
+    found = []
+    for ad in ads:
+        version = ad["versions"][-1]
+        values = {
+            axis: label["value"]
+            for axis, label in (version["labels"] or {}).items()
+            if label["state"] == "sure"
+        } | {"format": version["format"]}
+        reason, look = (
+            tuple(values.get(CHOSEN[field]) for field in fields)
+            for fields in (REASON, LOOK)
+        )
+        if (
+            None not in reason[:2]
+        ):  # Without a question and an audience, it says little.
+            found.append((reason, look, version["name"]))
+    return found
+
+
+def _kind(brief, ran):
+    """If the reason is new, or only the look, or nothing. Then also which ad it is."""
+    reason, look = (
+        tuple(brief[field] for field in fields) for fields in (REASON, LOOK)
+    )
+    # A label nobody is sure of can't make an idea new.
+    same = lambda theirs, mine: all(t in (None, m) for t, m in zip(theirs, mine))
+    before = [(other, name) for why, other, name in ran if same(why, reason)]
+    for other, name in before:
+        if same(other, look):
+            return None, name
+    return ("new_look" if before else "new_reason"), None
+
+
+def save_briefs(workspace, files, assistant):
+    """Check every brief first. Save all of them or none."""
+    from .ad_import import refresh
+
+    who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
+    check(who, "Give the assistant’s name in plain letters, such as claude.")
+    brand, tax, ads, _, _ = _loaded(workspace)
+    new = []
+    for file in files:
+        check(
+            isinstance(file, dict)
+            and file.keys() == {"briefs"}
+            and isinstance(file["briefs"], list),
+            'Give the briefs as {"briefs": [...]}. Run next-briefs to see the shape.',
+        )
+        new += file["briefs"]
+    check(0 < len(new) <= MOST, f"Give 1 to {MOST} briefs at a time.")
+    choices, before = _choices(brand, tax), saved(workspace)
+    names = {version["name"] for ad in ads for version in ad["versions"]}
+    ran, wrong, ideas = _ideas(ads), [], {}
+    idea = lambda brief: tuple(brief[field] for field in (*REASON, *LOOK))
+    for brief in before:
+        if brief["status"] != "dropped":
+            ideas[idea(brief)] = brief["id"]
+    for place, brief in enumerate(new, 1):
+        said = _faults(brief, choices, names, brand["forbidden_terms"])
+        if not said:
+            brief["kind"], same = _kind(brief, ran)
+            twin = ideas.setdefault(idea(brief), f"Brief {place}")
+            if same:
+                said = [
+                    f"It gives the same reason in the same look as {same}. Change the"
+                    " question, the audience or the angle, or show it in another way."
+                ]
+            elif twin != f"Brief {place}":
+                said = [f"{twin} has the same reason and look. Keep one of them."]
+        wrong += [f"Brief {place}: {text}" for text in said]
+    if wrong:
+        raise ValueError(
+            "\n- ".join(["Nothing was saved. Fix this and run it again:", *wrong])
+        )
+    first = max((int(b["id"].split("-")[1]) for b in before), default=0) + 1
+    today = datetime.now(timezone.utc).date().isoformat()
+    added = [
+        dict(id=f"brief-{n:03d}", status="suggested", by=who, on=today, **brief)
+        for n, brief in enumerate(new, first)
+    ]
+    _write(workspace, before + added)
+    refresh(workspace)
+    from .load_ads import _kit
+
+    return dict(
+        network=False,
+        saved=True,
+        added=[brief["id"] for brief in added],
+        page=str(Path(workspace) / "ads/index.html"),
+        then="Open the page and go to Briefs. Tell the person each idea in one"
+        " sentence, and ask which ones they want. Then run "
+        + _kit(workspace, "next-briefs --choose brief-001")
+        + " with the ones they said, and --drop for the ones they don’t want.",
+    )
+
+
+def _write(workspace, briefs):
+    from .ad_store import _dump
+    from .learning import write_current
+
+    write_current(_path(workspace), _dump(dict(briefs=briefs)))
+
+
+def mark(workspace, chosen=(), dropped=()):
+    """What the person said about the briefs. Only they choose."""
+    from .ad_import import refresh
+
+    briefs = saved(workspace)
+    known = {brief["id"]: brief for brief in briefs}
+    unknown = [name for name in [*chosen, *dropped] if name not in known]
+    check(
+        not unknown, f"There is no {', '.join(unknown)}. Run next-briefs to see them."
+    )
+    both = set(chosen) & set(dropped)
+    check(not both, f"Choose or drop {', '.join(sorted(both))}, not both.")
+    for name in chosen:
+        known[name]["status"] = "chosen"
+    for name in dropped:
+        known[name]["status"] = "dropped"
+    _write(workspace, briefs)
+    refresh(workspace)
+    of = lambda status: [b["id"] for b in briefs if b["status"] == status]
+    return dict(
+        network=False,
+        saved=True,
+        chosen=of("chosen"),
+        dropped=of("dropped"),
+        waiting=of("suggested"),
+        then="The chosen briefs are on the page under Briefs, ready for whoever makes"
+        " the ad. If the person asks, write the headline and post text from a chosen"
+        " brief. Making the picture with AI is in development. docs/create-ad.md says"
+        " what can be tried."
+        if chosen
+        else "Saved.",
+    )
+
+
+def shown(workspace, brand, guide):
+    """The briefs for the page, with names in place of ids."""
+    rows = []
+    for brief in saved(workspace):
+        names = {
+            field: naming(axis, brief[field], brand, guide)[0]
+            for field, axis in (CHOSEN | KNOWS).items()
+            if field in brief
+        }
+        rows.append({**brief, "names": names})
+    order = {"chosen": 0, "suggested": 1, "dropped": 2}
+    return sorted(rows, key=lambda brief: order[brief["status"]])

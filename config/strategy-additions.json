@@ -1,0 +1,25 @@
+{
+  "version": "strategy-v2",
+  "axes": {
+    "visual_format": {
+      "vlog": "A person takes the viewer along through a day, trip or errand in diary style.",
+      "meme": "A widely reused picture or joke layout carries new words.",
+      "quiz": "A question with answer choices fills the piece so the viewer can play along."
+    },
+    "offer_type": {
+      "giveaway": "Entry to a contest or prize draw is the offer."
+    },
+    "speaker_role": {
+      "creator": "A speaker introduces themselves, or is labelled, as a content creator or influencer."
+    }
+  },
+  "frames": {
+    "visual_device": {
+      "email_screen": "An email or inbox is imitated as the design.",
+      "search_screen": "A search box or page of search results is imitated as the design.",
+      "phone_alert": "A phone notification, alarm or incoming call is imitated as the design.",
+      "player_screen": "A music or video player is imitated as the design.",
+      "app_screen": "Another app’s screen, such as weather or file sharing, is imitated as the design."
+    }
+  }
+}

@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.4.0 · 2026-12-23
+
+- **My ads has a menu.** After you load your ads, the page puts them in groups: [themes, customer questions, audiences, hooks, headlines, formats and more](docs/many-ads.md#whats-on-the-page). Each group shows its spend, its results and what one cost. [Open the example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html).
+- **Each group says how it’s doing**: works well, about average, costs more, or too early to say. [The rule](docs/many-ads.md#what-works-well) is on the page, and `minimum-spend` sets how much a group has to spend first. It’s a hint, not proof.
+- **What moved** lists ads that are new, growing, dropping or stopped, ads with a good cost and little spend, and ads with a high cost and a lot of spend.
+- **Not tried yet.** Each page lists what none of your ads does, with a plain sentence for each.
+- **More pages** under More: what people know, story, who speaks, what’s on the screen, and landing pages. The kit saves a landing page without the part of the link that follows people.
+- **A longer label list** for loaded ads, with 42 hooks and 34 visual formats. It’s the strategy list with ten more choices, such as meme, vlog, quiz and giveaway, as `strategy-v2`. Workspaces and labels that use `strategy-v1` stay as they are.
+- **Variety check** looks at pictures and messages apart. It shows which ads look or say almost the same, and a table of customer questions and audiences with the share of spend and the gaps. It isn’t a score from Meta.
+- **Briefs.** Say “Suggest my next briefs”, and your assistant writes three to five ideas from your own groups with `next-briefs`. The kit refuses an idea that says and shows the same as an ad you ran. You choose which ones to make. Nothing gets made before that.
+- Labels that your assistant wasn’t sure about are on the Labels page with the ads’ pictures. One answer counts for all of them. You can also use your own vision agent, with Gemini or one you host yourself.
+- **The draft editor is in development and off by default.** Loaded ads no longer open in a template. To try it, add `--with-editor` to `board` or `portfolio`.
+- The board uses the real names of your campaigns, ad sets and ads. The start page shows four steps for loaded ads, and the rest is folded away.
+- **Load my ads.** Say it to your coding assistant, and [it loads your Meta ads](docs/many-ads.md#load-your-meta-ads) with their pictures, words and results. You choose between Meta’s connector in your AI app (MCP) and your own Meta API access, and connect once. You don’t need a brand setup first.
+- With your own API access, you paste your token in [one private file](docs/meta.md#save-it-once) on your computer, never in a chat. The kit only reads from Meta. This route is tested with simulated replies.
+- My ads and the board show **leads or purchases and what one cost**. You pick one result, and it counts by one rule, 7 days after a click. [A missing number never counts as zero](docs/many-ads.md#leads-purchases-and-what-one-costs) without proof.
+- An ad with other picture shapes for stories and other places stays one ad. If a shape looks like another picture, you can say it’s the same idea.
+- Meta’s connector gives a quick look at 20 ads and 7 days. A week never names a winner. In Codex, use your own API access.
+- `save-topics` adds customer questions, audiences and themes from your own ads, just before the labels.
+- [How long a Meta token lasts](docs/meta.md#how-long-a-token-lasts) depends on its kind. The guide said about 60 days for all of them.
+- [Bring in many ads at once](docs/many-ads.md#with-your-own-folder) from a folder, without code or an API key. Put their words, pictures and results in one folder and run `add-ads`. The first run saves nothing. It shows what it found, so you can compare it with Ads Manager. If it stops halfway, run it again and it carries on.
+- My ads lists what each ad still needs. Pictures stay hidden until you say you may use them. You fill the gaps in one sheet.
+- An ad you edit later keeps its old version, and its results are split at the day of the change. Newer results replace older ones for the same day.
+- `save-labels` needs no batch file for these ads. My ads and the board show the labels straight away.
+- [The prompt for Meta’s connector](docs/many-ads.md#let-metas-connector-make-the-folder) makes the same folder from your AI app. The connector still isn’t part of the kit. This way was tested on one real ad account, in Claude Code.
+
 ## 1.3.0 · 2026-12-22
 
 - Start without past ads. Setup now asks if you’re making a new ad or comparing ads you already ran, says what each needs, and opens the workspace on that step. A new ad gets [`brief.html`](docs/onboarding.md#review-what-changed), one page for whoever designs it.

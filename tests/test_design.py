@@ -8,6 +8,7 @@ from src.creative_signal.design import (
     design_schema,
     editor_config,
     handoff,
+    shown_labels,
     validate_design,
 )
 
@@ -88,9 +89,8 @@ class DesignTests(TestCase):
                 "messaging_theme": "daily_carry",
             }
         }
-        cfg = editor_config(self.br, set(), self.source, visible)
         self.assertEqual(
-            cfg["labels"],
+            shown_labels(self.br, visible),
             {
                 "intended_audience": {"commuters": "通勤者"},
                 "messaging_theme": {"daily_carry": "包"},

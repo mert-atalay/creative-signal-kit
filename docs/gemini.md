@@ -89,7 +89,7 @@ Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` w
 
 The [tagging skill](../skills/evidence-tagging/SKILL.md) uses the active vocabulary. The `evidence-v4` tagging recipe includes definitions for the active angle choices in Compact and Full. Only the selected IDs are allowed. Strategy sends its complete built-in guide, with fixed values listed once. The provider grammar names the fields and the kit validates every returned choice against the complete local contract. A custom version receives its IDs without an automatic guide. [Check the profile differences](taxonomy.md#choose-the-smallest-useful-set).
 
-With `strategy-v1`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.
+With `strategy-v1` or `strategy-v2`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.
 
 ## Workspace memory
 

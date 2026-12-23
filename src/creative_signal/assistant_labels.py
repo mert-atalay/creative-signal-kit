@@ -11,7 +11,7 @@ from hashlib import file_digest
 from pathlib import Path
 
 from .chat_labels import unclear
-from .contracts import DISPLAY_LABELS, schemas, vocab
+from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
 from .intake import now
 from .provider import field_guide
 from .review import check, faults, ts, validate_inventory, verify_unit
@@ -30,7 +30,7 @@ SHAPE = {
                 "source": "pixels",
                 "part": 1,
                 "box": [0.1, 0.2, 0.8, 0.9],
-                "note": "What you see there",
+                "note": "What you see there. The box is left, top, right, bottom",
             },
         ],
         "axes": {
@@ -70,6 +70,38 @@ SOURCES = {
 }
 
 
+# The source a label has to name. Without it the label waits for a person.
+PROOF = {
+    "headline": ["headline_tactic"],
+    "pixels or ocr": ["asset_type", "visual_format"],
+    "headline, primary, or anything in part 1": ["hook_tactic"],
+    "the words or the picture, not only the button": [
+        "messaging_theme",
+        "need",
+        "intended_audience",
+        "angle",
+        "offer_type",
+        "proof_type",
+        "seasonality",
+        "awareness_cue",
+    ],
+    "the words, the picture or the order of the parts": ["story_structure"],
+    "headline, primary, ocr or speech": ["speaker_role"],
+    "platform_cta, or words that ask for something": ["call_to_action"],
+    "pixels, in segments": [
+        "visible_cta with a button",
+        "framing",
+        "camera",
+        "style",
+        "action",
+        "contrast",
+        "setting",
+        "brand_mark",
+        "visual_device",
+    ],
+}
+
+
 def _by_content(media):
     """A batch knows its files by digest, never by name."""
     found = {}
@@ -94,10 +126,35 @@ def _barrier(unit, files, replace):
     return None
 
 
-def job(brand, tax, batch, media, *, replace=False):
-    """List what to label. Leave out the brief and the results, which could sway it."""
+def _only(fields, lists, proof, guide):
+    """The same list for only these fields, so that nobody labels what no page shows."""
+    keep = lambda rows: {key: rows[key] for key in rows if key in fields}
+    lists = {group: keep(rows) for group, rows in lists.items()}
+    proof = {
+        source: [key for key in keys if key in fields] for source, keys in proof.items()
+    }
+    proof = {source: keys for source, keys in proof.items() if keys}
+    if guide:
+        guide = {
+            part: rows if part == "rules" else keep(rows)
+            for part, rows in guide.items()
+            if part != "version"
+        }
+    return lists, proof, guide
+
+
+def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None):
+    """List what to label. Leave out the brief and the results, which could sway it.
+
+    `fields` keeps the list to what someone will look at.
+    """
     _, units, _ = validate_inventory(brand, tax, batch)
     files = _by_content(media)
+    # An ad nobody sorted yet has a place of its own. It's no answer to choose.
+    brand = {
+        **brand,
+        "needs": {k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
+    }
     ads, left_out = [], {}
     for unit in units:
         name, reason = unit["revision_id"], _barrier(unit, files, replace)
@@ -126,17 +183,26 @@ def job(brand, tax, batch, media, *, replace=False):
         steps.append(
             "Ask the person before you open files whose rights are unknown. Opening a"
             " file sends it to the company behind the assistant. If they have the rights"
-            " to use it, set checks.rights to documented for that ad in the batch. No"
-            " page shows its picture without that."
+            " to use it, "
+            + (
+                "run add-ads again with --permission yes, or answer per ad in its sheet."
+                if imported
+                else "set checks.rights to documented for that ad in the batch."
+            )
+            + " No page shows its picture without that."
         )
     steps.append(
         "Look at each ad's files and words. Write its labels to a JSON file in the shape"
         " under write. Leave out what you can't tell or what doesn't apply. It is saved"
-        " as unclear. Then run this again with --labels FILE --assistant NAME --output"
-        " FILE."
+        " as unclear. Give every label a confidence and the evidence that proof asks for."
+        " Under the brand’s level it waits for a person. Then run this again with --labels FILE --assistant NAME"
+        + ("." if imported else " --output FILE.")
         if ads
         else "There is nothing to label here. See left_out for the reasons."
     )
+    lists, proof, guide = vocab(brand, tax), PROOF, field_guide(tax)
+    if fields:
+        lists, proof, guide = _only(fields, lists, proof, guide)
     return dict(
         network=False,
         saved=False,
@@ -144,11 +210,12 @@ def job(brand, tax, batch, media, *, replace=False):
         labelled=sum(bool(unit["vision"]) for unit in units),
         to_label=ads,
         left_out=left_out,
-        choices=vocab(brand, tax),
+        choices=lists,
         names={"need": brand["needs"]}
         | {field: brand[field] for field in DISPLAY_LABELS if brand.get(field)},
         sources=SOURCES,
-        guide=field_guide(tax),
+        proof=proof,
+        guide=guide,
         write=SHAPE,
         next=" ".join(steps),
     )

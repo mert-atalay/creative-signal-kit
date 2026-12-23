@@ -21,8 +21,9 @@ class DashboardTests(TestCase):
         self.batch = read(ROOT / "examples/driftloom.json")
         self.tax = read(ROOT / "config/taxonomy.json")
 
-    def export(self):
-        return render(self.brand, self.batch, review(self.brand, self.tax, self.batch))
+    def export(self, **options):
+        report = review(self.brand, self.tax, self.batch)
+        return render(self.brand, self.batch, report, **options)
 
     def test_export_keeps_review_evidence_in_scope(self):
         html = self.export()
@@ -50,7 +51,7 @@ class DashboardTests(TestCase):
                 evidence_ref="fixture",
             )
         ]
-        data = snapshot(self.export())
+        data = snapshot(self.export(editor=True))
         remote = next(u for u in data["units"] if u["revision_id"] == "control-v2")
         self.assertEqual(data["design"]["draft_ids"]["control"], "control-v3")
         self.assertNotIn("control-v2", data["design"]["draft_ids"])

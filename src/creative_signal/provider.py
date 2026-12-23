@@ -4,17 +4,19 @@ import json
 from copy import deepcopy
 from typing import Protocol
 
-from .contracts import DISPLAY_LABELS, ROOT, read, schemas
+from .contracts import DISPLAY_LABELS, ROOT, STRATEGY, longer_list, read, schemas
 from .review import check, policy, ts, validate, verify_unit
 
-BUILT_INS = {"focus-v1": "focus", "signals-v1": "taxonomy", "strategy-v1": "strategy"}
+BUILT_INS = {"focus-v1": "focus", "signals-v1": "taxonomy"} | dict.fromkeys(
+    STRATEGY, "strategy"
+)
 _GUIDE = "\n\nUse these field definitions for ambiguous choices.\n"
 # From here on, the skill talks to an assistant that works in the kit's folder.
 _SAVE = "\n## Save the labels\n"
 
 
 def definition_scope(taxonomy):
-    if taxonomy["version"] == "strategy-v1":
+    if taxonomy["version"] in STRATEGY:
         return "strategy"
     if taxonomy["version"] in BUILT_INS:
         return "angle"
@@ -26,12 +28,15 @@ def field_guide(taxonomy):
     profile = BUILT_INS.get(taxonomy["version"])
     if not profile:
         return None
+    built_in = read(ROOT / "config" / (profile + ".json"))
+    guide = read(ROOT / "config/strategy-guide.json")
+    if taxonomy["version"] == STRATEGY[1]:
+        built_in, guide = longer_list()
     check(
-        taxonomy == read(ROOT / "config" / (profile + ".json")),
+        taxonomy == built_in,
         "Give a customized taxonomy its own version before tagging.",
     )
-    guide = read(ROOT / "config/strategy-guide.json")
-    check(guide["version"] == "strategy-v1", "Mismatched strategy guide")
+    check(guide["version"] in STRATEGY, "Mismatched strategy guide")
     if profile != "strategy":
         # Each smaller profile defines its own angle list. Avoid hints for
         # absent choices and rules referring to a broader hook vocabulary.

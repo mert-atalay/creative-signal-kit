@@ -20,7 +20,7 @@ This interview works in your usual assistant. No model subscription or API key i
 
 ## Run the local wizard
 
-After [installing the CLI](../README.md#quick-start), run from the project root. If you use uv, type `uv run --locked kit.py` in place of `python kit.py`. Choose a fresh output directory. To answer directly in the terminal, run
+After [installing the CLI](../README.md#run-locally), run from the project root. If you use uv, type `uv run --locked kit.py` in place of `python kit.py`. Choose a fresh output directory. To answer directly in the terminal, run
 
 ```sh
 python kit.py onboard private/my-brand
@@ -48,7 +48,7 @@ The command checks the answers before creating the output directory. It reads no
 
 **Two ads.** Follow [your first campaign](first-campaign.md), then use the [import wizard](import-wizard.md) to map your export columns.
 
-**Many ads.** [Add each ad](portfolio.md#add-your-existing-ads), [let an assistant label them](vision.md#let-an-assistant-label-many-ads), then map one CSV for all of them with the same wizard. The kit has no importer for a whole ad account yet. Its Meta reader takes one ad at a time. [See the ways to get your results from Meta](meta.md).
+**Many ads.** Say “Load my ads” to your coding assistant, or [bring them in from one folder](many-ads.md). For Meta ads you can do that before this setup. Then [let the assistant label them](vision.md#let-an-assistant-label-many-ads). For ads from another platform, [add each ad](portfolio.md#add-your-existing-ads) and map one CSV for all of them with the same wizard.
 
 Confirm your brand rules before your first results. After that, some changes need a new workspace. [See which ones](history-upgrades.md#what-you-can-change-in-place).
 

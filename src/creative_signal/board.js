@@ -14,13 +14,25 @@ const labels = {
   cpl: 'Cost / inquiry',
   quality: 'Share qualified',
 };
+// Ads from Meta count one named result, such as purchases, in the inquiries column.
+if (data.result) Object.assign(labels, { leads: data.result.name, cpl: 'Cost / result' });
 const longName = (m) =>
+  (data.result && m === 'cpl' && 'Cost per result · ' + data.result.name) ||
   ({ cpq: 'Cost per qualified inquiry', cpl: 'Cost per inquiry', cpc: 'Cost per outbound click' })[m] ||
   labels[m];
 const by = (value = '') => value.replaceAll('_', ' ').replace(/^./, (s) => s.toUpperCase());
 const tagLabel = (axis, value) =>
-  Object.hasOwn(data.design.labels[axis] || {}, value) ? data.design.labels[axis][value] : by(value);
+  Object.hasOwn(data.labels[axis] || {}, value) ? data.labels[axis][value] : by(value);
+// For ads from Meta: the number of days on screen, if they are too few to pick a winner.
+const few = () => (data.quick == null || dates.length > 7 ? data.quick || 0 : dates.length);
+const tooShort = () =>
+  'This is a quick look at ' + few() + (few() === 1 ? ' day' : ' days') + '. That’s too short to pick a winner.';
 const uniq = (xs) => [...new Set(xs)];
+// With one location there is nothing to tell apart, so its name only takes space.
+const places = uniq(Object.values(names).map((u) => u.location)).length > 1;
+// Ads in one account often share a headline. Their names in the account tell them apart.
+const title = (u) => u.title || u.headline;
+const place = (u) => (places ? by(u.location) + ' · ' : '');
 const rates = new Set(['cpq', 'cpc', 'cpl']);
 const percent = (m) => m === 'ctr' || m === 'quality';
 const monetary = (m) => m === 'spend' || rates.has(m);
@@ -221,10 +233,12 @@ function compareState() {
   $('compare').disabled = selected.length !== 2;
   $('compare').textContent =
     selected.length > 2 ? 'Pick 2 to compare' : 'Compare (' + selected.length + '/2)';
+  /* editor */
   $('edit-selection').disabled = !selected.length;
   $('edit-selection').textContent = selected.length
     ? 'Edit drafts (' + selected.length + ')'
     : 'Edit drafts';
+  /* end editor */
   $('tray-count').textContent = selected.length + ' selected';
   $('tray-compare').disabled = selected.length !== 2;
   updateTray();
@@ -259,7 +273,7 @@ function card(item, i, ceiling) {
   );
   const rank = s.now[metric] == null ? '—' : '#' + String(i + 1).padStart(2, '0');
   pic.append(
-    el('span', 'stamp', rank),
+    ...(few() ? [] : [el('span', 'stamp', rank)]),
     el('span', 'type', by(u.format) + (u.parts > 1 ? ' · ' + u.parts + ' cards' : '')),
   );
   if (watch(item)) pic.append(el('span', 'watch', 'Review trend'));
@@ -280,16 +294,16 @@ function card(item, i, ceiling) {
     control(pick, checked);
     article.classList.toggle('selected', checked);
   }
-  pick.setAttribute('aria-label', 'Select ' + u.headline);
+  pick.setAttribute('aria-label', 'Select ' + title(u));
   markSelection();
   const info = el(
     'div',
     'cardbody',
-    el('div', 'spread', el('span', 'cap muted', by(u.location)), el('span', 'muted', by(u.status))),
-    btn(u.headline, () => inspect([item]), 'cardtitle'),
+    el('div', 'spread', el('span', 'cap muted', places ? by(u.location) : ''), el('span', 'muted', by(u.status))),
+    btn(title(u), () => inspect([item]), 'cardtitle'),
     tags(u),
   );
-  const secondary = uniq(['spend', 'ctr', 'q', 'cpq', 'clicks', 'imp']).filter(
+  const secondary = uniq(['spend', ...(data.result ? ['leads', 'cpl'] : []), 'ctr', 'q', 'cpq', 'clicks', 'imp']).filter(
     (k) => k !== metric && s.now[k] != null,
   );
   info.append(
@@ -300,9 +314,11 @@ function card(item, i, ceiling) {
   return article;
 }
 function table(entries, field) {
-  const t = el('table', ''),
-    keys = uniq([metric, 'spend', 'imp', 'ctr', 'clicks', 'leads', 'q', 'cpq']);
-  const headings = [by(field), 'Daily trend', 'Change', ...keys.map((k) => labels[k])];
+  const t = el('table', '');
+  let keys = uniq([metric, 'spend', 'imp', 'ctr', 'clicks', 'leads', ...(data.result ? ['cpl'] : []), 'q', 'cpq']);
+  // Loaded ads have no qualified inquiries until someone adds them.
+  if (data.axes) keys = keys.filter((k) => k === metric || entries.some((entry) => entry.s.now[k] != null));
+  const headings = [axisName(field), 'Daily trend', 'Change', ...keys.map((k) => labels[k])];
   t.append(el('thead', '', el('tr', '', ...headings.map((label) => el('th', '', label)))));
   const body = el('tbody', '');
   const ceiling = charts.common(
@@ -337,7 +353,7 @@ function table(entries, field) {
   const scroll = el('div', 'scroll', t);
   scroll.tabIndex = 0;
   scroll.setAttribute('role', 'region');
-  scroll.setAttribute('aria-label', 'Results by ' + by(field));
+  scroll.setAttribute('aria-label', 'Results by ' + axisName(field));
   t.append(body);
   return scroll;
 }
@@ -383,18 +399,18 @@ function identityCard(item, i, pair) {
   const u = item.unit;
   const box = el('section', 'summary-card');
   box.dataset.revision = item.key;
-  const id = el('div', 'identity', by(u.location) + ' · ' + by(u.format));
+  const id = el('div', 'identity', place(u) + by(u.format));
   if (pair) id.prepend(marker(i));
-  const text = el('div', 'text', id, el('h2', '', u.headline), el('div', 'result-total'));
+  const text = el('div', 'text', id, el('h2', '', title(u)), el('div', 'result-total'));
   if (!pair) text.append(el('p', 'muted', u.copy));
   box.append(thumb(u), text);
   return box;
 }
 function creativeNotes(item, i, pair) {
   const u = item.unit;
-  const body = el('section', 'evidence-col', el('h3', '', (pair ? letter(i) + ' · ' : '') + u.headline));
+  const body = el('section', 'evidence-col', el('h3', '', (pair ? letter(i) + ' · ' : '') + title(u)));
   if (pair) body.append(el('p', '', u.copy));
-  body.append(note(u.cta + ' · ' + by(u.location) + ' · ' + by(u.placement) + ' · ' + item.key));
+  body.append(note(u.cta + ' · ' + place(u) + by(u.placement) + ' · ' + item.key));
   if (watch(item))
     body.append(
       el(
@@ -438,6 +454,7 @@ function luckNote(items, m) {
   const [a, b] = items.map((item) => item.series.now);
   // The line above already covers a missing value and two values that look the same.
   if (a[m] == null || b[m] == null || fmt(m, a[m]) === fmt(m, b[m])) return '';
+  if (few()) return tooShort();
   if (scope.overall) return 'These totals mix campaigns. Choose one campaign to check for luck.';
   if (scope.unassigned)
     return 'These results aren’t assigned to one campaign, so they can’t be checked for luck.';
@@ -526,7 +543,9 @@ function inspect(items) {
   charts.release(root);
   root.classList.toggle('single', !pair);
   $('name').textContent = pair ? 'Compare ads' : 'Creative details';
+  /* editor */
   $('quick-edit').textContent = pair ? 'Edit both drafts' : 'Edit as draft';
+  /* end editor */
   const cards = el('div', 'ad-pair', ...items.map((item, i) => identityCard(item, i, pair)));
   const chart = el('div', 'daily-plot');
   const filter = el('select', '');
@@ -603,7 +622,7 @@ function summary(total) {
   const anchor = $('kpis');
   const keepFocus = anchor.contains(document.activeElement);
   anchor.replaceChildren();
-  const base = total.now.q == null ? ['spend', 'ctr', 'clicks', 'cpc'] : ['spend', 'ctr', 'q', 'cpq'];
+  const base = data.result ? ['spend', 'ctr', 'leads', 'cpl'] : total.now.q == null ? ['spend', 'ctr', 'clicks', 'cpc'] : ['spend', 'ctr', 'q', 'cpq'];
   const chosen = data.preferences?.sort;
   if (chosen && !base.includes(chosen)) base[3] = chosen;
   if (!base.includes(metric)) base[base[3] === chosen ? 2 : 3] = metric;
@@ -654,6 +673,7 @@ function showMix(items) {
   area.replaceChildren();
   area.classList.remove('reversed');
   if(area.hidden)return;
+  if(few()){area.hidden=true;return;}
   if(scope.unassigned){
     area.append('Unassigned delivery. Separate campaigns and ad sets before interpreting differences.');
     return;
@@ -737,7 +757,7 @@ function draw() {
         table(
           items.map((i) => ({
             key: i.key,
-            label: i.unit.headline,
+            label: title(i.unit),
             s: i.series,
             click: () => inspect([i]),
           })),
@@ -787,12 +807,25 @@ function draw() {
     const area = el(
       'div',
       'box',
-      el('h2', '', by(key)),
+      el('h2', '', axisName(key)),
       note('Each ad version counts in one row. ' + instruction),
     );
     area.append(table(entries, key));
     dest.append(area, grid(subset));
   }
+}
+// Ads from Meta that aren't on the board, in plain words.
+function leftOut(missed) {
+  const ads = uniq(missed.flatMap((r) => r[6])),
+    partly = ads.filter((n) => scope.partly.includes(n)).length,
+    gone = ads.length - partly,
+    spent = fmt('spend', totals(missed).spend),
+    some = partly + (gone ? ' more' : '') + (partly === 1 ? ' ad has' : ' ads have') + ' days that aren’t compared here. ';
+  if (!gone) return some + (partly === 1 ? 'It' : 'They') + ' spent ' + spent + ' on those days.';
+  return (
+    gone + (gone === 1 ? ' ad isn’t' : ' ads aren’t') + ' compared here. ' +
+    (partly ? some + 'Together that’s ' + spent + '.' : (gone === 1 ? 'It' : 'They') + ' spent ' + spent + '.')
+  );
 }
 function refresh() {
   scope = data.scopes[Number($('account').value)];
@@ -805,6 +838,8 @@ function refresh() {
     range = Number($('range').value);
   dates = indices(end, range || Math.round((date(end) - date(days[0])) / 86400000) + 1);
   previous = range ? indices(move(dates[0], -1), range) : [];
+  $('quick').hidden = !few();
+  $('quick').textContent = few() ? tooShort() : '';
   rows = Object.entries(scope.series)
     .filter(([k]) => k)
     .map(([key, v]) => ({ unit: names[key], key, days: new Map(v.map((row) => [row[0], row])) }));
@@ -819,7 +854,7 @@ function refresh() {
   for (const r of rows) r.series = series([r]);
   const missed = (scope.series[''] || []).filter((r) => dates.includes(r[0]));
   $('notice').hidden = !missed.length;
-  $('notice').textContent =
+  $('notice').textContent = data.quick != null ? leftOut(missed) :
     missed.length +
     ' days include unassigned, draft or incomplete delivery excluded here. Excluded spend ' +
     fmt('spend', totals(missed).spend) +
@@ -831,7 +866,7 @@ function refresh() {
     ' · ' +
     data.tz +
     ' · ' +
-    scope.attribution +
+    (data.result ? data.result.name + ', ' + data.result.rule + '. The newest days can still rise' : scope.attribution) +
     ' · Status as of ' +
     data.through.slice(0, 10) +
     '. Trends use supplied days only. Change requires identical coverage in both windows. Daily rates may use a fitted scale. Mini charts share a zero baseline within each group. Gaps indicate unavailable values. A dash means no usable value. ' +
@@ -850,18 +885,29 @@ data.scopes.forEach((s, i) =>
   ),
 );
 $('account').hidden = data.scopes.length === 1;
+if (data.axes) {
+  // Ads from My ads: open the ad set with the most ads, on the days that are there.
+  $('home').href = 'index.html';
+  $('home').hidden = false;
+  $('account').value = String(data.first);
+  const all = data.scopes.flatMap((s) => Object.values(s.series).flat().map((r) => r[0])).sort();
+  if (all.length && date(all.at(-1)) - date(all[0]) < 14 * 86400000) $('range').value = '0';
+}
+$('location').hidden = !places;
 
-for (const k of uniq([
+const axisName = (k) => (data.axes || {})[k] || by(k);
+const tagged = uniq(Object.values(names).flatMap((u) => Object.keys(u.tags)));
+for (const k of data.axes ? Object.keys(data.axes).filter((a) => a === 'format' || tagged.includes(a)) : uniq([
   ...(data.preferences?.report_by || []),
   'angle',
-  ...Object.values(names).flatMap((u) => Object.keys(u.tags)),
+  ...tagged,
   'concept_id',
   'execution_id',
   'placement',
   'location_id',
   'format',
 ]))
-  $('group').add(new Option(by(k), k));
+  $('group').add(new Option(axisName(k), k));
 for (const [k, label] of Object.entries(labels)) $('sort').add(new Option(label, k));
 $('sort').value = metric;
 for (const button of document.querySelectorAll('nav button'))
@@ -892,7 +938,9 @@ $('select-visible').onclick = () => {
 };
 $('compare').onclick = () => inspect(selected.map((k) => rows.find((x) => x.key === k)));
 $('tray-compare').onclick = () => $('compare').click();
+/* editor */
 $('tray-edit').onclick = () => $('edit-selection').click();
+/* end editor */
 $('tray-reset').onclick = () => {
   selected = [];
   draw();
@@ -918,20 +966,26 @@ $('dialog').addEventListener('close', () => charts.release($('detail')));
 $('close-art').onclick = () => $('art').close();
 refresh();
 
-// The offline tour can open the two fictional controls or a copy of one.
-// Use fixed example IDs only. Links cannot inject edits or trigger exports.
+// The offline tour can open the two fictional controls. Use fixed example IDs only.
+const routes = ['#compare-example'];
+/* editor */
+// Or a copy of one. Links cannot inject edits or trigger exports.
+routes.push('#edit-example');
+/* end editor */
 window.addEventListener(
   'load',
   () => {
     const route = window.location.hash;
-    if (!data.synthetic || !['#compare-example', '#edit-example'].includes(route)) return;
+    if (!data.synthetic || !routes.includes(route)) return;
     const pair = ['field', 'detail'].map((key) => rows.find((r) => r.key === key));
     if (!pair.every((r) => r?.unit.location === 'northport' && r.series.count)) return;
     $('location').value = 'northport';
     $('sort').value = metric = 'cpq';
     draw();
     if (route === '#compare-example') inspect(pair);
+    /* editor */
     else openStudio(['detail']);
+    /* end editor */
   },
   { once: true },
 );

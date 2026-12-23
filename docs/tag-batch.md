@@ -4,6 +4,16 @@ Use `tag-batch` to add observations to untagged ads with your own Gemini API key
 
 The model receives the supplied copy, CTA, allowed tag values and original files. It never sees performance or the intended label. The optional `--share-glossary` flag includes all customer questions and `--share-labels` includes the complete theme and audience label dictionaries. Check their contents before allowing either. A changed option requires a fresh confirmation.
 
+## Ads you loaded
+
+Ads from [`load-ads` or `add-ads`](many-ads.md) need no batch file. This previews one request per ad and sends nothing.
+
+```sh
+python kit.py --workspace private/my-brand tag-batch --model MODEL_ID --share-glossary --share-labels
+```
+
+If the preview is right, repeat it with `--allow-upload --confirm CODE`. The labels go straight to My ads. The two sharing options send Google your customer questions, audiences and themes, so the labels can use them. This route was only tested with simulated replies.
+
 ## Rehearse with a fictional ad
 
 Run these commands from the project folder after [installation](commands.md#install-the-cli). Choose fresh output names. The included sample photo permits the local preview.

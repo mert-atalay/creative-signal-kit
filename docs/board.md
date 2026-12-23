@@ -48,7 +48,7 @@ Enable **Table** to select ads by checkbox. Selected ads retain an action bar wh
 
 ## Regenerate locally
 
-From the checkout with the [environment active](../README.md#quick-start), use a new output path.
+From the checkout with the [environment active](../README.md#run-locally), use a new output path.
 
 ```sh
 python kit.py board --output private/board.html
@@ -90,6 +90,12 @@ python kit.py analyze examples/board/batch.json examples/board/delivery.csv \
   --split angle --html private/angles.html
 ```
 
-## Work on a different version
+## Loaded ads
 
-Select several cards or use Select all on the current filters. The plus control includes a card in this selection. Compare requires exactly two. Edit drafts opens a separate editor for the selected set. See [how to edit, save and hand off versions](design.md). A review page provides the same controls before the first measured delivery.
+For ads you brought in with [`load-ads`](many-ads.md), choose **Compare two ads** in the menu of My ads. The board opens on the campaign with the most ads and uses the real names of your campaigns, ad sets and ads.
+
+## Choose what to compare
+
+Press **+** on a card to select it. **Select all** picks every ad under the current filters. **Compare** needs exactly two.
+
+Editing a copy of an ad is [in development](design.md) and off by default.

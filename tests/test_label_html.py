@@ -6,20 +6,20 @@ from hashlib import sha256
 from unittest import TestCase
 from unittest.mock import patch
 
-from src.creative_signal.contracts import ROOT, read
+from src.creative_signal.contracts import ROOT, longer_list
 from src.creative_signal.label_html import render_labels
 
 
 class LabelExplorerTests(TestCase):
     def test_snapshot_contains_all_labels_and_their_fields(self):
-        guide = read(ROOT / "config/strategy-guide.json")
+        _, guide = longer_list()
         page = render_labels()
         self.assertEqual(
             page, (ROOT / "examples/labels.html").read_text(encoding="utf8")
         )
         self.assertEqual(page.count('<article id="f-'), 41)
         self.assertEqual(page.count('data-group="brand"'), 3)
-        self.assertEqual(page.count('<dt class="label">'), 436)
+        self.assertEqual(page.count('<dt class="label">'), 446)
         self.assertIn("<code>unclear</code>", page)
         self.assertIn("<code>inapplicable</code>", page)
         for group in ("axes", "frames"):
@@ -41,12 +41,14 @@ class LabelExplorerTests(TestCase):
             self.assertIn(f"{node}-src 'sha256-{expected}'", page)
 
     def test_no_workspace_reads_and_descriptions_stay_inert(self):
-        guide = read(ROOT / "config/strategy-guide.json")
+        tax, guide = longer_list()
         marker = "</script><img src=x>"
         guide["axes"]["angle"]["rule"] = marker
         guide["frames"]["role"]["values"]["action"] = marker
-        with patch("src.creative_signal.label_html.read", return_value=guide) as reader:
+        with patch(
+            "src.creative_signal.label_html.longer_list", return_value=(tax, guide)
+        ) as reader:
             page = render_labels()
-            reader.assert_called_once_with(ROOT / "config/strategy-guide.json")
+            reader.assert_called_once_with()
         self.assertNotIn(marker, page)
         self.assertEqual(page.count("&lt;/script&gt;&lt;img src=x&gt;"), 2)

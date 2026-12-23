@@ -19,6 +19,8 @@ from src.creative_signal import __version__
 PAGES = (
     "index.html",
     "share.png",
+    "my-ads.html",
+    "my-ads.webp",
     "portfolio.html",
     "thresholds.html",
     "watch/index.html",

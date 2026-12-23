@@ -12,6 +12,7 @@ DATE = {"type": "string", "format": "date"}
 NUM = {"type": "number", "minimum": 0, "maximum": 1}
 INT = {"type": "integer", "minimum": 0}
 TEXT = {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": r"\S"}
+STRATEGY = ("strategy-v1", "strategy-v2")
 DISPLAY_LABELS = {"audience_labels": "audiences", "theme_labels": "themes"}
 
 
@@ -32,6 +33,23 @@ def read(path):
         object_pairs_hook=unique,
         parse_constant=finite,
     )
+
+
+def longer_list():
+    """The strategy tags with the ones added later, and what each of them means.
+
+    The first list keeps its version and its file, because saved labels name it.
+    """
+    tax, guide, more = (
+        read(ROOT / f"config/strategy{part}.json")
+        for part in ("", "-guide", "-additions")
+    )
+    for group in ("axes", "frames"):
+        for field, added in more[group].items():
+            guide[group][field]["values"].update(added)
+            tax[group][field] = list(guide[group][field]["values"])
+    tax["version"] = guide["version"] = more["version"]
+    return tax, guide
 
 
 def enum(items):
@@ -83,6 +101,11 @@ def doc(title, body):
 
 BOX = arr(NUM, 4, 4)
 POS = {"type": "integer", "minimum": 1}
+
+
+# The question of an ad before anyone wrote the customer questions.
+NOT_WRITTEN = "Not written yet."
+NOT_SORTED = "not_sorted"
 
 
 def brand_schema():

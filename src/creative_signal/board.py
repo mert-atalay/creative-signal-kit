@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 from collections import defaultdict
 from datetime import timedelta
 from pathlib import Path
@@ -179,6 +180,11 @@ def snapshot(brand, tax, batch, path, previews, *, known=None):
                 )
             by_day[rev] = values
         info = dict(zip(SCOPE, k, strict=True), series=by_day)
+        # Imported ads that are here with some of their days, and not with others.
+        ad = lambda usage: re.sub(r"(-other|-v[0-9]+)$", "", usage)
+        here = {ad(r["usage_id"]) for rev, rr in by_rev.items() if rev for r in rr}
+        left = sorted({r["usage_id"] for r in by_rev.get("", [])})
+        info["partly"] = [n for n, usage in enumerate(left) if ad(usage) in here]
         if group is None:
             info.update(
                 overall=True,
@@ -230,17 +236,69 @@ def _attach_advice(design, advice):
         design["advice"] = selected
 
 
-def board(brand, tax, batch, path, previews=(), *, preferences=None, advice=None):
-    value = snapshot(brand, tax, batch, path, previews)
-    from .design import editor_config, editor_template
+def _named(value, brand, loaded):
+    """Use the words a person knows from My ads, and open where there is most to see."""
+    for key, axes in loaded["agreed"].items():
+        if key in value["names"]:
+            value["names"][key]["tags"].update(axes)
+    for key, title in loaded["titles"].items():
+        if title and key in value["names"]:
+            value["names"][key]["title"] = title
+    value["labels"] = {"need": brand["needs"]}
+    value["axes"] = loaded["axes"]
+    campaigns, adsets = loaded["campaigns"], loaded["adsets"]
+    most = []
+    for n, scope in enumerate(value["scopes"]):
+        campaign, adset = scope.get("campaign_id"), scope.get("adset_id")
+        if campaign in campaigns:
+            named = [f"Campaign {campaigns[campaign]}"]
+            if (campaign, adset) in adsets:
+                named.append(f"Ad set {adsets[campaign, adset]}")
+            scope["group_label"] = " · ".join(named)
+        ads = {k: rows for k, rows in scope["series"].items() if k}
+        spent = sum(float(row[1] or 0) for rows in ads.values() for row in rows)
+        most.append((not scope.get("overall"), len(ads), spent, -n))
+    value["first"] = -max(most)[3] if most else 0
 
-    value["design"] = editor_config(
-        brand,
-        {u["location"] for u in value["names"].values()},
-        batch,
-        {key: row["tags"] for key, row in value["names"].items()},
-    )
-    _attach_advice(value["design"], advice)
+
+def board(
+    brand,
+    tax,
+    batch,
+    path,
+    previews=(),
+    *,
+    preferences=None,
+    advice=None,
+    result=None,
+    quick=None,
+    editor=False,
+    loaded=None,
+):
+    """`result` is the name and the counting rule of what the inquiries column holds.
+
+    `editor` adds the draft editor, which is in development. Only it shows `advice`.
+    `loaded` is for ads from My ads: real names, the pages of its menu and the labels a
+    person confirmed.
+    """
+    value = snapshot(brand, tax, batch, path, previews)
+    if result:
+        value["result"] = result
+        if preferences and preferences["sort"] == "ctr":
+            # They chose what to count, so that comes first. Not after a week only.
+            preferences = {**preferences, "sort": "spend" if quick else "cpl"}
+    if quick is not None:  # How many days there are, or 0 if that's over a week.
+        value["quick"] = quick
+    from .design import editor_config, editor_template, shown_labels
+
+    tags = {key: row["tags"] for key, row in value["names"].items()}
+    value["labels"] = shown_labels(brand, tags)
+    if loaded:
+        _named(value, brand, loaded)
+    if editor:
+        places = {u["location"] for u in value["names"].values()}
+        value["design"] = editor_config(brand, places, batch, tags)
+        _attach_advice(value["design"], advice)
     if preferences:
         value["preferences"] = preferences
     content = (
@@ -259,7 +317,7 @@ def board(brand, tax, batch, path, previews=(), *, preferences=None, advice=None
     template = template.replace(
         "@charts@", Path(__file__).with_name("trends.js").read_text(encoding="utf-8")
     )
-    template = editor_template(template)
+    template = editor_template(template, editor)
     for field in ("style", "script"):
         raw = template.split("<" + field + ">", 1)[1].split("</" + field + ">", 1)[0]
         digest = base64.b64encode(hashlib.sha256(raw.encode()).digest()).decode()

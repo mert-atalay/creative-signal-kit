@@ -45,7 +45,7 @@ For example, after a [confirmed match](first-ad.md), publish the resulting `veri
 python kit.py --workspace private/brand learn sync
 ```
 
-Every workspace draft checks the configured inbox before generation. Use `learn sync` when you want a fresh report independently of drafting. Standalone commands need their own explicit history or workspace configuration. Opening an HTML file does not start a scan. When current, scoped guidance is available, the downloaded creative editor shows a dated learning note. It disappears if you change the selected market or placement. It stays out of design exports. Keep the HTML snapshot private because it embeds these notes.
+Every workspace draft checks the configured inbox before generation. Use `learn sync` when you want a fresh report independently of drafting. Standalone commands need their own explicit history or workspace configuration. Opening an HTML file does not start a scan. On a page built with `--with-editor`, which is in development, the draft editor shows a dated learning note when current, scoped guidance is available. It disappears if you change the selected market or placement. It stays out of design exports. Keep that page private because it embeds these notes.
 
 For ongoing checks while the terminal stays open, run the following command. Stop with Ctrl+C.
 

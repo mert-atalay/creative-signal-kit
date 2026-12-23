@@ -57,12 +57,47 @@ async function patternSelection(page, folder) {
   assert.ok(await page.isDisabled('#edit-selection'));
 }
 
+// The page people get by default. Two ads can be compared, and nothing offers an edit.
+async function withoutEditor(page, file) {
+  await page.goto('about:blank');
+  await page.goto(file);
+  for (const id of ['edit-selection', 'load-design', 'design-file', 'drafts-banner', 'tray-edit', 'quick-edit', 'studio'])
+    assert.equal(await page.locator('#' + id).count(), 0, id);
+  await page.click('[data-mode="patterns"]');
+  await page.selectOption('#group', 'headline_tactic');
+  assert.ok(await page.isDisabled('#select-visible'));
+  await page.getByRole('button', {name: 'Question (2)'}).click();
+  await page.locator('.pick').first().click();
+  assert.equal(await page.textContent('#compare'), 'Compare (1/2)');
+  assert.ok(await page.isDisabled('#compare'));
+  await page.click('#select-visible');
+  assert.equal(await page.locator('.card.selected').count(), 2);
+  await page.click('#compare');
+  assert.equal(await page.locator('#detail [data-revision]').count(), 2);
+  assert.equal(await page.locator('#dialog .action-group button').count(), 1);
+  await page.click('#close');
+  await page.click('#select-visible');
+  assert.equal(await page.locator('.card.selected').count(), 0);
+  // The selection bar that follows a long page.
+  await page.click('[data-mode="creatives"]');
+  await page.locator('.pick').nth(4).click();
+  await page.locator('.pick').nth(5).click();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForSelector('#tray:not([hidden])');
+  assert.deepEqual(await page.locator('#tray button').allTextContents(), ['Compare', 'Clear']);
+  await page.click('#tray-compare');
+  assert.equal(await page.locator('#detail [data-revision]').count(), 2);
+  await page.click('#close');
+  await page.click('#tray-reset');
+  assert.ok(await page.locator('#tray').isHidden());
+}
+
 async function repeatEdits(page, folder) {
   const original = join(input, 'batch.json');
   let batch = original;
   for (const version of [2, 3]) {
     const board = join(folder, 'board-' + version + '.html');
-    kit('board', batch, join(input, 'delivery.csv'), '--output', board);
+    kit('board', batch, join(input, 'delivery.csv'), '--with-editor', '--output', board);
     await page.goto(pathToFileURL(board).href);
     assert.equal(await page.locator('.card').count(), 6);
     await page.getByRole('button', {name: 'What if the pull breaks?', exact: true}).click();
@@ -111,14 +146,18 @@ async function labelsAndTour(page, folder) {
   assert.equal(await page.locator('.card').count(), 3);
   await page.click('#select-visible');
   assert.ok(await page.isDisabled('#compare'));
-  assert.equal(await page.textContent('#edit-selection'), 'Edit drafts (3)');
+  assert.equal(await page.textContent('#compare'), 'Pick 2 to compare');
 
-  for (const route of ['#compare-example', '#edit-example']) {
+  const drafts = join(folder, 'localised-drafts.html');
+  kit('--brand', brand, 'board', '--with-editor', '--output', drafts);
+  for (const [name, route] of [[board, '#compare-example'], [drafts, '#compare-example'], [board, '#edit-example'], [drafts, '#edit-example']]) {
     await page.goto('about:blank');
-    await page.goto(file + route);
+    await page.goto(pathToFileURL(name).href + route);
     if (route === '#compare-example') {
       assert.deepEqual(await page.locator('#detail [data-revision]').evaluateAll(
         list => list.map(node => node.dataset.revision)), ['field', 'detail']);
+    } else if (name === board) {
+      assert.equal(await page.locator('dialog[open]').count(), 0);
     } else {
       assert.ok(await page.isVisible('#studio'));
       assert.match(await page.textContent('#dimensions'), /detail-v2$/);
@@ -133,13 +172,17 @@ async function run() {
     const errors = [];
     const page = await browser.newPage({acceptDownloads: true, offline: true});
     page.on('pageerror', err => errors.push(err.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) });
     page.on('request', r => { if (/^https?:/.test(r.url())) errors.push('Unexpected network request') });
     page.setDefaultTimeout(7000);
-    const board = join(folder, 'board.html');
+    const board = join(folder, 'board.html'), drafts = join(folder, 'drafts.html');
     kit('board', '--output', board);
+    kit('board', '--with-editor', '--output', drafts);
     for (const width of [1440, 390]) {
       await page.setViewportSize({width, height: 900});
-      await page.goto(pathToFileURL(board).href);
+      await withoutEditor(page, pathToFileURL(board).href);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await page.goto(pathToFileURL(drafts).href);
       await patternSelection(page, folder);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     }
@@ -148,11 +191,12 @@ async function run() {
     const report = join(folder, 'review.html');
     kit('report', '--output', report);
     await page.goto(pathToFileURL(report).href);
-    await page.click('#select-visible');
-    await page.click('#edit-selection');
-    assert.equal(await page.locator('#current-draft option').count(), 3);
+    assert.equal(await page.locator('.entry').count(), 3);
+    assert.equal(await page.locator('#queue input, .tools').count(), 0);
+    await page.locator('.entry').first().click();
+    assert.equal(await page.locator('#inspect .bar button').count(), 1);
     assert.deepEqual(errors, []);
-    console.log('Passed offline board selection, draft round trips and review editing.');
+    console.log('Passed offline board selection, comparison, draft round trips and review.');
   } finally {
     await browser.close();
     fs.rmSync(folder, {recursive: true, force: true});

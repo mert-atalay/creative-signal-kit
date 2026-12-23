@@ -9,7 +9,15 @@ from src.creative_signal.intake import prepare, bound_media, now, save
 from src.creative_signal.dashboard import render
 from src.creative_signal.workspace import KPI
 
-CORE_COMMANDS = ("launch", "onboard", "review", "board", "learn", "tag-batch")
+CORE_COMMANDS = (
+    "launch",
+    "load-ads",
+    "onboard",
+    "review",
+    "board",
+    "learn",
+    "tag-batch",
+)
 SKILLS = [
     "brief-synthesis",
     "concept-diversification",
@@ -35,6 +43,14 @@ def media_cmd(action):
 
 def output_cmd(action):
     action.add_argument("--output", required=True, type=Path)
+
+
+def editor_cmd(action):
+    action.add_argument(
+        "--with-editor",
+        action="store_true",
+        help="In development. Add the editor for draft pictures to the page",
+    )
 
 
 def group_options(a):
@@ -207,6 +223,7 @@ def parser():
         action="store_true",
         help="Write a structured portfolio without images instead of the HTML view",
     )
+    editor_cmd(a)
     output_cmd(a)
     a = actions.add_parser(
         "calibrate",
@@ -218,8 +235,8 @@ def parser():
     a = actions.add_parser(
         "tag-batch", description="Preview tagging requests offline (dry run by default)"
     )
-    a.add_argument("batch", type=Path)
-    media_cmd(a)
+    a.add_argument("batch", type=Path, nargs="?", help="Leave out for your loaded ads")
+    a.add_argument("--media", type=Path, nargs="+", help="The files of a batch")
     a.add_argument("--revision", action="append")
     a.add_argument("--model", required=True)
     a.add_argument("--locale", default="en")
@@ -239,13 +256,97 @@ def parser():
         help="Allow uploads to Gemini with --confirm. Provider charges may apply.",
     )
     a.add_argument("--confirm", help="Code from the reviewed dry run")
-    output_cmd(a)
+    a.add_argument("--output", type=Path, help="A new folder for a batch")
+    a = actions.add_parser(
+        "add-ads", description="Bring many ads and their results in from one folder"
+    )
+    a.add_argument("folder", type=Path, help="Holds ads.csv, results.csv and media")
+    a.add_argument("--confirm", metavar="CODE", help="Save what the first run showed")
+    a.add_argument(
+        "--permission",
+        choices=["yes"],
+        help="The person may use every picture that has no answer yet",
+    )
+    a.add_argument(
+        "--zeros-checked",
+        action="store_true",
+        help="Someone looked up the empty numbers: the clicks are 0, and the totals match",
+    )
+    a.add_argument(
+        "--same-idea",
+        nargs="+",
+        metavar="ANSWER",
+        help="If pictures that look different are one ad idea: yes, no or some ad names",
+    )
+    a.add_argument("--read-on", metavar="DATE", help="The day of the export")
+    a.add_argument("--currency", metavar="CODE", help="Such as USD")
+    a.add_argument("--timezone", metavar="ZONE", help="Such as America/Vancouver")
+    a.add_argument("--attribution", metavar="NAME", help="Your own name for the rule")
+    a = actions.add_parser(
+        "load-ads", description="Load your Meta ads. It says what to do at each step"
+    )
+    a.add_argument("--route", choices=["mcp", "api", "files"], help="How to connect")
+    a.add_argument("--account", metavar="NAME", help="Which ad account to read")
+    a.add_argument(
+        "--days",
+        type=int,
+        metavar="N",
+        help="How many days back, 1 to 90 (30, or 7 by MCP)",
+    )
+    a.add_argument("--confirm", metavar="CODE", help="Save what the first run showed")
+    a.add_argument(
+        "--permission",
+        choices=["yes"],
+        help="The person may use every picture that has no answer yet",
+    )
+    a.add_argument(
+        "--zeros-checked",
+        action="store_true",
+        help="Someone looked up the empty numbers: the clicks are 0, and the totals match",
+    )
+    a.add_argument(
+        "--same-idea",
+        nargs="+",
+        metavar="ANSWER",
+        help="If pictures that look different are one ad idea: yes, no or some ad names",
+    )
+    a.add_argument(
+        "--use-folder",
+        action="store_true",
+        help="Go on with the files in the ads folder, without asking for new ones",
+    )
+    a.add_argument("--timezone", metavar="ZONE", help="Such as America/Vancouver")
+    a.add_argument("--currency", metavar="CODE", help="Such as USD")
+    a.add_argument(
+        "--result",
+        metavar="NAME",
+        help="Which result to count, such as Website leads. list shows them again",
+    )
+    a.add_argument(
+        "--open-token-file",
+        action="store_true",
+        help="Open the private token file for the person to paste into",
+    )
+    a = actions.add_parser(
+        "save-topics",
+        description="Add customer questions, audiences and themes to a workspace",
+    )
+    a.add_argument("file", type=Path, help="JSON with needs, audiences and themes")
+    a = actions.add_parser(
+        "minimum-spend",
+        description="Set the spend a group in My ads needs for a status",
+    )
+    a.add_argument(
+        "amount", help="In the currency of the ads, such as 250, or auto for the rule"
+    )
     a = actions.add_parser(
         "save-labels",
         description="List ads for an assistant to label, then save them",
     )
-    a.add_argument("batch", type=Path)
-    media_cmd(a)
+    a.add_argument(
+        "batch", type=Path, nargs="?", help="Leave out for the ads from add-ads"
+    )
+    a.add_argument("--media", type=Path, nargs="+", help="The pictures of a batch")
     a.add_argument(
         "--labels",
         type=Path,
@@ -258,7 +359,27 @@ def parser():
     a.add_argument(
         "--replace", action="store_true", help="Write over labels an ad already has"
     )
+    a.add_argument(
+        "--agree",
+        nargs="+",
+        metavar="LABEL=VALUE",
+        help="An unsure label that the person looked at and said is right",
+    )
     a.add_argument("--output", type=Path, metavar="FILE", help="A new batch file")
+    a = actions.add_parser(
+        "next-briefs",
+        description="Suggest briefs for new ads, and save the chosen ones",
+    )
+    a.add_argument(
+        "--briefs",
+        type=Path,
+        nargs="+",
+        metavar="FILE",
+        help="What the assistant wrote",
+    )
+    a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument("--choose", nargs="+", default=[], metavar="ID", help="Wanted ones")
+    a.add_argument("--drop", nargs="+", default=[], metavar="ID", help="Unwanted ones")
     a = actions.add_parser(
         "create-ad",
         description="Draft a static ad from a still, optionally with AI",
@@ -347,6 +468,7 @@ def parser():
     a.add_argument("csv", type=Path, nargs="?")
     a.add_argument("--previews", type=Path, nargs="+")
     a.add_argument("--metric", choices=list(KPI), help="Open the board on this metric")
+    editor_cmd(a)
     output_cmd(a)
     actions.add_parser("demo", description="Print the legacy demo review as JSON")
     actions.add_parser(
@@ -454,6 +576,37 @@ def _find_pictures(args):
         )
 
 
+def _load_ads(args):
+    """The workspace may not exist yet. The first load makes it."""
+    from src.creative_signal import learning, workspace as ws
+    from src.creative_signal.load_ads import load_ads
+
+    check(args.workspace, "Use --workspace FOLDER before load-ads.")
+    advice = None
+    if args.workspace.exists():
+        brand, tax, cfg, brief, _ = ws.load_workspace(args.workspace)
+
+        def advice(batch):
+            return learning.editor_hints(args, brand, tax, cfg, brief, batch)
+
+    return load_ads(
+        args.workspace,
+        route=args.route,
+        account=args.account,
+        days=args.days,
+        confirm=args.confirm,
+        permission=bool(args.permission),
+        zeros=args.zeros_checked,
+        same=args.same_idea,
+        timezone=args.timezone,
+        currency=args.currency,
+        open_token=args.open_token_file,
+        as_is=args.use_folder,
+        result=args.result,
+        advice=advice,
+    )
+
+
 def execute(args):
     cmd = args.action
     _find_pictures(args)
@@ -480,6 +633,8 @@ def execute(args):
             )
     from src.creative_signal import workspace as ws
 
+    if cmd == "load-ads":
+        return _load_ads(args)
     cfg = brief = criteria = None
     if args.workspace:
         check(
@@ -492,6 +647,13 @@ def execute(args):
         )
         brand, tax, cfg, brief, criteria = ws.load_workspace(args.workspace)
     if cmd == "learn":
+        from src.creative_signal.contracts import NOT_SORTED
+
+        check(
+            not cfg or set(brand["needs"]) != {NOT_SORTED},
+            "Add customer questions, audiences and themes first, with save-topics. The"
+            " learning history is tied to them.",
+        )
         from src.creative_signal.learning import run_learning
 
         return run_learning(args)
@@ -521,6 +683,10 @@ def execute(args):
         check(cfg, "Use --workspace FOLDER before pages")
         from src.creative_signal.pages import rebuild
 
+        if (args.workspace / "ads/ids.json").is_file():
+            from src.creative_signal.ad_import import refresh
+
+            refresh(args.workspace)
         return {
             "rebuilt": rebuild(args.workspace),
             "network": False,
@@ -653,6 +819,7 @@ def execute(args):
             "Supply a batch for your workspace or media.",
         )
         check(not (args.json and args.previews), "The JSON portfolio excludes media.")
+        check(not (args.json and args.with_editor), "The JSON portfolio has no editor.")
         base = ROOT / "examples/board"
         if not args.batch:
             tax = read(ROOT / "config/strategy.json")
@@ -671,6 +838,7 @@ def execute(args):
                 snap,
                 previews,
                 advice=learning.editor_hints(args, brand, tax, cfg, brief, batch),
+                editor=args.with_editor,
             ),
         )
         return {
@@ -688,9 +856,31 @@ def execute(args):
 
             save(args.html, render_calibration(report))
         return report
+    if cmd == "tag-batch" and not args.batch:
+        from src.creative_signal.ad_import import tag_loaded
+
+        check(cfg, "Use --workspace FOLDER, or give a batch file and --media.")
+        check(
+            not args.media and not args.output,
+            "Without a batch file, leave out --media and --output.",
+        )
+        return tag_loaded(
+            args.workspace,
+            args.model,
+            revisions=args.revision,
+            confirm=args.confirm,
+            locale=args.locale,
+            allow_upload=args.allow_upload,
+            share_labels=args.share_labels,
+            share_glossary=args.share_glossary,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
     if cmd == "tag-batch":
         from src.creative_signal.tag_batch import tag_batch
 
+        check(
+            args.media and args.output, "With a batch file, give --media and --output."
+        )
         return tag_batch(
             brand,
             tax,
@@ -705,7 +895,78 @@ def execute(args):
             share_glossary=args.share_glossary,
             confirm=args.confirm,
         )
+    if cmd == "save-topics":
+        from src.creative_signal.load_ads import save_topics
+
+        check(cfg, "Use --workspace FOLDER before save-topics.")
+        return save_topics(args.workspace, read(args.file))
+    if cmd == "add-ads":
+        from src.creative_signal.ad_import import add_ads
+
+        check(cfg, "Use --workspace FOLDER before add-ads.")
+        return add_ads(
+            args.workspace,
+            args.folder,
+            confirm=args.confirm,
+            permission=bool(args.permission),
+            zeros=args.zeros_checked,
+            same=args.same_idea,
+            read_on=args.read_on,
+            currency=args.currency,
+            timezone=args.timezone,
+            attribution=args.attribution,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
+    if cmd == "minimum-spend":
+        from src.creative_signal.ad_import import minimum_spend
+
+        check(cfg, "Use --workspace FOLDER.")
+        return minimum_spend(
+            args.workspace,
+            args.amount,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
+    if cmd == "next-briefs":
+        from src.creative_signal import ad_briefs
+
+        check(cfg, "Use --workspace FOLDER before next-briefs.")
+        marks = args.choose or args.drop
+        check(
+            not marks or not (args.briefs or args.assistant),
+            "Save the briefs first. Then choose, in a command of its own.",
+        )
+        if marks:
+            return ad_briefs.mark(args.workspace, args.choose, args.drop)
+        if not args.briefs and not args.assistant:
+            return ad_briefs.listed(args.workspace)
+        check(
+            args.briefs and args.assistant,
+            "To save briefs, give --briefs and --assistant together.",
+        )
+        files = [read(path) for path in args.briefs]
+        return ad_briefs.save_briefs(args.workspace, files, args.assistant)
+    if cmd == "save-labels" and not args.batch:
+        from src.creative_signal.ad_import import agree, label_ads
+
+        check(cfg, "Use --workspace FOLDER, or give a batch file and --media.")
+        check(
+            not args.media and not args.output,
+            "Without a batch file, leave out --media and --output.",
+        )
+        advice = lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b)
+        if args.agree:
+            check(not args.labels, "Give --agree or --labels, not both.")
+            return agree(args.workspace, args.agree, advice=advice)
+        return label_ads(
+            args.workspace,
+            args.labels,
+            args.assistant,
+            locale=args.locale,
+            replace=args.replace,
+            advice=advice,
+        )
     if cmd == "save-labels":
+        check(args.media, "Give the pictures of this batch with --media.")
         from src.creative_signal.assistant_labels import job, save_labels
 
         batch = read(args.batch)
@@ -945,6 +1206,7 @@ def execute(args):
             previews,
             preferences=preferences,
             advice=learning.editor_hints(args, brand, tax, cfg, brief, batch),
+            editor=args.with_editor,
         )
         save(args.output, html)
         reply = {

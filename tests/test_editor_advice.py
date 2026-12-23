@@ -34,12 +34,11 @@ class EditorAdviceTests(TestCase):
             "bike": self.private,
             "missing": self.private,
         }
-        page = board.board(self.brand, self.tax, self.batch, self.csv, advice=hints)
+        args = (self.brand, self.tax, self.batch, self.csv)
+        page = board.board(*args, advice=hints, editor=True)
         self.assertEqual(embedded(page)["advice"], {"field": self.hint})
         self.assertNotIn("do-not-share", page)
-        self.assertNotIn(
-            "advice", embedded(board.board(self.brand, self.tax, self.batch, self.csv))
-        )
+        self.assertNotIn("advice", embedded(board.board(*args, editor=True)))
 
     def test_review_never_includes_nonlocal_hints_even_with_verified_overlap(self):
         batch = read(ROOT / "examples/driftloom.json")
@@ -53,7 +52,11 @@ class EditorAdviceTests(TestCase):
         ]
         hints = {"remote": self.private, "sequence": self.hint}
         page = dashboard.render(
-            self.brand, batch, review(self.brand, self.tax, batch), advice=hints
+            self.brand,
+            batch,
+            review(self.brand, self.tax, batch),
+            advice=hints,
+            editor=True,
         )
         self.assertIn('"remote"', page)
         self.assertNotIn("do-not-share", page)
@@ -68,6 +71,7 @@ class EditorAdviceTests(TestCase):
             self.batch,
             snapshot,
             advice={"field": hint, "unknown": self.private},
+            editor=True,
         )
         self.assertNotIn("</script><img>", page)
         self.assertNotIn("do-not-share", page)
@@ -83,5 +87,10 @@ class EditorAdviceTests(TestCase):
             hint = {**self.hint, **fields}
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 board.board(
-                    self.brand, self.tax, self.batch, self.csv, advice={"field": hint}
+                    self.brand,
+                    self.tax,
+                    self.batch,
+                    self.csv,
+                    advice={"field": hint},
+                    editor=True,
                 )

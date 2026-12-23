@@ -1,4 +1,4 @@
-// Offline editor checks against the actual generated comparison, review and portfolio.
+// The draft editor is in development. No page has it unless asked, so build pages that do.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
@@ -8,7 +8,19 @@ const {join, resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 
 const root = resolve(__dirname, '..');
-const kit = (...args) => execFileSync(process.env.PYTHON || 'python', ['kit.py', ...args], {cwd: root});
+const python = (...args) => execFileSync(process.env.PYTHON || 'python', args, {cwd: root});
+// The report command has no flag for the editor.
+const review = `
+from pathlib import Path
+import sys
+from src.creative_signal.contracts import ROOT, read
+from src.creative_signal.dashboard import render
+from src.creative_signal.review import review
+brand, tax, batch = (read(ROOT / name) for name in
+    ('config/brand.example.json', 'config/taxonomy.json', 'examples/driftloom.json'))
+page = render(brand, batch, review(brand, tax, batch), editor=True)
+Path(sys.argv[1]).write_text(page, encoding='utf8')
+`;
 
 async function fit(page) {
   await page.waitForFunction(() => !document.getElementById('save-proof').disabled);
@@ -39,7 +51,8 @@ async function run() {
     const urls = {};
     for (const task of ['board','report','portfolio']) {
       const file = join(folder, task+'.html');
-      kit(task, '--output', file);
+      if (task === 'report') python('-c', review, file);
+      else python('kit.py', task, '--with-editor', '--output', file);
       urls[task] = pathToFileURL(file).href;
     }
     const errors = [];
@@ -99,6 +112,10 @@ async function run() {
         assert.equal(await p.isVisible('#draft-picker'),false);
         await p.click('#exit-edit');
       }
+      await p.goto(urls.report);
+      await p.click('#select-visible');
+      await p.click('#edit-selection');
+      assert.equal(await p.locator('#current-draft option').count(),3);
     }
     assert.deepEqual(errors,[]);
     console.log('Studio controls, comparison edits, preview, undo and keyboard return passed.');

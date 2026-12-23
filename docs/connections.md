@@ -13,7 +13,7 @@ The overview checks the format of environment variables and the local Figma plug
 | Route | What to supply through a protected process environment |
 |---|---|
 | [Gemini vision and copy](gemini.md) | `GEMINI_API_KEY` |
-| [Meta delivery](meta.md) | `META_ACCESS_TOKEN` with read access, numeric `META_AD_ID` for one permitted ad with recent delivery, and `META_API_VERSION` in the form `vXX.0` |
+| [Meta delivery for one ad](meta.md#read-one-ad-with-your-own-access) | `META_ACCESS_TOKEN` with read access, numeric `META_AD_ID` for one permitted ad with recent delivery, and `META_API_VERSION` in the form `vXX.0` |
 | [Canva Connect](canva.md) | `CANVA_ACCESS_TOKEN` from a user-authorized integration |
 | [Figma](figma.md) | No credentials. The check looks for the bundled script, UI and offline manifest settings. |
 

@@ -32,7 +32,9 @@ The form can’t check words the chat says it saw in the picture, so look at tho
 
 ### Let an assistant label many ads
 
-First put your ads in one batch. [Add each ad](portfolio.md#add-your-existing-ads) with its pictures and words. Then open the kit’s folder in your assistant and ask:
+**Ads you brought in with [`add-ads`](many-ads.md)** need no batch file. Say “Label my ads”. Your assistant runs `python kit.py --workspace private/my-brand save-labels`, writes the labels and runs it again with `--labels FILE --assistant NAME`. [My ads](many-ads.md#whats-on-the-page) then shows your ads in groups.
+
+**For other ads**, first put them in one batch. [Add each ad](portfolio.md#add-your-existing-ads) with its pictures and words. Then open the kit’s folder in your assistant and ask:
 
 > Label the ads in private/batch.json with the kit’s save-labels command. Their pictures are in private/ads. Then show me the ads on the board.
 
@@ -65,6 +67,16 @@ The first run of `match` saves nothing. It lists what it found. If that’s righ
 You don’t need an API key. The pictures and words go to the company behind your assistant, so ask first if you’re not sure about the rights. An ad whose rights are unknown shows up without its picture. Once you know you may use the picture, tell the assistant, and it can note that in the batch.
 
 An assistant can be sure and still be wrong, so look at the spots it points to.
+
+### Bring your own vision agent
+
+Do you host an agent yourself, for example in Google Cloud? It can label the ads too. The kit doesn’t connect to it. They share one JSON file.
+
+1. Run `save-labels`. It gives each ad’s files, words, choices and the shape of the answer.
+2. Let your agent write that JSON.
+3. Save it with `save-labels --labels FILE --assistant NAME`. Use your agent’s name, so the page says who labelled the ads.
+
+The same checks apply to every labeller. Everything is saved or nothing is, and a label it isn’t sure about waits for you.
 
 ### What was tested
 

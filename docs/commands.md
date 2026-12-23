@@ -9,18 +9,23 @@ After [installation](#install-the-cli), run `python kit.py launch` to try the fi
 | Command | Use it to |
 |---|---|
 | `launch` | Open the [interactive demo](../examples/index.html) in your browser. |
+| `load-ads` | [Load your Meta ads](many-ads.md#load-your-meta-ads) with their pictures and results. It says what to do at each step and works before `onboard`. |
 | `onboard` | Set up a [private brand workspace](onboarding.md). In an agent, choose [start](agent-quickstart.md#first-conversation). |
 | `review` | Check a [local batch](workflow.md#bring-your-own-exports) against the brief and print JSON. |
 | `board` | Build an [interactive HTML report](board.md) to compare ad performance. |
 | `learn` | Sync approved results and review [evidence for the next brief](learning.md) in a workspace. |
 | `tag-batch` | [Preview tagging requests](tag-batch.md#rehearse-with-a-fictional-ad) locally. The default dry run requires no key and sends nothing. |
 
-Two more that you may need early:
+More that you may need early:
 
+- `save-topics` adds customer questions, audiences and themes from a JSON file. Use it when a workspace made by `load-ads` needs labels.
+- `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
+- `next-briefs` lists what your ads say and what no ad says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose.
+- `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
 - `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads).
 - `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.
 
-**Advanced / optional commands** appear alphabetically below the six core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
+**Advanced / optional commands** appear alphabetically below the seven core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
 
 ## Install the CLI
 
@@ -40,21 +45,6 @@ python kit.py board --output private/board.html
 On Windows use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerShell. Use a new output filename for each snapshot.
 
 Open `private/board.html`. Select **Cost / qualified** to reorder the gallery, press **+** on two ads and choose **Compare**. Open **Patterns** to group the same delivery by hook, theme or angle. Switch locations and check whether the same conclusion holds. Select the title of a carousel to see its cards and the evidence for its tags.
-
-### Edit an individual creative or a batch
-
-Select a card and **Edit as draft**, or press **+** on several cards and choose **Edit drafts**. Enable **Apply my next changes to all** to change just the fields you choose. Replace a photo, swap an approved logo or change the headline, copy, CTA, layout, destination market or placement. **Download design** saves an editable JSON file for your next session. The original delivery history stays unchanged.
-
-[![Bulk editor with editable text, placement and artwork](editor-preview.png)](design.md)
-
-Use the [Figma importer](figma.md) for native frames. For PowerPoint or [Canva](canva.md), install the optional dependencies and build an editable deck locally.
-
-```sh
-python -m pip install --require-hashes -r requirements-design.txt
-python tools/canva_import.py examples/design.json --output private/sample.pptx
-```
-
-[Return completed exports to the review queue](design.md). Each new revision starts without inherited approval, tags or performance. Existing text inside flattened media stays embedded. A video draft represents a cover or storyboard frame.
 
 ### One workspace for the whole review
 
@@ -138,11 +128,14 @@ python kit.py --workspace private/brand learn watch --interval 60
 
 The second command stays in the foreground. Inspect `learning/index.html` after changes. See [the learning workflow](learning.md) for human decisions, generation receipts, the filtered dashboard and a reproducible offline lab.
 
-## Portfolio and creation
+## Portfolio
 
 - [Build a portfolio](portfolio.md) with or without performance data. [Tag multiple versions](tag-batch.md) or add your own observations.
-- [Create an editable static ad](create-ad.md) using local inputs or AI-generated copy and artwork.
 - [Evaluate thresholds](calibration.md) on labelled pairs. Inspect a separate test report before changing any setting.
+
+## In development: making ad pictures
+
+This isn’t part of the main flow. [Pick a brief](strategy-workflows.md) first. To try the [draft editor](design.md), add `--with-editor` when you build a board or portfolio. You can also [start a still ad](create-ad.md) from the command line.
 
 ## Competitor research
 
@@ -158,9 +151,10 @@ The demo and offline reports need no keys. Each optional connector has a separat
 |---|---|---|
 | [Gemini vision and writing](gemini.md) | `GEMINI_API_KEY` and an available model ID | Tag a revision or batch, run a writing skill or generate a draft with a supported copy or image model. |
 | [Gemini Embedding 2](embeddings.md) | `GEMINI_API_KEY` | Build separate visual, message and combined vectors for eligible stills and image carousels. |
-| [Meta Insights](meta.md) | `META_ACCESS_TOKEN`, `META_AD_ID` and supported API version | Read daily delivery for a single explicitly mapped ad. No publishing or budget changes. |
-| [Figma](figma.md) | Local development plugin and a design JSON | Create editable layers on the selected page after confirmation. |
-| [Canva](canva.md) | Local PPTX or optional `CANVA_ACCESS_TOKEN` | Convert locally or import a draft with explicit upload and rights flags. |
+| [All your Meta ads](many-ads.md) | A Meta sign-in in your AI app, or a token in a private file | `load-ads` reads the ads, pictures and daily results of one ad account. No publishing or budget changes. |
+| [Meta Insights for one ad](meta.md#read-one-ad-with-your-own-access) | `META_ACCESS_TOKEN`, `META_AD_ID` and supported API version | Read daily delivery for a single explicitly mapped ad. No publishing or budget changes. |
+| [Figma](figma.md) | Local development plugin and a design JSON | In development. Create editable layers on the selected page after confirmation. |
+| [Canva](canva.md) | Local PPTX or optional `CANVA_ACCESS_TOKEN` | In development. Convert locally or import a draft with explicit upload and rights flags. |
 | [Data warehouse](connectors.md#use-a-warehouse-export) | Daily CSV and matching creative inventory JSON | Rebuild local reports from files. Direct connections and scheduling are external. |
 | [Other tools](connectors.md) | Your own export or observer implementation | Map delivery to the CSV contract or supply structured observations. |
 

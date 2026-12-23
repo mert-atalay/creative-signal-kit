@@ -1,0 +1,62 @@
+"""Build examples/my-ads.html: My ads for the made-up studio, with labels and briefs.
+
+It runs the same steps as a person: add the ads, agree on topics, save the labels an
+assistant gave and choose a brief. Needs ffprobe, which comes with ffmpeg.
+"""
+
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.creative_signal import ad_briefs, ad_import  # noqa: E402
+from src.creative_signal.contracts import read  # noqa: E402
+from src.creative_signal.load_ads import save_topics  # noqa: E402
+from src.creative_signal.onboard import onboard  # noqa: E402
+
+READ_ON = "2026-11-03"  # Two days after the last result.
+SHOWN = "private/my-brand"  # The folder in the commands on the page.
+
+
+def build(home):
+    """A finished workspace in this folder."""
+    onboard(home, read(HERE / "studio.json"))
+    ads = shutil.copytree(HERE / "my-ads", home.with_name("my-ads"))
+    with patch.object(ad_import, "_today", return_value=READ_ON):
+        look = ad_import.add_ads(home, ads)
+        ad_import.add_ads(home, ads, confirm=look["confirmation"])
+        save_topics(home, read(HERE / "topics.json"))
+        ad_import.label_ads(home, None, None)
+        ad_import.label_ads(home, [HERE / "labels.json"], "example")
+        ad_briefs.save_briefs(home, [read(HERE / "briefs.json")], "example")
+        ad_briefs.mark(home, chosen=["brief-001"])
+    return home
+
+
+def page():
+    """My ads as one file that opens on its own, without the pages around it."""
+    with TemporaryDirectory() as folder:
+        home = build(Path(folder).resolve() / "my-brand")
+        text = (home / "ads/index.html").read_text(encoding="utf8")
+    start, rest = text.split('id="data">', 1)
+    data, end = rest.split("</script>", 1)
+    data = json.loads(data)
+    data.update(home="index.html", board="", sheet="", example=True)
+    for brief in data["briefs"]:
+        brief.pop("on", None)
+    data = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    data = re.sub(re.escape(str(home)), SHOWN, data)
+    for sign in "<>&":
+        data = data.replace(sign, f"\\u{ord(sign):04x}")
+    return f'{start}id="data">{data}</script>{end}'
+
+
+if __name__ == "__main__":
+    (ROOT / "examples/my-ads.html").write_text(page(), encoding="utf8")

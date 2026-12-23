@@ -9,11 +9,11 @@ from unittest.mock import patch
 import kit
 
 
-CORE = "launch onboard review board learn tag-batch".split()
+CORE = "launch load-ads onboard review board learn tag-batch".split()
 ADVANCED = """
-analyze apply-design benchmark calibrate campaign-form consistency context create-ad
-demo doctor embed first-ad first-campaign init inspect labels match packet pages
-portfolio prepare report save-labels schemas status tag validate verify-inventory watch
+add-ads analyze apply-design benchmark calibrate campaign-form consistency context create-ad
+demo doctor embed first-ad first-campaign init inspect labels match minimum-spend
+next-briefs packet pages portfolio prepare report save-labels save-topics schemas status tag validate verify-inventory watch
 watch-form watch-schema write
 """.split()
 
@@ -30,8 +30,8 @@ class CommandHelp(TestCase):
         self.assertEqual(exit.exception.code, 0)
         return output.getvalue()
 
-    def test_six_core_commands_then_alphabetical_advanced_commands(self):
-        intro, rest = self.help_text().split("Core commands (6)\n")
+    def test_seven_core_commands_then_alphabetical_advanced_commands(self):
+        intro, rest = self.help_text().split("Core commands (7)\n")
         self.assertIn(f"{self.cli.prog} [options] COMMAND ...", intro)
         self.assertIn("python kit.py launch", intro)
         self.assertIn("python kit.py COMMAND --help", intro)

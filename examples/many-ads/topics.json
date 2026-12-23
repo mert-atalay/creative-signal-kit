@@ -1,0 +1,32 @@
+{
+  "needs": {
+    "first_visit": "What happens when I arrive for my first class?",
+    "choose_clay": "How do I choose the clay for my project?",
+    "teacher_time": "Will the teacher have time for me?",
+    "good_present": "Is a class a good present?"
+  },
+  "audiences": [
+    "first_time_visitors",
+    "returning_makers",
+    "gift_givers"
+  ],
+  "themes": [
+    "studio_orientation",
+    "material_choices",
+    "first_pot",
+    "small_classes",
+    "glaze_colours"
+  ],
+  "audience_labels": {
+    "first_time_visitors": "People who never touched clay",
+    "returning_makers": "People who took a class before",
+    "gift_givers": "People looking for a present"
+  },
+  "theme_labels": {
+    "studio_orientation": "Where you go and what you wear",
+    "material_choices": "Which clay suits which pot",
+    "first_pot": "How a first pot takes shape",
+    "small_classes": "Few people, one teacher",
+    "glaze_colours": "How a glaze looks on each clay"
+  }
+}

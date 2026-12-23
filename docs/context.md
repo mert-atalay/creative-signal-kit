@@ -17,7 +17,7 @@ The local context layer retains dated creative revisions, visual observations, a
 
 ## Reproduce the example offline
 
-Run after [installation](../README.md#quick-start). The example inputs are fictional. The output directory must be new.
+Run after [installation](../README.md#run-locally). The example inputs are fictional. The output directory must be new.
 
 ```sh
 python kit.py context ingest examples/board/batch.json \

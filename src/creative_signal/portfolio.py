@@ -7,7 +7,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .board import _attach_advice, _covers
-from .design import editor_config, editor_template
+from .design import editor_config, editor_template, shown_labels
 from .diversity import signature
 from .review import candidate, compare, validate_inventory
 from .vision_audit import audit_unit, opening_tags
@@ -141,7 +141,8 @@ def portfolio(brand, tax, batch):
     )
 
 
-def render(brand, batch, snapshot, previews=(), *, advice=None):
+def render(brand, batch, snapshot, previews=(), *, advice=None, editor=False):
+    """`editor` adds the draft editor, which is in development. Only it shows `advice`."""
     # The JSON export stays independent of thumbnail permissions and editing state.
     rows = {k: dict(row) for k, row in snapshot["names"].items()}
     hashes = {
@@ -157,14 +158,12 @@ def render(brand, batch, snapshot, previews=(), *, advice=None):
     images = _covers(previews, cleared, batch["units"])
     for key, row in rows.items():
         row["covers"] = [images.get(h) for h in hashes[key]]
-    design = editor_config(
-        brand,
-        {row["location"] for row in rows.values()},
-        batch,
-        {k: row["tags"] for k, row in rows.items()},
-    )
-    _attach_advice(design, advice)
-    value = dict(snapshot, names=rows, design=design)
+    tags = {k: row["tags"] for k, row in rows.items()}
+    value = dict(snapshot, names=rows, labels=shown_labels(brand, tags))
+    if editor:
+        places = {row["location"] for row in rows.values()}
+        value["design"] = editor_config(brand, places, batch, tags)
+        _attach_advice(value["design"], advice)
     content = (
         json.dumps(value, allow_nan=False, separators=(",", ":"))
         .replace("<", r"\u003c")
@@ -176,7 +175,8 @@ def render(brand, batch, snapshot, previews=(), *, advice=None):
         source.replace(
             "@logic@",
             Path(__file__).with_name("portfolio.js").read_text(encoding="utf8"),
-        )
+        ),
+        editor,
     )
     for field in ("style", "script"):
         block = source.split("<" + field + ">", 1)[1].split("</" + field + ">", 1)[0]

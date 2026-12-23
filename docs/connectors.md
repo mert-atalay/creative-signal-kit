@@ -11,7 +11,7 @@ The kit can read a file export from a warehouse such as BigQuery. You can skip t
 1. **Identify the creative that ran.** Create a [verified inventory](board.md#use-your-own-data) with its workspace, markets and exact creative versions. A draft alone cannot establish delivery.
 2. **Export daily results.** Match the [CSV fields](analytics.md#prepare-a-delivery-file). Keep one row per ad use per day. A single creative may run in several places. Give each distinct use its own `usage_id` and keep the same `revision_id` only when the creative is identical.
 3. **Check the match.** In the [fictional CSV](../examples/board/delivery.csv), the use `use-field` points to revision `field` in the [inventory](../examples/board/batch.json). Match by verified identifiers. A similar headline is insufficient.
-4. **Build a snapshot.** After [installation](../README.md#quick-start), try the file pair below. This version omits image previews. For your own files, also supply your brand settings as shown in the [board guide](board.md#use-your-own-data).
+4. **Build a snapshot.** After [installation](../README.md#run-locally), try the file pair below. This version omits image previews. For your own files, also supply your brand settings as shown in the [board guide](board.md#use-your-own-data).
 
 ```sh
 python kit.py board examples/board/batch.json examples/board/delivery.csv --output private/from-files.html

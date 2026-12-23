@@ -28,7 +28,7 @@ h1{font:normal clamp(38px,3.5vw,54px)/1.05 Georgia,"Times New Roman",serif;lette
 h2,h3{font-weight:650;line-height:1.23;letter-spacing:-.03em}h2{font-size:21px}h3{font-size:17px}
 header{background:var(--dark);color:var(--white)}
 main,header>div{width:min(93%,1352px);margin:auto}
-.row,.spread,header>div,.brand,.tags,nav,.nav-controls,.plot-head,.action-group,.stat-row,.reading,.identity{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row,.spread,header>div,.brand,.tags,nav,.nav-controls,.tools,.plot-head,.action-group,.stat-row,.reading,.identity{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .spread,header>div,.plot-head,.stat-row{justify-content:space-between}
 header>div{padding:12px 0;min-height:61px}
 .brand{font-size:19px;font-weight:650;letter-spacing:-.75px}
@@ -43,7 +43,7 @@ header>div{padding:12px 0;min-height:61px}
 select,.control{min-height:39px;max-width:100%;min-width:0;border-radius:9px;background:var(--paper);border:1px solid #c9d6ce;padding:6px 11px;font-size:13px;font-weight:600}
 select{max-width:min(265px,100%);text-overflow:ellipsis}
 select:hover,.control:not(:disabled):hover{border-color:#7a9a8b}
-.branch{gap:8px}
+.branch{gap:8px;max-width:100%}.branch select{min-width:0;max-width:min(100%,560px)}#home{color:var(--white);font-size:14px}
 #account{max-width:min(340px,100%)}
 #notice{margin-bottom:14px;background:var(--amber);padding:12px 16px;border-radius:10px}
 .overview{display:grid;grid-template-columns:minmax(420px, .88fr) minmax(0,1.25fr);gap:16px}
@@ -93,8 +93,8 @@ nav{background:#e6ebe3;border-radius:11px;padding:4px;gap:2px}
 nav button{padding:8px 13px;font-size:14px;font-weight:600;border-radius:8px}
 nav [aria-pressed=true]{background:var(--white);box-shadow:0 1px 4px #102f2419}
 .nav-controls,.tools{gap:7px}.nav-controls label{font-size:13px}
-#compare:not(:disabled),.control[aria-pressed=true],#edit-selection:not(:disabled){background:var(--dark);color:var(--white);border-color:var(--dark)}
-#compare:not(:disabled):hover,#edit-selection:not(:disabled):hover{color:var(--lime)}
+#compare:not(:disabled),.control[aria-pressed=true]{background:var(--dark);color:var(--white);border-color:var(--dark)}
+#compare:not(:disabled):hover{color:var(--lime)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{display:flex;flex-direction:column;overflow:hidden;position:relative}
 .card:focus-within,.card:hover,.card.selected{border-color:var(--sea)}
@@ -138,7 +138,9 @@ body:has(dialog[open]){overflow:hidden}
 #dialog .bar{position:sticky;top:0;z-index:4;background:var(--dark);color:white;padding:13px 20px;gap:10px}
 #name{font-size:18px;letter-spacing:-.5px;line-height:1.25}
 #dialog .bar button{border-radius:8px;min-height:36px;font-size:14px;font-weight:600;padding:6px 13px}
+/* editor */
 #dialog #quick-edit{background:var(--lime);color:var(--dark)}
+/* end editor */
 #dialog #close{color:var(--white);border:1px solid #748f84;min-width:36px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px}
 #close svg{width:16px;height:16px}
 #dialog .bar button:hover{box-shadow:inset 0 0 0 2px var(--white)}
@@ -286,7 +288,11 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
  .card,.kpi,.control{transition:border-color .15s,box-shadow .15s}
 }
 @media print{.toolbar,header,.branch,.action-group,.pick{display:none!important}body{background:white}.card,.plot-panel,.kpi{break-inside:avoid}}
+@media(min-width:1201px){.tools{margin-right:auto}}
+/* editor */
+@media(min-width:1201px){.tools{margin-right:0}}
 @studio-css@
+/* end editor */
 #name:focus{outline:none}
 #name,.big,.value,.cardtitle,h2,h3,.delta,.brand,.mini strong,.finding strong{font-weight:600}
 .plot-caption{margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:5px 10px}
@@ -312,7 +318,9 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
 #dialog .action-group{margin-left:auto}
 #dialog .action-group button{flex-shrink:0}
 .tools .control{min-height:39px}
+/* editor */
 #edit-selection:not(:disabled):hover{color:var(--pine)}
+/* end editor */
 #results td:first-child button{scroll-margin-top:20px}
 #results .card:has(.cardtitle:focus-visible){box-shadow:0 0 0 3px var(--focus)}
 #results .card .cardtitle:focus-visible{outline:none}
@@ -389,18 +397,19 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
  #results td:has(.row-check)::before{width:100%}
  #results td .row-check{margin-top:5px}
 }
-#mix{border-left:3px solid var(--pine);padding:10px 14px;background:#edf3e9;border-radius:4px 10px 10px 4px;margin-bottom:16px;overflow-wrap:anywhere}
+#quick,#mix{border-left:3px solid var(--pine);padding:10px 14px;background:#edf3e9;border-radius:4px 10px 10px 4px;margin-bottom:16px;overflow-wrap:anywhere}
 #mix strong{display:block;font-size:15px}
 #mix.reversed{background:#fff2d8;color:#653509;border-left-color:#a55413}
 </style>
 </head>
 <body>
-<header><div><div class="brand"><svg width="28" height="27" viewBox="0 0 31 29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="M3 12v5M9 7v15M15 3v23M21 10v9M27 6v17"/></svg>Creative Signal Kit <span id="brand"></span></div><div id="mode" class="flag"></div></div></header>
+<header><div><div class="brand"><svg width="28" height="27" viewBox="0 0 31 29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="M3 12v5M9 7v15M15 3v23M21 10v9M27 6v17"/></svg>Creative Signal Kit <span id="brand"></span></div><a id="home" hidden>← My ads</a><div id="mode" class="flag"></div></div></header>
 <main>
 <noscript>Enable JavaScript to read the local data in this standalone file.</noscript>
 <section class="hero spread"><div><h1>Creative board</h1><div class="sub" id="caption"></div></div>
 <div class="row branch"><select aria-label="Reporting scope" id="account"></select><select aria-label="Location" id="location"><option value="">All locations</option></select><select aria-label="Date range" id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="28">Last 28 days</option><option value="0">Full period</option></select></div></section>
 <div id="notice" role="status" hidden></div>
+<aside id="quick" hidden></aside>
 <aside id="mix" role="status" hidden></aside>
 <section class="overview" aria-label="Performance overview">
   <div class="kpis" id="kpis" role="group" aria-label="Choose a metric"></div>
@@ -411,17 +420,21 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
 </section>
 <div class="toolbar spread">
 <nav aria-label="Board view"><button data-mode="creatives" aria-pressed="true">Creatives</button><button data-mode="patterns" aria-pressed="false">Patterns</button><button data-mode="table" aria-pressed="false">Table</button></nav>
-<div class="tools"><button class="control" id="select-visible">Select all</button><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"></div>
+<div class="tools"><button class="control" id="select-visible">Select all</button><!-- editor --><button class="control" id="edit-selection" disabled>Edit drafts</button><button class="control" id="load-design">Import edits</button><input id="design-file" hidden type="file" accept=".json,application/json"><!-- end editor --></div>
 <div class="nav-controls">
 <select aria-label="Group patterns by" id="group" hidden></select>
 <select aria-label="Format" id="format"><option value="">All formats</option></select><label for="sort" class="muted">Sort by</label><select aria-label="Sort by" id="sort"></select>
 <button id="compare" class="control" disabled>Compare (0/2)</button>
 </div></div>
+<!-- editor -->
 <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div>
+<!-- end editor -->
 <section id="results" aria-live="polite"></section>
 <aside id="tray" hidden aria-label="Selected creatives">
  <span id="tray-count" aria-live="polite"></span>
+ <!-- editor -->
  <button id="tray-edit">Edit</button>
+ <!-- end editor -->
  <button id="tray-compare">Compare</button>
  <button id="tray-reset" aria-label="Clear selection">Clear</button>
 </aside>
@@ -429,7 +442,10 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
 </main>
 <dialog id="dialog" aria-labelledby="name">
   <div class="bar spread"><strong id="name" tabindex="-1" autofocus>Creative details</strong>
-    <div class="action-group"><button id="quick-edit">Edit as draft</button>
+    <div class="action-group">
+      <!-- editor -->
+      <button id="quick-edit">Edit as draft</button>
+      <!-- end editor -->
       <button id="close" aria-label="Close details"><span>Close</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 3.5l11 11m0-11-11 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
   </div>
@@ -439,12 +455,16 @@ details{min-width:0}summary{cursor:pointer;font-weight:600}
   <div class="bar spread"><strong id="art-heading"></strong><button id="close-art">Close ×</button></div>
   <div id="larger-photo"></div>
 </dialog>
+<!-- editor -->
 @studio-html@
+<!-- end editor -->
 <script type="application/json" id="snapshot">@data@</script>
 <script>
 @charts@
 @logic@
+/* editor */
 @studio-js@
+/* end editor */
 </script>
 </body>
 </html>

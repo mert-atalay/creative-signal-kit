@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+import ads_folder
 import kit
 from src.creative_signal import campaign, ledger
 from src.creative_signal.contracts import ROOT, read
@@ -204,6 +205,8 @@ class WorkspacePages(Case):
         with chdir(self.tmp), patch("builtins.input", return_value="n"):
             for command in page.commands:
                 words = shlex.split(command)[2:]
+                if words[2] == "add-ads":  # Another way in. Only look, save nothing.
+                    ads_folder.write(words[3], [ads_folder.ad(1)], ads_folder.days(1))
                 if words[2] == "first-campaign":
                     self.download_the_form(Path(words[3]))
                 if words[2] == "match":
@@ -254,7 +257,7 @@ class WorkspacePages(Case):
     def test_the_commands_for_two_ads_work_in_their_order(self):
         self.assertEqual(
             self.run_the_page("compare_ads", ("a.png", ART[0]), ("b.png", ART[1])),
-            ["first-campaign", "save-labels", "match", "pages"],
+            ["first-campaign", "add-ads", "save-labels", "match", "pages"],
         )
         self.assertIn("0 of 2 ads have labels", self.page().text)
 

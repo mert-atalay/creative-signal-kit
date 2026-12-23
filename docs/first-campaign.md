@@ -92,4 +92,4 @@ python kit.py --workspace private/my-brand learn decide private/decision.json
 python kit.py --workspace private/my-brand packet brief-synthesis --output private/next-brief.md
 ```
 
-To make an [editable next ad](create-ad.md), use the reviewed inventory, your own version ID and an allowed CTA. Check the guidance in **Memory use** after saving. The team controls final artwork, publishing and spend.
+Check the guidance in **Memory use** after saving, then give the brief to whoever makes your ads. The team controls final artwork, publishing and spend. Making the picture in the kit is [in development](create-ad.md).
