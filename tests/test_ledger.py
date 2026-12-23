@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
+from src.creative_signal import ledger
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.ledger import ingest, snapshot
 
@@ -257,6 +258,31 @@ class LedgerTests(TestCase):
         with self.assertRaises(ValueError):
             self.load()
         self.assertEqual(before, self.db.read_bytes())
+
+    def test_settings_stay_open_until_something_depends_on_them(self):
+        """A rejected file says nothing about the brand. A recorded draft does."""
+        for kind, fixed in (
+            ("workspace", False),
+            ("performance_import", False),
+            ("generation", True),
+        ):
+            db = self.db.with_name(f"{kind}.sqlite")
+            before = ledger._settings(self.brand, self.tax)
+            with ledger._connect(db, "demo", create=True, settings=before) as (con, _):
+                ledger._append(con, kind, "one", "2026-04-30", {})
+            brand = {**self.brand, "forbidden_terms": ["A new term"]}
+            after = ledger._settings(brand, self.tax)
+            for create in (False, True):
+                with self.subTest(kind=kind, create=create):
+                    use = ledger._connect(db, "demo", create=create, settings=after)
+                    if fixed:
+                        with self.assertRaisesRegex(ValueError, "settings"), use:
+                            pass
+                    else:
+                        with use as (_, saved):
+                            self.assertEqual(
+                                saved["policy_digest"], after["policy_digest"]
+                            )
 
     def test_excludes_private_source_text_from_storage_and_export(self):
         unit = self.batch["units"][0]

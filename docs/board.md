@@ -58,17 +58,18 @@ To rebuild the bundled test inputs from the supplied original art and determinis
 
 ## Apply your setup
 
-If you used [brand onboarding](onboarding.md), pass `--workspace private/my-brand` instead of both brand and taxonomy paths. The board opens on your primary metric and your first selected pattern. Add `--metric` to open on another one. Low confidence and missing measurements remain visible. A missing primary outcome is shown as unavailable. Changing filters on the page leaves your workspace untouched.
+With a [workspace](onboarding.md), the board opens on your primary metric and your first selected pattern. Add `--metric` to open on another one. Low confidence and missing measurements remain visible. A missing primary outcome is shown as unavailable. Changing filters on the page leaves your workspace untouched.
 
 ## Use your own data
 
 ```sh
-python kit.py --brand private/my-brand/brand.json \
-  --taxonomy private/my-brand/taxonomy.json \
+python kit.py --workspace private/my-brand \
   board private/verified-batch.json private/delivery.csv \
   --previews private/ad.png private/card-one.jpg private/card-two.jpg \
   --output private/board-may.html
 ```
+
+Without a workspace, give `--brand FILE` and `--taxonomy FILE` instead of `--workspace`.
 
 - Supply the [batch structure](../schemas/batch.schema.json) and [one-row-per-use-per-day CSV](analytics.md). Bind each revision to what actually ran. Status is as of the batch date. Use `active`, `recent` or `archived` for verified delivery history. Keep prepared drafts as drafts until you have external evidence. No dummy draft is needed. A location refers to the delivery assignment.
 - Use the review before delivery and this board after delivery. A creative with no matching performance stays in the review workflow. Draft, incomplete and unknown mappings are excluded from ranking and appear as excluded spend for the scope and date range. Use `analyze` to reconcile all supplied rows.

@@ -88,13 +88,13 @@ async function manual(page,folder){
   await page.selectOption('#col-outbound_clicks','4');
   await next(page);
   await page.fill('#alias-0','100000000000000001');
-  await next(page,/local delivery alias/);
+  await next(page,/^Use a nickname that starts with a small letter, such as west-run-a\.$/);
   await page.fill('#alias-0','launch-a');
   await page.fill('#version-0','unknown-id');
   await next(page,/this batch/);
   await page.fill('#version-0','field');
   await page.fill('#alias-1','launch-a');
-  await next(page,/unique local alias/);
+  await next(page,/^Give each ad its own nickname\.$/);
   await page.fill('#alias-1','launch-b');
   await next(page,/mark this version unknown/);
   await page.locator('#uses input[type=checkbox]').nth(1).check();
@@ -187,6 +187,9 @@ async function validation(page) {
     [row.replace('20.123456','-1.0'),/spend/],
     [row.replace('12000','0'),/require impressions/],
     [row.replace('12000','1.3'),/whole numbers/],
+    // Meta leaves a cell empty when it has no number. Empty isn't zero.
+    [row.replace(',122,',',,'),/^Record 2 has no outbound clicks\. Check that day in your ad account\. Type 0 only if it shows none\.$/],
+    [row.replace('12000',''),/^Record 2 has no impressions\. /],[row.replace('20.123456',''),/^Record 2 has no spend\. /],
     [row+'2',/cannot exceed/],
     [row.replace('100000000000000001','Total'),/exact source ID/]
   ]) {
@@ -210,7 +213,8 @@ async function validation(page) {
 }
 
 (async () => {
-  const html=readFileSync(input,'utf8');
+  // Git can write Windows line ends. A browser reads them as one, and so does this.
+  const html=readFileSync(input,'utf8').replaceAll('\r\n','\n');
   for(const tag of ['script','style']){
     const body=html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
     const digest=createHash('sha256').update(body).digest('base64');

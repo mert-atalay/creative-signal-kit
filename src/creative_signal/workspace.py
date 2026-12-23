@@ -21,6 +21,20 @@ DEFAULT = {
     "conversion": "inquiries",
     "retention": "outbound_clicks",
 }
+METRIC_NAMES = {"outbound_ctr_pct": "Outbound click-through rate"}
+# What a team wants to do first. It decides the first button on the workspace page.
+START = ("new_ad", "compare_ads")
+# What people call the reporting fields. Files and commands keep the field names.
+SPLIT_NAMES = {
+    "revision_id": "ad version",
+    "concept_id": "ad idea",
+    "execution_id": "treatment",
+    "location_id": "market",
+    "need": "customer question",
+    "hook_tactic": "opening tactic",
+    "intended_audience": "audience",
+    "messaging_theme": "theme",
+}
 SOURCE = obj(
     id=SLUG,
     kind=enum("product voice visual audience campaign template"),
@@ -79,6 +93,8 @@ def profile(answers, brand, tax, brief):
         integrations=answers["integrations"],
         **fields,
     )
+    if answers.get("start_with"):
+        result["start_with"] = answers["start_with"]
     validate_profile(result, brand, tax, brief)
     return result
 
@@ -107,21 +123,18 @@ def validate_profile(cfg, brand, tax, brief):
             }
         ),
     )
-    validate(
-        cfg,
-        obj(
-            version={"const": "profile-v1"},
-            workspace_id={"const": brand["workspace_id"]},
-            taxonomy_version={"const": tax["version"]},
-            manual_checks=arr(TEXT),
-            integrations=arr(enum(CONNECTORS), unique=True),
-            report_by=arr(enum(sorted(DIMENSIONS | set(tax["axes"]))), 1, unique=True),
-            **{
-                k: (nullable(v) if v["type"] != "array" else v)
-                for k, v in EXTRA.items()
-            },
-        ),
+    shape = obj(
+        version={"const": "profile-v1"},
+        workspace_id={"const": brand["workspace_id"]},
+        taxonomy_version={"const": tax["version"]},
+        manual_checks=arr(TEXT),
+        integrations=arr(enum(CONNECTORS), unique=True),
+        report_by=arr(enum(sorted(DIMENSIONS | set(tax["axes"]))), 1, unique=True),
+        **{k: (nullable(v) if v["type"] != "array" else v) for k, v in EXTRA.items()},
     )
+    # Optional, so a workspace from before the question existed still opens.
+    shape["properties"]["start_with"] = enum(START)
+    validate(cfg, shape)
     _safe_strings(cfg)
     for k, options in [("theme", brand["themes"]), ("audience", brand["audiences"])]:
         check(
@@ -160,6 +173,15 @@ def load_workspace(directory):
     validate_profile(cfg, brand, tax, brief)
     validate_criteria(criteria, brand, tax)
     return brand, tax, cfg, brief, criteria
+
+
+def split_name(key):
+    return SPLIT_NAMES.get(key, key.replace("_", " "))
+
+
+def plain(key):
+    """An ID or a field name as a person would say it."""
+    return METRIC_NAMES.get(key) or key.replace("_", " ").capitalize()
 
 
 def metric(cfg, brief):
@@ -265,6 +287,13 @@ def reporting(cfg, brief):
     }
 
 
+def _few(brand):
+    """The lists with a single idea, in words. There is nothing to compare it with."""
+    names = {"needs": "customer question", "audiences": "audience", "themes": "theme"}
+    few = ["one " + name for key, name in names.items() if len(brand[key]) == 1]
+    return " and ".join([", ".join(few[:-1]), few[-1]] if few[1:] else few)
+
+
 def open_items(cfg, brand, brief):
     items = []
     if not cfg["audience"]:
@@ -278,15 +307,22 @@ def open_items(cfg, brand, brief):
     if not cfg["primary_metric"]:
         items.append("Confirm the suggested reporting metric.")
     if any(brief["copy"][k].startswith("[Replace") for k in ("primary", "headline")):
-        items.append("Replace starter copy before review.")
+        items.append("Write the headline and the text above the ad.")
     if brief["checks"]["rights"] != "documented":
-        items.append("Verify permitted use of the original assets.")
+        items.append("Check that you may use the pictures.")
     if brief["checks"]["mark"] != brand["locations"][brief["location_id"]]["mark"]:
-        items.append("Confirm the correct local mark.")
+        items.append("Confirm the correct logo.")
     if brief["checks"]["claim_review"] != "confirmed":
         items.append("Review what the words and images promise.")
     if set(brief["copy"]["claim_refs"]) - selected_claims(brand, brief).keys():
         items.append("Resolve missing, unconfirmed, expired or out-of-market claims.")
+    if _few(brand):
+        items.append(
+            f"Only {_few(brand)}. Add more before your first results. After that, it"
+            " takes a new workspace."
+        )
+    if not brand["palette"]:
+        items.append("Add your brand colours. Drafts are black and white until then.")
     if any(r["basis"] == "conflict" for r in cfg["references"]):
         items.append(
             "Resolve conflicting sources with their owner. No source overrides policy."
@@ -299,6 +335,7 @@ def summary(brand, tax, cfg, brief, criteria):
         brand=brand["brand_name"],
         workspace=brand["workspace_id"],
         taxonomy=tax["version"],
+        start_with=cfg.get("start_with"),
         focus={
             **{
                 k: cfg[k]

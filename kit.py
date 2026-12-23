@@ -241,6 +241,25 @@ def parser():
     a.add_argument("--confirm", help="Code from the reviewed dry run")
     output_cmd(a)
     a = actions.add_parser(
+        "save-labels",
+        description="List ads for an assistant to label, then save them",
+    )
+    a.add_argument("batch", type=Path)
+    media_cmd(a)
+    a.add_argument(
+        "--labels",
+        type=Path,
+        nargs="+",
+        metavar="FILE",
+        help="What the assistant wrote",
+    )
+    a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument("--locale", default="en")
+    a.add_argument(
+        "--replace", action="store_true", help="Write over labels an ad already has"
+    )
+    a.add_argument("--output", type=Path, metavar="FILE", help="A new batch file")
+    a = actions.add_parser(
         "create-ad",
         description="Draft a static ad from a still, optionally with AI",
     )
@@ -265,6 +284,9 @@ def parser():
         "status", description="Validate a workspace and show outstanding checks"
     )
     a.add_argument("--html", type=Path)
+    actions.add_parser(
+        "pages", description="Rebuild a workspace's pages after you change its settings"
+    )
     a = actions.add_parser(
         "packet", description="Save a writing skill and its context for review"
     )
@@ -415,8 +437,26 @@ def encoded(v):
     return json.dumps(v, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
+def _find_pictures(args):
+    """Say that a picture is missing before a later check calls it too big."""
+    pictures = []
+    for name in ("image", "photo", "media", "previews"):
+        given = getattr(args, name, None) or []
+        pictures += given if isinstance(given, list) else [given]
+    for place, picture in enumerate(pictures, 1):
+        check(
+            picture.exists(),
+            f"Can't find picture {place}. Check the file names in your command.",
+        )
+        check(
+            not picture.is_dir(),
+            f"Picture {place} is a folder. Give the picture itself.",
+        )
+
+
 def execute(args):
     cmd = args.action
+    _find_pictures(args)
     if any(
         getattr(args, k, None) is not None
         for k in (
@@ -473,10 +513,19 @@ def execute(args):
     if cmd == "status":
         check(cfg, "Use --workspace FOLDER before status")
         if args.html:
-            from src.creative_signal.workspace_html import render_workspace
+            from src.creative_signal.pages import start_page_copy
 
-            save(args.html, render_workspace(brand, tax, cfg, brief, criteria))
+            save(args.html, start_page_copy(args.workspace, args.html))
         return ws.summary(brand, tax, cfg, brief, criteria)
+    if cmd == "pages":
+        check(cfg, "Use --workspace FOLDER before pages")
+        from src.creative_signal.pages import rebuild
+
+        return {
+            "rebuilt": rebuild(args.workspace),
+            "network": False,
+            "next": "Reload index.html.",
+        }
     if cmd == "onboard":
         from src.creative_signal.onboard import onboard
 
@@ -508,7 +557,7 @@ def execute(args):
         return scores
     if cmd == "inspect":
         return fingerprint(args.image)
-    if hasattr(args, "output"):
+    if getattr(args, "output", None):
         check(
             not args.output.exists() and not args.output.is_symlink(),
             "Choose a new output file",
@@ -656,6 +705,44 @@ def execute(args):
             share_glossary=args.share_glossary,
             confirm=args.confirm,
         )
+    if cmd == "save-labels":
+        from src.creative_signal.assistant_labels import job, save_labels
+
+        batch = read(args.batch)
+        saving = (args.labels, args.assistant, args.output)
+        if not any(saving):
+            return job(brand, tax, batch, args.media, replace=args.replace)
+        check(
+            all(saving),
+            "To save labels, give --labels, --assistant and --output together.",
+        )
+        batch, report = save_labels(
+            brand,
+            tax,
+            batch,
+            args.media,
+            [read(path) for path in args.labels],
+            args.assistant,
+            locale=args.locale,
+            replace=args.replace,
+        )
+        save(args.output, encoded(batch))
+        from src.creative_signal.pages import typed
+
+        run = "python kit.py "
+        for name in ("workspace", "brand", "taxonomy"):
+            if file := getattr(args, name):
+                run += f"--{name} {typed(file)} "
+        done, page = typed(args.output), "--previews PICTURES --output private/"
+        # A board leaves drafts out until match confirms which rows belong to them.
+        drafts = all(unit["status"] == "draft" for unit in batch["units"])
+        report["see_them"] = {
+            "without results": f"{run}portfolio {done} {page}ads.html",
+            "with results": f"{run}match {done} RESULTS.csv --status active {page}result"
+            if drafts
+            else f"{run}board {done} RESULTS.csv {page}board.html",
+        }
+        return report
     if cmd == "create-ad":
         from src.creative_signal.create_ad import create_ad
 
@@ -700,7 +787,9 @@ def execute(args):
 
         check(cfg, "Use --workspace FOLDER before the campaign command.")
         if cmd == "campaign-form":
-            save(args.output, campaign.campaign_form(brand, tax, brief))
+            from src.creative_signal.pages import two_ad_form_copy
+
+            save(args.output, two_ad_form_copy(args.workspace, args.output))
             return {"network": False, "saved": "local campaign form"}
         if cmd == "verify-inventory":
             return campaign.verify_inventory(
@@ -858,11 +947,17 @@ def execute(args):
             advice=learning.editor_hints(args, brand, tax, cfg, brief, batch),
         )
         save(args.output, html)
-        return {
+        reply = {
             "saved": "Performance board",
             "network": False,
             "sensitive": "Includes local data. Only share approved exports.",
         }
+        if all(unit["status"] == "draft" for unit in batch["units"]):
+            reply["next"] = (
+                "These ads are all drafts, and a board leaves drafts out. Run match to"
+                " add their results first."
+            )
+        return reply
     if cmd == "consistency":
         from src.creative_signal.consistency import compare_trials
 
@@ -1052,6 +1147,30 @@ def execute(args):
     return result
 
 
+def reason(exc):
+    """Our own messages are safe to print. Others can repeat a path or a value."""
+    if type(exc) is ValueError:
+        return str(exc)
+    if isinstance(exc, json.JSONDecodeError):
+        return (
+            "This file isn't valid JSON. Look at "
+            f"line {exc.lineno}, column {exc.colno}."
+        )
+    if isinstance(exc, UnicodeDecodeError):
+        return "This file isn't UTF-8 text. Save it again as UTF-8."
+    if isinstance(exc, FileNotFoundError):
+        return "Can't find a file. Check the file names in your command."
+    if isinstance(exc, (IsADirectoryError, PermissionError)):
+        # Windows calls a folder a permission problem.
+        return (
+            "Can't open or save a file. Check that it isn't a folder and that you have"
+            " access to it."
+        )
+    if isinstance(exc, UnicodeEncodeError):
+        return "A text has half a character, such as a cut emoji. Write it again."
+    return type(exc).__name__
+
+
 def main():
     p = parser()
     try:
@@ -1068,12 +1187,7 @@ def main():
         OverflowError,
         RuntimeError,
     ) as exc:
-        p.exit(
-            2,
-            "Input rejected. "
-            + (str(exc) if type(exc) is ValueError else type(exc).__name__)
-            + "\n",
-        )
+        p.exit(2, "Input rejected. " + reason(exc) + "\n")
 
 
 if __name__ == "__main__":

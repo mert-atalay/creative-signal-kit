@@ -15,7 +15,7 @@ For real work, verify the workspace, source, time window, primary metric and [pe
 python kit.py --workspace "$WORKSPACE" learn sync
 ```
 
-Inspect `learning/index.html` for rejected imports, readiness, decisions and outcomes. Match market, objective, need, placement, format and delivery group to the brief. If no study has been reviewed, [compare](../compare/SKILL.md) the observations and keep any proposed change provisional. Use [evidence selection](../evidence-selection/SKILL.md) for a dated packet. Treat a comparison as a hypothesis. Only an authorized reviewer can [record a decision](../../docs/learning.md) or validate a later study and choose a direction. Never infer approval.
+Inspect `learning/index.html` for rejected imports, what each ad still needs, decisions and outcomes. Match market, objective, need, placement, format and delivery group to the brief. If no study has been reviewed, [compare](../compare/SKILL.md) the observations and keep any proposed change provisional. Use [evidence selection](../evidence-selection/SKILL.md) for a dated packet. Treat a comparison as a hypothesis. Only an authorized reviewer can [record a decision](../../docs/learning.md) or validate a later study and choose a direction. Never infer approval.
 
 ```sh
 python kit.py --workspace "$WORKSPACE" packet brief-synthesis --output "$PRIVATE/next-brief.md"

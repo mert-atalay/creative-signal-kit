@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-xAcq2pZzWb6X6ygF68dZlNm55lfZ+4MVCKT4yfKTn4Y='; script-src 'sha256-qbTaEDzD1gIbvU50hHdCqo74WMi5qL595pUhDagvtdk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-tMCaK+PzwWLQZ1xOJ3WVV+cH9R65Lp7ahnBE15FGGMU='; script-src 'sha256-CGtwif1aO0LAJxDEzCYL1cOcHKao5HIL/xecHVs1yWY='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -21,7 +21,7 @@ main{display:grid;grid-template-columns:275px minmax(0,1fr);border-radius:22px;b
 aside{background:var(--spruce);border-radius:22px 0 0 22px;padding:35px 26px;color:white;display:flex;flex-direction:column}
 aside .cap{color:var(--lime)}
 nav{margin:21px 0 32px;display:grid;gap:6px}
-button,select,summary,input[type=checkbox]{cursor:pointer}
+button,select,summary,input[type=checkbox],.first label{cursor:pointer}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:none;font-weight:600;border-radius:10px;padding:11px 16px;min-height:44px}
 button:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
@@ -41,7 +41,7 @@ p{margin:0;color:var(--muted)}
 .fields{display:grid;gap:17px;margin-top:24px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 label,legend{display:block;font-weight:600;font-size:15px;min-width:0}
-input:not([type=checkbox]),textarea,select{display:block;width:100%;background:white;padding:10px 12px;border:1px solid #aebfb5;border-radius:9px;margin-top:6px;font-weight:400;font-size:16px;min-height:45px}
+input:not([type=checkbox],[type=radio]),textarea,select{display:block;width:100%;background:white;padding:10px 12px;border:1px solid #aebfb5;border-radius:9px;margin-top:6px;font-weight:400;font-size:16px;min-height:45px}
 input::placeholder,textarea::placeholder{color:#687970}
 textarea{resize:vertical}
 small,.hint{font-weight:400;color:var(--muted);font-size:14px}
@@ -55,7 +55,11 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
 legend{padding:0}
 .choices{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:5px}
 .choices label{display:flex;align-items:center;gap:7px;min-height:32px;font-weight:400}
-input[type=checkbox]{accent-color:var(--sea);width:18px;height:18px;margin:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--sea);width:18px;height:18px;margin:0;flex:none}
+.first{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.first label{display:flex;gap:11px;border:1px solid #aebfb5;border-radius:12px;padding:15px;font-weight:400;color:var(--muted)}
+.first label:has(:checked){border-color:var(--sea);box-shadow:0 0 0 1px var(--sea);background:#f1f8e8}
+.first b{display:block;color:var(--ink);font-weight:650;margin-bottom:3px}
 .actions{border-top:1px solid var(--line);margin-top:25px;padding-top:20px;flex-wrap:wrap}
 #next{background:var(--lime);color:var(--spruce);padding:12px 23px;margin-left:auto}
 #back{padding-left:3px}
@@ -77,7 +81,7 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
   form{padding:22px}.fields{margin-top:18px}
 }
 @media(max-width:540px){
-  .pair{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
+  .pair,.first{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
   form{padding:20px 16px}.actions{gap:4px}#next{padding:11px 13px;font-size:15px}.brand{gap:5px}
 }
 a{color:#075b47}
@@ -112,9 +116,13 @@ a{color:#075b47}
   <form id="setup" novalidate autocomplete="off" spellcheck="false">
     <div id="counter" class="cap"></div>
     <section>
-      <h1 tabindex="-1">What are you deciding?</h1>
-      <p>Use one ad to define your brand, what to check and how to measure it.</p>
+      <h1 tabindex="-1" id="first">What do you want to do first?</h1>
+      <p>You can do the other one later.</p>
       <div class="fields">
+        <fieldset id="start_with" class="first" aria-labelledby="first">
+          <label><input type="radio" name="start_with" value="new_ad" aria-label="Make a new ad" aria-describedby="newNeeds"><span><b>Make a new ad</b><span id="newNeeds">You get a one-page brief for whoever designs it. You don’t need past ads or results.</span></span></label>
+          <label><input type="radio" name="start_with" value="compare_ads" aria-label="Compare ads you already ran" aria-describedby="oldNeeds"><span><b>Compare ads you already ran</b><span id="oldNeeds">See which idea did better. Have two pictures, their exact words and a daily CSV of results ready.</span></span></label>
+        </fieldset>
         <label>What would you change in your next ad? <small>Optional</small>
           <input id="decision" placeholder="Should we open with the entrance or a close-up of the clay?">
         </label>
@@ -134,9 +142,9 @@ a{color:#075b47}
     </section>
     <section hidden>
       <h1 tabindex="-1">Who is it for?</h1>
-      <p>Think about the moment someone needs your product. Start with one idea per box. Add more on separate lines to compare later.</p>
+      <p>Think about the moment someone needs your product. Put each idea on its own line. Three to five questions give you something to compare.</p>
       <div class="fields">
-        <label>Questions customers might ask<textarea required rows="2" id="needs" placeholder="What happens when I arrive for my first class?"></textarea></label>
+        <label>Questions customers might ask<textarea required rows="3" id="needs" placeholder="What happens when I arrive for my first class?&#10;How do I choose the clay for my project?"></textarea></label>
         <div class="pair">
           <label>Audience situations<textarea required rows="2" id="audiences" placeholder="First time visitors"></textarea></label>
           <label>Message themes<textarea required rows="2" id="themes" placeholder="Studio orientation"></textarea></label>
@@ -154,9 +162,10 @@ a{color:#075b47}
           <label>Calls to action, preferred first<textarea id="allowed_ctas" required rows="2" placeholder="Explore classes"></textarea></label>
         </div>
         <div class="pair">
-          <label>Brand colours <small>Hex, comma separated</small><input required id="palette" placeholder="#763F2D, #F6ECD8"></label>
+          <label>Brand colours <small>Optional · hex codes with commas</small><input id="palette" placeholder="#763F2D, #F6ECD8" aria-describedby="noColours"></label>
           <label>Expected logo name<input required id="mark" placeholder="Harbour wordmark"></label>
         </div>
+        <p class="hint" id="noColours">No colours yet? Leave that box empty. Drafts are black and white until you add some.</p>
         <label>Phrases to avoid <small>Optional</small><textarea rows="2" id="forbidden_terms" placeholder="Master in a day"></textarea></label>
         <details><summary>Source notes <small>Optional · local only</small></summary>
           <div class="fields">
@@ -215,9 +224,9 @@ a{color:#075b47}
         <details><summary>Reporting and integrations <small>Optional</small></summary>
           <div class="fields">
             <fieldset id="report_by"><legend>Compare by</legend>
-              <p class="hint">Use revisions before tagging. Other breakdowns need observed labels.</p>
+              <p class="hint">Ad version works before tagging. The others need labelled ads.</p>
               <div class="choices">
-                <label><input type="checkbox" value="revision_id" checked>Revision</label>
+                <label><input type="checkbox" value="revision_id" checked>Ad version</label>
                 <label><input type="checkbox" value="angle">Angle</label>
                 <label><input type="checkbox" value="need">Customer question</label>
                 <label><input type="checkbox" value="hook_tactic">Opening tactic</label>
@@ -251,7 +260,9 @@ a{color:#075b47}
       <h2>Build the starter after download</h2>
       <p>Save <code>answers.json</code> in the kit’s <code>private</code> folder. Create that folder if needed. From the project root, run this with a fresh output folder.</p>
       <pre>python kit.py onboard private/my-brand --answers private/answers.json</pre>
-      <p>Open <code>private/my-brand/index.html</code> to check your settings. Select <strong>Prepare two ads</strong> there, then use <a href="import.html">Import results</a> to match daily performance.</p>
+      <p class="hint">If you use uv, type <code>uv run --locked kit.py</code> in place of <code>python kit.py</code>.</p>
+      <p data-start="new_ad">Then open <code>private/my-brand/index.html</code>. The first button opens a one-page brief. Hand it to whoever makes the ad.</p>
+      <p data-start="compare_ads">Then open <code>private/my-brand/index.html</code>. The first button opens the form for your two ads. After that, use <a href="import.html">Import results</a> for their daily results.</p>
     </section>
     <div id="alert" role="alert"></div>
     <div class="actions">
@@ -265,6 +276,7 @@ a{color:#075b47}
 <script>
 "use strict";
 const example = {
+  "start_with": "new_ad",
   "workspace_id": "kilnleaf",
   "brand_name": "Kilnleaf Studio",
   "location_id": "harbour",
@@ -313,7 +325,12 @@ const lines = id => value(id).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const palette = () => value("palette").split(/[,\s]+/).filter(Boolean);
 const checked = id => Array.from(get(id).querySelectorAll(":checked"), el => el.value);
 const display = id => get(id).selectedOptions[0]?.textContent || "";
-let current = 0, sample = false, dirty = false, invalid = null;
+const start = () => get("start_with").querySelector(":checked");
+const join = names => names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0];
+// The lists that hold a single idea, in words.
+const single = () => [["needs", "question"], ["audiences", "audience"], ["themes", "theme"]]
+  .filter(([id]) => lines(id).length === 1).map(([, name]) => "one " + name);
+let current = 0, sample = false, dirty = false, invalid = null, accepted = "";
 const sensitive = /:\/\/|www\.\S+\/|\S+@\S+|\bbearer\s+|-----BEGIN |\b(?:api[_ -]?key|token|secret|password)\s*[:=]|\b(?:sk-|ghp_|AIza|EAA)[\w-]{16,}|\b\d{12,}\b/i;
 
 function slug(text, prefix) {
@@ -365,7 +382,8 @@ function fail(field, text) {
 }
 function valid() {
   clearError();
-  for (const field of sections[current].querySelectorAll("input:not([type=checkbox]),textarea,select")) {
+  if (current === 0 && !start()) return fail(get("start_with").querySelector("input"), "Choose what you want to do first.");
+  for (const field of sections[current].querySelectorAll("input:not([type=checkbox],[type=radio]),textarea,select")) {
     const id = field.id, entries = lines(id);
     if (field.required && !entries.length) return fail(field, "Fill in this field to continue.");
     if (entries.some(x => sensitive.test(x))) return fail(field, "Remove links, contact details, account IDs or credentials.");
@@ -385,7 +403,7 @@ function valid() {
       if (new Set(keys).size !== keys.length) return fail(field, "Give each item a distinct short name or question so its ID is unique.");
       if (id !== "needs" && keys.length > 256) return fail(field, "Use at most 256 labels.");
     }
-    if (id === "palette" && (!palette().length || palette().some(x => !/^#[0-9a-f]{6}$/i.test(x))))
+    if (id === "palette" && palette().some(x => !/^#[0-9a-f]{6}$/i.test(x)))
       return fail(field, "Enter six-digit colours like #763F2D, #F6ECD8.");
     if (id === "allowed_ctas" && (new Set(entries).size !== entries.length || entries.length > 100))
       return fail(field, "Use up to 100 distinct calls to action.");
@@ -395,7 +413,15 @@ function valid() {
         return fail(field, "A call to action contains a phrase to avoid. Check both lists.");
     }
   }
-  if (current === 3 && !checked("report_by").length) return fail(get("report_by").querySelector("input"), "Choose a comparison. Revision works even without tags.");
+  // One idea is allowed, but only after reading what it means. Say so once.
+  if (current === 1 && single().length && accepted !== single().join()) {
+    accepted = single().join();
+    const few = single().length < 2;
+    get("alert").textContent = "Only " + join(single()) + " so far. Ads are compared by these, and adding one after your first results means a new workspace. " +
+      (few ? "Add another, or press Continue to keep it." : "Add more, or press Continue to keep them.");
+    return false;
+  }
+  if (current === 3 && !checked("report_by").length) return fail(get("report_by").querySelector("input"), "Choose a comparison. Ad version works even without tags.");
   return true;
 }
 let seq=0;
@@ -426,10 +452,11 @@ function addSource(record={}){
  get("refs").append(row);
 }
 get("addref").onclick=()=>{addSource();dirty=true};
+const splitName=id=>get("report_by").querySelector('[value="'+id+'"]').parentElement.textContent;
 function splitOptions(){
  const input=get("first_split"),previous=input.value;
  input.replaceChildren();
- for(const id of checked("report_by"))input.add(new Option(id.replaceAll("_"," "),id));
+ for(const id of checked("report_by"))input.add(new Option(splitName(id),id));
  if(checked("report_by").includes(previous))input.value=previous;
 }
 function strategyFields(){
@@ -449,6 +476,7 @@ get("report_by").onchange=splitOptions;
 function answers() {
   const name = value("brand_name");
   const result = {
+    ...(start() && {start_with: start().value}),
     workspace_id: sample && name === example.brand_name ? example.workspace_id : slug(name, "brand"),
     brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
     mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
@@ -473,13 +501,15 @@ function review() {
   get("reviewIntro").textContent = sample ? "You’re using the fictional pottery example. Choose Start blank for a real brand." :
     "Check the first brief below. Use the steps to edit your choices before downloading.";
   get("summary").replaceChildren();
+  document.querySelectorAll("[data-start]").forEach(p => p.hidden = p.dataset.start !== a.start_with);
   const rows = [
-    ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
+    ["First step", start()?.closest("label").querySelector("b").textContent], ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
     ["Decision", a.decision], ["Question", a.needs[a.need]],
     ["Audience", a.audience && display("audience")], ["Theme", a.theme && display("theme")],
     ["Message", a.message], ["First ad", [display("objective"), display("placement"), a.allowed_ctas[0]].join(" · ")],
     ["Prediction", a.hypothesis], ["Metric", a.primary_metric && display("primary_metric")],
-    ["Compare", display("tag_mode") + " · " + a.report_by.map(key => key.replaceAll("_", " ")).join(", ")],
+    ["Compare", display("tag_mode") + " · " + a.report_by.map(splitName).join(", ")],
+    ["Worth adding", single().length && "Only " + join(single()) + ". Add more before your first results."],
     ["Source notes", (a.references||[]).map(r=>r.id+" · "+r.basis).join(", ")], ["Reminders", a.integrations.join(", ")], ["Human checks", a.manual_checks.join("\n")]
   ];
   for (const [label, text] of rows) if (text) {
@@ -512,7 +542,7 @@ function show(index, focus = true) {
 }
 get("switch").onclick = () => {
   if (dirty && !window.confirm("Replace your current answers? Unsaved edits will be lost.")) return;
-  sample = !sample;
+  sample = !sample;accepted = "";
   get("setup").reset();get("refs").replaceChildren();get("first_split").replaceChildren();
   get("preview").textContent = "";
   get("summary").replaceChildren();

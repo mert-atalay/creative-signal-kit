@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-8djn6nbF7QqHxzDcBuw8Fq+O6N9wmcqmDtLBcX5pFtc='; script-src 'sha256-Od8Ahz+vtRjsRZKim+mrcOjrBmMR1zmnXlzDFHSlcg8='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-8djn6nbF7QqHxzDcBuw8Fq+O6N9wmcqmDtLBcX5pFtc='; script-src 'sha256-aKNTfjA7Iklwy3kuzqmicTvgTUoJnMoSTnXHrnb3ldg='">
 <title>Creative Signal Kit · Batch review</title>
 <style>
 :root{--ink:#133936;--muted:#536962;--lime:#c1f175;--line:#dcded6;--paper:#fffefa}
@@ -252,14 +252,14 @@ body:has(#studio[open]){overflow:hidden}
   <div id="drafts-banner" class="spread" hidden><span id="draft-count"></span><button class="control" id="all-drafts">Reopen drafts</button></div><div class="grid">
     <section class="panel dark" aria-labelledby="coverage">
       <span class="label">01 / Inventory</span>
-      <h2 id="coverage">Concept coverage</h2>
+      <h2 id="coverage">Ad idea coverage</h2>
       <div class="controls">
         <label>Group by<select id="axis"></select></label>
         <label>Status<select id="state"></select></label>
       </div>
       <div id="matrix" class="scroll"></div>
       <div id="members" aria-live="polite"></div>
-      <p class="muted">Each cell counts distinct concepts. Select a number to see its revisions. A dash means no matching records in this scope.</p>
+      <p class="muted">Each cell counts different ad ideas. Select a number to see its ad versions. A dash means no matching records in this scope.</p>
       <p id="threshold" class="muted"></p>
     </section>
     <section class="panel" aria-labelledby="reviews">
@@ -392,7 +392,7 @@ function matrix() {
   const members = byId('members');
   members.replaceChildren();
   const table = el('table', '');
-  table.setAttribute('aria-label', 'Distinct concepts by ' + human(axis.value) + ' and format');
+  table.setAttribute('aria-label', 'Different ad ideas by ' + human(axis.value) + ' and format');
   const formats = ['static', 'carousel', 'video'];
   const headers = [axis.value, ...formats].map(k => el('th', '', human(k)));
   table.append(el('thead', '', el('tr', '', ...headers)));
@@ -425,7 +425,7 @@ function matrix() {
             members.append(button(u.concept_id + ' / ' + u.revision_id + ' ↗', () => inspect(u)));
           }
         });
-        cell.setAttribute('aria-label', label + ' · ' + count + ' distinct concepts');
+        cell.setAttribute('aria-label', label + ' · ' + count + ' different ad ideas');
         cell.setAttribute('aria-pressed', 'false');
         row.append(el('td', '', cell));
       }
@@ -499,7 +499,7 @@ function findings(container, result) {
     container.append(el('h3','','Brand checks for a person'),note('Pending manual review, even when automated checks pass.'),el('ul','',...result.human_checks.map(v=>el('li','',v))));
   }
   container.append(el('h3', '', 'Findings'));
-  if (!result.issues.length) container.append(note('No preflight flags. A reviewer still needs to check this revision.'));
+  if (!result.issues.length) container.append(note('No preflight flags. A reviewer still needs to check this ad version.'));
   for (const i of result.issues) {
     container.append(el('div', 'finding',
       el('div', 'row', badge(i.level), el('strong', '', human(i.code))),
@@ -560,7 +560,7 @@ function evidence(container, u) {
   container.append(el('h3', '', 'Tags & evidence'));
   if (v) {
     container.append(note(human(v.source) + ' · ' + v.model_ref + ' · ' + v.observed_at),
-      note('Expand a tag to inspect its sources. Confidence is an estimate.'),
+      note('Expand a tag to inspect its sources. The number is the labeller’s own estimate, not a measured accuracy.'),
       tagList(v.axes, anchors,u.audit.axis_issues));
   } else container.append(note('No observations supplied.'));
   container.append(el('h3', '', 'Parts & placement'),
@@ -592,11 +592,11 @@ function inspect(u) {
     el('h2', '', u.copy.headline), el('p', '', u.copy.primary),
     note('CTA · ' + u.copy.cta + '  /  Destination · ' + u.copy.host),
     note('Expected host · ' + u.expected_host),
-    note('Concept · ' + u.concept_id + '  /  Execution · ' + u.execution_id),
+    note('Ad idea · ' + u.concept_id + '  /  Treatment · ' + u.execution_id),
     disclosure('Brief · ' + human(u.intent.need) + ' / ' + human(u.intent.objective), el('p', '', u.intent.hypothesis)));
   for (const p of u.parts.filter(p => p.preview))body.append(thumbnail(p,'preview'));
   if (result) findings(body, result);
-  else body.append(note('Inventory reference only. This revision has no draft review.'));
+  else body.append(note('Inventory reference only. This ad version has no draft review.'));
   evidence(body, u);
   modal.showModal();
   modal.scrollTop = 0;
@@ -669,7 +669,7 @@ function openStudio(keys,fromFile){
  if(!fromFile && keys.some(k=>names[k].parts<1))return;
  if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
  if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
-  alert('Choose at most 80 parts in total and 20 per revision.');return
+  alert('Choose at most 80 parts in total and 20 per ad version.');return
  }
  const viewer=$('dialog')||$('inspect');if(viewer.open)viewer.close();
  active=frame=0;working=[];historyStack=[];dirty=false;pending=false;
@@ -916,7 +916,7 @@ $('design-file').onchange=async()=>{
    ids.add(row.revision);fromFile.set(row.source,row);
   }
   openStudio([...fromFile.keys()],fromFile);dirty=true;
- }catch{alert('Use a valid design.json from the original report. A newer report can assign a different revision ID.')}
+ }catch{alert('Use a valid design.json from the original report. A newer report can use a different version name.')}
 };
 
 </script>

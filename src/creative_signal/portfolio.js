@@ -41,7 +41,7 @@ function sync(){
 function card(key){
  const u=names[key],isOn=selected.includes(key);
  const pic=btn('',()=>inspectAd(key),'pic');pic.setAttribute('aria-label','Inspect '+u.headline);
- pic.append(u.covers[0]?image(u.covers[0],u.headline):el('span','',u.format==='video'?'Video · inspect timeline':'No permitted preview'));
+ pic.append(u.covers[0]?image(u.covers[0],u.headline):el('span','',u.format==='video'?'Video · inspect timeline':'No picture to show'));
  pic.append(el('span','stamp',by(u.format)+(u.parts>1?' · '+u.parts+' cards':'')));
  const tick=btn(isOn?'✓':'+',e=>toggle(key,e.currentTarget),'tick');tick.setAttribute('aria-pressed',String(isOn));tick.setAttribute('aria-label','Select '+u.headline);
  const tags=el('div','tagline');
@@ -71,7 +71,7 @@ function draw(){
  });
  selected=selected.filter(k=>shown.includes(k));sync();
  const units=shown.map(k=>names[k]);
- const totals=[['Ads',units.length],['Concept IDs',uniq(units.map(u=>u.concept)).length],['Topics',uniq(units.map(u=>u.tags.messaging_theme).filter(Boolean)).length],['Untagged',units.filter(u=>!u.observation).length]];
+ const totals=[['Ads',units.length],['Ad ideas',uniq(units.map(u=>u.concept)).length],['Topics',uniq(units.map(u=>u.tags.messaging_theme).filter(Boolean)).length],['Untagged',units.filter(u=>!u.observation).length]];
  $('metrics').replaceChildren(...totals.map(([name,n])=>el('div','stat',el('strong','',String(n)),name)));
  $('caption').textContent='Showing '+shown.length+' of '+keys.length+' ads · '+(view==='topics'?'Grouped by supported theme':view==='check'?'Missing tags or evidence to check':'Select any ad to inspect its evidence');
  const area=$('results');area.replaceChildren();
@@ -85,7 +85,7 @@ function draw(){
  for(const [v,ids] of group){
   const reasons=uniq(ids.map(k=>data.needs[names[k].tags.need]).filter(Boolean));
   const title=v?label('messaging_theme',v):'Theme unconfirmed';
-  const item=el('section','group',el('div','spread',el('h2','',title),chip(ids.length+' ads · '+uniq(ids.map(k=>names[k].concept)).length+' concept IDs')));
+  const item=el('section','group',el('div','spread',el('h2','',title),chip(ids.length+' ads · '+uniq(ids.map(k=>names[k].concept)).length+' ad ideas')));
   if(reasons.length)item.append(note(reasons.join('   /   ')));
   item.append(el('div','gallery',...ids.map(card)));area.append(item)
  }
@@ -116,13 +116,14 @@ function comparison(pair){
 }
 function evidence(u){
  const wrap=el('div','');
- if(!u.observation){wrap.append(note('This version has no observations. Prepare permitted media for the tagging step under Add your ads.'));return wrap}
+ if(!u.observation){wrap.append(note('This ad has no labels yet. Close this window and choose Add your ads for two ways to add them.'));return wrap}
  const o=u.observation;
- wrap.append(note(by(o.source)+' · '+o.model_ref+' · '+o.prompt_version+' · '+o.observed_at.slice(0,10)));
+ const who={model:'Labelled by AI',human:'Labelled by a person',synthetic:'Made-up labels for this example'}[o.source];
+ wrap.append(note(who+' · '+o.model_ref+' · '+o.prompt_version+' · '+o.observed_at.slice(0,10)));
  const anchors=new Map(o.evidence.map(e=>[e.id,e]));
  function add(group,field,v,tag){
   const d=fold(by(field)+' · '+label(field,v));
-  d.append(note('Reported confidence '+(tag.confidence*100).toFixed(0)+'%'));
+  d.append(note('Labeller’s own estimate · '+(tag.confidence*100).toFixed(0)+'%. Not a measured accuracy.'));
   for(const id of tag.evidence_ids){
    const anchor=anchors.get(id);
    const time=anchor.start_ms==null?'':' · '+anchor.start_ms+'–'+anchor.end_ms+' ms';
@@ -159,7 +160,7 @@ function planner(key){
    const task=pick.value,need=task==='test'?currentNeed:aim.value;
    const refs=local.filter(id=>id!==key&&names[id].tags.need===need).slice(0,8);
    const assignment={
-    task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop a concept that answers the selected customer question. Show the proof and explain the closest existing approach.',
+    task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop an idea that answers the selected customer question. Show the proof and explain the closest existing approach.',
     workspace:data.workspace,as_of:data.as_of,market:u.location,objective:u.objective,
     taxonomy:data.taxonomy,policy:data.brand_version,inventory:data.inventory,simulated:data.simulated,
     reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,reference_format:u.format,control_post:u.copy,
@@ -202,7 +203,7 @@ function inspectAd(key,expand=false){
     const b=btn('Part '+(i+1),()=>{im.src='data:image/jpeg;base64,'+c});b.disabled=!c;return b
   })))
  }
- left.append(el('h2','',u.headline),el('p','',u.copy),chip(u.cta),note(by(u.location)+' · '+by(u.status)+' · '+by(u.format)+' · '+by(u.objective)),note('Declared concept · '+u.concept+' / '+u.execution),note('Rights · '+by(u.rights)+' / Claims · '+by(u.claim_review)));
+ left.append(el('h2','',u.headline),el('p','',u.copy),chip(u.cta),note(by(u.location)+' · '+by(u.status)+' · '+by(u.format)+' · '+by(u.objective)),note('Ad idea · '+u.concept+' / '+u.execution),note('Rights · '+by(u.rights)+' / Claims · '+by(u.claim_review)));
  const observed=u.tags.need;
  left.append(el('div','tip',el('div','kicker','Observed customer question'),el('p','',data.needs[observed]||'No supported need yet.'),note(!observed?'Check the original ad.':observed===u.intended_need?'Matches the brief.':'The brief asked something different. Check the source.')));
  if(observed!==u.intended_need)left.append(note('Brief · '+data.needs[u.intended_need]));
@@ -222,7 +223,7 @@ function inspectAd(key,expand=false){
 $('close').onclick=()=>$('inspect').close();
 $('brand').textContent=data.brand;
 $('mode').textContent=data.simulated?'Fictional demo':'Private snapshot';
-$('limits').textContent='Confidence floor '+data.thresholds.minimum_confidence+'. '+(data.inventory==='verified_at_snapshot'?'At the snapshot date, comparisons include drafts, active ads and ads last delivered within '+data.thresholds.recent_days+' days in the same or verified overlapping market.':'Live scope is unverified. Only eligible draft pairs are compared. Other ads remain visible.');
+$('limits').textContent='A label counts when its labeller was at least '+(data.thresholds.minimum_confidence*100).toFixed(0)+'% sure. That’s the labeller’s own estimate, not a measured accuracy. '+(data.inventory==='verified_at_snapshot'?'At the snapshot date, comparisons include drafts, active ads and ads last delivered within '+data.thresholds.recent_days+' days in the same or verified overlapping market.':'Live scope is unverified. Only eligible draft pairs are compared. Other ads remain visible.');
 $('foot').textContent='As of '+data.as_of.slice(0,10)+' · '+data.taxonomy+' · '+data.brand_version+' · This file contains every supplied ad, including hidden results. Filters do not restrict access.';
 list('market',uniq(keys.map(id=>names[id].location)),'All markets');
 for(const field of ['status','format'])list(field,uniq(keys.map(k=>names[k][field])),'All '+(field==='status'?'statuses':'formats'));

@@ -19,6 +19,7 @@ from .contracts import DATE, SLUG, enum, nullable, obj, read
 from .intake import now, save
 from .learning_html import render_learning
 from .metrics import _day
+from .pages import rebuild
 from .performance_import import (
     KIND as IMPORT_KIND,
     import_inbox,
@@ -122,11 +123,14 @@ def paths(workspace, *, overrides=None):
     return Paths(root, db, inbox, inventory if inventory.exists() else None)
 
 
-def _write_current(path, value):
-    """Refresh an owned dashboard or summary atomically. Never follow an output symlink."""
-    check(_regular(path), "Use the dedicated learning folder for reports")
-    if path.exists() and path.read_text(encoding="utf8") == value:
-        return False
+def write_current(path, value):
+    """Refresh a generated page or summary atomically. Never follow an output symlink."""
+    check(_regular(path), f"{path.name} has to be an ordinary file to be updated")
+    try:
+        if path.read_text(encoding="utf8") == value:
+            return False
+    except (FileNotFoundError, UnicodeDecodeError):
+        pass
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".refresh-") as staging:
         source = Path(staging) / "current"
         save(source, value)
@@ -257,6 +261,22 @@ def dashboard_data(
     )
 
 
+def label_count(workspace, brand, tax):
+    """How many of the ads with a history have labels, or None before the first one."""
+    try:
+        files = paths(workspace)
+        if not files.db.exists():
+            return None
+        ads = ledger.snapshot(
+            files.db, brand["workspace_id"], now()[:10], brand=brand, tax=tax
+        )["revisions"]
+    except ValueError:
+        # Changed settings pause the history. Learn sync explains that, not this count.
+        return None
+    done = sum(bool(ad["observation"]) for ad in ads)
+    return {"ads": len(ads), "labelled": done} if ads else None
+
+
 def refresh(files, brand, tax, day, metric, *, scan=None):
     # Re-read the current evidence after ingestion or a decision. Keep free-text
     # lessons in the private dashboard only, outside writing packets.
@@ -268,7 +288,7 @@ def refresh(files, brand, tax, day, metric, *, scan=None):
         raise ValueError(
             "History changed during refresh. Run learn sync to refresh the dashboard."
         )
-    changed = _write_current(files.root / "index.html", dashboard)
+    changed = write_current(files.root / "index.html", dashboard)
     if current["pending_imports"]:
         # Standalone readers of these files must see the same paused state as
         # the HTML view. Never present a partial scan as new model guidance.
@@ -285,7 +305,9 @@ def refresh(files, brand, tax, day, metric, *, scan=None):
     else:
         docs = context.documents(clean)
     for name in ("briefing.md", "agent.json"):
-        _write_current(files.root / name, docs[name])
+        write_current(files.root / name, docs[name])
+    # The start page counts labelled ads and links here, so it moves along.
+    rebuild(files.root.parent)
     return {
         "dashboard": "learning/index.html",
         "dashboard_changed": changed,

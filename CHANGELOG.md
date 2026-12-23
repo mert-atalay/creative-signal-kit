@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 · 2026-12-22
+
+- Start without past ads. Setup now asks if you’re making a new ad or comparing ads you already ran, says what each needs, and opens the workspace on that step. A new ad gets [`brief.html`](docs/onboarding.md#review-what-changed), one page for whoever designs it.
+- Let a coding assistant [label many ads](docs/vision.md#let-an-assistant-label-many-ads) and save them with one command, `save-labels`, without an API key. It lists the words, pictures and choices, checks every label and saves all of them or none. It leaves out the brief and the results, which could sway the labels.
+- Label two ads with an AI chat and keep the labels, without an API key. The [campaign form](docs/first-campaign.md#2--prepare-the-two-ads) copies a prompt with your own audiences, needs and themes in it. Paste the answer back, and [the form checks it](docs/vision.md#bring-a-chats-answer-into-the-kit) against your lists and your ad’s words. What it can’t check stays out until a person picks.
+- The form asks before it uses an answer that looks like another ad’s. The record says which chat it was and which labels a person picked.
+- The campaign form checks the language code. Current browsers were ignoring that rule. If something is missing, it points to the first ad with the problem.
+- A form or campaign file made with an earlier version still works. [Make a fresh form](docs/history-upgrades.md#what-you-can-change-in-place) to get the new part. You can add colours, change the voice or rename an audience after you saved a campaign file from the new form.
+- The start page lists what to do next. Once you have results, it counts how many ads have labels. `match` says the same before it saves anything. `pages` [builds the start page again](docs/history-upgrades.md#what-you-can-change-in-place) after you change your settings. An older workspace gets the new pages the same way. If you changed a page yourself, your version is kept in `earlier-pages`.
+- Setup asks for three to five customer questions, and says so once if a list has only one. You can add more until your first results. Colours are optional, and you can add them later without losing history.
+- [Three ways to get your results from Meta](docs/meta.md), with their limits: a CSV, Meta’s own connector in your AI app, or your own developer access. The kit doesn’t include Meta’s connector.
+- Assistants [ask first](skills/start/SKILL.md) what you want to do and what you have. They show every answer they took from a document and wait for a yes before they create anything.
+- Error messages say where the problem is and how to fix it. If a page can’t show a picture, the message says which one and why. If your CSV has an empty cell, Import results says which number is missing and where to look it up. Pages say ad version, ad idea and logo in place of internal names. The learning page lists each task once and keeps ads that still collect results, or that ended too early, apart. A confidence figure is called the labeller’s own estimate.
+
 ## 1.2.0 · 2026-12-22
 
 - See what the [vision agent](https://mert-atalay.github.io/creative-signal-kit/#vision) found in an ad, and where. The front page shows a real AI reply for one made-up ad, with boxes on the picture, a quote for each label and a mark on the ones it wasn’t sure about. The [saved reply](examples/vision/bike.json) passes the kit’s own checks.

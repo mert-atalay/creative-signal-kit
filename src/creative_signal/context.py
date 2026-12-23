@@ -159,7 +159,7 @@ def _relink_reexports(db, brand, tax, signals, facts, decisions, bindings):
 def _eligible(u, sc, metric, day):
     from .readiness import ineligibility
 
-    return not ineligibility(u, sc, metric, day, HINTS)
+    return not any(ineligibility(u, sc, metric, day, HINTS))
 
 
 def _warn_reversals(signals, facts):
@@ -583,7 +583,7 @@ def _stream(s):
 def documents(s):
     packet = agent_packet(s)
     js = lambda v: json.dumps(v, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
-    header = f"{len(s['revisions'])} revisions · Source cutoff {s['as_of']} · {s['primary_metric'].replace('outbound_ctr_pct', 'outbound CTR').replace('_', ' ')}"
+    header = f"{len(s['revisions'])} ad versions · Source cutoff {s['as_of']} · {s['primary_metric'].replace('outbound_ctr_pct', 'outbound CTR').replace('_', ' ')}"
     if s["objective_filter"]:
         header += " · Objective " + s["objective_filter"]
     items = [

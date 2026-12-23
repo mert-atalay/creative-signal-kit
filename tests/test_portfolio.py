@@ -223,6 +223,12 @@ class PortfolioTest(TestCase):
                 snap,
                 [ROOT / "examples/board/art/frame-5.webp.nonexistent"],
             )
+        self.units[5]["checks"]["rights"] = "unknown"
+        reason = "- Picture 1: The rights of field and studio aren't documented"
+        with self.assertRaisesRegex(ValueError, reason):
+            render(
+                self.brand, self.batch, snap, [ROOT / "examples/board/art/frame-0.webp"]
+            )
         html = render(self.brand, self.batch, snap)
         self.assertNotIn("</script>escaped-marker", html)
         self.assertIn(r"\u003c/script\u003eescaped-marker", html)

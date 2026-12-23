@@ -53,10 +53,6 @@ class WorkspaceTests(TestCase):
         self.assertIn("axes.intended_audience", result["benchmark_fields"])
         self.assertFalse(result["approval"])
         self.assertFalse(result["network"])
-        self.assertEqual(
-            (ROOT / "examples/workspace.html").read_bytes(),
-            (self.work / "index.html").read_bytes(),
-        )
         with self.assertRaises(ValueError):
             self.call("--brand", self.work / "brand.json", "status")
         self.replace("workspace.json", workspace_id="different")

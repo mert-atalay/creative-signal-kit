@@ -153,7 +153,8 @@ def render(brand, batch, snapshot, previews=(), *, advice=None):
         ]
         for u in batch["units"]
     }
-    images = _covers(previews, {h for group in hashes.values() for h in group if h})
+    cleared = {h for group in hashes.values() for h in group if h}
+    images = _covers(previews, cleared, batch["units"])
     for key, row in rows.items():
         row["covers"] = [images.get(h) for h in hashes[key]]
     design = editor_config(

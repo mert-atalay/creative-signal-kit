@@ -10,6 +10,9 @@ const root = resolve(__dirname, '..'),
   dir = mkdtempSync(join(tmpdir(), 'signal-learn-'));
 const file = join(dir, 'learning.html');
 const pausedFile = join(dir, 'paused.html');
+const firstFile = join(dir, 'first.html');
+const endedFile = join(dir, 'ended.html');
+const mixedFile = join(dir, 'mixed.html');
 execFileSync(
   process.env.PYTHON || 'python',
   [
@@ -36,8 +39,26 @@ Path(sys.argv[1]).write_text(render_learning(doc),encoding="utf8")
 doc["pending_imports"]=1
 doc["imports"][1]["active"]=True
 Path(sys.argv[2]).write_text(render_learning(doc),encoding="utf8")
+# Straight after a first import. Three ads share two tasks and two still collect results.
+doc.update(pending_imports=0, suggestions=[], decisions=[], decision_log=[])
+rights, copy = "Confirm the rights for every picture or video.", "Have a reviewer check the copy and claims."
+scope = next(f["scope"] for f in doc["evidence"].values() if "scope" in f)
+def ad(name, reasons, waiting=(), memory=""):
+    return dict(revision=name, reasons=reasons, waiting=list(waiting), memory=memory, scope=scope)
+doc["readiness"] = dict(reporting_only=False, checks=[
+    ad("field", [rights, copy], ["3 of 7 required days reported."], "Label the customer question."),
+    ad("detail", [rights, copy], memory="Label the customer question."),
+    dict(ad("bike", [rights], ["420 of 1,000 required impressions."]), scope=None),
+])
+Path(sys.argv[3]).write_text(render_learning(doc),encoding="utf8")
+# Two ads that have ended get no more results, so waiting can't help them.
+gap = "3 of 7 required days reported."
+doc["readiness"]["checks"] = [dict(ad(name, [], [gap]), ended=True, scope=None) for name in ("bike", "pack")]
+Path(sys.argv[4]).write_text(render_learning(doc),encoding="utf8")
+doc["readiness"]["checks"].append(dict(ad("field", [], [gap]), ended=False))
+Path(sys.argv[5]).write_text(render_learning(doc),encoding="utf8")
 `,
-    file, pausedFile,
+    file, pausedFile, firstFile, endedFile, mixedFile,
   ],
   { cwd: root },
 );
@@ -164,6 +185,39 @@ Path(sys.argv[2]).write_text(render_learning(doc),encoding="utf8")
       await p.getByRole('button',{name:'Check imports'}).click();
       assert.match(await p.innerText('#content'), /Import rejected/);
       await fit();
+      // A shared task is listed once. Ads that only need time are kept apart.
+      await p.goto(pathToFileURL(firstFile).href);
+      const checks = p.locator('#checks');
+      assert.equal(await checks.locator('summary').first().innerText(), 'Before you compare · 2 things to do');
+      const lines = async () => (await checks.locator('> details > ul > li').allInnerTexts()).map((s) => s.replace(/\n+/g, '\n'));
+      assert.deepEqual(await lines(), [
+        'Confirm the rights for every picture or video.\nAll 3 ads',
+        'Have a reviewer check the copy and claims.\nDetail, Field',
+        'Field · Campaign seasonal · Ad set outdoors · Group new-customers\n3 of 7 required days reported.',
+        'Bike\n420 of 1,000 required impressions.',
+        'Label the customer question.\nDetail, Field',
+      ]);
+      assert.match(await checks.innerText(), /Still collecting results/);
+      await fit();
+      await checks.getByText('Every check, ad by ad', { exact: true }).click();
+      assert.equal(await checks.locator('.record').count(), 3);
+      await fit();
+      await p.selectOption('#market', 'lakeside');
+      assert.deepEqual(await lines(), [
+        'Confirm the rights for every picture or video.\nBike',
+        'Bike\n420 of 1,000 required impressions.',
+      ]);
+      // An ad that ended is told apart from one that still runs.
+      const gap = '3 of 7 required days reported.';
+      await p.goto(pathToFileURL(endedFile).href);
+      assert.equal(await checks.locator('summary').first().innerText(), 'Ended without enough to compare · All 2 ads');
+      assert.deepEqual(await lines(), ['Bike\n' + gap, 'Pack\n' + gap]);
+      assert.match(await checks.innerText(), /No more results will come for these ads\. Run one again/);
+      assert.doesNotMatch(await checks.innerText(), /Still collecting|Nothing to do here/);
+      await fit();
+      await p.goto(pathToFileURL(mixedFile).href);
+      assert.equal(await checks.locator('summary').first().innerText(), 'Still collecting results · Field');
+      assert.deepEqual(await checks.locator('h3').allInnerTexts(), ['Still collecting results', 'Ended without enough to compare']);
       assert.deepEqual(errors, []);
       await p.close();
     }

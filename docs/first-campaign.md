@@ -6,25 +6,30 @@ Use two stills that ran for one customer need in the same market, placement and 
 
 ## 1 · Set up a brand
 
-[Install the CLI](commands.md#install-the-cli). Open [Brand setup](../examples/start.html) from the extracted checkout. Save the answers as `private/answers.json`. Choose outbound click-through rate if measuring clicks, or cost per inquiry if you have verified inquiries. A volume such as impressions is useful for reporting only.
+[Install the CLI](commands.md#install-the-cli). If you use uv, type `uv run --locked kit.py` in place of `python kit.py`. Open [Brand setup](../examples/start.html) from the extracted checkout. Choose **Compare ads you already ran** and save the answers as `private/answers.json`. To brief a new ad instead, start with [brand setup](onboarding.md). Choose outbound click-through rate if measuring clicks, or cost per inquiry if you have verified inquiries. A volume such as impressions is useful for reporting only.
 
 ```sh
 python kit.py onboard private/my-brand --answers private/answers.json
 ```
 
-Open `private/my-brand/index.html`. Check the brief, destination, placement dimensions, safe areas and review policy against your actual requirements. Replace example settings before creating history. If you changed settings, or already have an [upgraded workspace](history-upgrades.md), generate a fresh form and open that file instead.
+Open `private/my-brand/index.html`. Check the brief, destination, placement dimensions, safe areas and review policy against your actual requirements. Replace example settings before creating history. If you changed settings, or already have an [upgraded workspace](history-upgrades.md), build its pages again first.
 
 ```sh
-python kit.py --workspace private/my-brand campaign-form --output private/current-form.html
+python kit.py --workspace private/my-brand pages
 ```
 
 ## 2 · Prepare the two ads
 
-Choose **Prepare two ads** on the workspace page, or open its `campaign.html`. Select the original files and enter the exact headlines, post copy and calls to action. Use local names for each version, such as `question-v1` and `instruction-v1`. Use different concept IDs only for genuinely different ideas. Two versions of one idea belong together. They still appear on the board.
+Choose **Compare two ads you already ran** on the workspace page, or open its `campaign.html`. Select the original files and enter the exact headlines, post copy and calls to action. Use local names for each version, such as `question-v1` and `instruction-v1`. Give the ads different ad ideas only when the ideas are genuinely different. Two versions of one idea belong together. They still appear on the board.
 
-- To work offline, open **Label the message by hand**. Identify the customer need and opening technique only when the selected line supports them. A need can differ from the brief. Leave uncertain fields blank. Give the confidence you can defend.
-- For Gemini, leave the manual labels blank on the ads you want the model to review. Each ad can have one current observation. A manually labelled ad is skipped in batch tagging.
-- Record documented rights and copy checks only when verified for each ad. Leave pending decisions unchecked. This starter supports simple static ads sharing a brief and destination. For different briefs, special claims, restricted rights, video or carousels use [prepare](workflow.md#bring-your-own-exports).
+Labels say which question an ad answers and how it opens. Without them you can only compare numbers. The form counts how many of the two ads have labels. Each ad can have one set. Use the same way for both ads, or skip the labels for now. The first two ways happen in the form, so label both ads before you download. The last two save the labels in a new file. Use that file from then on.
+
+- **With an AI chat.** Open **Label it with an AI chat** and copy the prompt. Paste it into a new chat with this ad’s picture, then paste the whole answer back. The form keeps [the labels it can check](vision.md#bring-a-chats-answer-into-the-kit) and leaves the rest out until you pick. No API key, but the picture and the words go to that company.
+- **By hand, offline.** Open **Label the message by hand**. Identify the customer need and opening technique only when the selected line supports them. A need can differ from the brief. Leave uncertain fields blank. Give the confidence you can defend.
+- **With a coding assistant.** Leave both label sections blank. After the next command, [let your assistant label the pair](vision.md#let-an-assistant-label-many-ads). No API key.
+- **With Gemini.** Leave both label sections blank on the ads you want the model to review. Batch tagging skips an ad that already has labels.
+
+Record documented rights and copy checks only when verified for each ad. Leave pending decisions unchecked. This starter supports simple static ads sharing a brief and destination. For different briefs, special claims, restricted rights, video or carousels use [prepare](workflow.md#bring-your-own-exports).
 
 Save the download as `private/campaign.json`. Replace the image paths below with the exact files you selected, in order. Each output needs an unused name.
 
@@ -42,15 +47,19 @@ python kit.py --workspace private/my-brand tag-batch private/pair/draft.json --m
 
 ## 3 · Map results and check which versions ran
 
-Open [Import results](../examples/import.html). Choose your raw daily CSV and the pair’s `draft.json`. Check the column mapping, one local alias for each ad use, the exact version IDs, dates, currency and totals. [Import guide](import-wizard.md). Save the download as `private/delivery.csv` outside the inbox.
+Open **Import results** from the workspace page. For results from Meta, see [three ways to get them](meta.md). Choose your raw daily CSV and the pair’s `draft.json`. Check the column mapping, one local alias for each ad use, the exact version IDs, dates, currency and totals. [Import guide](import-wizard.md). Save the download as `private/delivery.csv` outside the inbox.
 
 ```sh
 python kit.py --workspace private/my-brand match private/pair/draft.json private/delivery.csv --status active --output private/result
 ```
 
-Use the correct status. Use `recent` for recently ended versions. Split different statuses before matching. Use `archived` for historical reporting only. Compare every mapping and exclusion with your source. If correct, repeat the command with `--confirm CODE` using the displayed code. Add `--previews private/a.png private/b.png` only for permitted thumbnails.
+If your assistant or Gemini labelled the ads, put the new file it saved in place of `private/pair/draft.json`. The first run saves nothing. It lists the ads, days and spend it found, and how many of the ads have labels.
 
-Open `private/result/board.html` to reconcile totals. Check **Learning → Next tests → Readiness** in `private/my-brand/learning/index.html`. A match records delivery. It leaves market coverage open for review.
+Use the correct status. Use `recent` for ads that ended. Split different statuses before matching. Use `archived` for historical reporting only. Compare every mapping and exclusion with your source. If correct, repeat the command with `--confirm CODE` using the displayed code. Add `--previews private/a.png private/b.png` only for permitted thumbnails.
+
+For later results, match the new file the same way into a new folder, such as `private/result-2`. Do the same with the labelled file if you label the ads after this. The same days count once.
+
+Open `private/result/board.html` to reconcile totals. Check **Next tests → Before you compare** in `private/my-brand/learning/index.html`. A match records delivery. It leaves market coverage open for review.
 
 ## 4 · Verify coverage separately
 
@@ -70,7 +79,7 @@ Copy `private/result/delivery.csv` into `private/my-brand/learning/inbox/` as `b
 python kit.py --workspace private/my-brand learn sync
 ```
 
-Open or reload `private/my-brand/learning/index.html`. The same daily rows from the match count once. Readiness explains missing evidence, volume-only metrics, repeated concepts and mismatched windows. Each comparison needs seven or more observed days, 1,000 impressions, a sufficient denominator and [compatible conditions](context.md#where-suggestions-come-from). An evidence-backed need matching the brief is also required for reuse in a new draft.
+Open or reload `private/my-brand/learning/index.html`. The same daily rows from the match count once. **Before you compare** lists what to do once for all your ads, and which ads are still collecting results. Each comparison needs seven or more observed days, 1,000 impressions, a sufficient denominator and [compatible conditions](context.md#where-suggestions-come-from). An evidence-backed need matching the brief is also required for reuse in a new draft.
 
 ## 5 · Carry a reviewed result into the next draft
 

@@ -15,6 +15,11 @@ After [installation](#install-the-cli), run `python kit.py launch` to try the fi
 | `learn` | Sync approved results and review [evidence for the next brief](learning.md) in a workspace. |
 | `tag-batch` | [Preview tagging requests](tag-batch.md#rehearse-with-a-fictional-ad) locally. The default dry run requires no key and sends nothing. |
 
+Two more that you may need early:
+
+- `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads).
+- `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.
+
 **Advanced / optional commands** appear alphabetically below the six core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
 
 ## Install the CLI
@@ -61,7 +66,7 @@ python kit.py --workspace private/my-brand status
 python kit.py --workspace private/my-brand packet brief-synthesis --output private/brief-packet.md
 ```
 
-Open `private/my-brand/index.html`. It links the customer question to a proposed message, a creative test and its success measure. The packet lets you inspect the writing instructions and context before sending anything. Try the [sample answers](../examples/brand-session.json) and [finished summary](../examples/workspace.html) first.
+Open `private/my-brand/index.html`. It says what to do next, for a new ad or for ads you already ran. For a new ad, hand `brief.html` to whoever designs it. The packet lets you inspect the writing instructions and context before sending anything. Try the [sample answers](../examples/brand-session.json) and [finished summary](../examples/workspace.html) first.
 
 | Your choice | Where it takes effect |
 |---|---|

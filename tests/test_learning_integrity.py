@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import kit
 from examples.learning.build import DAY, METRIC, inputs, review_example
-from src.creative_signal import context
+from src.creative_signal import context, ledger
 from src.creative_signal.contracts import ROOT
 
 
@@ -252,6 +252,7 @@ class IntegrityTests(TestCase):
             audience_labels={"commuters": "People who commute"},
             theme_labels={"small_repairs": "Small repairs"},
             voice=["Use clear everyday words"],
+            palette=["#0A3D62", "#F5F6FA"],
         )
         (self.home / "brand.json").write_text(json.dumps(self.brand))
         self.assertTrue(self.cli("learn", "sync")["valid"])
@@ -259,8 +260,33 @@ class IntegrityTests(TestCase):
         self.cli("packet", "brief-synthesis", "--output", output)
         self.assertIn("Use clear everyday words", output.read_text(encoding="utf8"))
         self.assertNotIn(b"Use clear everyday words", self.files.db.read_bytes())
-        for name in ("settings_digest", "policy_digest"):
+        for name in ("settings_digest", "policy_digest", "colours_digest"):
             self.assertNotIn(name, self.snap())
+
+    def test_colours_can_change_after_one_sync_of_an_older_ledger(self):
+        self.learn()
+        original = self.snap()
+        # Releases before 1.3.0 pinned the colours along with the policy.
+        pinned = {k: v for k, v in self.brand.items() if k != "voice"}
+        with closing(sqlite3.connect(self.files.db)) as con:
+            old = json.loads(con.execute("SELECT config FROM settings").fetchone()[0])
+            old["policy_digest"] = ledger._digest([pinned, self.tax])
+            con.execute("UPDATE settings SET config=?", (json.dumps(old),))
+            con.commit()
+        prior = self.files.db.read_bytes()
+        self.assertEqual(self.snap(), original)
+        self.assertEqual(self.files.db.read_bytes(), prior)
+        brand_path = self.home / "brand.json"
+        changed = dict(self.brand, palette=["#0A3D62"])
+        brand_path.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, "history-upgrades"):
+            self.cli("learn", "sync")
+        brand_path.write_text(json.dumps(self.brand))
+        self.cli("learn", "sync")
+        brand_path.write_text(json.dumps(changed))
+        self.assertTrue(self.cli("learn", "sync")["valid"])
+        self.brand = changed
+        self.assertEqual(self.snap(), original)
 
     def test_legacy_ledger_needs_original_for_first_upgrade_then_accepts_safe_edits(
         self,

@@ -26,6 +26,8 @@ from .metrics import (
 from .review import check, ts, validate, validate_inventory
 
 APPLICATION_ID = 0x43534C31  # CSL1
+# These entries say what was done here. Nothing in them depends on the settings.
+RECEIPTS = ("workspace", "performance_import")
 
 
 def _encode(value):
@@ -46,8 +48,8 @@ def _instant(value):
 
 
 def _settings(brand, tax):
-    # Only IDs enter past observations. Display labels and writing style affect
-    # the next draft, while the underlying vocabulary and policy stay pinned.
+    # Only IDs enter past observations. Display labels, writing style and colours
+    # affect the next draft, while the underlying vocabulary and policy stay pinned.
     pinned = {
         k: v for k, v in brand.items() if k not in DISPLAY_LABELS and k != "voice"
     }
@@ -58,7 +60,9 @@ def _settings(brand, tax):
         taxonomy_version=tax["version"],
         minimum_confidence=brand["policy"]["minimum_confidence"],
         settings_digest=_digest([brand, tax]),
-        policy_digest=_digest([pinned, tax]),
+        # Releases before 1.3.0 pinned the colours too. Only for comparing, never saved.
+        colours_digest=_digest([pinned, tax]),
+        policy_digest=_digest([{**pinned, "palette": None}, tax]),
     )
 
 
@@ -66,6 +70,9 @@ def _settings(brand, tax):
 def _connect(path, workspace_id, *, create=False, settings=None):
     """One serial writer or a consistent read-only snapshot. Never adopt another DB."""
     path = Path(path).absolute()
+    if settings is not None:
+        settings = dict(settings)
+        colours_digest = settings.pop("colours_digest")
     check(not path.is_symlink(), "Use a local ledger file")
     try:
         if create:
@@ -104,7 +111,14 @@ def _connect(path, workspace_id, *, create=False, settings=None):
             check(saved["schema_version"] == "ledger-v1", "Unknown ledger format")
             check(saved["workspace_id"] == workspace_id, "Wrong ledger workspace")
             if settings is not None:
-                if "policy_digest" not in saved:
+                if not con.execute(
+                    "SELECT 1 FROM history WHERE kind NOT IN (?, ?)", RECEIPTS
+                ).fetchone():
+                    # No ad, result or draft yet, so the settings can still change.
+                    saved = settings.copy()
+                    if create:
+                        con.execute("UPDATE settings SET config=?", (_encode(saved),))
+                elif "policy_digest" not in saved:
                     # Earlier releases stored only an all-or-nothing fingerprint.
                     # Never infer compatibility without the original settings.
                     original = {
@@ -120,6 +134,12 @@ def _connect(path, workspace_id, *, create=False, settings=None):
                         saved = settings.copy()
                         con.execute("UPDATE settings SET config=?", (_encode(saved),))
                 else:
+                    if saved["policy_digest"] == colours_digest:
+                        saved["policy_digest"] = settings["policy_digest"]
+                        if create:
+                            con.execute(
+                                "UPDATE settings SET config=?", (_encode(saved),)
+                            )
                     check(
                         {**saved, "settings_digest": settings["settings_digest"]}
                         == settings,

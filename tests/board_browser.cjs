@@ -101,6 +101,10 @@ async function labelsAndTour(page, folder) {
   kit('--brand', brand, 'board', '--output', board);
   const file = pathToFileURL(board).href;
   await page.goto(file);
+  await page.getByRole('button', {name: 'What if the pull breaks?', exact: true}).click();
+  await page.getByText('Creative signals', {exact: true}).click();
+  assert.ok(await page.getByText('Made-up labels for this example', {exact: true}).isVisible());
+  await page.goto(file);
   await page.click('[data-mode="patterns"]');
   await page.selectOption('#group', 'messaging_theme');
   await page.getByRole('button', {name: '通勤バッグ (3)'}).click();

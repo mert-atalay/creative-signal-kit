@@ -40,9 +40,10 @@ The assistant can open the [tour](../examples/index.html) directly. If it cannot
 | Try it or set up a brand | `/creative-signal-kit:start` | `$creative-signal-kit:start` | `$csk-start` |
 | Review an ad before launch | `/creative-signal-kit:preflight` | `$creative-signal-kit:preflight` | `$csk-preflight` |
 | Check which ad did better | `/creative-signal-kit:compare` | `$creative-signal-kit:compare` | `$csk-compare` |
+| See what each of my ads shows | `/creative-signal-kit:evidence-tagging` | `$creative-signal-kit:evidence-tagging` | `$csk-evidence-tagging` |
 | Plan the next test | `/creative-signal-kit:learn` | `$creative-signal-kit:learn` | `$csk-learn` |
 
-Each action reads the [assistant guide](assistant-guide.md) directly. This also covers installed plugins where the host skips the kit’s root project instructions.
+The assistant [saves its labels](vision.md#let-an-assistant-label-many-ads) for as many ads as you give it, without an API key. The other four actions read the [assistant guide](assistant-guide.md) directly. This also covers installed plugins where the host skips the kit’s root project instructions.
 
 ## Install once
 

@@ -39,6 +39,9 @@ try{
   await page.locator('.card').filter({hasText:'Change the pull.'}).locator('.link').click();
   await page.waitForSelector('#inspect[open]');
   assert.match(await page.innerText('#detail'),/reuse a file/i);
+  const tag=page.locator('#detail .right details, #detail details').filter({hasText:/^Need ·/}).first();
+  await tag.locator('summary').first().click();
+  assert.match(await tag.innerText(),/Labeller’s own estimate · 95%\. Not a measured accuracy\./);
   await page.locator('#detail .pair details').first().locator('summary').click();
   await fit();await snap('compare');
   await page.locator('.left summary').first().click();
@@ -49,12 +52,26 @@ try{
   assert.ok(packet.related_versions.every(x=>x.id!=='bike' && x.id!==packet.reference_revision));await fit();
   kit('packet','concept-diversification',await (await brief).path(),'--output',join(box,'plan-'+width+'.md'));
   await page.click('#quick-edit');assert.equal(await page.inputValue('#edit-headline'),'Change the pull.');await page.click('#exit-edit');
+  assert.match(await page.locator('#limits').textContent(),/at least 80% sure\. That’s the labeller’s own estimate, not a measured accuracy\./);
   await page.click('#help');assert.ok(await page.locator('#setup').isVisible());await fit();
   await page.setInputFiles('#design-file',design);await page.waitForSelector('#studio[open]');
   assert.equal(await page.inputValue('#edit-headline'),'Swap the pull. Keep the bag.');
   await page.waitForFunction(()=>!document.getElementById('save-proof').disabled);await fit();
   assert.deepEqual(errors,[]);await page.close()
  }
+ // An ad without labels says so, and the page shows both ways to add them.
+ const batch=JSON.parse(fs.readFileSync('examples/board/batch.json','utf8')),bare=join(box,'bare.json'),plain=join(box,'bare.html');
+ batch.units.find(u=>u.revision_id==='detail').vision=null;fs.writeFileSync(bare,JSON.stringify(batch));
+ kit('portfolio',bare,'--output',plain);
+ const page=await b.newPage({viewport:{width:390,height:900},offline:true});page.setDefaultTimeout(4200);
+ await page.goto(pathToFileURL(plain).href);
+ await page.locator('.card').filter({hasText:'Change the pull.'}).locator('.link').click();
+ assert.match(await page.innerText('#detail'),/This ad has no labels yet\. Close this window and choose Add your ads for two ways to add them\./);
+ await page.click('#close');await page.click('#help');
+ const ways=await page.innerText('#setup');
+ assert.match(ways,/Label them with your assistant[\s\S]*No API key[\s\S]*save-labels private\/first\/draft\.json/);
+ assert.match(ways,/Label them with Gemini[\s\S]*your own API key[\s\S]*tag-batch/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  console.log('Offline portfolio, evidence, topic filtering, draft creation and tag export passed.');
 }finally{fs.rmSync(box,{recursive:true,force:true});await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

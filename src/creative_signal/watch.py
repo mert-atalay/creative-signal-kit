@@ -417,7 +417,7 @@ def _own(brand, tax, batch, market, objective, country):
         row = {"tags": audit["eligible_axes"].copy(), "format": u["format"]}
         row["tags"].update(opening_tags(u, audit))
         rows.append(row)
-    check(rows, "No active local revisions for this objective. Choose another scope.")
+    check(rows, "No active ad in this market has this objective. Choose another one.")
     return dict(
         market=market,
         objective=objective,

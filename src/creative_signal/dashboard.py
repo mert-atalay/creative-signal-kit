@@ -71,7 +71,7 @@ def _previews(data, batch, paths):
     # A preview is opt-in at export, never pulled from a network location.
     from PIL import Image, ImageOps
     from io import BytesIO
-    from .review import check
+    from .review import check, picture_problem, refuse
 
     drafts = {
         u["revision_id"]: u
@@ -85,28 +85,35 @@ def _previews(data, batch, paths):
             for row, raw in zip(item["parts"], source["parts"]):
                 if raw["media"] == "image" and raw["sha256"]:
                     targets.setdefault(raw["sha256"], []).append(row)
-    check(len(paths) <= 100, "Too many previews")
-    for path in paths:
+    check(len(paths) <= 100, "Give up to 100 pictures.")
+    done, refused = set(), []
+    for place, path in enumerate(paths, 1):
         check(
             path.is_file() and path.stat().st_size <= 25_000_000,
-            "Select an eligible local image up to 25 MB",
+            f"Picture {place} is over 25 MB or isn't a file.",
         )
         raw = path.read_bytes()
         key = hashlib.sha256(raw).hexdigest()
-        check(key in targets, "Preview requires matching, documented draft media")
+        if key not in targets:
+            why = picture_problem(key, batch["units"], "This page shows drafts.")
+            refused.append(f"Picture {place}: {why}")
+        if key in done or refused:
+            continue
+        done.add(key)
         with Image.open(BytesIO(raw), formats=("PNG", "JPEG", "WEBP")) as img:
             check(
                 img.width * img.height <= 40_000_000
                 and not getattr(img, "is_animated", False),
-                "Unsupported preview",
+                f"Picture {place} is animated or has over 40 million pixels.",
             )
             pixels = ImageOps.exif_transpose(img).convert("RGB")
             pixels.thumbnail((540, 720))
             pixels.info.clear()
             buf = BytesIO()
             pixels.save(buf, "JPEG", quality=84)
-            for row in targets.pop(key):
+            for row in targets[key]:
                 row["preview"] = base64.b64encode(buf.getvalue()).decode("ascii")
+    refuse(refused)
 
 
 def render(brand, batch, report, previews=(), *, advice=None) -> str:

@@ -9,6 +9,8 @@ from .review import check, policy, ts, validate, verify_unit
 
 BUILT_INS = {"focus-v1": "focus", "signals-v1": "taxonomy", "strategy-v1": "strategy"}
 _GUIDE = "\n\nUse these field definitions for ambiguous choices.\n"
+# From here on, the skill talks to an assistant that works in the kit's folder.
+_SAVE = "\n## Save the labels\n"
 
 
 def definition_scope(taxonomy):
@@ -19,12 +21,11 @@ def definition_scope(taxonomy):
     return "ids_only"
 
 
-def instructions(taxonomy):
-    """Only attach reviewed definitions for their exact built-in profile."""
-    base = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf8")
+def field_guide(taxonomy):
+    """Reviewed definitions, only for their exact built-in profile. Otherwise None."""
     profile = BUILT_INS.get(taxonomy["version"])
     if not profile:
-        return base
+        return None
     check(
         taxonomy == read(ROOT / "config" / (profile + ".json")),
         "Give a customized taxonomy its own version before tagging.",
@@ -51,6 +52,14 @@ def instructions(taxonomy):
                     == (choices if isinstance(choices, list) else []),
                     "Strategy vocabulary differs from the guide",
                 )
+    return guide
+
+
+def instructions(taxonomy):
+    skill = (ROOT / "skills/evidence-tagging/SKILL.md").read_text(encoding="utf8")
+    base, guide = skill.partition(_SAVE)[0], field_guide(taxonomy)
+    if not guide:
+        return base
     return base + _GUIDE + json.dumps(guide, ensure_ascii=False, separators=(",", ":"))
 
 

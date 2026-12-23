@@ -89,8 +89,11 @@ dialog::backdrop{background:#123d36a6}.bar{position:sticky;top:0;z-index:3;paddi
 <pre>python kit.py onboard private/brand
 python kit.py --workspace private/brand first-ad private/ad.png --output private/first
 python kit.py --workspace private/brand portfolio private/first/draft.json --output private/my-ads.html</pre>
-<p>For a thumbnail, add <code>--previews private/ad.png</code> to the last command after documenting rights. To grow your inventory, use <code>prepare --append</code> with a unique revision for each new export. Give the kit your complete updated batch whenever you rebuild this page.</p>
-<p><strong>Tag with AI</strong></p>
+<p>If you use uv, type <code>uv run --locked kit.py</code> in place of <code>python kit.py</code>.</p>
+<p>For a thumbnail, add <code>--previews private/ad.png</code> to the last command after documenting rights. To grow your inventory, use <code>prepare --append</code> with a new version name for each export. Give the kit your complete updated batch whenever you rebuild this page.</p>
+<p><strong>Label them with your assistant.</strong> No API key. Ask Claude Code or Codex to run this command and follow what it says. The assistant looks at each picture, and the kit checks its labels before saving them. Your ads go to the company behind the assistant.</p>
+<pre>python kit.py --workspace private/brand save-labels private/first/draft.json --media private/ad.png</pre>
+<p><strong>Label them with Gemini.</strong> You need your own API key.</p>
 <pre>python kit.py --workspace private/brand tag-batch private/first/draft.json --media private/ad.png --model MODEL_ID --output private/tagged</pre>
 <p>Preview the request count, verify permission and confirm separately. Rebuild the portfolio with the resulting <code>private/tagged/batch.json</code>. The browser never uploads files. For AI draft creation, see <code>docs/create-ad.md</code> in the full source.</p>
 </details>
@@ -100,7 +103,7 @@ python kit.py --workspace private/brand portfolio private/first/draft.json --out
 <div id="filters" class="row"><input id="query" type="search" aria-label="Search ads and tags" placeholder="Find an ad or tag"><select id="market" aria-label="Market"></select><select id="status" aria-label="Delivery status"></select><select id="format" aria-label="Ad format"></select><label for="axis">Filter by</label><select id="axis" aria-label="Tag field"></select><select id="value" aria-label="Tag value"></select><button id="reset">Reset</button></div>
 <p id="caption" aria-live="polite"></p><div id="results"></div>
 <details id="method"><summary>Which ads and labels count?</summary><p id="limits"></p>
-<p>Concept counts use the IDs your team supplied. A tag is an observation. It needs supporting evidence and enough confidence to count. An empty topic means there is no supported label in this selection. It may reflect missing evidence.</p>
+<p>Ad idea counts use the names your team supplied. A tag is an observation. It needs supporting evidence and enough confidence to count. An empty topic means there is no supported label in this selection. It may reflect missing evidence.</p>
 <p>The nearest comparisons use the entire eligible batch, even if a filter hides a card. Exact media and text, declared tests and shared parts come before looser matches. A similar layout or repeated end card alone cannot establish a repeated idea. These checks cannot predict delivery or diagnose fatigue.</p></details>
 <footer id="foot"></footer>
 </main>

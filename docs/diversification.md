@@ -19,7 +19,7 @@ A designer should be able to keep that useful photograph and still ask a harder 
 | Unrelated markets sharing a template | Local adaptation | Keep comparisons separate unless a dated overlap is verified. Check both locations. |
 | Missing files, weak anchors or incomplete inventory | Unknown | Obtain the missing evidence. Never count missing comparisons as novelty. |
 
-These are editorial decisions in the kit. Human-supplied concept IDs can be inconsistent. The gallery reports **concept IDs**, **topics** and **revisions** separately so users can inspect the difference. A repeated brand colour, signature sound or logo can be deliberate. None is a reason by itself to replace an ad.
+These are editorial decisions in the kit. The ad ideas people name can be inconsistent. The gallery reports **ad ideas**, **topics** and **ad versions** separately so users can inspect the difference. A repeated brand colour, signature sound or logo can be deliberate. None is a reason by itself to replace an ad.
 
 ## What Meta actually describes
 

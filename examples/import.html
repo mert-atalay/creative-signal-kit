@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-PhqSCDsOhBjHF2vlyt0gPyegF0KQ0Hr3lwGnVCWDyLU='; script-src 'sha256-KCcQWVTJM5m4C11Iy0MNqV1T7GXAuxAa65RERF1FBL0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-PhqSCDsOhBjHF2vlyt0gPyegF0KQ0Hr3lwGnVCWDyLU='; script-src 'sha256-mifWbBcsBCSeOPtYxyykvZIAbNJ+cQnHaHT/p4WCqI0='">
 <title>Import ad results · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -175,7 +175,7 @@ button:disabled{cursor:default}
     </section>
     <section hidden>
       <h1 tabindex="-1">Which version ran?</h1>
-      <p>Give each delivery a private alias and link it to the exact revision from your batch. Reuse that alias in future exports. Source IDs stay here.</p>
+      <p>Give each ad a nickname, such as west-run-a, and enter the version it showed. Use the same nickname next time. The IDs from your ad account stay here.</p>
       <p class="note" id="scope-note"></p>
       <p class="hint">Use local campaign and ad set aliases to compare like with like. A comparison group can separate audiences or test cells. Repeat the same aliases on future exports.</p>
       <div id="uses"></div>
@@ -231,7 +231,7 @@ const labels = [
   ["outbound_clicks","Outbound clicks",/^outbound clicks$/],
   ["inquiries","Inquiries · Optional",/^inquiries$/,true],
   ["qualified_inquiries","Qualified inquiries · Optional",/^qualified inquiries$/,true],
-  ["revision","Version ID · Optional",/^revision id$/,true],
+  ["revision","Ad version · Optional",/^revision id$/,true],
   ["campaign_id","Campaign · Optional",/^campaign (id|name|alias)$/,true],
   ["adset_id","Ad set · Optional",/^ad ?set (id|name|alias)$/,true],
   ["comparison_group","Comparison group · Optional",/^comparison group$/,true]
@@ -331,7 +331,7 @@ function inventory(text) {
   for(const unit of batch.units){
     check(unit&&typeof unit.revision_id==="string"&&slug.test(unit.revision_id)&&
       !ids.has(unit.revision_id)&&unit.intent&&typeof unit.intent.objective==="string",
-      "Each ad in the batch needs its own revision ID and an objective.");
+      "Each ad in the batch needs its own version name and an objective.");
     ids.set(unit.revision_id,{objective:unit.intent.objective,status:unit.status});
   }
   return {workspace:batch.workspace_id,ids};
@@ -439,15 +439,19 @@ function groups(columns) {
   for(const [i,row] of data.records.entries()){
     const line="Record "+(i+2)+". ";
     const at=key=>row[columns[key]]??"";
+    const given=key=>check(at(key).trim(),line.replace(". "," has no ")+key.replaceAll("_"," ")+
+      ". Check that day in your ad account. Type 0 only if it shows none.");
     const source=at("source"),day=at("day"),spend=at("spend"),revision=at("revision");
     check(source.length>0&&source.length<=150&&!/^(total|grand total|totals|all|summary)$/i.test(source)&&
       !/[\x00-\x1f@]/.test(source)&&!/^\d+(\.\d+)?e[+-]?\d+$/i.test(source),
       line+"Use an exact source ID as text. Remove totals, personal details and rounded IDs.");
     check(validDay(day)&&day<=scope.data_through,line+"Use a valid day in YYYY-MM-DD format on or before the reporting cutoff.");
     check(bounds.every(k=>row[k]===day),line+"Export one day at a time. The reporting start and end must both match the day.");
+    given("spend");
     check(/^\d{1,12}(?:\.\d{1,6})?$/.test(spend),line+"Use nonnegative spend with a decimal point and no symbols or thousands separators.");
     for(const key of ["impressions","outbound_clicks","inquiries","qualified_inquiries"]){
       if((key==="inquiries"||key==="qualified_inquiries")&&!at(key))continue;
+      given(key);
       check(/^\d{1,10}$/.test(at(key)),line+"Use whole numbers for "+key.replaceAll("_"," ")+".");
     }
     check(!Number(at("outbound_clicks"))||Number(at("impressions")),line+"Clicks require impressions.");
@@ -458,9 +462,9 @@ function groups(columns) {
       result.set(source,{source,revision,days:new Set(),rows:[],raw:grouping.map(at)});
     }
     const group=result.get(source);
-    check(group.raw.every((v,j)=>v===at(grouping[j])),line+"One ad changed campaign or group. Split its delivery aliases first.");
+    check(group.raw.every((v,j)=>v===at(grouping[j])),line+"One ad changed campaign or group. In your CSV, give the rows of each one their own ad ID.");
     check(!group.days.has(day),line+"A source ad appears twice on one day. Remove breakdowns and duplicates.");
-    check(group.revision===revision,line+"A source ad changed version. Split the uses and give each its own source key.");
+    check(group.revision===revision,line+"One ad changed version. In your CSV, give the rows of each version their own ad ID.");
     group.days.add(day);
     group.rows.push({day,spend,impressions:at("impressions"),outbound_clicks:at("outbound_clicks"),
       inquiries:at("inquiries"),qualified_inquiries:at("qualified_inquiries")});
@@ -474,7 +478,7 @@ function versions(){
   if(signature===previous)return;
   const nextUses=groups(columns);
   get("scope-note").textContent=nextUses.length+(nextUses.length===1?" source ad · ":" source ads · ")+scope.workspace_id+" · "+scope.objective+" · "+
-    (data.batch?"Only versions with the same objective appear.":"Find revision_id in your draft or verified batch.");
+    (data.batch?"Only versions with the same objective appear.":"Use the version name from the two-ad form, or the revision_id from your batch, such as question-v1.");
   const ids=data.batch?[...data.batch.ids].filter(([,v])=>v.objective===scope.objective).map(([id])=>id):null;
   check(!ids||ids.length,"No versions in this batch have that objective. Check the batch and reporting details.");
   get("uses").replaceChildren();
@@ -490,12 +494,12 @@ function versions(){
     note.className="hint";
     const pair=el("div",null,group);
     pair.className="pair";
-    use.alias=el("input",null,el("label","Delivery alias",pair));
+    use.alias=el("input",null,el("label","Nickname",pair));
     use.alias.id="alias-"+i;
     use.alias.placeholder="west-run-a";
     const supplied=data.keys[columns.source]==="usage id";
     if(supplied&&slug.test(use.source))use.alias.value=use.source;
-    use.version=el("input",null,el("label","Revision ID",pair));
+    use.version=el("input",null,el("label","Ad version",pair));
     use.version.id="version-"+i;
     use.version.placeholder=ids?"Choose or type":"draft-a";
     if(ids)use.version.setAttribute("list","batch-ids");
@@ -549,17 +553,17 @@ function review(){
   get("review").replaceChildren();
   for(const use of uses){
     const alias=use.alias.value.trim(),id=use.skip.checked?"":use.version.value.trim();
-    check(slug.test(alias),"Use a local delivery alias starting with a lowercase letter.",use.alias);
-    check(!names.has(alias),"Each delivery needs a unique local alias.",use.alias);
+    check(slug.test(alias),"Use a nickname that starts with a small letter, such as west-run-a.",use.alias);
+    check(!names.has(alias),"Give each ad its own nickname.",use.alias);
     check(data.keys[Number(get("col-source").value)]==="usage id"||alias!==use.source,
-      "Choose a private alias different from the source ID.",use.alias);
+      "Choose a nickname that isn’t the ID from your ad account.",use.alias);
     names.add(alias);
-    check(use.skip.checked||slug.test(id),"Enter the exact local revision ID or mark this version unknown.",use.version);
+    check(use.skip.checked||slug.test(id),"Enter the exact name of the ad version or mark this version unknown.",use.version);
     check(data.keys[Number(get("col-source").value)]==="usage id"||id!==use.source,
-      "Choose a local revision ID different from the source ID.",use.version);
+      "Choose a version name different from the source ID.",use.version);
     if(id&&data.batch){
       const unit=data.batch.ids.get(id);
-      check(unit&&unit.objective===scope.objective,"Choose a revision from this batch with the same objective.",use.version);
+      check(unit&&unit.objective===scope.objective,"Choose an ad version from this batch with the same objective.",use.version);
       statuses.add(unit.status==="draft"?"draft":"existing");
     }
     const chosen=use.fields.map(f=>f.value.trim());
@@ -623,8 +627,8 @@ function review(){
     el("dt",title,details);el("dd",value,details);
   }
   get("exclusions").textContent=excluded?
-    excluded+" rows ("+money(unmatched)+") have no revision. The CSV retains them with blank IDs. They won’t count toward a creative.":
-    "All rows have a revision ID. Verify the exact artwork and delivery history before matching.";
+    excluded+" rows ("+money(unmatched)+") have no ad version. The CSV retains them with a blank version. They won’t count toward a creative.":
+    "All rows have an ad version. Verify the exact artwork and delivery history before matching.";
   if(uses.some(u=>!u.fields.some(f=>f.value.trim())))get("exclusions").textContent+=" Some delivery has no group. Use a single comparable audience. Repeated uses of one ad without aliases are reporting only.";
   get("preview").textContent=lines.slice(0,6).join("\n");
   output=lines.join("\r\n")+"\r\n";

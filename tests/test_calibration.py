@@ -180,5 +180,5 @@ class CalibrationTest(TestCase):
             self.run_screen()
         self.labels["workspace_id"] = "demo"
         self.labels["pairs"][0]["labels"]["joint"] = "unknown"
-        with self.assertRaisesRegex(ValueError, "Contract"):
+        with self.assertRaisesRegex(ValueError, "joint should be true, false or null"):
             self.run_screen()

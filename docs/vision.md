@@ -6,21 +6,73 @@ The numbers tell you which ad did better, but not what was in it. The vision age
 
 [![A bike ad with boxes around the bag and the hand on the handlebar, next to the labels the vision agent gave it. Two of the labels are marked Not sure.](vision-agent.png)](https://mert-atalay.github.io/creative-signal-kit/#vision)
 
-## Three ways to run it
+## Four ways to run it
 
 | Way | You need | API key? |
 |---|---|---|
-| **In an AI chat.** Paste [the short prompt](../examples/vision/prompt.txt) and attach the ad’s picture. | An AI chat that takes pictures, such as Claude or ChatGPT | No |
+| **In an AI chat.** Paste [the short prompt](../examples/vision/prompt.txt) and attach the ad’s picture. To keep the labels, use [the campaign form’s prompt](#bring-a-chats-answer-into-the-kit) instead. | An AI chat that takes pictures, such as Claude or ChatGPT | No |
 | **By hand.** Fill in **Label the message by hand** in the [campaign form](first-campaign.md). | The kit on your computer | No |
+| **With a coding assistant.** It [labels many ads and saves them](#let-an-assistant-label-many-ads) with one command. | The kit on your computer, and an assistant that can open your pictures, such as Claude Code or Codex | No |
 | **With Gemini.** [Preview and label several ads](tag-batch.md). | The kit on your computer, and a Gemini API key | Yes |
 
-Leave the results out of every one of them. Knowing which ad won can sway the labels. An answer from a chat stays in that chat, because the kit can’t import it yet. The Gemini route hasn’t been tried with a real Gemini account yet, only with simulated replies.
+Leave the results out of every one of them. Knowing which ad won can sway the labels. The Gemini route hasn’t been tried with a real Gemini account yet, only with simulated replies.
+
+### Bring a chat’s answer into the kit
+
+The [campaign form](first-campaign.md#2--prepare-the-two-ads) takes two ads. For each one it copies a prompt with your own audiences, needs and themes in it, so the chat picks from your lists. Paste the whole answer back, and a label is ready when all of this is true:
+
+- The answer is on that question’s list.
+- The chat was at least 80% sure, or the level set in your `brand.json`.
+- It says where in the ad it saw that. For a label about the picture, that means a spot in the picture.
+- Its quotes are in your headline, post copy or button, or the chat says they’re in the picture.
+
+The kit doesn’t use the other labels until you look at the ad and pick. The record keeps your pick and what the chat said. The form asks before it uses an answer that names the other ad, has several quotes this ad doesn’t, or never quotes this ad’s headline or post copy.
+
+The form can’t check words the chat says it saw in the picture, so look at those yourself. A label can pass every check and still be wrong.
+
+### Let an assistant label many ads
+
+First put your ads in one batch. [Add each ad](portfolio.md#add-your-existing-ads) with its pictures and words. Then open the kit’s folder in your assistant and ask:
+
+> Label the ads in private/batch.json with the kit’s save-labels command. Their pictures are in private/ads. Then show me the ads on the board.
+
+The assistant runs the command twice. The first run lists each ad’s words and pictures, and the labels to choose from. It leaves out your brief and the results.
+
+```sh
+python kit.py --workspace private/my-brand save-labels private/batch.json --media private/a.png private/b.png
+```
+
+The second run checks what the assistant wrote and saves a new batch file. If something is wrong, it saves nothing and says which ad and which label to fix.
+
+```sh
+python kit.py --workspace private/my-brand save-labels private/batch.json --media private/a.png private/b.png --labels private/labels.json --assistant claude --output private/labelled.json
+```
+
+The reply ends with two commands. The first one shows the ads without results, in the [portfolio](portfolio.md). The second one needs your [results](import-wizard.md) and makes the board.
+
+```sh
+python kit.py --workspace private/my-brand match private/labelled.json private/delivery.csv --status active --previews private/a.png private/b.png --output private/result
+```
+
+The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
+
+- Every label has to point to a spot in the picture or a line of the ad’s words.
+- The assistant leaves out what it can’t tell. The kit saves that as unclear.
+- Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
+- Ads that already have labels stay as they are. Add `--replace` to write over them.
+- The board and the portfolio say who labelled each ad.
+
+You don’t need an API key. The pictures and words go to the company behind your assistant, so ask first if you’re not sure about the rights. An ad whose rights are unknown shows up without its picture. Once you know you may use the picture, tell the assistant, and it can note that in the batch.
+
+An assistant can be sure and still be wrong, so look at the spots it points to.
 
 ### What was tested
 
 The bike ad is made up. [Its labels](../examples/vision/bike.json) are a real reply from Claude Opus 5.6, which was given the kit’s `evidence-v4` instructions on 22 December 2026. The kit’s own checks accepted the reply. The model was less than 80% sure of 4 of its 13 labels, so the kit leaves those out until a person checks them. Two more separate runs gave the same 13 labels and were unsure about the same 4. So the answer repeats for this ad. That doesn’t mean every label is right.
 
-The short prompt was tried on two of the made-up ads with two smaller Claude models. All four replies answered every question and named something the words promise but the picture doesn’t show. It hasn’t been tried in ChatGPT yet.
+The short prompt was tried on two of the made-up ads with two smaller Claude models. All four replies answered every question and named something the words promise but the picture doesn’t show.
+
+The form’s own prompt was tried on four made-up ads with the same two models. In all eight answers, every choice was on the question’s list or “unclear”. On the two photos, 8 or 9 of the 13 labels were ready without a person. On the two ads with words in the picture, it was 5 or 6. Pasted into any of the other ads, every answer was stopped. [The answers](../tests/answers) are saved with the tests. Neither prompt has been tried in ChatGPT, Gemini or Copilot yet.
 
 ## What makes a label useful
 

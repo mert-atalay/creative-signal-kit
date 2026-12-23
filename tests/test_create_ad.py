@@ -15,7 +15,7 @@ from PIL import Image
 from src.creative_signal import gemini
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.create_ad import create_ad
-from src.creative_signal.design import apply_design, handoff
+from src.creative_signal.design import apply_design, editor_config, handoff
 
 EXAMPLES = ROOT / "examples"
 PHOTO = EXAMPLES / "board/art/frame-4.webp"
@@ -96,6 +96,16 @@ class CreateAdTests(TestCase):
         self.assertEqual(set(after["vectors"].values()), {None})
         with self.assertRaisesRegex(ValueError, "fresh output"):
             self.create(self.spec, photo=PHOTO, photo_rights=True)
+
+    def test_a_brand_without_colours_yet_gets_black_and_white(self):
+        self.brand["palette"] = []
+        self.create(self.spec, photo=PHOTO, photo_rights=True)
+        design = read(self.target)
+        self.assertEqual(design["palette"], ["#FFFFFF", "#222222", "#222222"])
+        shown = {"detail": {}}
+        editor = editor_config(self.brand, {"northport"}, self.batch, shown)
+        self.assertEqual(editor["palette"], design["palette"])
+        self.assertEqual(handoff(self.target), design)
 
     def test_no_photo_for_type_and_collision_safe(self):
         existing = deepcopy(self.batch["units"][0])

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-tQoQqlsXtj1B96lV6shztUJuLzS/k8MkqCJf1ivi/x4='; script-src 'sha256-REIe+17+V/SRJE7YkklH6O9OH/fosJjHhTjwWds/Cb8='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; style-src 'sha256-tQoQqlsXtj1B96lV6shztUJuLzS/k8MkqCJf1ivi/x4='; script-src 'sha256-XYhG86x6TW6EoxDAcMEcHMSXL3qcvlXAX9sQw/4q/0I='">
 <title>Creative portfolio · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--dark:#0d332e;--muted:#536d65;--lime:#c0f578;--bg:#f5f5ef;--rule:#d3ddd3;--white:#fffefa;--sea:#0b7258;--rust:#954416}
@@ -224,8 +224,11 @@ body:has(#studio[open]){overflow:hidden}
 <pre>python kit.py onboard private/brand
 python kit.py --workspace private/brand first-ad private/ad.png --output private/first
 python kit.py --workspace private/brand portfolio private/first/draft.json --output private/my-ads.html</pre>
-<p>For a thumbnail, add <code>--previews private/ad.png</code> to the last command after documenting rights. To grow your inventory, use <code>prepare --append</code> with a unique revision for each new export. Give the kit your complete updated batch whenever you rebuild this page.</p>
-<p><strong>Tag with AI</strong></p>
+<p>If you use uv, type <code>uv run --locked kit.py</code> in place of <code>python kit.py</code>.</p>
+<p>For a thumbnail, add <code>--previews private/ad.png</code> to the last command after documenting rights. To grow your inventory, use <code>prepare --append</code> with a new version name for each export. Give the kit your complete updated batch whenever you rebuild this page.</p>
+<p><strong>Label them with your assistant.</strong> No API key. Ask Claude Code or Codex to run this command and follow what it says. The assistant looks at each picture, and the kit checks its labels before saving them. Your ads go to the company behind the assistant.</p>
+<pre>python kit.py --workspace private/brand save-labels private/first/draft.json --media private/ad.png</pre>
+<p><strong>Label them with Gemini.</strong> You need your own API key.</p>
 <pre>python kit.py --workspace private/brand tag-batch private/first/draft.json --media private/ad.png --model MODEL_ID --output private/tagged</pre>
 <p>Preview the request count, verify permission and confirm separately. Rebuild the portfolio with the resulting <code>private/tagged/batch.json</code>. The browser never uploads files. For AI draft creation, see <code>docs/create-ad.md</code> in the full source.</p>
 </details>
@@ -235,7 +238,7 @@ python kit.py --workspace private/brand portfolio private/first/draft.json --out
 <div id="filters" class="row"><input id="query" type="search" aria-label="Search ads and tags" placeholder="Find an ad or tag"><select id="market" aria-label="Market"></select><select id="status" aria-label="Delivery status"></select><select id="format" aria-label="Ad format"></select><label for="axis">Filter by</label><select id="axis" aria-label="Tag field"></select><select id="value" aria-label="Tag value"></select><button id="reset">Reset</button></div>
 <p id="caption" aria-live="polite"></p><div id="results"></div>
 <details id="method"><summary>Which ads and labels count?</summary><p id="limits"></p>
-<p>Concept counts use the IDs your team supplied. A tag is an observation. It needs supporting evidence and enough confidence to count. An empty topic means there is no supported label in this selection. It may reflect missing evidence.</p>
+<p>Ad idea counts use the names your team supplied. A tag is an observation. It needs supporting evidence and enough confidence to count. An empty topic means there is no supported label in this selection. It may reflect missing evidence.</p>
 <p>The nearest comparisons use the entire eligible batch, even if a filter hides a card. Exact media and text, declared tests and shared parts come before looser matches. A similar layout or repeated end card alone cannot establish a repeated idea. These checks cannot predict delivery or diagnose fatigue.</p></details>
 <footer id="foot"></footer>
 </main>
@@ -342,7 +345,7 @@ function sync(){
 function card(key){
  const u=names[key],isOn=selected.includes(key);
  const pic=btn('',()=>inspectAd(key),'pic');pic.setAttribute('aria-label','Inspect '+u.headline);
- pic.append(u.covers[0]?image(u.covers[0],u.headline):el('span','',u.format==='video'?'Video · inspect timeline':'No permitted preview'));
+ pic.append(u.covers[0]?image(u.covers[0],u.headline):el('span','',u.format==='video'?'Video · inspect timeline':'No picture to show'));
  pic.append(el('span','stamp',by(u.format)+(u.parts>1?' · '+u.parts+' cards':'')));
  const tick=btn(isOn?'✓':'+',e=>toggle(key,e.currentTarget),'tick');tick.setAttribute('aria-pressed',String(isOn));tick.setAttribute('aria-label','Select '+u.headline);
  const tags=el('div','tagline');
@@ -372,7 +375,7 @@ function draw(){
  });
  selected=selected.filter(k=>shown.includes(k));sync();
  const units=shown.map(k=>names[k]);
- const totals=[['Ads',units.length],['Concept IDs',uniq(units.map(u=>u.concept)).length],['Topics',uniq(units.map(u=>u.tags.messaging_theme).filter(Boolean)).length],['Untagged',units.filter(u=>!u.observation).length]];
+ const totals=[['Ads',units.length],['Ad ideas',uniq(units.map(u=>u.concept)).length],['Topics',uniq(units.map(u=>u.tags.messaging_theme).filter(Boolean)).length],['Untagged',units.filter(u=>!u.observation).length]];
  $('metrics').replaceChildren(...totals.map(([name,n])=>el('div','stat',el('strong','',String(n)),name)));
  $('caption').textContent='Showing '+shown.length+' of '+keys.length+' ads · '+(view==='topics'?'Grouped by supported theme':view==='check'?'Missing tags or evidence to check':'Select any ad to inspect its evidence');
  const area=$('results');area.replaceChildren();
@@ -386,7 +389,7 @@ function draw(){
  for(const [v,ids] of group){
   const reasons=uniq(ids.map(k=>data.needs[names[k].tags.need]).filter(Boolean));
   const title=v?label('messaging_theme',v):'Theme unconfirmed';
-  const item=el('section','group',el('div','spread',el('h2','',title),chip(ids.length+' ads · '+uniq(ids.map(k=>names[k].concept)).length+' concept IDs')));
+  const item=el('section','group',el('div','spread',el('h2','',title),chip(ids.length+' ads · '+uniq(ids.map(k=>names[k].concept)).length+' ad ideas')));
   if(reasons.length)item.append(note(reasons.join('   /   ')));
   item.append(el('div','gallery',...ids.map(card)));area.append(item)
  }
@@ -417,13 +420,14 @@ function comparison(pair){
 }
 function evidence(u){
  const wrap=el('div','');
- if(!u.observation){wrap.append(note('This version has no observations. Prepare permitted media for the tagging step under Add your ads.'));return wrap}
+ if(!u.observation){wrap.append(note('This ad has no labels yet. Close this window and choose Add your ads for two ways to add them.'));return wrap}
  const o=u.observation;
- wrap.append(note(by(o.source)+' · '+o.model_ref+' · '+o.prompt_version+' · '+o.observed_at.slice(0,10)));
+ const who={model:'Labelled by AI',human:'Labelled by a person',synthetic:'Made-up labels for this example'}[o.source];
+ wrap.append(note(who+' · '+o.model_ref+' · '+o.prompt_version+' · '+o.observed_at.slice(0,10)));
  const anchors=new Map(o.evidence.map(e=>[e.id,e]));
  function add(group,field,v,tag){
   const d=fold(by(field)+' · '+label(field,v));
-  d.append(note('Reported confidence '+(tag.confidence*100).toFixed(0)+'%'));
+  d.append(note('Labeller’s own estimate · '+(tag.confidence*100).toFixed(0)+'%. Not a measured accuracy.'));
   for(const id of tag.evidence_ids){
    const anchor=anchors.get(id);
    const time=anchor.start_ms==null?'':' · '+anchor.start_ms+'–'+anchor.end_ms+' ms';
@@ -460,7 +464,7 @@ function planner(key){
    const task=pick.value,need=task==='test'?currentNeed:aim.value;
    const refs=local.filter(id=>id!==key&&names[id].tags.need===need).slice(0,8);
    const assignment={
-    task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop a concept that answers the selected customer question. Show the proof and explain the closest existing approach.',
+    task:task==='test'?'Change the headline only. Keep the control. Return one challenger.':'Develop an idea that answers the selected customer question. Show the proof and explain the closest existing approach.',
     workspace:data.workspace,as_of:data.as_of,market:u.location,objective:u.objective,
     taxonomy:data.taxonomy,policy:data.brand_version,inventory:data.inventory,simulated:data.simulated,
     reference_status:u.status,source:u.observation?.source||'unobserved',reference_placement:u.placement,reference_format:u.format,control_post:u.copy,
@@ -503,7 +507,7 @@ function inspectAd(key,expand=false){
     const b=btn('Part '+(i+1),()=>{im.src='data:image/jpeg;base64,'+c});b.disabled=!c;return b
   })))
  }
- left.append(el('h2','',u.headline),el('p','',u.copy),chip(u.cta),note(by(u.location)+' · '+by(u.status)+' · '+by(u.format)+' · '+by(u.objective)),note('Declared concept · '+u.concept+' / '+u.execution),note('Rights · '+by(u.rights)+' / Claims · '+by(u.claim_review)));
+ left.append(el('h2','',u.headline),el('p','',u.copy),chip(u.cta),note(by(u.location)+' · '+by(u.status)+' · '+by(u.format)+' · '+by(u.objective)),note('Ad idea · '+u.concept+' / '+u.execution),note('Rights · '+by(u.rights)+' / Claims · '+by(u.claim_review)));
  const observed=u.tags.need;
  left.append(el('div','tip',el('div','kicker','Observed customer question'),el('p','',data.needs[observed]||'No supported need yet.'),note(!observed?'Check the original ad.':observed===u.intended_need?'Matches the brief.':'The brief asked something different. Check the source.')));
  if(observed!==u.intended_need)left.append(note('Brief · '+data.needs[u.intended_need]));
@@ -523,7 +527,7 @@ function inspectAd(key,expand=false){
 $('close').onclick=()=>$('inspect').close();
 $('brand').textContent=data.brand;
 $('mode').textContent=data.simulated?'Fictional demo':'Private snapshot';
-$('limits').textContent='Confidence floor '+data.thresholds.minimum_confidence+'. '+(data.inventory==='verified_at_snapshot'?'At the snapshot date, comparisons include drafts, active ads and ads last delivered within '+data.thresholds.recent_days+' days in the same or verified overlapping market.':'Live scope is unverified. Only eligible draft pairs are compared. Other ads remain visible.');
+$('limits').textContent='A label counts when its labeller was at least '+(data.thresholds.minimum_confidence*100).toFixed(0)+'% sure. That’s the labeller’s own estimate, not a measured accuracy. '+(data.inventory==='verified_at_snapshot'?'At the snapshot date, comparisons include drafts, active ads and ads last delivered within '+data.thresholds.recent_days+' days in the same or verified overlapping market.':'Live scope is unverified. Only eligible draft pairs are compared. Other ads remain visible.');
 $('foot').textContent='As of '+data.as_of.slice(0,10)+' · '+data.taxonomy+' · '+data.brand_version+' · This file contains every supplied ad, including hidden results. Filters do not restrict access.';
 list('market',uniq(keys.map(id=>names[id].location)),'All markets');
 for(const field of ['status','format'])list(field,uniq(keys.map(k=>names[k][field])),'All '+(field==='status'?'statuses':'formats'));
@@ -586,7 +590,7 @@ function openStudio(keys,fromFile){
  if(!fromFile && keys.some(k=>names[k].parts<1))return;
  if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
  if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
-  alert('Choose at most 80 parts in total and 20 per revision.');return
+  alert('Choose at most 80 parts in total and 20 per ad version.');return
  }
  const viewer=$('dialog')||$('inspect');if(viewer.open)viewer.close();
  active=frame=0;working=[];historyStack=[];dirty=false;pending=false;
@@ -833,7 +837,7 @@ $('design-file').onchange=async()=>{
    ids.add(row.revision);fromFile.set(row.source,row);
   }
   openStudio([...fromFile.keys()],fromFile);dirty=true;
- }catch{alert('Use a valid design.json from the original report. A newer report can assign a different revision ID.')}
+ }catch{alert('Use a valid design.json from the original report. A newer report can use a different version name.')}
 };
 
 </script></body></html>

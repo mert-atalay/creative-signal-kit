@@ -34,6 +34,7 @@ PAGES = (
     "metrics.html",
     "benchmark.html",
     "workspace.html",
+    "brief.html",
     "context/index.html",
     "learning/index.html",
     "context/agent.json",

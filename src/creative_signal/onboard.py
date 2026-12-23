@@ -19,6 +19,7 @@ from .contracts import (
 from .intake import save
 from .metrics import DIMENSIONS
 from .review import check, clean, policy, validate
+from .workspace import START
 
 
 CONNECTORS = {
@@ -42,11 +43,18 @@ BRAND_FIELDS = (
     "themes",
 )
 OPTIONAL = {
+    "start_with": None,
+    "palette": [],
     "manual_checks": [],
     "tag_mode": "full",
     "report_by": ["revision_id"],
     "integrations": [],
 }
+ONE_IDEA = (
+    "Only one so far. Ads are compared by these, and adding one after your first "
+    "results means a new workspace.\nEnter the whole list again with more, or press "
+    "Enter to keep it"
+)
 # Catch common accidental pastes. Free text still needs a human privacy check.
 SENSITIVE = re.compile(
     r"://|\S+@\S+|\bbearer\s+|-----BEGIN |\b(?:api[_ -]?key|token|secret|password)\s*[:=]"
@@ -63,13 +71,17 @@ def _questions(taxonomies, placements):
         for name, tax in taxonomies.items()
     }
     return {
+        "start_with": (
+            "Making a new ad, or comparing ads you already ran? Blank if unsure",
+            enum(START),
+        ),
         "workspace_id": ("Local workspace ID, e.g. studio", SLUG),
         "brand_name": ("Brand name", TEXT),
         "location_id": ("First market or site ID", SLUG),
         "host": ("Destination host only, e.g. shop.example", location["host"]),
         "mark": ("Expected logo or lockup ID", SLUG),
         "voice": ("How should a writer sound? Give short directions", brand["voice"]),
-        "palette": ("Brand colours in #RRGGBB", brand["palette"]),
+        "palette": ("Brand colours in #RRGGBB, blank for none yet", brand["palette"]),
         "allowed_ctas": ("Calls to action, preferred first", brand["allowed_ctas"]),
         "forbidden_terms": ("Prohibited phrases, if any", brand["forbidden_terms"]),
         "needs": ("Customer needs as id=question | id=question", brand["needs"]),
@@ -107,7 +119,7 @@ def _interactive_value(name, prompt, schema):
         return [s.strip() for s in line.split("|")] if line else []
     if name == "needs":
         result = {}
-        for pair in line.split("|"):
+        for pair in line.split("|") if line else []:
             key, sep, question = pair.partition("=")
             key = key.strip()
             check(sep and key not in result, "Give each question a unique ID")
@@ -117,6 +129,8 @@ def _interactive_value(name, prompt, schema):
 
 
 def _verify(name, value, schema, answers):
+    if value is None and name in OPTIONAL:
+        return
     validate(value, schema)
     if isinstance(value, dict):
         entries = [*value, *value.values()]
@@ -164,17 +178,22 @@ def _collect(questions, supplied):
             try:
                 if supplied is None:
                     value = _interactive_value(name, prompt, schema)
+                    if name in answers and not value:
+                        break  # Keep the one idea.
                     if field:
                         pairs = [s.partition("=") for s in value]
                         value = [k.strip() for k, _, _ in pairs]
                         labels = {k.strip(): v.strip() for k, sep, v in pairs if sep}
                 else:
-                    value = supplied.get(name, OPTIONAL.get(name))
+                    value = supplied.get(name)
+                    if value is None:  # Left out, or null for a skipped question.
+                        value = OPTIONAL.get(name)
                     if field:
                         labels = supplied.get(field, {})
                 _verify(name, value, schema, answers)
                 if field:
                     _verify(field, labels, brand_schema()["properties"][field], answers)
+                    answers.pop(field, None)
                     if labels:
                         answers[field] = labels
             except EOFError:
@@ -184,8 +203,12 @@ def _collect(questions, supplied):
                     raise ValueError(f"Check {name}. {exc}") from None
                 print(f"Check {name}. {exc}", file=sys.stderr)
                 continue
+            lonely = name in ("needs", "audiences", "themes") and len(value) == 1
+            again = supplied is None and lonely and name not in answers
             answers[name] = value
-            break
+            if not again:
+                break
+            prompt = ONE_IDEA
     return answers
 
 
@@ -201,8 +224,7 @@ def onboard(directory: Path, answers: dict | None = None):
         "strategy": read(ROOT / "config/strategy.json"),
     }
     from .workspace import EXTRA, assignment, profile, metric
-    from .workspace_html import render_workspace
-    from .campaign import campaign_form
+    from .pages import signed, workspace_pages
     from .benchmark import validate_criteria
 
     extra = {}
@@ -248,7 +270,7 @@ def onboard(directory: Path, answers: dict | None = None):
     checklist = [
         "For human reviewers. Setup does not connect services or approve work.",
         "Measure " + metric(cfg, brief) + " by " + a["report_by"][0] + ".",
-        "[ ] Put verified performance files in learning/inbox. Run learn sync to refresh the dashboard.",
+        "[ ] Add your daily results. See step 3 in index.html.",
         "[ ] Replace example placement sizes, safe rectangles and review thresholds.",
         "[ ] Verify the host, logo and rights. Replace both copy placeholders.",
         "[ ] Check claim wording, evidence, expiry and market before adding any claim.",
@@ -284,8 +306,7 @@ def onboard(directory: Path, answers: dict | None = None):
     validate_criteria(criteria, brand, tax)
     files = {
         "workspace.json": cfg,
-        "index.html": render_workspace(brand, tax, cfg, brief, criteria),
-        "campaign.html": campaign_form(brand, tax, brief),
+        **signed(workspace_pages(directory, brand, tax, cfg, brief, criteria)),
         "criteria.json": criteria,
         "brand.json": brand,
         "taxonomy.json": tax,
@@ -302,5 +323,12 @@ def onboard(directory: Path, answers: dict | None = None):
     return {
         "created": [*files, "learning"],
         "network": False,
-        "next": "Open index.html to check your settings, then campaign.html to prepare a pair of ads. See docs/first-campaign.md.",
+        "next": "Open index.html. "
+        + {
+            "new_ad": "Then hand brief.html to whoever makes the ad.",
+            "compare_ads": "Then add two ads that ran in campaign.html.",
+        }.get(
+            cfg.get("start_with"),
+            "Then open brief.html for a new ad, or campaign.html to compare two that ran.",
+        ),
     }

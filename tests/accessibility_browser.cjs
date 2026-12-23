@@ -4,6 +4,7 @@ const axe = require('axe-core');
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { readFileSync } = require('node:fs');
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
@@ -49,6 +50,18 @@ const { pathToFileURL } = require('node:url');
           await scan('patterns');
           await page.click('[data-mode=table]');
           await scan('table');
+        }
+        if (name === 'campaign') {
+          const ad = page.locator('article').first();
+          await ad.locator('[name=headline]').fill('From bike lane to desk.');
+          await ad.locator('[name=primary]').fill('For people who ride to work.');
+          await ad.locator('.chat > summary').click();
+          await ad.locator('.prompt > summary').click();
+          await ad.locator('[name=answer]').fill(readFileSync(resolve(__dirname, 'answers/detail-form-2.md'), 'utf8'));
+          await scan('another ad’s answer');
+          await ad.locator('.anyway').click();
+          await ad.locator('.ready > summary').click();
+          await scan('chat labels');
         }
         if(name==='learning/index'){
           await page.getByRole('button',{name:'Record decision'}).first().click();

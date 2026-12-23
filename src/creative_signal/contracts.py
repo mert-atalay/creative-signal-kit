@@ -94,7 +94,7 @@ def brand_schema():
             workspace_id=SLUG,
             brand_name=TEXT,
             voice=arr(TEXT, 1),
-            palette=arr({"type": "string", "pattern": "^#[a-fA-F0-9]{6}$"}, 1),
+            palette=arr({"type": "string", "pattern": "^#[a-fA-F0-9]{6}$"}),
             needs=mapping(TEXT),
             themes=choices,
             audiences=choices,

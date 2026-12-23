@@ -1,0 +1,301 @@
+"""Save the labels an assistant made for several ads. No network access.
+
+The assistant looks at the files itself. First the kit lists them with the words and
+the allowed choices. Then it checks the answer and binds it to those exact files.
+"""
+
+import re
+from copy import deepcopy
+from datetime import datetime, timezone
+from hashlib import file_digest
+from pathlib import Path
+
+from .chat_labels import unclear
+from .contracts import DISPLAY_LABELS, schemas, vocab
+from .intake import now
+from .provider import field_guide
+from .review import check, faults, ts, validate_inventory, verify_unit
+from .vision_audit import ABSTENTIONS, audit_unit
+
+PROMPT_VERSION = "assistant-v1"
+PARTS = ("evidence", "axes", "segments")
+# Enough to fix a repeated mistake everywhere, without pages of the same line.
+SHOWN = 5
+SHAPE = {
+    "name of the ad": {
+        "evidence": [
+            {"id": "words", "source": "headline", "note": "The words you go by"},
+            {
+                "id": "look",
+                "source": "pixels",
+                "part": 1,
+                "box": [0.1, 0.2, 0.8, 0.9],
+                "note": "What you see there",
+            },
+        ],
+        "axes": {
+            "angle": {
+                "value": "one of the choices",
+                "confidence": 0.9,
+                "evidence_ids": ["words"],
+            }
+        },
+        "segments": [
+            {
+                "part": 1,
+                "tags": {
+                    "subject": {
+                        "value": "one of the choices",
+                        "confidence": 0.9,
+                        "evidence_ids": ["look"],
+                    }
+                },
+            }
+        ],
+    }
+}
+
+
+# What an entry in evidence can point to. The kit doesn't show the assistant where an ad
+# leads, so "destination" isn't here.
+SOURCES = {
+    "pixels": "What you see in a picture or video. Give its part and a box.",
+    "ocr": "Words inside a picture or video. Give their part and a box.",
+    "headline": "The headline.",
+    "primary": "The text above the ad.",
+    "platform_cta": "The button, listed here as cta.",
+    "speech": "Spoken words in a video. Give their part, start_ms and end_ms.",
+    "sound": "Music or another sound in a video. Give its part, start_ms and end_ms.",
+    "sequence": "The order of the parts.",
+}
+
+
+def _by_content(media):
+    """A batch knows its files by digest, never by name."""
+    found = {}
+    for path in map(Path, media):
+        with path.open("rb") as file:
+            found[file_digest(file, "sha256").hexdigest()] = path
+    return found
+
+
+def _barrier(unit, files, replace):
+    """Why this ad can't take labels now, or None."""
+    if unit["checks"]["rights"] == "restricted":
+        return "Its rights are restricted. Don't open its files."
+    if unit["vision"] and not replace:
+        return "It has labels already. Add --replace to write new ones."
+    gone = [str(p["part"]) for p in unit["parts"] if p["sha256"] not in files]
+    if gone:
+        return (
+            f"The file for part {', '.join(gone)} isn't in --media. It has to be the"
+            " exact file in this batch."
+        )
+    return None
+
+
+def job(brand, tax, batch, media, *, replace=False):
+    """List what to label. Leave out the brief and the results, which could sway it."""
+    _, units, _ = validate_inventory(brand, tax, batch)
+    files = _by_content(media)
+    ads, left_out = [], {}
+    for unit in units:
+        name, reason = unit["revision_id"], _barrier(unit, files, replace)
+        if reason:
+            left_out[name] = reason
+            continue
+        ads.append(
+            dict(
+                ad=name,
+                files=[str(files[p["sha256"]]) for p in unit["parts"]],
+                format=unit["format"],
+                completeness=unit["completeness"],
+                rights=unit["checks"]["rights"],
+                **{k: unit["copy"][k] for k in ("headline", "primary", "cta")},
+            )
+        )
+        if unit["format"] == "video":
+            ads[-1]["duration_ms"] = unit["parts"][0]["duration_ms"]
+        elif any(p["media"] == "video" for p in unit["parts"]):
+            ads[-1]["parts"] = [
+                {k: p[k] for k in ("part", "media", "duration_ms") if p[k]}
+                for p in unit["parts"]
+            ]
+    steps = []
+    if any(ad["rights"] == "unknown" for ad in ads):
+        steps.append(
+            "Ask the person before you open files whose rights are unknown. Opening a"
+            " file sends it to the company behind the assistant. If they have the rights"
+            " to use it, set checks.rights to documented for that ad in the batch. No"
+            " page shows its picture without that."
+        )
+    steps.append(
+        "Look at each ad's files and words. Write its labels to a JSON file in the shape"
+        " under write. Leave out what you can't tell or what doesn't apply. It is saved"
+        " as unclear. Then run this again with --labels FILE --assistant NAME --output"
+        " FILE."
+        if ads
+        else "There is nothing to label here. See left_out for the reasons."
+    )
+    return dict(
+        network=False,
+        saved=False,
+        ads=len(units),
+        labelled=sum(bool(unit["vision"]) for unit in units),
+        to_label=ads,
+        left_out=left_out,
+        choices=vocab(brand, tax),
+        names={"need": brand["needs"]}
+        | {field: brand[field] for field in DISPLAY_LABELS if brand.get(field)},
+        sources=SOURCES,
+        guide=field_guide(tax),
+        write=SHAPE,
+        next=" ".join(steps),
+    )
+
+
+def _short(full):
+    """The same contract, where whatever an assistant leaves out has a default."""
+    short = deepcopy(full)
+    short["properties"] = {key: short["properties"][key] for key in PARTS}
+    short["required"] = list(PARTS)
+    short["properties"]["evidence"]["items"]["required"] = ["id", "source", "note"]
+    short["properties"]["segments"]["items"]["required"] = ["tags"]
+    for group in (short["properties"]["axes"], short["$defs"]["visual"]):
+        group["required"] = []
+        for tag in group["properties"].values():
+            tag["required"] = ["value"]
+    return short
+
+
+def _complete(reply, unit, tax):
+    """Fill in what was left out. Silence becomes unclear, never an answer."""
+    only = 1 if len(unit["parts"]) == 1 else None
+    time = dict(start_ms=None, end_ms=None)
+
+    def tags(given, group):
+        blank = dict(confidence=None, evidence_ids=[])
+        return unclear(tax[group]) | {k: blank | tag for k, tag in given.items()}
+
+    return dict(
+        evidence=[
+            dict(
+                part=only
+                if e["source"] in ("pixels", "ocr", "speech", "sound")
+                else None,
+                box=None,
+                **time,
+            )
+            | e
+            for e in reply["evidence"]
+        ],
+        axes=tags(reply["axes"], "axes"),
+        segments=[
+            dict(part=only, **time) | s | dict(tags=tags(s["tags"], "frames"))
+            for s in reply["segments"]
+        ],
+    )
+
+
+def _held_back(unit, minimum):
+    """Labels that are saved, but that no page uses until a person has looked."""
+    audit = audit_unit(unit, minimum)
+    rows = dict(audit["axis_issues"])
+    for part in audit["segments"]:
+        rows |= {
+            f"part {part['part']}, {name}": issue
+            for name, issue in part["tag_issues"].items()
+        }
+    return {
+        name: issue.replace("_", " ")
+        for name, issue in rows.items()
+        if issue not in ABSTENTIONS
+    }
+
+
+def _merge(files, units):
+    """One reply per ad. Give unknown names by their place, since they can be private."""
+    replies, wrong = {}, []
+    for data in files:
+        check(
+            isinstance(data, dict) and data, "Give the labels as a group of named ads."
+        )
+        for place, (name, reply) in enumerate(data.items(), 1):
+            if name not in units:
+                wrong.append(f"Entry {place}: no ad in this batch has that name.")
+            elif name in replies:
+                wrong.append(f"{name}: It is in more than one file.")
+            else:
+                replies[name] = reply
+    return replies, wrong
+
+
+def save_labels(
+    brand, tax, batch, media, files, assistant, *, locale="en", replace=False
+):
+    """Check every label first. Save all of them or none."""
+    who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
+    check(who, "Give the assistant's name in plain letters, such as claude.")
+    as_of, _, _ = validate_inventory(brand, tax, batch)
+    stamp = now()
+    if as_of > ts(stamp):  # The clock here leaves out parts of a second.
+        check(as_of <= datetime.now(timezone.utc), "This batch is dated in the future.")
+        stamp = batch["as_of"]
+    updated = deepcopy(batch)
+    units = {unit["revision_id"]: unit for unit in updated["units"]}
+    replies, unknown = _merge(files, units)
+    found = _by_content(media)
+    schema = _short(schemas(brand, tax)["vision"])
+    wrong, held_back = [], {}
+    for name, unit in units.items():
+        if name not in replies:
+            continue
+        reason = _barrier(unit, found, replace)
+        # Three missing fields are three faults with the same sentence.
+        said = [reason] if reason else [*dict.fromkeys(faults(replies[name], schema))]
+        if not said:
+            unit["vision"] = dict(
+                _complete(replies[name], unit, tax),
+                taxonomy_version=tax["version"],
+                source="model",
+                model_ref="assistant-" + who,
+                prompt_version=PROMPT_VERSION,
+                observed_at=stamp,
+                locale=locale,
+            )
+            try:
+                verify_unit(unit, ts(stamp))
+            except ValueError as exc:
+                said = [str(exc)]
+            else:
+                kept = _held_back(unit, brand["policy"]["minimum_confidence"])
+                held_back |= {name: kept} if kept else {}
+        wrong += [f"{name}: {text}" for text in said[:SHOWN]]
+        if len(said) > SHOWN:
+            wrong.append(f"{name}: {len(said) - SHOWN} more like these.")
+    wrong += unknown
+    if wrong:
+        raise ValueError(
+            "\n- ".join(["Nothing was saved. Fix this and run it again:", *wrong])
+        )
+    updated["as_of"] = stamp
+    validate_inventory(brand, tax, updated)
+    bare = [name for name, unit in units.items() if not unit["vision"]]
+    steps = "Use the new file from here on."
+    if held_back:
+        steps += (
+            " No page uses the labels under held_back. Look at those ads again, or have"
+            " a person check them."
+        )
+    return updated, dict(
+        network=False,
+        saved=True,
+        approval=False,
+        ads=len(units),
+        labelled=len(units) - len(bare),
+        added=[name for name in units if name in replies],
+        without_labels=bare,
+        assistant="assistant-" + who,
+        held_back=held_back,
+        next=steps,
+    )

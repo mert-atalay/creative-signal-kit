@@ -7,7 +7,10 @@ from decimal import Decimal
 from unittest import TestCase
 from urllib.parse import urlsplit
 
-from src.creative_signal.contracts import ROOT
+from src.creative_signal.contracts import ROOT, read
+from src.creative_signal.onboard import OPTIONAL
+from src.creative_signal.workspace import EXTRA
+from tests.test_cli_help import ADVANCED, CORE
 from tools import front_page
 from tools.package_demo import CORE_SKILLS
 
@@ -125,6 +128,38 @@ class EntryChecks(TestCase):
         self.assertEqual(
             set(re.findall(r"\]\(([a-z-]+)/SKILL.md\)", menu)), set(CORE_SKILLS)
         )
+
+    def test_the_guides_cover_every_command_and_every_answer(self):
+        guides = "\n".join(
+            path.read_text(encoding="utf8") for path in (ROOT / "docs").glob("*.md")
+        )
+        for name in CORE + ADVANCED:
+            with self.subTest(command=name):
+                self.assertRegex(guides, rf"`{name}\b|kit\.py (?:--\S+ \S+ )*{name}\b")
+        setup = (ROOT / "docs/onboarding.md").read_text(encoding="utf8")
+        examples = [
+            read(ROOT / "examples" / name)
+            for name in ("onboarding.json", "brand-session.json")
+        ]
+        for key in {*OPTIONAL, *EXTRA, *examples[0], *examples[1]}:
+            with self.subTest(answer=key):
+                self.assertIn(f"`{key}`", setup)
+
+    def test_people_learn_early_how_meta_results_get_in(self):
+        """Own developer access or Meta's connector, each with its limit, or a CSV."""
+        page = (ROOT / "examples/index.html").read_text(encoding="utf8")
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        for text in (page, readme):
+            text = re.sub(r"<[^>]+>|\]\([^)]*\)|[*\[]", "", text)
+            self.assertIn("Meta developer access", text)
+            self.assertIn("one ad at a time", text)
+            self.assertIn("connector (MCP)", text)
+            self.assertIn("not every ad account has it yet", text)
+        self.assertIn("docs/meta.md", page)
+        self.assertIn("docs/meta.md", readme)
+        top = (ROOT / "docs/meta.md").read_text(encoding="utf8").split("\n## ")[0]
+        for words in ("CSV", "connector (MCP)", "one ad at a time", "read-only"):
+            self.assertIn(words, top)
 
     def test_logo_has_no_version_that_can_go_stale(self):
         logo = (ROOT / "docs/wordmark.svg").read_text(encoding="utf8")

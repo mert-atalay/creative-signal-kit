@@ -38,7 +38,7 @@ function openStudio(keys,fromFile){
  if(!fromFile && keys.some(k=>names[k].parts<1))return;
  if(keys.some(k=>kit.sizes[names[k].placement].some(n=>n<320||n>4096))){alert('Choose a configured design size between 320 and 4096 pixels.');return}
  if(keys.length>80||keys.reduce((s,k)=>s+names[k].parts,0)>80||keys.some(k=>names[k].parts>20)){
-  alert('Choose at most 80 parts in total and 20 per revision.');return
+  alert('Choose at most 80 parts in total and 20 per ad version.');return
  }
  const viewer=$('dialog')||$('inspect');if(viewer.open)viewer.close();
  active=frame=0;working=[];historyStack=[];dirty=false;pending=false;
@@ -285,5 +285,5 @@ $('design-file').onchange=async()=>{
    ids.add(row.revision);fromFile.set(row.source,row);
   }
   openStudio([...fromFile.keys()],fromFile);dirty=true;
- }catch{alert('Use a valid design.json from the original report. A newer report can assign a different revision ID.')}
+ }catch{alert('Use a valid design.json from the original report. A newer report can use a different version name.')}
 };

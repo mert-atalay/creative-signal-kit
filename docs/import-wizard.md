@@ -5,7 +5,7 @@ Open the [offline import wizard](../examples/import.html) in your browser after 
 ## Try two ads
 
 1. Click **Try sample**, then **Choose columns**. The eight source columns map automatically. The fictional reporting details are already filled in.
-2. Choose **Map versions**. Each source ID has one delivery alias and one revision. Check the two matches and select **Review totals**.
+2. Choose **Map versions**. Each source ID has one nickname and one version. Check the two matches and select **Review totals**.
 3. Check for **14 daily rows**, **USD 599.94** in spend, **49,995 impressions**, **887 outbound clicks**, **110 inquiries** and **62 qualified inquiries**. These are the `field` and `detail` ads in the [fictional export](../examples/board/delivery.csv) from 20–26 April 2026, reported through 2 May.
 4. Confirm the reconciliation and download the file. Put it in a private folder separate from real work. From the [installed project](commands.md#install-the-cli), use a fresh output path.
 
@@ -25,7 +25,7 @@ Use **Download blank CSV** for a starting template or **Download sample CSV** to
 
 Use one workspace, platform, account alias, currency, objective, reporting timezone, attribution policy and cutoff per file. Use the objective from your brief. The cutoff is the last date your report covers. Choose a stable identifier for your actual attribution rules, such as `click7-v1` for a seven-day click policy. Change the ID when the policy changes.
 
-**3. Versions.** For each source ad, enter a stable local delivery alias and the exact `revision_id` from your batch. The alias identifies where that version ran. Keep a private crosswalk and reuse each alias on later exports. A different ad running the same creative needs its own alias. For example, two ads might use `west-run-a` and `west-run-b` while both refer to `detail`. Source IDs stay in the tab. Only validated local fields go into the CSV.
+**3. Versions.** For each source ad, enter a nickname and the exact `revision_id` from your batch. The nickname is the delivery alias in the file. It says where that version ran. Keep a private crosswalk and reuse each alias on later exports. A different ad running the same creative needs its own alias. For example, two ads might use `west-run-a` and `west-run-b` while both refer to `detail`. Source IDs stay in the tab. Only validated local fields go into the CSV.
 
 If a version is unresolved, tick **Version unknown**. Its spend stays visible for reconciliation and the CSV keeps the row with a blank revision. Resolve it before using automated history. The learning inbox requires a verified assignment on every row.
 
@@ -43,7 +43,7 @@ Keep a stable assignment over time. When an ad is reused for a different audienc
 | Check | Correction |
 |---|---|
 | Date range instead of daily rows | Use YYYY-MM-DD. When present, reporting start and end must equal the same delivery day. |
-| Amounts or counts | Use plain decimal spend without symbols or grouping separators, and whole counts. Keep known zeroes. |
+| Amounts or counts | Use plain decimal spend without symbols or grouping separators, and whole counts. Keep known zeroes. If a cell for spend, impressions or outbound clicks is empty, look up that day in your ad account. Type 0 only if it shows none. |
 | Duplicate ad and day | Remove duplicates or reconcile split rows before loading. The wizard rejects even exact repeats. |
 | Mixed reporting details | Split by scope. The wizard can check only recognized columns. Verify any custom fields against your original report. |
 | Unknown or incompatible ID | Check the workspace and objective. Split new drafts from existing assignments. Use lowercase local IDs beginning with a letter, then letters, digits, underscores or hyphens, up to 71 characters. |

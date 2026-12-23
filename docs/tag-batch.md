@@ -1,6 +1,6 @@
 # Tag a portfolio without sending the whole folder
 
-Use `tag-batch` to add observations to untagged ads. Each request contains **one creative revision**. The default command prepares every eligible request locally and prints a checklist. It sends nothing, creates no files and requires no key.
+Use `tag-batch` to add observations to untagged ads with your own Gemini API key. Without a key, [let an assistant label them](vision.md#let-an-assistant-label-many-ads). Each request contains **one creative revision**. The default command prepares every eligible request locally and prints a checklist. It sends nothing, creates no files and requires no key.
 
 The model receives the supplied copy, CTA, allowed tag values and original files. It never sees performance or the intended label. The optional `--share-glossary` flag includes all customer questions and `--share-labels` includes the complete theme and audience label dictionaries. Check their contents before allowing either. A changed option requires a fresh confirmation.
 

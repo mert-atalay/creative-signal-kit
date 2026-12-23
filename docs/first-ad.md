@@ -42,7 +42,7 @@ Open `private/result/board.html`. Select the ad title to check daily results, th
 
 For two images, use the [guided campaign](first-campaign.md). For a raw daily export, start with [column mapping](import-wizard.md).
 
-1. Open `examples/start.html` locally, set up your brand and download the answers. Save them as `private/answers.json`. If you already have a [workspace](onboarding.md), skip the first command.
+1. Open `examples/start.html` locally, choose **Make a new ad**, set up your brand and download the answers. Save them as `private/answers.json`. If you already have a [workspace](onboarding.md), skip the first command. Until the ad exists, all you need is `private/my-brand/brief.html`. Hand that page to whoever designs it, then come back with the finished picture.
 2. Replace the example dimensions, safe areas, claims and review rules with verified ones. Give the ad a unique `revision_id` in `private/my-brand/brief.json`. Check its destination, placement, objective and market. The command asks for missing headline and post text in a generated starter brief.
 3. Confirm rights only if you have the documentation. Press Enter to keep the picture out of the report or supply `--no-preview`. Restricted files cannot be embedded. A local preview never authorizes an external upload.
 

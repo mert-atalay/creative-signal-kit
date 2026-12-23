@@ -27,31 +27,34 @@ This also processes completed exports in the inbox. Check the result and the ref
 | Edit | Effect |
 |---|---|
 | Update `voice` in `brand.json` | New writing requests use the revised voice. Earlier results and decisions remain available. |
+| Add or change `palette` in `brand.json` | New drafts use the colours. In a workspace from before 1.3.0, run `learn sync` once before the edit. |
 | Correct or translate `audience_labels` or `theme_labels` | Keep the underlying audience and theme IDs and meanings unchanged. The kit cannot tell whether a translation is accurate. |
 | Choose a different primary metric in `workspace.json` | The dashboard uses that metric. Previous test guidance stays scoped to its original metric. Use the original metric to review an outcome. |
 
-Regenerate any forms and reports you still need. The original HTML files are snapshots. Choose unused filenames for new exports.
+Then build the workspace’s pages again. `learn sync` does this too.
 
 ```sh
-python kit.py --workspace private/my-brand status --html private/updated-settings.html
-python kit.py --workspace private/my-brand campaign-form --output private/updated-campaign.html
+python kit.py --workspace private/my-brand pages
 python kit.py --workspace private/my-brand learn sync
 ```
 
+A workspace from before 1.3.0 gets its new pages the same way: next steps on `index.html`, `brief.html` for a designer and `import.html` for results. Your earlier pages are kept in `earlier-pages`. A campaign file you saved before that still works if you haven’t changed your settings since. A file from the new form also works after the edits in the table above. To choose what the first button does, add `"start_with": "new_ad"` or `"start_with": "compare_ads"` to `workspace.json`.
+
+Boards, portfolios and reviews are snapshots. Make a new one under an unused name if you still need it.
+
 ## Start a new version for a changed policy
 
-Use a new workspace for changes to IDs, the meaning of a need or label, claims, destinations, placement rules, thresholds, the taxonomy or other brand settings. Finish these settings **before the first sync or draft**.
+Use a new workspace for changes to IDs, the meaning of a need or label, claims, destinations, placement rules, thresholds, the taxonomy or other brand settings. Finish these settings **before your first results or generated draft**. Until then, you can still change them in the same workspace.
 
 1. Preserve the old workspace, database and source files. Keep the watcher stopped until you have chosen the intended inbox.
 2. Save reviewed [onboarding answers](onboarding.md) with a distinct workspace ID. Use a fresh directory.
-3. Apply any custom policies, taxonomies and review criteria to the new files. Regenerate the campaign form after editing. Check the local overview and test the setup.
+3. Apply any custom policies, taxonomies and review criteria to the new files. Build the pages again after editing. Check the start page and test the setup.
 4. Supply only [verified inputs](first-campaign.md) prepared for the new workspace. Reassess applicability before reusing any earlier conclusion. Replaying data does not transfer study decisions.
 
 ```sh
 python kit.py onboard private/my-brand-v2 --answers private/answers-v2.json
 # Finish changes to the new files before continuing.
-python kit.py --workspace private/my-brand-v2 status --html private/settings-v2.html
-python kit.py --workspace private/my-brand-v2 campaign-form --output private/campaign-v2.html
+python kit.py --workspace private/my-brand-v2 pages
 python kit.py --workspace private/my-brand-v2 learn sync
 ```
 

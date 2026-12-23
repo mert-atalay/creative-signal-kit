@@ -7,21 +7,24 @@ from .metrics import _day
 
 
 def ineligibility(u, sc, metric, day, hints):
-    """Reasons a measurement cannot be evidence. A volume can still be reported."""
+    """Why a measurement cannot be evidence yet. A volume can still be reported.
+
+    Returns what someone has to do, then what only more results can settle.
+    """
     totals = sc["totals"]
-    reasons = []
+    reasons, waiting = [], []
     if u["status"] not in ("active", "recent"):
         reasons.append("Use a verified active or recently ended ad.")
     if u["completeness"] != "full" or "missing_digest" in u["flags"]:
-        reasons.append("Bind all the original media to this exact ad version.")
+        reasons.append("Add every original picture or video of this ad version.")
     if sc["objective"] != u["intent"]["objective"]:
         reasons.append("Check the objective against the brief.")
     if not u["inventory_verified"]:
         reasons.append(
-            "Check coverage against the live inventory, then run verify-inventory."
+            "Confirm your list holds every ad that ran, then run verify-inventory."
         )
     if u["rights"] != "documented":
-        reasons.append("Verify rights for every file.")
+        reasons.append("Confirm the rights for every picture or video.")
     if u["claim_review"] != "confirmed":
         reasons.append("Have a reviewer check the copy and claims.")
     if "needs_evidence_reaudit" in u["flags"]:
@@ -37,20 +40,20 @@ def ineligibility(u, sc, metric, day, hints):
     if day - _day(u["batch_as_of"][:10]) > timedelta(days=30):
         reasons.append("Review the inventory again. Its snapshot is over 30 days old.")
     if totals["days"] < 7:
-        reasons.append(f"{totals['days']} of 7 required days reported.")
+        waiting.append(f"{totals['days']} of 7 required days reported.")
     if totals["impressions"] < 1000:
-        reasons.append(f"{totals['impressions']} of 1,000 required impressions.")
-    if totals[metric] is None:
+        waiting.append(f"{totals['impressions']} of 1,000 required impressions.")
+    needed = hints[metric][1] if metric in hints else metric
+    seen = totals[needed]
+    if metric in hints and seen is not None and seen < 10:
+        waiting.append(f"{seen} of 10 required {needed.replace('_', ' ')}.")
+    elif totals[metric] is None:
         reasons.append(
             f"{metric.replace('_', ' ').capitalize()} is unavailable. Check the underlying counts."
         )
-    elif metric in hints:
-        denom = hints[metric][1]
-        if totals[denom] is None or totals[denom] < 10:
-            reasons.append(f"At least 10 {denom.replace('_', ' ')} are required.")
     if any(u["feedback"].get(k) for k in ("incorrect", "request_review", "irrelevant")):
         reasons.append("Resolve the reviewer flag before reuse.")
-    return reasons
+    return reasons, waiting
 
 
 def readiness_report(snap):
@@ -64,23 +67,28 @@ def readiness_report(snap):
         need = _label(u, "need")
         note = ""
         if not need:
-            note = (
-                "For draft guidance, label the customer need from evidence in the ad."
-            )
+            note = "Label the customer question this ad answers."
         elif need != u["intent"]["need"]:
-            note = "The observed need differs from the brief. Review both before reuse."
+            note = "The ad answers a different question than its brief. Check both before reuse."
         for sc in u["scopes"] or [None]:
-            reasons = (
+            reasons, waiting = (
                 ineligibility(u, sc, metric, day, HINTS)
                 if sc
-                else ["Match daily results to this revision ID."]
+                else (["Match daily results to this ad version."], [])
             )
-            row = dict(revision=u["revision_id"], reasons=reasons, memory=note)
+            row = dict(
+                revision=u["revision_id"],
+                reasons=reasons,
+                waiting=waiting,
+                # No more results will come, so waiting won't help.
+                ended=u["status"] == "recent",
+                memory=note,
+            )
             result.append(row)
             if not sc:
                 continue
             row["scope"] = measurement_scope(sc)
-            if reasons or metric not in HINTS:
+            if reasons or waiting or metric not in HINTS:
                 continue
             key = (
                 u["location_id"],
@@ -96,10 +104,10 @@ def readiness_report(snap):
         for row, _, _ in group:
             if len(concepts) < 2:
                 row["reasons"].append(
-                    "Add a different concept with the same market, placement, format and reporting scope."
+                    "Add a different ad idea with the same market, placement, format and reporting scope."
                 )
             elif len(values) < 2:
-                row["reasons"].append(
+                row["waiting"].append(
                     "The measured values are tied. There is no stronger reference."
                 )
     return {"reporting_only": metric not in HINTS, "checks": result}

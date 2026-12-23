@@ -165,7 +165,7 @@ class VisionExample(TestCase):
         ]
         self.assertEqual(len(page), 5)
         self.assertEqual(page, readme)
-        self.assertEqual([r[2] for r in page[1:]], ["No", "No", "No", "Yes"])
+        self.assertEqual([r[2] for r in page[1:]], ["No"] * 4)
         # Both lists lead to the same four places.
         self.assertEqual(
             [

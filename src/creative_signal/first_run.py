@@ -14,7 +14,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from . import __version__
-from .board import board
+from .board import board, snapshot
 from .contracts import ROOT
 from .dashboard import render
 from .intake import now, prepare, save
@@ -92,7 +92,7 @@ def first_ad(brand, tax, spec, image, output, preview, workspace=None, *, hints=
         "revision": spec["revision_id"],
         "market": spec["location_id"],
         "local_preview": preview,
-        "next": "Open review.html. Match delivery only after verifying which version ran.",
+        "next": "Open review.html to see what to fix. Once the ad has results, use draft.json in Import results and run match.",
         "network": False,
     }
 
@@ -104,6 +104,18 @@ def _csv(rows, timezone):
     for row in rows:
         writer.writerow({**row, "timezone": timezone})
     return out.getvalue()
+
+
+def _labels(units):
+    """Numbers don't show whether an ad has labels, so say it before anything is saved."""
+    done = sum(bool(u["vision"]) for u in units)
+    text = f"{done} of {len(units)} ads have labels."
+    if done < len(units):
+        text += (
+            " Without labels you can only compare numbers. To add them, see"
+            " docs/vision.md. Then match the labelled file into a new folder."
+        )
+    return text
 
 
 def match_delivery(
@@ -213,8 +225,9 @@ def match_delivery(
             **plan,
             "valid": False,
             "saved": False,
-            "next": "Check revision_id against the draft. No rows matched eligible ads.",
+            "next": "No results belong to these ads. Use the same version name (revision_id) in the CSV and in the draft.",
         }
+    labels = _labels([by_id[rev] for rev in last])
     data = _csv(matched, timezone)
     # No confirmation can be reused if the file contents, rules, or joins change.
     digest = hashlib.sha256(
@@ -229,20 +242,6 @@ def match_delivery(
             ]
         ).encode()
     ).hexdigest()[:16]
-    if not confirm:
-        return {
-            **plan,
-            "saved": False,
-            "confirmation": digest,
-            "next": "Verify each ad, use, market, date range and status against delivery records. "
-            "Only if correct, repeat with --confirm "
-            + digest
-            + ". Excluded rows will stay out.",
-        }
-    check(
-        confirm == digest,
-        "Inputs changed or confirmation does not match. Preview the mapping again.",
-    )
     verified = copy.deepcopy(batch)
     verified.update(
         as_of=stamp,
@@ -254,7 +253,25 @@ def match_delivery(
         u.update(status=status, last_delivery=str(last[u["revision_id"]]))
     # The board reads the same normalized rows the operator reviewed, never a
     # second read of a mutable source file. The original draft remains a draft.
-
+    with tempfile.TemporaryDirectory() as directory:
+        scoped = Path(directory) / "delivery.csv"
+        save(scoped, data)
+        # Name a picture that can't be shown now, not after the confirmation.
+        snapshot(brand, tax, verified, scoped, previews, known=units)
+    if not confirm:
+        return {
+            **plan,
+            "saved": False,
+            "labels": labels,
+            "confirmation": digest,
+            "next": "Nothing is saved yet. Check the ads, market, dates, spend and status in "
+            f"your ad account. If they're right, run the same command again with --confirm {digest}. "
+            "Excluded rows stay out.",
+        }
+    check(
+        confirm == digest,
+        "Inputs changed or confirmation does not match. Preview the mapping again.",
+    )
     with tempfile.TemporaryDirectory() as directory:
         scoped = Path(directory) / "delivery.csv"
         save(scoped, data)
@@ -290,7 +307,8 @@ def match_delivery(
         "matched_rows": len(matched),
         "matched_spend": _totals(matched)["spend"] if matched else "0",
         "excluded_rows": len(excluded),
-        "next": "Open board.html and reconcile the totals against your source.",
+        "labels": labels,
+        "next": "Open board.html and compare the totals with your ad account.",
         "network": False,
         "approval": False,
     }

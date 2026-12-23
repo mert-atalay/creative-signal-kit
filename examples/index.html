@@ -335,7 +335,8 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
       <div>
         <button class="open" id="copy">Copy the prompt</button>
         <p id="copied" role="status"></p>
-        <p>No API key and nothing to install. Your picture goes to the AI you choose, so use an ad you’re allowed to share.</p>
+        <p>No API key and nothing to install. Your picture and its words go to the AI you choose, so use an ad you’re allowed to share.</p>
+        <p>To keep the labels, use the prompt in the kit’s two-ad form instead. Paste the answer back, and the form checks its quotes against your ad. <a href="campaign.html">See the form with a made-up brand</a>.</p>
         <details id="prompt-box"><summary>Read the prompt first</summary>
           <textarea id="prompt" rows="12" readonly spellcheck="false" aria-label="Prompt to copy">Look at the ad in my picture and tell me what is in it. Don't guess how well it did.
 
@@ -404,10 +405,11 @@ Button:
         <tr><th scope="row"><a href="#check">Check if a winner is real</a></th><td>Spend and leads for two ads</td><td>No</td></tr>
         <tr><th scope="row"><a href="#own-ad">See what’s in an ad</a></th><td>The ad’s picture, and an AI chat that takes pictures, such as Claude or ChatGPT</td><td>No</td></tr>
         <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/first-campaign.md">Compare your ads side by side</a></th><td>Your ads’ pictures and words, a CSV of their daily results, and the kit on your computer</td><td>No</td></tr>
-        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/tag-batch.md">Label many ads automatically</a></th><td>Your ads’ pictures and words, the kit on your computer, and a Gemini API key</td><td>Yes</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/vision.md#four-ways-to-run-it">Label many ads</a></th><td>Your ads’ pictures and words, the kit on your computer, and a coding assistant such as Claude Code or Codex</td><td>No</td></tr>
       </tbody>
     </table>
-    <p>For the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant such as Claude Code or Codex to do it. The Gemini route hasn’t been tried with a real Gemini account yet, only with simulated replies.</p>
+    <p>For the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant to do it. You can also label ads with your own Gemini API key. That route hasn’t been tried with a real Gemini account yet, only with simulated replies.</p>
+    <p><strong>Want your results straight from Meta?</strong> You need your own Meta developer access, and the kit’s reader takes one ad at a time. Or connect Meta’s official connector (MCP) to your AI app. Your AI plan has to allow custom connectors, and not every ad account has it yet. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/meta.md">See each way and its limits</a>.</p>
   </section>
   <section class="learning" aria-labelledby="brief">
     <div>

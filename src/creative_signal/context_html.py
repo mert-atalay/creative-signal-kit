@@ -6,7 +6,7 @@ from html import escape as e
 
 from .metrics_html import _LOGO, _STYLE
 
-_FIELDS = ("Revision", "Location", "Status", "Need", "Angle", "Feedback", "Scopes")
+_FIELDS = ("Ad version", "Location", "Status", "Need", "Angle", "Feedback", "Scopes")
 _CSS = """
 .grid,.suggestions{display:grid;gap:14px}
 .grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
@@ -89,9 +89,9 @@ def _inventory(rows):
             + "</tr>"
         )
     if not body:
-        return "<p>No revisions match this scope.</p>"
+        return "<p>No ad versions match this scope.</p>"
     return (
-        '<table class="inventory" role="table" aria-label="Evidence by revision">'
+        '<table class="inventory" role="table" aria-label="Evidence by ad version">'
         '<thead role="rowgroup"><tr role="row">'
         + "".join(f'<th scope="col" role="columnheader">{k}</th>' for k in _FIELDS)
         + '</tr></thead><tbody role="rowgroup">'
@@ -176,7 +176,7 @@ def render(s, items):
             )
         out.append("</details></article>")
     out.append(
-        '</div></section><section class="box"><h2>Evidence by revision</h2>'
+        '</div></section><section class="box"><h2>Evidence by ad version</h2>'
         '<p class="intro">Feedback counts reviewer responses. Scopes count distinct reporting groups.</p>'
         + _inventory(s["revisions"])
         + '</section><section class="box"><h2>Decision history</h2>'

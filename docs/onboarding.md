@@ -4,7 +4,7 @@ Start with a decision your team needs to make. For a pottery studio, that might 
 
 ## Pick a setup path
 
-- **Browser.** Open [start.html](../examples/start.html) on your device. Try the fictional case or start blank. The page asks about the business decision, customer, brand rules and first test. The last screen shows what you entered. Download the JSON before closing the tab. There is no autosave, network request or automatic connection. Save the file to a private path and follow the command below.
+- **Browser.** Open [start.html](../examples/start.html) on your device. Try the fictional case or start blank. The page first asks if you’re making a new ad or comparing ads you already ran. Then it asks about your customers, brand rules and first test. The last screen shows what you entered. Download the JSON before closing the tab. There is no autosave, network request or automatic connection. Save the file to a private path and follow the command below.
 - **Conversation.** A writing assistant helps find missing evidence, cluster customer needs, resolve ambiguity and select the test. Provide only material approved for that assistant.
 - **Terminal.** The short interactive CLI collects the core rules. The browser and extended JSON support the richer strategy and source fields.
 
@@ -14,19 +14,19 @@ Start with a decision your team needs to make. For a pottery studio, that might 
 
 Give a model that can read files a clean copy of the repository or the [interview skill](../skills/brand-onboarding/SKILL.md), [example answers](../examples/onboarding.json), [taxonomy](../config/taxonomy.json) and this guide. Start with the prompt below. Share only information approved for that model. Keep private workspaces, exports and access details out of chat.
 
-> Follow skills/brand-onboarding/SKILL.md. Interview me one decision at a time. Help me brainstorm customer questions, distinguish useful tags, and define brand rules and human checks. Recommend the smallest useful reporting setup. Try it against an imaginary ad. Give me a complete answers JSON file for the offline wizard. Leave all integrations disconnected.
+> Follow skills/brand-onboarding/SKILL.md. Ask me first if I’m making a new ad or comparing ads I’ve already run. Interview me one decision at a time. Help me brainstorm customer questions, distinguish useful tags, and define brand rules and human checks. Recommend the smallest useful reporting setup. Try it against an imaginary ad. Show me every answer you took from a document before you use it. Give me a complete answers JSON file for the offline wizard. Leave all integrations disconnected.
 
 This interview works in your usual assistant. No model subscription or API key is required for the local wizard. The kit's optional `write` command runs single drafting tasks.
 
 ## Run the local wizard
 
-After [installing the CLI](../README.md#quick-start), run from the project root. Choose a fresh output directory. To answer directly in the terminal, run
+After [installing the CLI](../README.md#quick-start), run from the project root. If you use uv, type `uv run --locked kit.py` in place of `python kit.py`. Choose a fresh output directory. To answer directly in the terminal, run
 
 ```sh
 python kit.py onboard private/my-brand
 ```
 
-Separate list items with `|`. Enter customer questions like `arrival=Where do I go? | timing=When should I arrive?`. Leave optional prompts blank to skip them.
+Separate list items with `|`. Enter customer questions like `arrival=Where do I go? | timing=When should I arrive?`. Leave optional prompts blank to skip them. Ads are compared by their questions, audiences and themes, so give at least two of each. Three to five questions work well. If a list has only one, the wizard asks once if you want to add more.
 
 For audiences and themes you can enter IDs alone or add display names in your language. For example, `first=初めての方 | returning=常連のお客様` creates two audience tags. A reviewer reads the Japanese names while reports match the IDs.
 
@@ -46,7 +46,11 @@ The command checks the answers before creating the output directory. It reads no
 
 ### Connect your results
 
-Follow [your first campaign](first-campaign.md) to review two ads, then use the [import wizard](import-wizard.md) to map your export columns. Confirm your brand rules before your first draft or sync. To update an existing setup, check [history compatibility](history-upgrades.md) first.
+**Two ads.** Follow [your first campaign](first-campaign.md), then use the [import wizard](import-wizard.md) to map your export columns.
+
+**Many ads.** [Add each ad](portfolio.md#add-your-existing-ads), [let an assistant label them](vision.md#let-an-assistant-label-many-ads), then map one CSV for all of them with the same wizard. The kit has no importer for a whole ad account yet. Its Meta reader takes one ad at a time. [See the ways to get your results from Meta](meta.md).
+
+Confirm your brand rules before your first results. After that, some changes need a new workspace. [See which ones](history-upgrades.md#what-you-can-change-in-place).
 
 **Choose the right measure.** Counts show volume. A test suggestion needs outbound click-through rate, cost per outbound click, cost per inquiry or cost per qualified inquiry. Choose a measure your export supports. You can keep a volume measure as your default and run a separate comparison with `learn sync --metric outbound_ctr_pct` when clicks are the question.
 
@@ -58,9 +62,10 @@ Start from [the core example](../examples/onboarding.json) or [the extended answ
 
 | Key | What to enter |
 | --- | --- |
+| `start_with` | Optional. `new_ad` to brief a new ad, or `compare_ads` to compare ads you already ran. The workspace’s first button follows it. |
 | `workspace_id`, `brand_name` | A local ID and a display name. Use an opaque ID unrelated to a provider account. |
 | `location_id`, `host`, `mark` | The first market ID, lower-case hostname such as `shop.example` and expected mark ID. Omit schemes, paths and parameters. |
-| `voice`, `palette` | Lists of writing directions and six-digit hex colours with a leading `#`. |
+| `voice`, `palette` | Lists of writing directions and six-digit hex colours with a leading `#`. Use `[]` for `palette` if you don’t have colours yet. You can add them later without losing history. |
 | `allowed_ctas`, `forbidden_terms` | Lists of exact actions and disallowed phrases. The first action goes into the brief. Use `[]` if there are no prohibited phrases. |
 | `needs` | Object mapping each need ID to a customer question. |
 | `audiences`, `themes` | Lists of unique situation and message IDs. The kit reserves `unclear` and `inapplicable` across all three tag lists. |
@@ -74,7 +79,7 @@ Start from [the core example](../examples/onboarding.json) or [the extended answ
 
 ### Keep the same IDs across languages
 
-The browser saves the original names and generates short IDs. Changing the order of the names keeps the same IDs. To translate or correct a display name later, edit its value in the existing label map in `brand.json`. Keep the IDs used by previous reports. Only reuse an ID when the meaning stays the same. For an older workspace, [upgrade the ledger](history-upgrades.md) before your first edit. Regenerate the campaign form when the wording changes.
+The browser saves the original names and generates short IDs. Changing the order of the names keeps the same IDs. To translate or correct a display name later, edit its value in the existing label map in `brand.json`. Keep the IDs used by previous reports. Only reuse an ID when the meaning stays the same. For an older workspace, [upgrade the ledger](history-upgrades.md) before your first edit. Run `pages` when the wording changes.
 
 The workspace lists the names and IDs together. The writing packet includes the selected display names. Inspect the packet before sharing it. A label can be sensitive even when the ID looks anonymous.
 
@@ -92,9 +97,17 @@ Use original, maintained materials where possible. A documented policy can infor
 
 ## Review what changed
 
-- **index.html** is your local overview. Open it to check the message, KPI, sources, brand checks and gaps. It is a snapshot. Regenerate it after editing your settings.
+The first four are pages to open. They’re built from the other files, so build them again after you edit your settings. If you changed a page itself, your version is kept in `earlier-pages`. Every other file stays as it is.
+
+```sh
+python kit.py --workspace private/my-brand pages
+```
+
+- **index.html** is where you start. It says what to do next and what’s still open. Once you have results, it also counts how many ads have labels. Below that are the message, sources and brand checks.
+- **brief.html** is one page for whoever designs a new ad. It has the idea, size, colours, voice and approved claims, and says what’s still missing. It leaves out your source notes.
+- **campaign.html** is the form for two ads you already ran.
+- **import.html** turns a daily CSV into results for your ads.
 - **workspace.json** keeps the strategy, local notes, manual reviews and reporting preferences. The live input for a customer question is the selected need in brief.json and its definition in brand.json.
-- **campaign.html** prepares a comparison using the current workspace settings. Regenerate this snapshot after changing them.
 - **brand.json** contains the rules for one market. Verify placement dimensions, safe rectangles and review thresholds before production. The claims register starts empty. Add claims privately only after checking exact wording, evidence reference, expiry and allowed markets.
 - **taxonomy.json** contains the chosen tag set. Compact, Full and Strategy use different versions and some different labels. Compare work tagged with the same version. The kit resolves `$needs`, `$themes` and `$audiences` from the paired brand file. [Generate schemas](workflow.md) to see the actual choices.
 - **brief.json** selects the first draft's intent, destination and CTA. Replace the primary text and headline. Leave rights unknown, the actual mark unset and claims pending until a reviewer has evidence.
@@ -105,7 +118,7 @@ Use original, maintained materials where possible. A documented policy can infor
 ## Use the same setup throughout the kit
 
 ```sh
-python kit.py --workspace private/my-brand status --html private/updated-summary.html
+python kit.py --workspace private/my-brand status
 python kit.py --workspace private/my-brand schemas private/my-brand/schemas
 python kit.py --workspace private/my-brand packet concept-diversification --output private/context.md
 python kit.py --workspace private/my-brand prepare --media private/ad.png --output private/batch.json

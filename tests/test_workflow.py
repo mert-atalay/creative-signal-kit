@@ -46,12 +46,16 @@ class Workflow(TestCase):
     def test_optional_thumbnails(self):
         self.prep()
         out = self.d / "report.html"
-        with self.assertRaises(ValueError):
-            self.cmd("report", self.batch, "--output", out, "--previews", self.image)
         b = json.loads(self.batch.read_text())
+        name = b["units"][0]["revision_id"]
+        reason = f"- Picture 1: The rights of {name} aren't documented in this batch."
+        with self.assertRaisesRegex(ValueError, reason):
+            self.cmd("report", self.batch, "--output", out, "--previews", self.image)
         b["units"][0]["checks"]["rights"] = "documented"
         self.batch.write_text(json.dumps(b))
-        self.cmd("report", self.batch, "--output", out, "--previews", self.image)
+        # The same picture twice is no mistake.
+        twice = [self.image, self.image]
+        self.cmd("report", self.batch, "--output", out, "--previews", *twice)
         self.assertIn('"preview":', out.read_text())
 
     def test_csv_html(self):

@@ -255,7 +255,7 @@ function card(item, i, ceiling) {
   const pic = el(
     'div',
     'picture',
-    u.covers[0] ? photo(u.covers[0], u.headline) : el('span', 'muted', 'No verified cover'),
+    u.covers[0] ? photo(u.covers[0], u.headline) : el('span', 'muted', 'No picture to show'),
   );
   const rank = s.now[metric] == null ? '—' : '#' + String(i + 1).padStart(2, '0');
   pic.append(
@@ -351,7 +351,7 @@ function thumb(u) {
   const first = u.covers.findIndex(Boolean);
   const root = el('div', 'thumb');
   if (first < 0) {
-    root.append(el('div', 'placeholder', 'No preview'));
+    root.append(el('div', 'placeholder', 'No picture'));
     return root;
   }
   let index = first;
@@ -413,6 +413,7 @@ function creativeNotes(item, i, pair) {
     block.append(d);
   }
   if (!count) block.append(note('No supported tags for this version.'));
+  if (u.labelled_by) block.append(note(u.labelled_by));
   body.append(block);
   return body;
 }
@@ -787,7 +788,7 @@ function draw() {
       'div',
       'box',
       el('h2', '', by(key)),
-      note('Each revision contributes to one row. ' + instruction),
+      note('Each ad version counts in one row. ' + instruction),
     );
     area.append(table(entries, key));
     dest.append(area, grid(subset));

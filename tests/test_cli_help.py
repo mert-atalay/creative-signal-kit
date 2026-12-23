@@ -12,9 +12,9 @@ import kit
 CORE = "launch onboard review board learn tag-batch".split()
 ADVANCED = """
 analyze apply-design benchmark calibrate campaign-form consistency context create-ad
-demo doctor embed first-ad first-campaign init inspect labels match packet portfolio
-prepare report schemas status tag validate verify-inventory watch watch-form watch-schema
-write
+demo doctor embed first-ad first-campaign init inspect labels match packet pages
+portfolio prepare report save-labels schemas status tag validate verify-inventory watch
+watch-form watch-schema write
 """.split()
 
 

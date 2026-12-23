@@ -158,6 +158,24 @@ class PluginTests(TestCase):
         self.assertIn(f"/plugin install {NAME}@{MARKET}", guide)
         self.assertIn(f"codex plugin add {NAME}@{MARKET}", guide)
 
+    def test_setup_asks_what_people_want_and_have_before_it_creates_anything(self):
+        start = header(SKILLS / "start/SKILL.md")[2]
+        interview = header(SKILLS / "brand-onboarding/SKILL.md")[2]
+        for body in (start, interview):
+            with self.subTest(body[:40]):
+                self.assertIn("new ad, or comparing ads you’ve already run?", body)
+                self.assertRegex(
+                    body, r"Never (ask for|request) credentials, account IDs"
+                )
+                self.assertIn("`start_with`", body)
+                self.assertRegex(body, r"wait for a (clear )?yes")
+        # What each route needs, with the limit that surprises people with many ads.
+        self.assertIn("one ad at a time", start)
+        self.assertIn("../../docs/import-wizard.md", start)
+        self.assertIn("../../docs/meta.md", start)
+        self.assertIn("three to five customer questions", interview)
+        self.assertRegex(interview, r"only one (question|item)")
+
     def test_menu_groups_each_canonical_skill_once(self):
         index = (SKILLS / "README.md").read_text(encoding="utf-8")
         guide = (ROOT / "docs/agent-quickstart.md").read_text(encoding="utf-8")

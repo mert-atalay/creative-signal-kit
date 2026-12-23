@@ -8,6 +8,7 @@
 <style>
 :root{--ink:#163a35;--dark:#0d332e;--green:#08624f;--mute:#48675f;--line:#cddbd1;--paper:#fffefa;--lime:#c0f578}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:#f5f5ef;color:var(--ink);margin:0;font:16px/1.46 "Avenir Next","Segoe UI",Helvetica,sans-serif;overflow-wrap:anywhere}
 header{background:var(--dark);color:white}
 header div,main{width:min(92%,1040px);margin:auto}
@@ -18,6 +19,7 @@ header small{color:var(--lime)}
 main{padding:34px 0 64px}
 h1{font:normal clamp(36px,5vw,54px)/1.06 Georgia,serif;letter-spacing:-.048em;margin:8px 0}
 p{margin:6px 0;color:var(--mute)}
+a{color:var(--green)}
 h2{font-size:22px;margin:0;letter-spacing:-.5px}
 #scope{color:var(--ink);font-weight:600}
 #question{max-width:72ch}
@@ -39,10 +41,34 @@ input[type=checkbox]{display:inline-block;min-height:auto;flex-shrink:0;width:18
 details{border-block:1px solid var(--line);padding-bottom:14px;margin-top:17px}
 details p,.hint{font-size:14px}
 img{width:100%;height:174px;object-fit:contain;background:#eff3eb;margin-top:10px;border-radius:7px}
+ol{margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--mute)}
+li{margin-bottom:14px}
+li label{color:var(--ink);margin:0}
+.copy,.anyway{display:block;padding:10px 16px;margin-top:9px}
+.anyway{background:white;color:var(--ink)}
+.anyway:hover{color:white}
+.copied:empty,.found:empty{margin:0}
+.copied,.found{font-size:14px;font-weight:600;color:var(--green)}
+.found.stop{color:#99431b}
+.chat details{border:0;padding:0;margin-top:0}
+.prompt textarea{font-size:14px;line-height:1.5;background:#edf1e8}
+li .which{margin-top:14px}
+.look{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:13px;background:var(--paper);border-bottom:1px solid var(--line);padding:11px 0;margin-top:9px;font-size:14px;line-height:1.4}
+.look img{flex:none;width:112px;height:140px;margin:0}
+.look p{margin:0 0 5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.look b{display:block}
+.ask{border-left:4px solid #d39a3c;padding-left:13px;margin-top:18px}
+.ask.on{border-color:var(--green)}
+.ask label{margin:0}
+.ask .hint{margin:5px 0 0}
+.ask select,.ready summary{scroll-margin-top:200px}
 .end label{margin-top:0}
+.sample{background:#fbf1da;border-left:4px solid #d39a3c;border-radius:8px;padding:12px 15px}
+#labelled{color:var(--ink);font-size:14px;margin:0 0 15px}
+#next{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 #status{font-weight:600;color:#99431b}#status:empty{margin:0}
 code{font-size:.88em}
-pre{background:#edf1e8;padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+pre{background:#edf1e8;padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;user-select:all}
 @media(max-width:730px){#pair{grid-template-columns:1fr}article,.end{padding:17px}main{padding-top:23px}}
 @media(max-width:435px){.fields{grid-template-columns:1fr;gap:0}.end button{width:100%}}
 </style></head>
@@ -51,7 +77,7 @@ pre{background:#edf1e8;padding:14px;border-radius:8px;white-space:pre-wrap;overf
 <main>
 <small id="scope"></small>
 <h1>Compare two ads</h1>
-<p id="question"></p>
+@sample@<p id="question"></p>
 <p>Choose two stills that ran in the same market and placement. Enter the exact copy. Images stay on this device. Up to 25 MB per image, or 15 MB for Gemini tagging.</p>
 <noscript>Enable JavaScript to prepare the campaign or use the prepare command for each file.</noscript>
 <form id="form">
@@ -62,14 +88,32 @@ pre{background:#edf1e8;padding:14px;border-radius:8px;white-space:pre-wrap;overf
 <label>Final image<input name="image" required type="file" accept="image/jpeg,image/png,image/webp"></label>
 <img hidden alt="">
 <div class="fields">
-<label>Ad version ID<input name="revision" autocomplete="off" required maxlength="71" pattern="[a-z][a-z0-9_\-]*" placeholder="intro-v1"></label>
-<label>Concept ID<input name="concept" autocomplete="off" required maxlength="71" pattern="[a-z][a-z0-9_\-]*" placeholder="introduction"></label>
+<label>Name for this version<input name="revision" autocomplete="off" required maxlength="71" pattern="[a-z][a-z0-9_\-]*" title="Use small letters, numbers, - or _. Start with a letter." placeholder="intro-v1"></label>
+<label>Ad idea<input name="concept" autocomplete="off" required maxlength="71" pattern="[a-z][a-z0-9_\-]*" title="Use small letters, numbers, - or _. Start with a letter." placeholder="introduction"></label>
 </div>
-<p class="hint">Use short local names starting with a letter. Reuse the concept ID for variations of one idea.</p>
+<p class="hint">Use short names in small letters, without spaces. If both ads show the same idea, give them the same ad idea.</p>
 <label>Headline<input name="headline" required maxlength="2000"></label>
 <label>Post copy<textarea name="primary" rows="2" required maxlength="2000"></textarea></label>
 <label>Call to action<select name="cta"></select></label>
-<details><summary>Label the message by hand · Optional</summary>
+<details class="chat"><summary>Label it with an AI chat · Optional</summary>
+<ol>
+<li>Copy the prompt. This ad’s words and your lists of audiences, needs and themes are in it.
+<button type="button" class="copy">Copy the prompt</button>
+<p class="copied" role="status"></p>
+<details class="prompt"><summary>Read the prompt first</summary><textarea rows="10" readonly spellcheck="false" aria-label="Prompt to copy"></textarea></details></li>
+<li>Start a new chat for each ad, in an AI app that takes pictures, such as ChatGPT or Claude. Paste the prompt and add the picture. No API key. Both go to that company, so use an ad you’re allowed to share.</li>
+<li><label>Paste the chat’s whole answer here<textarea name="answer" rows="4" maxlength="40000" spellcheck="false"></textarea></label>
+<label class="which" hidden>Which chat was it?<select name="chat"><option value="">Choose one</option></select></label></li>
+</ol>
+<p class="found" role="status"></p>
+<button type="button" class="anyway" hidden>Use it anyway</button>
+<div class="answers" hidden>
+<div class="look"><img hidden alt=""><div><p></p><b></b></div></div>
+<div class="open"></div>
+<details class="ready"><summary></summary><div></div></details>
+</div>
+</details>
+<details class="hand"><summary>Label the message by hand · Optional</summary>
 <p>Leave blank for Gemini tagging later. Only choose labels you can support from the same line of copy.</p>
 <label>Evidence<select name="evidence"><option value="headline">Headline</option><option value="primary">Post copy</option></select></label>
 <label>Which question does the ad actually answer?<select name="need"><option value="">Unclear</option></select></label>
@@ -81,16 +125,18 @@ pre{background:#edf1e8;padding:14px;border-radius:8px;white-space:pre-wrap;overf
 </article>
 </template>
 <div class="end">
+<p id="labelled" role="status"></p>
 <div class="row">
-<label>Ad language code<input name="locale" value="en" pattern="[a-z]{2,3}(\-[A-Za-z0-9]{2,8})*" required placeholder="en"></label>
+<label>Ad language code<input name="locale" value="en" pattern="[a-z]{2,3}(-[A-Za-z0-9]{2,8})*" title="Use a short code, such as en or pt-BR." required placeholder="en"></label>
 <button type="submit">Download campaign file ↓</button></div>
 <p class="hint">Includes ad copy, declared checks and file fingerprints. No image bytes or filenames. Save privately.</p>
 <p id="status" role="alert"></p>
 <div id="next" hidden tabindex="-1">
-<h2>Review the pair</h2>
-<p>Save the download as <code>private/campaign.json</code>. From the project folder, replace the workspace and image paths below. Keep the same image order.</p>
-<pre>python kit.py --workspace private/my-brand first-campaign private/campaign.json --media private/a.png private/b.png --output private/pair</pre>
-<p>Open <code>private/pair/review.html</code>. Then open <code>examples/import.html</code> and use <code>private/pair/draft.json</code> to map your results. See <code>docs/first-campaign.md</code> for the next steps.</p>
+<h2>What to do next</h2>
+<p>Save the download as <code>private/campaign.json</code>. In the kit folder, run this with your own picture names, in the same order as above.</p>
+<pre>python kit.py --workspace @folder@ first-campaign private/campaign.json --media private/a.png private/b.png --output private/pair</pre>
+<p class="hint">If you use uv, type <code>uv run --locked kit.py</code> in place of <code>python kit.py</code>.</p>
+<p>Open <code>private/pair/review.html</code> to see what to fix. Then open <a href="@results@" target="_blank" rel="noopener">Import results</a> and use <code>private/pair/draft.json</code> to match your results. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/first-campaign.md" target="_blank" rel="noopener">Read the full guide</a></p>
 </div></div>
 </form></main>
 <script type="application/json" id="settings">@config@</script>
@@ -101,15 +147,146 @@ const cfg=JSON.parse($('settings').textContent);
 $('scope').textContent=[cfg.brand,cfg.market,cfg.placement,cfg.objective].join(' · ');
 $('question').textContent='Your brief · '+cfg.question+'  ·  '+cfg.host;
 const field=(node,name)=>node.querySelector('[name="'+name+'"]');
+const words=['headline','primary','cta'];
+@chat@
+// One ad's answer from an AI chat. chatLabels decides what counts. This part shows it.
+function chatPart(card,title){
+ const part=card.querySelector('.chat'),hand=card.querySelector('.hand'),answer=field(card,'answer'),chat=field(card,'chat');
+ const prompt=part.querySelector('.prompt textarea'),copied=part.querySelector('.copied'),found=part.querySelector('.found');
+ const anyway=part.querySelector('.anyway'),all=cfg.questions.length;
+ const byHand=['need','hook','confidence'].map(name=>field(card,name));
+ let rows=[],picks={},status='empty',twice=[],other=null,seen='';
+ const list=items=>items.length>1?items.slice(0,-1).join(', ')+' and '+items.at(-1):String(items[0]);
+ const add=(node,tag,text)=>{const child=document.createElement(tag);child.textContent=text;node.append(child);return child;};
+ function why(row){
+  const said='The chat said “'+row.said+'”';
+  return {
+   ready:row.sure+'% sure.',
+   unsure:said+', but was only '+row.sure+'% sure.',
+   unlisted:said+'. That isn’t on your list.',
+   misquoted:said+', but quotes words that aren’t in the headline, post copy or button. Are they in the picture?',
+   unsourced:said+(!row.where?', but not where it saw that.':row.field==='headline_tactic'?', but not about this ad’s headline.'
+    :', but what it points to doesn’t show that.'),
+   unrated:said+', but gave no clear percentage.',
+   unclear:'The chat couldn’t tell.',
+   missing:'The answer skips this question.',
+  }[row.state];
+ }
+ function tell(note){
+  const used=rows.filter(row=>row.field in picks?picks[row.field]:row.state==='ready').length;
+  const wrong=rows.filter(row=>row.wrong.length).length,left=all-used;
+  const waiting=!['ready','empty'].includes(status)&&byHand.some(node=>node.value);
+  found.classList.toggle('stop',!['ready','empty'].includes(status));
+  found.textContent=[note,{
+   empty:'',
+   no_words:'Fill in the headline and post copy above first. The answer’s quotes are checked against them.',
+   no_table:'There’s no table of answers in this text. Use the chat’s copy button and paste again.',
+   twice:(twice.length>1?'Questions '+list(twice)+' are':'Question '+twice[0]+' is')+' answered twice. Paste one answer, for this ad only.',
+   other_ad:other?'This answer is for '+other+'. Paste it there, or use it here if you asked about '+title+'.'
+    :'Is this the right ad’s answer? '+(wrong>1?wrong+' answers quote words that aren’t in this ad’s headline, post copy or button. If those words are in the picture, use it anyway.'
+     :'It never quotes this ad’s headline or post copy.'),
+   ready:used+' of '+all+' labels are ready.'
+    +(left?' Look at the ad and pick the other '+left+', or leave '+(left>1?'them':'it')+' out.':''),
+  }[status],waiting&&'To keep the labels you picked by hand, empty this box.'].filter(Boolean).join(' ');
+ }
+ function show(row,place){
+  const block=add(place,'div',''),label=add(block,'label',cfg.questions.find(q=>q.n===row.n).ask),select=add(label,'select','');
+  const own=row.state==='ready'?row.value:'',options=[...cfg.questions.find(q=>q.n===row.n).options];
+  const name=text=>text.charAt(0).toUpperCase()+text.slice(1);
+  if(!own&&row.value)options.sort((a,b)=>(b[0]===row.value)-(a[0]===row.value));
+  select.add(new Option('Leave it out',''));
+  for(const [key,text] of options)select.add(new Option(name(text)+(!own&&key===row.value?' (the chat’s answer)':''),key));
+  select.value=own;
+  const hint=add(block,'p',why(row));
+  if(row.where){add(hint,'br','');hint.append('Where in the ad: '+row.where);}
+  hint.className='hint';hint.id=[title.replace(' ',''),row.field].join('-');
+  select.setAttribute('aria-describedby',hint.id);
+  block.className=own?'ask on':'ask';
+  select.onchange=()=>{
+   if(select.value===own)delete picks[row.field];else picks[row.field]=select.value;
+   block.classList.toggle('on',Boolean(select.value));tell();
+  };
+ }
+ function read(note,sure){
+  const copy=Object.fromEntries(words.map(key=>[key,field(card,key).value.trim()])),given=Boolean(seen=answer.value.trim());
+  prompt.value=cfg.prompt.replaceAll('{ad}',title)+'Text: '+copy.primary+'\nHeadline: '+copy.headline+'\nButton: '+copy.cta+'\n';
+  copied.textContent='';
+  picks={};rows=[];status='empty';
+  if(given&&!(copy.headline&&copy.primary))status='no_words';
+  else if(given)({status,rows,twice,ad:other}=chatLabels.read(answer.value,{...cfg,...copy,ad:title}));
+  if(sure&&status==='other_ad')status='ready';
+  anyway.hidden=status!=='other_ad';
+  // An ad has one set of labels. The ones picked by hand stay until the answer can be used.
+  hand.hidden=status==='ready';
+  if(hand.hidden&&byHand.some(node=>node.value)){
+   for(const node of byHand)node.value='';
+   note='These labels replace the ones you picked by hand.';
+  }
+  part.querySelector('.answers').hidden=part.querySelector('.which').hidden=status!=='ready';
+  part.querySelector('.look p').textContent=copy.primary;
+  part.querySelector('.look b').textContent=copy.headline;
+  const open=part.querySelector('.open'),ready=part.querySelector('.ready');
+  open.replaceChildren();ready.lastElementChild.replaceChildren();
+  if(status==='ready')for(const row of rows)show(row,row.state==='ready'?ready.lastElementChild:open);
+  const count=ready.lastElementChild.children.length;
+  ready.hidden=!count;ready.open=false;
+  ready.firstElementChild.textContent=count>1?'See the '+count+' labels that are ready':'See the label that is ready';
+  tell(note);
+ }
+ part.querySelector('.copy').onclick=async()=>{
+  if(!['headline','primary'].every(key=>field(card,key).reportValidity()))return;
+  let done=true;
+  try{await navigator.clipboard.writeText(prompt.value);}
+  catch{
+   part.querySelector('.prompt').open=true;prompt.focus();prompt.select();
+   done=document.execCommand('copy');
+  }
+  copied.textContent=done?'Copied. Paste it into your chat and add this ad’s picture.':'The prompt is selected. Press Ctrl or Cmd + C to copy it.';
+ };
+ anyway.onclick=()=>{read('',true);chat.focus();};
+ for(const [id,text] of cfg.chats)chat.add(new Option(text,id));
+ // Most people use one chat for both ads.
+ chat.onchange=()=>{for(const other of cards)if(!field(other,'chat').value)field(other,'chat').value=chat.value;};
+ return {
+  read,
+  any(){return status==='ready'&&rows.some(row=>row.field in picks?picks[row.field]:row.state==='ready');},
+  words(){read(Object.keys(picks).length?'You changed the ad’s words, so your picks were cleared.':'');},
+  // A space or an empty line changes nothing, so the picks stay.
+  typed(){if(answer.value.trim()!==seen)read(Object.keys(picks).length?'You changed the chat’s answer, so your picks were cleared.':'');},
+  picture(){if(answer.value){answer.value='';read('You changed the picture, so the chat’s answer was removed.');}},
+  again(){
+   read(answer.value.trim()?'This page was loaded again, so labels you picked yourself are cleared.':'');
+   if(seen)part.open=true;
+  },
+  look(src){const small=part.querySelector('.look img');small.hidden=!src;if(src)small.src=src;},
+  save(){
+   const stop=(input,text)=>{part.open=true;input.focus();throw Error(title+'. '+text);};
+   if(answer.value.trim()!==seen)read();
+   if(!seen)return null;
+   if(status!=='ready')stop(answer,found.textContent);
+   const made=chatLabels.labels(rows,picks);
+   if(!Object.keys(made.labels).length)return null;
+   if(!chat.value)stop(chat,'Choose which chat gave the answer.');
+   return {model:chat.value,...made};
+  },
+ };
+}
+const chats=new Map();
 const cards=['Ad A','Ad B'].map(title=>{
  const card=$('card').content.firstElementChild.cloneNode(true);
  card.querySelector('h2').textContent=title;
  const file=field(card,'image'), img=card.querySelector('img');
+ const chat=chatPart(card,title);
+ chats.set(card,chat);
  file.onchange=()=>{
+   if(img.src)chat.picture();
    field(card,'rights').checked=false;
    field(card,'reviewed').checked=false;
+   showPicture();
+ };
+ function showPicture(){
    if(img.src)URL.revokeObjectURL(img.src);
-   img.hidden=true;
+   img.hidden=true;chat.look();
    const selected=file.files[0], status=card.querySelector('.fileState');
    status.textContent='Choose a still';
    file.setCustomValidity('');
@@ -118,36 +295,56 @@ const cards=['Ad A','Ad B'].map(title=>{
      file.setCustomValidity('Choose a JPEG, WebP or PNG up to 25 MB.');file.reportValidity();return;
    }
    img.alt='Local preview of '+title;
-   img.onload=()=>{img.hidden=false;status.textContent=img.naturalWidth+' × '+img.naturalHeight;};
+   img.onload=()=>{img.hidden=false;chat.look(img.src);status.textContent=img.naturalWidth+' × '+img.naturalHeight;};
    img.onerror=()=>{file.setCustomValidity('Check this image file.');status.textContent='Unreadable image';};
    img.src=URL.createObjectURL(selected);
- };
+ }
  card.addEventListener('input',event=>{
    const key=event.target.name;
-   if(['headline','primary','cta'].includes(key))field(card,'reviewed').checked=false;
+   if(words.includes(key))field(card,'reviewed').checked=false;
+   if(key==='answer')chat.typed();
    if(key==='evidence'||key===field(card,'evidence').value){
      for(const name of ['hook','need','confidence'])field(card,name).value='';
    }
  });
+ // Once a field is finished, so the messages stay still while you type.
+ card.addEventListener('change',event=>{if(words.includes(event.target.name))chat.words();});
  for(const item of cfg.actions)field(card,'cta').add(new Option(item,item));
  for(const [id,s] of Object.entries(cfg.needs))field(card,'need').add(new Option(s,id));
  for(const id of cfg.hooks)field(card,'hook').add(new Option(id.replaceAll('_',' '),id));
+ chat.read();
+ // After Back or a reload the browser fills the fields in again, without telling the page.
+ addEventListener('pageshow',event=>{
+  if(event.persisted)return;
+  if(file.files.length)showPicture();
+  chat.again();countLabels();
+ });
  $('pair').append(card);
  return card;
 });
+// A label set by hand counts once its confidence is chosen.
+const hasLabels=card=>chats.get(card).any()||Boolean((field(card,'need').value||field(card,'hook').value)&&field(card,'confidence').value);
+function countLabels(){
+ const n=cards.filter(hasLabels).length;
+ const text=n+' of 2 ads have labels.'+(n<2?' Without labels you can only compare numbers. Each ad above has two ways to add them, with an AI chat or by hand.':'');
+ if($('labelled').textContent!==text)$('labelled').textContent=text;
+}
+for(const name of ['input','change','click'])$('form').addEventListener(name,countLabels);
+countLabels();
 let edits=0;
 $('form').oninput=()=>{edits++;$('next').hidden=true;$('status').textContent='';};
 async function collect(card){
  const row={};
  for(const f of card.querySelectorAll('input,textarea,select')){
-   if(f.name==='image')continue;
+   if(!f.name||['image','answer','chat'].includes(f.name))continue;
    row[f.name]=f.type==='checkbox'?f.checked:(f.value.trim()||null);
  }
  if(!row.headline||!row.primary)throw Error('Enter both the headline and post copy for each ad.');
  if(row.hook||row.need){
-   if(!row.confidence){card.querySelector('details').open=true;field(card,'confidence').focus();throw Error('Choose your confidence for each labelled ad.');}
+   if(!row.confidence){card.querySelector('.hand').open=true;field(card,'confidence').focus();throw Error('Choose your confidence for each labelled ad.');}
    row.confidence=Number(row.confidence);
  }else row.confidence=null;
+ row.chat=chats.get(card).save();
  const bytes=await field(card,'image').files[0].arrayBuffer();
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  row.digest=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
@@ -155,20 +352,24 @@ async function collect(card){
 }
 $('form').onsubmit=async event=>{
  event.preventDefault();
- const btn=$('form').querySelector('button');
+ const btn=$('form').querySelector('[type=submit]');
  btn.disabled=true;$('status').textContent='';
  try{
   if(!globalThis.crypto?.subtle)throw Error('Open the extracted file in a modern browser to check images locally.');
   const version=edits;
-  const ads=await Promise.all(cards.map(collect));
+  // One at a time, so the first problem keeps the focus.
+  const ads=[];
+  for(const card of cards)ads.push(await collect(card));
   if(edits!==version)throw Error('The inputs changed. Check both ads and download again.');
-  if(ads[0].revision===ads[1].revision)throw Error('Give each ad a unique version ID.');
+  if(ads[0].revision===ads[1].revision)throw Error('Give each ad its own version name.');
+  const [one,two]=cards.map(card=>field(card,'answer').value.trim());
+  if(one&&one===two)throw Error('Both ads have the same answer. Paste each ad’s own answer.');
   const plan={schema:cfg.schema,settings:cfg.settings,locale:field($('form'),'locale').value,ads};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));
   a.download='campaign.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   $('next').hidden=false;$('next').focus();
-  if(ads[0].concept===ads[1].concept)$('status').textContent='Both versions share one concept. You can report on them. Test proposals compare different concepts.';
+  if(ads[0].concept===ads[1].concept)$('status').textContent='Both ads have the same ad idea. You can report on them. Test suggestions compare different ideas.';
  }catch(error){$('status').textContent=error.message;}
  finally{btn.disabled=false;}
 };

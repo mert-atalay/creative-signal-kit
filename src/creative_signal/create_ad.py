@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 
 from . import gemini
 from .contracts import SLUG, TEXT, arr, obj
-from .design import _next_drafts, validate_design
+from .design import _next_drafts, palette, validate_design
 from .intake import now, save
 from .review import check, clean, validate, validate_inventory
 from .workspace import _safe_strings
@@ -260,7 +260,7 @@ def create_ad(
         {
             "schema": "creative-signal/design-v1",
             "brand": brand["brand_name"],
-            "palette": brand["palette"][:10],
+            "palette": palette(brand),
             "drafts": [page],
         }
     )

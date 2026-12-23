@@ -390,7 +390,7 @@ function importRow(r) {
   );
   if (r.status === 'rejected' && r.active !== false)
     body.append(
-      note('Check the source file and its revision IDs. Correct the input before the next import.'),
+      note('Check the source file and the ad version in each row. Correct the input before the next import.'),
     );
   body.append(key(r.source || ''));
   return logRow(
@@ -431,28 +431,53 @@ function showReadiness(visible, noTests) {
   if (area.hidden) return;
   const items=report.checks.filter(item=>inScope({revisions:[item.revision]}));
   if(!items.length) {area.hidden=true;return;}
-  const needsWork=items.filter(item=>item.reasons.length).length;
+  const ads=unique(items.map(item=>item.revision));
+  const who=rows=>{
+    const names=unique(rows.map(row=>row.revision));
+    return names.length===ads.length && ads.length>1 ? 'All '+ads.length+' ads' : names.map(shortName).join(', ');
+  };
+  // One line for each task, however many ads share it.
+  const shared=pick=>{
+    const tasks=new Map();
+    for(const item of items)for(const task of pick(item))tasks.set(task,[...(tasks.get(task)||[]),item]);
+    return [...tasks].sort((a,b)=>b[1].length-a[1].length);
+  };
+  const lines=rows=>nodes('ul','tasks',...rows.map(([title,small])=>nodes('li','',nodes('strong','',title),note(small))));
+  const todo=shared(item=>item.reasons), short=items.filter(item=>item.waiting.length);
+  const waiting=short.filter(item=>!item.ended), ended=short.filter(item=>item.ended);
+  const guide=shared(item=>item.memory ? [item.memory] : []);
   const title=report.reporting_only ? 'Reporting only · Choose a rate or cost to compare ads' :
-    needsWork ? 'Readiness · '+needsWork+' of '+items.length+' checks need attention' :
-    'Readiness · '+count(items.length,'measurement group')+' checked';
+    todo.length ? 'Before you compare · '+count(todo.length,'thing')+' to do' :
+    waiting.length ? 'Still collecting results · '+who(waiting) :
+    ended.length ? 'Ended without enough to compare · '+who(ended) : 'Ready to compare · '+who(items);
   const panel=nodes('details','', nodes('summary','',title));
-  panel.open=noTests && (report.reporting_only || needsWork>0);
+  panel.open=noTests && (report.reporting_only || todo.length+short.length>0);
   if (report.reporting_only) {
     panel.append(text(metric(data.primary_metric)+' measures volume. For a fairer comparison, choose outbound CTR or cost per click, inquiry or qualified inquiry.'));
     panel.append(key('python kit.py --workspace private/my-brand learn sync --metric outbound_ctr_pct'));
     panel.append(note('Replace the workspace path. This command changes the current view. Set primary_metric in workspace.json to use a different metric for future drafts.'));
   }
+  if(todo.length)panel.append(lines(todo.map(([task,rows])=>[task,who(rows)])));
+  const gaps=(rows,title,text)=>{
+    if(rows.length)panel.append(nodes('h3','',title),note(text),
+      lines(rows.map(item=>[join([shortName(item.revision),deliveryGroup(item.scope)]),item.waiting.join(' ')])));
+  };
+  gaps(waiting,'Still collecting results','Nothing to do here. These ads need more days or more people first.');
+  gaps(ended,'Ended without enough to compare','No more results will come for these ads. Run one again if you want to compare it.');
+  if(guide.length)panel.append(nodes('h3','','To guide a new draft'),lines(guide.map(([task,rows])=>[task,who(rows)])));
+  const each=nodes('details','', nodes('summary','','Every check, ad by ad'));
   for(const item of items){
-    const scope=item.scope;
+    const scope=item.scope, reasons=[...item.reasons,...item.waiting];
     const label=join([item.revision,scope && words(scope.platform),scope?.account_ref,deliveryGroup(scope),scope?.currency,
       scope?.attribution,scope?.timezone,scope && stamp(scope.first_day)+' – '+stamp(scope.last_day),scope && 'Through '+stamp(scope.data_through)]);
     const block=nodes('div','record',nodes('strong','',label));
-    if(item.reasons.length) block.append(nodes('ul','',...item.reasons.map(reason=>nodes('li','',reason))));
-    else if(!report.reporting_only)block.append(text('Meets the comparison checks. Only the strongest and weakest distinct concepts in a group are proposed.'));
+    if(reasons.length) block.append(nodes('ul','',...reasons.map(reason=>nodes('li','',reason))));
+    else if(!report.reporting_only)block.append(text('Meets the comparison checks. Only the strongest and weakest ad ideas in a group are suggested.'));
     if(item.memory)block.append(note(item.memory));
-    panel.append(block);
+    each.append(block);
   }
-  panel.append(note('Match market, format, placement, objective, delivery group, account, currency, attribution, dates, time zone and reporting cutoff. Comparisons are ideas to test.'));
+  each.append(note('Match market, format, placement, objective, delivery group, account, currency, attribution, dates, time zone and reporting cutoff. Comparisons are ideas to test.'));
+  panel.append(each);
   area.append(panel);
 }
 
@@ -499,7 +524,7 @@ function draw() {
       count(running.length, 'planned test'),
     ]);
     empty =
-      'No open tests here. Check readiness and previous decisions for this selection.';
+      'No open tests here. See what your ads still need above, or check earlier decisions.';
     if (data.pending_imports) {
       subtitle = metric(data.primary_metric);
       empty = 'Review the rejected files under Imports and run learn sync to resume decisions.';
@@ -660,7 +685,7 @@ $('period').textContent =
   'As of ' +
   stamp(data.as_of) +
   ' · ' +
-  count(data.revisions.length, 'creative revision') +
+  count(data.revisions.length, 'ad version') +
   ' in this snapshot';
 $('footer').textContent = join([data.workspace_id, data.taxonomy_version, data.context_id]);
 initScope('market', (r) => r.location_id || marketOf(r), data.location_filter, 'All markets');

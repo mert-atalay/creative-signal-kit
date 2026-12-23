@@ -17,6 +17,7 @@ def now():
 
 
 def save(path, text):
+    text.encode("utf8")  # Half a character fails here, before there is a file.
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with os.fdopen(

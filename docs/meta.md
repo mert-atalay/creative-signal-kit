@@ -1,15 +1,44 @@
-# Export daily delivery for one Meta ad
+# Get your results from Meta
 
-`tools/meta_export.py` is an optional Python 3.11+ command. It reads daily delivery for **one ad** and checks its account metadata. It writes a new local CSV for [the analysis workflow](analytics.md). It has no write operations against Meta and uses only the Python standard library. The tests use simulated responses. Live access depends on your app, permissions and API version.
+You never have to connect your ad account. A CSV from Ads Manager works for up to 250 ads at a time. Two other ways save you the export, and both have limits.
 
-## Before connecting
+| Way | You need | Limits |
+|---|---|---|
+| **A CSV from Ads Manager** | Access to your ads | You export it yourself each time. [See what to export](import-wizard.md#use-your-own-results). |
+| **[Meta’s connector (MCP)](#use-metas-connector)** in your AI app | The Facebook login that has the ad account, and an AI plan that allows custom connectors. No developer account. | Not every ad account has it yet. It can also create and change ads, so allow read-only use. Your AI app sees the data, and loading it counts towards your AI plan. |
+| **[Your own Meta developer access](#read-one-ad-with-your-own-access)** | A Meta app and a token that can read your ad account | The kit’s reader takes one ad at a time, for up to 31 days. Meta has to approve your app before it can read other people’s ad accounts. |
+
+Each way gives you the same thing, daily rows for each ad. None of them adds your ads’ pictures or words to the kit, so [bring those yourself](first-campaign.md). The facts about Meta come from [its help page for advertisers](https://www.facebook.com/business/help/1456422242197840) and its [developer guide](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authorization), read on 22 December 2026.
+
+## Use Meta’s connector
+
+1. In your AI app, add a custom connector with the address `https://mcp.facebook.com/ads` and sign in with Facebook. [Meta’s help page](https://www.facebook.com/business/help/1456422242197840) covers Claude, ChatGPT and Perplexity.
+2. If your app lets you choose, turn off every tool that creates or changes ads.
+3. Paste this with your own account name, dates and currency.
+
+   > Read my Meta ads for ACCOUNT NAME from START to END. Don’t create, change or pause anything. Make a CSV with one row per ad per day and these columns: Ad ID, Day, Amount spent (USD), Impressions, Outbound clicks. If Meta gives no value, leave the cell empty. Don’t estimate and don’t add total rows. Then tell me the total spend, impressions and outbound clicks.
+
+4. Check those totals against Ads Manager. If a cell is empty, look up that day there and type the number it shows. Type 0 only if it shows none. Meta can leave a number out, and that isn’t always a zero.
+5. Open the file in [Import results](import-wizard.md). It stops at an empty cell and says which one.
+
+To count leads too, name the exact result and the rule, such as “leads within 7 days of a click”, and ask for a column called Inquiries. Meta’s default rule can count more.
+
+You start this connection in your AI app. The kit doesn’t include it, and its tests don’t cover it.
+
+## Read one ad with your own access
+
+`tools/meta_export.py` is an optional Python 3.11+ command. It reads daily delivery for **one ad** and checks its account metadata. It writes a new local CSV for [the analysis workflow](analytics.md). It has no write operations against Meta and uses only the Python standard library. The tests use simulated responses. Live access depends on your app, permissions and API version. For many ads, export a CSV instead.
+
+You need a Meta developer account, an app and a token with `ads_read`. For your own ad account, [standard access is enough](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authorization). A long-lived token from your own login [lasts about 60 days](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/).
+
+### Before connecting
 
 1. Use a token authorized to read the chosen ad's insights and its account's reporting currency and time zone. Supply it as `META_ACCESS_TOKEN` and the numeric ad ID as `META_AD_ID` through your secret manager or a private process environment. Keep both out of arguments, shell history, version control and shared outputs. The tool does not load `.env` files.
 2. Choose an API version supported by your app. Put the version string, including the leading `v`, in `META_API_VERSION` for the shell example below. The command requires `--api-version` explicitly.
 3. In your own records verify the account, objective, ad, creative revision and dates. Use the workspace and revision aliases from your reviewed batch. Pick a stable private alias for the account and a unique usage alias for the ad. Never encode provider IDs in aliases or file names. Map only a period when one known revision and its reported dimensions apply to all delivery. Split at changes. Exclude mixed days and unresolved dynamic combinations.
 4. Choose one to 31 completed account calendar days, inclusive. Pass the account’s exact IANA timezone with <code>--timezone America/Vancouver</code>, for example. Default UTC accepts only verified fixed UTC aliases. If the zone differs, the export stops. The output includes a timezone column.
 
-## Run from the project root
+### Run from the project root
 
 Replace the fictional aliases and dates with the verified mapping. The confirmation flag records your intent for this invocation. The tool cannot infer the creative, placement, location or objective from the requested report.
 
@@ -29,11 +58,11 @@ After a successful export, clear the credentials from your session or exit the t
 python3 kit.py --brand private/brand.json analyze private/batch.json private/delivery.csv --split revision_id
 ```
 
-## Keep the right comparisons together
+### Keep the right comparisons together
 
 Add `--campaign-id spring --adset-id west --comparison-group new-customers` to the command above when those aliases describe this assignment. These are local names. Keep provider IDs and personal details out. A campaign can stand alone, an ad set requires its campaign, and a comparison group can stand alone. Omit these flags for a legacy export. Preserve the same grouping on every refresh of an existing use.
 
-## Resolve a sparse report
+### Resolve a sparse report
 
 By default an omitted field is unknown. The exporter identifies missing dates or missing click fields and stops before saving a CSV. Check the same ad, timezone, dates, reporting window and currency against independent reporting. If verification is unavailable, keep the gap. A lack of activity in a response alone cannot establish zero.
 
@@ -52,13 +81,13 @@ For example, suppose a separate account report confirms zero outbound clicks on 
 
 For an approved reconciliation, the tool writes a private sibling file such as `delivery.zeros.json` with the dates, reason, aliases, source reference, reporting period, currency, timezone and SHA-256 of the completed CSV. The receipt appears first. Keep it with the CSV and protect both. The learning inbox reads the CSV only. An operator-confirmed zero participates in comparisons as a measured zero.
 
-## What crosses the boundary
+### What crosses the boundary
 
 The first HTTPS GET requests the selected ad's Insights with daily increments, the inclusive date range, ad and account keys, currency, spend, impressions and outbound clicks. The second reads the returned account's ID, currency and time zone. Both use the fixed Graph API host and a bearer header. Local aliases, assets, copy and batch files stay local. See Meta's [ad Insights method](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/adobjects/ad.py), [Insights fields](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/adobjects/adsinsights.py) and [account fields](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/adobjects/adaccount.py).
 
 The CSV contains local aliases, daily delivery, account currency, `platform=meta` and `attribution=delivery-only`. Both inquiry fields stay blank. No provider IDs, tokens, raw payloads or pagination links are copied. Treat the CSV as sensitive business data. The `data_through` value is the last requested day covered by the verified export. It is a coverage cutoff, with no guarantee against later corrections.
 
-## When an export stops
+### When an export stops
 
 - An unresolved day, duplicate day, mismatched ad, account, currency or time zone blocks the entire export.
 - A reported day needs a single explicit `outbound_click` action with a numeric count or the exact missing-field confirmation above. A reported zero is valid. All clicks and link clicks cannot substitute for outbound clicks.

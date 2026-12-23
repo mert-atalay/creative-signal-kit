@@ -9,6 +9,7 @@ from hashlib import sha256
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image, ImageOps
 from .contracts import DISPLAY_LABELS, brand_schema, schemas
+from .problems import describe, listed
 from .vision_audit import audit_unit
 from .diversity import signature, explain
 
@@ -18,15 +19,47 @@ def check(condition, reason):
         raise ValueError(reason)
 
 
-def validate(data, schema):
+def faults(data, schema):
+    """Yield one plain sentence for each place where the data breaks the schema."""
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
-    error = next(validator.iter_errors(data), None)
-    if error:
-        raise ValueError(
-            "Contract violation ("
-            + str(error.validator)
-            + "). Check against the generated schema locally."
+    for error in validator.iter_errors(data):
+        yield describe(error, data, schema)
+
+
+def validate(data, schema):
+    fault = next(faults(data, schema), None)
+    if fault:
+        raise ValueError(fault)
+
+
+def picture_problem(digest, units, page=""):
+    """Why a page can't show this picture. Give the ad's name, never the file's."""
+    uses = [(u, p) for u in units for p in u["parts"] if p["sha256"] == digest]
+    if not uses:
+        return "It isn't a picture of an ad in this batch. Use the exact file."
+    if all(part["media"] != "image" for _, part in uses):
+        return "It's a video. Only still pictures are shown."
+    cleared = [u for u, _ in uses if u["checks"]["rights"] == "documented"]
+    names = list(
+        dict.fromkeys(u["revision_id"] for u in cleared or [u for u, _ in uses])
+    )
+    if not cleared:
+        return (
+            f"The rights of {listed(names)} aren't documented in this batch. Only a"
+            " picture with documented rights is shown."
         )
+    return (
+        f"{listed(names)} {'isn' if len(names) == 1 else 'aren'}'t on this page. {page}"
+    )
+
+
+def refuse(pictures):
+    """Name every picture that has to go at once, so nobody fixes them one by one."""
+    first = (
+        "Some pictures can't be on this page. Fix the reason, or leave them out of"
+        " --previews:"
+    )
+    check(not pictures, "\n- ".join([first, *pictures]))
 
 
 def ts(s):
@@ -93,10 +126,10 @@ def policy(brand):
         )
 
 
-def timing(x, part, required=False):
+def timing(x, part, place, required=False):
     a, b = x["start_ms"], x["end_ms"]
     if a is None and b is None:
-        check(not required, "Expected a video interval")
+        check(not required, f"{place}: a video needs start_ms and end_ms.")
     else:
         check(
             part
@@ -104,7 +137,8 @@ def timing(x, part, required=False):
             and a is not None
             and b is not None
             and a < b <= part["duration_ms"],
-            "Bad interval",
+            f"{place}: start_ms and end_ms should be inside a video."
+            " A picture has neither.",
         )
 
 
@@ -131,9 +165,9 @@ def verify_unit(u, now):
     )
     for p in parts.values():
         check((p["duration_ms"] is None) == (p["media"] == "image"), "Invalid duration")
-        for r in p["regions"]:
+        for n, r in enumerate(p["regions"], 1):
             check(box_ok(r["box"]), "Empty or reversed region")
-            timing(r, p)
+            timing(r, p, f"parts {p['part']}, regions {n}")
     for v in u["vectors"].values():
         if v:
             check(math.hypot(*v["values"]) > 0, "Zero vector")
@@ -142,36 +176,51 @@ def verify_unit(u, now):
         return
     check(ts(vision["observed_at"]) <= now, "Future observation")
     anchors = {}
-    for e in vision["evidence"]:
-        check(e["id"] not in anchors, "Evidence IDs must be unique")
+    for i, e in enumerate(vision["evidence"], 1):
+        place, source = f"evidence {i}", e["source"]
+        check(e["id"] not in anchors, "evidence: two entries have the same id.")
         anchors[e["id"]] = e
         p = parts.get(e["part"])
-        check(e["part"] is None or p, "Unknown evidence part")
-        local = e["source"] in ("pixels", "ocr", "speech", "sound")
-        check(bool(p) == local, "Evidence has wrong scope")
+        check(e["part"] is None or p, f"{place}: this ad has no part {e['part']}.")
+        if source in ("pixels", "ocr", "speech", "sound"):
+            check(p, f"{place}: {source} needs a part number.")
+        else:
+            check(
+                not p,
+                f"{place}: {source} belongs to the whole ad. Use null for its part.",
+            )
         if e["box"] is not None:
             check(
-                e["source"] in ("pixels", "ocr") and box_ok(e["box"]),
-                "Invalid evidence bounds",
+                source in ("pixels", "ocr") and box_ok(e["box"]),
+                f"{place}: only pixels and ocr have a box, as left, top, right, bottom.",
             )
-        if e["source"] in ("speech", "sound"):
-            check(p["media"] == "video", "No track on image")
-        timing(e, p, bool(p and p["media"] == "video"))
+        if source in ("speech", "sound"):
+            check(p["media"] == "video", f"{place}: {source} needs a video.")
+        timing(e, p, place, bool(p and p["media"] == "video"))
 
-    def verify_tags(tags, seg=None):
-        for x in tags.values():
-            evidence = x["evidence_ids"]
+    def verify_tags(tags, where, seg=None):
+        for name, x in tags.items():
+            place, evidence = f"{where}, {name}", x["evidence_ids"]
             if x["value"] in ["unclear", "inapplicable"]:
-                check(x["confidence"] is None, "Do not rate abstentions")
+                check(
+                    x["confidence"] is None,
+                    f"{place}: use null for the confidence of unclear or inapplicable.",
+                )
             else:
-                check(evidence and x["confidence"] is not None, "Unsubstantiated tag")
+                check(
+                    evidence and x["confidence"] is not None,
+                    f"{place}: give evidence_ids and confidence, or use unclear.",
+                )
             for k in evidence:
                 e = anchors.get(k)
-                check(e is not None, "Missing evidence")
+                check(
+                    e is not None,
+                    f"{place}: evidence_ids has an id that isn't in evidence.",
+                )
                 if seg:
                     check(
                         e["part"] == seg["part"] and e["source"] in ("pixels", "ocr"),
-                        "Frame tags require visible evidence in that part",
+                        f"{place}: point to pixels or ocr in the same part.",
                     )
                     if seg["start_ms"] is not None:
                         check(
@@ -179,34 +228,39 @@ def verify_unit(u, now):
                             <= e["start_ms"]
                             < e["end_ms"]
                             <= seg["end_ms"],
-                            "Evidence outside segment",
+                            f"{place}: this evidence is outside the segment's time.",
                         )
 
     last = {}
     prev = 0
-    for seg in vision["segments"]:
-        n = seg["part"]
+    for i, seg in enumerate(vision["segments"], 1):
+        place, n = f"segments {i}", seg["part"]
         p = parts.get(n)
-        check(p and n >= prev, "Unknown or unordered segment")
+        check(n is not None, f"{place} needs a part number.")
+        check(p, f"{place}: this ad has no part {n}.")
+        check(n >= prev, f"{place}: list the parts in their order in the ad.")
         prev = n
-        timing(seg, p, p["media"] == "video")
+        timing(seg, p, place, p["media"] == "video")
         check(
             n not in last or (p["media"] == "video" and last[n] <= seg["start_ms"]),
-            "Duplicate or overlapping segments",
+            f"{place}: a picture has one entry, and those of a video can't overlap.",
         )
         last[n] = seg["end_ms"]
-        verify_tags(seg["tags"], seg)
+        verify_tags(seg["tags"], f"{place}, tags", seg)
     if u["completeness"] == "full":
-        check(set(last) == set(parts), "Missing card analysis")
+        check(
+            set(last) == set(parts), "segments: every picture or clip needs an entry."
+        )
     else:
         check(
             all(
                 x["value"] in ["unclear", "inapplicable"]
                 for x in vision["axes"].values()
             ),
-            "Partial media cannot support whole-unit labels",
+            "axes: only part of this ad is here, so labels for the whole ad should be"
+            " unclear.",
         )
-    verify_tags(vision["axes"])
+    verify_tags(vision["axes"], "axes")
 
 
 def current(batch, brand):
@@ -365,7 +419,7 @@ def findings(u, brand, batch, ready, peers):
         add(
             "Refine",
             "logo_bounds",
-            "Locate the required mark before judging its placement.",
+            "Check that your logo is in the picture and easy to see.",
         )
     if not ready:
         add(
@@ -397,7 +451,7 @@ def findings(u, brand, batch, ready, peers):
         add(
             "Hold" if u["checks"]["mark"] else "Refine",
             "brand",
-            "Check the source artwork against the location lockup.",
+            "Compare the logo with your brand’s official version.",
         )
     for k, expected, bad in [
         ("rights", "documented", "restricted"),
@@ -446,7 +500,11 @@ def findings(u, brand, batch, ready, peers):
                 )
     v = u["vision"]
     if not v:
-        add("Refine", "missing_tags", "Add evidence before comparing concepts.")
+        add(
+            "Refine",
+            "missing_tags",
+            "Label this ad before you compare it with others.",
+        )
     else:
         audit = audit_unit(u, brand["policy"]["minimum_confidence"])
         if any(part["gaps_ms"] for part in audit["coverage"]):
@@ -549,8 +607,11 @@ def validate_inventory(brand, tax, batch):
     assets = {}
     by_digest = {}
     executions = {}
-    for u in units:
-        verify_unit(u, now)
+    for i, u in enumerate(units, 1):
+        try:
+            verify_unit(u, now)
+        except ValueError as exc:
+            raise ValueError(f"units {i}: {exc}") from None
         check(
             executions.setdefault(u["execution_id"], u["concept_id"])
             == u["concept_id"],
@@ -639,7 +700,11 @@ def review(brand, tax, batch, *, workspace=None):
                 **({"human_checks": checks} if checks else {}),
             }
         )
-    check(results, "No drafts")
+    check(
+        results,
+        "There are no drafts in this batch. This check only looks at ads with the "
+        "status draft. For ads that already ran, use the board or portfolio command.",
+    )
     return dict(
         as_of=batch["as_of"],
         policy_version=brand["version"],

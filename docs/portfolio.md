@@ -23,21 +23,45 @@ python kit.py portfolio --output private/portfolio.html
 
 ## Add your existing ads
 
-Use your own workspace, separate from the fictional example. For the first ad, follow [the setup and local review](first-ad.md#use-a-real-ad). Use distinct identifiers in your next brief. Preserve concept and execution IDs when adapting the same idea. A revision ID always represents one exact export.
+Put every ad that ran in one batch file. You need each ad’s picture, its exact words and your own [workspace](onboarding.md), separate from the fictional example. A coding assistant can do this part for you. Ask it:
+
+> Add my ads to one batch, as docs/portfolio.md explains. The pictures are in private/ads and their words are in private/words.csv. I have permission to use every picture.
+
+**1. Write a brief for each ad.** Copy `private/my-brand/brief.json` once per ad and change these lines.
+
+| In the file | What to write |
+|---|---|
+| `revision_id` | A name for this exact version, such as `spring-01`. Use the same name in your results. |
+| `concept_id`, `execution_id` | A name for the idea, and for this take on it. Keep both when two versions share an idea. |
+| `headline`, `primary`, `cta` | The ad’s exact words. The review flags a button that isn’t on your list in `brand.json`. |
+| `need` | The customer question this ad was meant to answer. |
+| `rights` | `documented` if you have permission to use the picture. Otherwise leave `unknown`. |
+
+**2. Add them one at a time.** The first command starts the batch. Each one after that adds an ad and writes a new file.
 
 ```sh
-python kit.py --workspace private/my-brand prepare private/second.json \
-  --media private/second.png --append private/review/draft.json \
-  --output private/batch.json
-python kit.py --workspace private/my-brand portfolio private/batch.json \
+python kit.py --workspace private/my-brand prepare private/ad-1.json \
+  --media private/ad-1.png --output private/batch-1.json
+python kit.py --workspace private/my-brand prepare private/ad-2.json \
+  --media private/ad-2.png --append private/batch-1.json --output private/batch-2.json
+```
+
+**3. Look at them all together.** Use the last batch file here, for labels and for results.
+
+```sh
+python kit.py --workspace private/my-brand portfolio private/batch-2.json \
   --output private/all-ads.html
 ```
+
+Next, [label them](#tag-what-is-missing) and [bring in their results](import-wizard.md).
 
 A batch holds up to 500 versions. Supply stills, image cards in order or a video file per brief. Use separate batches for different access boundaries. Every version remains in the snapshot, including untagged work. Photos appear only for documented rights and explicit file matches. Use `--previews private/ad.png private/second.png` for cleared thumbnails. A missing thumbnail does not mean an ad is missing.
 
 ## Tag what is missing
 
-Run the [batch preview](tag-batch.md) before authorizing any model calls. You can instead provide human tags in the [observation format](vision.md). An offline file alone does not run a model.
+**Without an API key**, [let an assistant label your ads](vision.md#let-an-assistant-label-many-ads). It looks at the pictures itself and saves its labels with `save-labels`. You can also provide human tags in the [observation format](vision.md).
+
+**With a Gemini API key**, run the [batch preview](tag-batch.md) before authorizing any model calls. An offline file alone does not run a model.
 
 ```sh
 python kit.py --workspace private/my-brand tag-batch private/batch.json \

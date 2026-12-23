@@ -57,6 +57,11 @@ def design_schema():
     )
 
 
+def palette(brand):
+    """The brand's own colours. Black on white until it has some."""
+    return brand["palette"][:10] or ["#FFFFFF", "#222222", "#222222"]
+
+
 def _image(uri, fmt):
     try:
         raw = base64.b64decode(uri.split(",", 1)[1], validate=True)
@@ -235,7 +240,7 @@ def editor_config(brand, locations, batch, visible):
     return dict(
         draft_ids=_next_drafts(batch, visible),
         labels=labels,
-        palette=brand["palette"][:10],
+        palette=palette(brand),
         hosts={
             key: v["host"] for key, v in brand["locations"].items() if key in locations
         },

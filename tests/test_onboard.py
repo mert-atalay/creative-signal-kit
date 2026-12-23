@@ -151,6 +151,35 @@ class Onboarding(TestCase):
             read(self.out / "taxonomy.json"), read(ROOT / "config/focus.json")
         )
 
+    def test_colours_can_wait(self):
+        waiting = "Add your brand colours. Drafts are black and white until then."
+        without = {k: v for k, v in self.answers.items() if k != "palette"}
+        for name, answers in (
+            ("left out", without),
+            ("empty", {**without, "palette": []}),
+        ):
+            with self.subTest(name):
+                home = self.out.with_name(name)
+                onboard(home, answers)
+                self.assertEqual(read(home / "brand.json")["palette"], [])
+                self.assertIn(waiting, (home / "index.html").read_text("utf8"))
+                load_workspace(home)
+        onboard(self.out, self.answers)
+        self.assertNotIn(waiting, (self.out / "index.html").read_text("utf8"))
+
+    def test_null_is_the_same_as_no_answer(self):
+        """An assistant can write null for a question that was skipped."""
+        answers = read(ROOT / "examples/onboarding.json")
+        optional = ("start_with", "palette", "manual_checks", "tag_mode", "report_by")
+        homes = []
+        for name, given in (("left-out", {}), ("null", dict.fromkeys(optional))):
+            kept = {k: v for k, v in answers.items() if k not in optional}
+            homes.append(self.out.with_name(name))
+            onboard(homes[-1], {**kept, **given})
+        for file in ("brand.json", "workspace.json", "taxonomy.json", "brief.json"):
+            with self.subTest(file):
+                self.assertEqual(*(read(home / file) for home in homes))
+
     def test_existing_directory(self):
         self.out.mkdir()
         with self.assertRaises(ValueError):
@@ -159,6 +188,8 @@ class Onboarding(TestCase):
 
     def test_prompt_retries_and_optional_defaults(self):
         replies = [
+            "a new one",
+            "new_ad",
             "Bad ID",
             "artist",
             "Pâte",
@@ -172,7 +203,9 @@ class Onboarding(TestCase):
             "one=When? | one=Why?",
             "one=When? | two=Why?",
             "visitors=新規の方",
+            "",
             "timing=جدول الورشة",
+            "timing=جدول الورشة | tools=Tools",
             "missing",
             "one",
             "awareness",
@@ -185,19 +218,42 @@ class Onboarding(TestCase):
         ]
         with (
             patch("builtins.input", side_effect=replies),
-            patch("sys.stderr", io.StringIO()),
+            patch("sys.stderr", io.StringIO()) as screen,
         ):
             onboard(self.out)
+        # A list with one idea is allowed, after saying what that means.
+        self.assertEqual(screen.getvalue().count("Only one so far."), 2)
+        self.assertIn("press Enter to keep it", screen.getvalue())
         brand = read(self.out / "brand.json")
         self.assertEqual(brand["brand_name"], "Pâte")
+        self.assertEqual(read(self.out / "workspace.json")["start_with"], "new_ad")
         self.assertEqual(
             read(self.out / "taxonomy.json"), read(ROOT / "config/taxonomy.json")
         )
         self.assertEqual(brand["needs"], {"one": "When?", "two": "Why?"})
         self.assertEqual(brand["audience_labels"], {"visitors": "新規の方"})
-        self.assertEqual(brand["theme_labels"], {"timing": "جدول الورشة"})
+        self.assertEqual(brand["themes"], ["timing", "tools"])
+        self.assertEqual(
+            brand["theme_labels"], {"timing": "جدول الورشة", "tools": "Tools"}
+        )
         self.assertEqual(brand["forbidden_terms"], [])
         self.assertIn("revision_id", (self.out / "checklist.txt").read_text())
+
+    def test_a_second_single_idea_is_taken_without_asking_again(self):
+        replies = [
+            *("", "studio", "Studio", "port", "art.example", "wordmark"),
+            *("Be clear", "", "Browse", ""),
+            *("one=When?", "two=Why?"),
+            *("first | second", "timing | tools", "two", "awareness", "vertical"),
+            *("Viewers can recall the date.", "", "", "", ""),
+        ]
+        with (
+            patch("builtins.input", side_effect=replies),
+            patch("sys.stderr", io.StringIO()) as screen,
+        ):
+            onboard(self.out)
+        self.assertEqual(screen.getvalue().count("Only one so far."), 1)
+        self.assertEqual(read(self.out / "brand.json")["needs"], {"two": "Why?"})
 
     def test_interrupted(self):
         with (

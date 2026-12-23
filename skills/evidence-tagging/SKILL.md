@@ -42,3 +42,13 @@ For the adapter use only the provided response schema. Return one JSON object wi
 - If using this file without the adapter, request the vocabulary and output shape first. For a human-readable review show field, value, evidence source, region or interval, uncertainty and missing evidence.
 
 **Fictional boundary case.** A close-up shows a zipper pull. The headline asks which part can be changed. The hook can be a visual reveal while the headline is a question. Neither supports an inferred repair time or a lifetime warranty. A single close-up cannot demonstrate that a part was actually replaced.
+
+## Save the labels
+
+In the kit's folder, one command lists the ads and later saves your answer. Use it for one ad or many. Don't write code for this.
+
+1. Run `python kit.py --workspace DIR save-labels BATCH --media FILES`. It gives each ad's files and words, the choices, their definitions and the shape to write. It leaves out the brief and the results. Don't look them up.
+2. If an ad's rights are unknown, ask the person before you open its files. If they have the rights, set `checks.rights` to `documented` for that ad in the batch. No page shows its picture without that.
+3. Label one ad at a time. Finish it before you open the next, so that one ad doesn't shape another.
+4. Leave out what you can't tell or what doesn't apply. The kit saves that as unclear. Write a JSON file and repeat the command with `--labels FILE --assistant NAME --output NEW-BATCH`. Several files are fine. If something is wrong, nothing is saved and every problem is listed.
+5. Show the ads with one of the commands under `see_them` in the reply. Without results, that's the [portfolio](../../docs/portfolio.md). With results, a new ad goes through `match` first. It shows what it found and saves the [board](../../docs/board.md) only after the person agrees and you repeat it with `--confirm`. Tell the person how many ads have labels, which labels were held back and why.

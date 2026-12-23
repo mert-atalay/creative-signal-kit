@@ -24,9 +24,13 @@ Two separate [worked examples](docs/case.md), 13–26 April 2026, reported throu
 | [Check if a winner is real](https://mert-atalay.github.io/creative-signal-kit/#check) | Spend and leads for two ads | No |
 | [See what’s in an ad](https://mert-atalay.github.io/creative-signal-kit/#own-ad) | The ad’s picture, and an AI chat that takes pictures, such as Claude or ChatGPT | No |
 | [Compare your ads side by side](docs/first-campaign.md) | Your ads’ pictures and words, a CSV of their daily results, and the kit on your computer | No |
-| [Label many ads automatically](docs/tag-batch.md) | Your ads’ pictures and words, the kit on your computer, and a Gemini API key | Yes |
+| [Label many ads](docs/vision.md#four-ways-to-run-it) | Your ads’ pictures and words, the kit on your computer, and a coding assistant such as Claude Code or Codex | No |
 
-At minimum, you need a browser and the numbers for two ads. Those numbers stay in your browser, and you never have to connect your ad account. For the last two rows, ask [Claude Code or Codex](docs/agent-quickstart.md) to set up the kit or [install it yourself](docs/commands.md#install-the-cli). For more help in a chat, use one of the [five core Markdown skills](skills/README.md#five-core-skills), or [download all five](https://mert-atalay.github.io/creative-signal-kit/five-skills.zip).
+At minimum, you need a browser and the numbers for two ads. Those numbers stay in your browser, and you never have to connect your ad account.
+
+**Want your results straight from Meta?** You need your own Meta developer access, and the kit’s reader takes one ad at a time. Or connect Meta’s official connector (MCP) to your AI app. Your AI plan has to allow custom connectors, and not every ad account has it yet. [See each way and its limits](docs/meta.md).
+
+For the last two rows of the table, ask [Claude Code or Codex](docs/agent-quickstart.md) to set up the kit or [install it yourself](docs/commands.md#install-the-cli). For more help in a chat, use one of the [five core Markdown skills](skills/README.md#five-core-skills), or [download all five](https://mert-atalay.github.io/creative-signal-kit/five-skills.zip).
 
 ![Switch from click rate to cost per qualified inquiry, check the gap for luck, see what the vision agent found in an ad, then watch the winner flip when campaigns are added together](docs/walkthrough.gif)
 
@@ -38,7 +42,7 @@ The numbers tell you which ad did better, but not what was in it. The vision age
 
 The ad is made up. The labels and quotes are from [a real AI reply](examples/vision/bike.json) on 22 December 2026. It gave 13 labels and wasn’t sure about 4, so the kit leaves those 4 out until a person checks them. An AI can be sure and still be wrong, so look at the spot and decide if you agree.
 
-To try it on your own ad, paste [this prompt](examples/vision/prompt.txt) into an AI chat that takes pictures and attach the ad. No API key needed. [How the agent works](docs/vision.md)
+To try it on your own ad, paste [this prompt](examples/vision/prompt.txt) into an AI chat that takes pictures and attach the ad. No API key needed. To keep the labels, use [the prompt in the kit’s two-ad form](docs/vision.md#bring-a-chats-answer-into-the-kit) and paste the answer back. The form checks the quotes against your ad and leaves out what the chat wasn’t sure about.
 
 ## Ask your assistant
 
@@ -54,6 +58,8 @@ On this page, click the green **Code** button, then **Download ZIP**. Extract it
 uv run --locked kit.py launch
 uv run --locked kit.py --help
 ```
+
+In the guides and on the kit’s pages, type `uv run --locked kit.py` in place of `python kit.py`.
 
 Use the [CSV wizard](docs/import-wizard.md) to map delivery to the exact versions that ran. The [learning dashboard](docs/learning.md) shows why an example qualifies, which sources informed the next draft and when the evidence needs review.
 

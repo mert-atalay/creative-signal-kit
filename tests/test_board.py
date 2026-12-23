@@ -13,6 +13,7 @@ from src.creative_signal.metrics import analyze
 from src.creative_signal.benchmark_html import show
 from src.creative_signal.benchmark import benchmark
 from src.creative_signal.onboard import onboard
+from src.creative_signal.review import picture_problem
 from src.creative_signal.benchmark import validate_criteria
 
 
@@ -84,6 +85,51 @@ class BoardTests(TestCase):
         with self.assertRaises(ValueError):
             self.snap([self.root / "batch.json"])
 
+    def test_every_picture_that_cannot_be_shown_is_named_with_the_reason(self):
+        self.batch["units"][1]["checks"]["rights"] = "restricted"
+        self.batch["units"][2]["checks"]["rights"] = "unknown"
+        self.batch["units"][5]["status"] = "draft"
+        art = self.root / "art"
+        given = [art / f"frame-{n}.webp" for n in (0, 2, 5)]
+        with self.assertRaises(ValueError) as caught:
+            self.snap([*given, self.root / "batch.json", given[1]])
+        self.assertEqual(
+            str(caught.exception).splitlines(),
+            [
+                "Some pictures can't be on this page. Fix the reason, or leave them out"
+                " of --previews:",
+                "- Picture 2: The rights of pull aren't documented in this batch. Only a"
+                " picture with documented rights is shown.",
+                "- Picture 3: studio isn't on this page. The board shows complete ads"
+                " that ran and have results.",
+                "- Picture 4: It isn't a picture of an ad in this batch. Use the exact"
+                " file.",
+                "- Picture 5: The rights of pull aren't documented in this batch. Only a"
+                " picture with documented rights is shown.",
+            ],
+        )
+        # One ad may show this file, so the page can. The ad without rights stays bare.
+        shown = self.snap([art / "frame-1.webp"])["names"]
+        self.assertEqual(shown["bike"]["covers"], [])
+        self.assertTrue(shown["pack"]["covers"][1])
+
+    def test_a_video_is_refused_as_a_video(self):
+        def ad(name, **part):
+            part = dict(sha256="same", media="image") | part
+            return dict(
+                revision_id=name, checks=dict(rights="documented"), parts=[part]
+            )
+
+        clip = ad("clip", media="video")
+        self.assertEqual(
+            picture_problem("same", [clip]),
+            "It's a video. Only still pictures are shown.",
+        )
+        self.assertEqual(
+            picture_problem("same", [ad("one"), ad("two")], "This page shows drafts."),
+            "one and two aren't on this page. This page shows drafts.",
+        )
+
     def test_unmeasured_drafts_reserve_ids_without_entering_the_board(self):
         private = dict(
             self.batch["units"][0],
@@ -140,6 +186,18 @@ class BoardTests(TestCase):
     def test_weak_label(self):
         self.batch["units"][0]["vision"]["axes"]["angle"]["confidence"] = 0.2
         self.assertEqual(self.snap()["names"]["field"]["tags"]["angle"], "unclear")
+
+    def test_labels_say_who_made_them(self):
+        vision = self.batch["units"][0]["vision"]
+        for source, text in (
+            ("synthetic", "Made-up labels for this example"),
+            ("human", "Labelled by a person · fictional"),
+            ("model", "Labelled by AI · fictional"),
+        ):
+            vision["source"] = source
+            self.assertEqual(self.snap()["names"]["field"]["labelled_by"], text)
+        self.batch["units"][0]["vision"] = None
+        self.assertIsNone(self.snap()["names"]["field"]["labelled_by"])
 
     def test_setup_criteria_match_both_modes(self):
         for mode in ("full", "compact"):

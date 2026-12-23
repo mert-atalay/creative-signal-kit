@@ -11,30 +11,40 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 from .metrics import _read, _totals, SCOPE, group_key, group_fields, group_label
-from .review import validate_inventory, check
+from .review import validate_inventory, check, picture_problem, refuse
 from .vision_audit import audit_unit
 
 
-def _covers(paths, eligible):
-    check(len(paths) <= 150, "Select up to 150 cover images")
-    result = {}
+# A label is a judgement, so the page says whose it is.
+LABELLED_BY = {
+    "model": "Labelled by AI · {}",
+    "human": "Labelled by a person · {}",
+    "synthetic": "Made-up labels for this example",
+}
+
+
+def _covers(paths, eligible, units, page=""):
+    check(len(paths) <= 150, "Give up to 150 pictures.")
+    result, refused = {}, []
     size = 0
-    for path in paths:
+    for place, path in enumerate(paths, 1):
         path = Path(path)
         check(
             path.is_file() and path.stat().st_size <= 25_000_000,
-            "Expected a bounded preview file",
+            f"Picture {place} is over 25 MB or isn't a file.",
         )
         b = path.read_bytes()
         h = hashlib.sha256(b).hexdigest()
-        check(h in eligible, "Each preview must match documented, mapped still artwork")
-        if h in result:
+        if h not in eligible:
+            why = picture_problem(h, units, page)
+            refused.append(f"Picture {place}: {why}")
+        if h in result or refused:
             continue
         with Image.open(io.BytesIO(b), formats=["PNG", "JPEG", "WEBP"]) as img:
             check(
                 img.width * img.height <= 40_000_000
                 and not getattr(img, "is_animated", False),
-                "Expected a single bounded image",
+                f"Picture {place} is animated or has over 40 million pixels.",
             )
             p = ImageOps.exif_transpose(img).convert("RGB")
             p.thumbnail((880, 880))
@@ -42,12 +52,17 @@ def _covers(paths, eligible):
             dest = io.BytesIO()
             p.save(dest, format="JPEG", quality=90)
             size += dest.tell()
-            check(size <= 24 * 1024 * 1024, "Reduce the number or size of previews")
+            check(
+                size <= 24 * 1024 * 1024,
+                "These pictures are too big for one page. Give fewer or smaller ones.",
+            )
             result[h] = base64.b64encode(dest.getvalue()).decode("ascii")
+    refuse(refused)
     return result
 
 
-def snapshot(brand, tax, batch, path, previews):
+def snapshot(brand, tax, batch, path, previews, *, known=None):
+    """`known` holds more ads than the board shows, to say whose picture was given."""
     _, units, _ = validate_inventory(brand, tax, batch)
     try:
         rows, duplicates, zone = _read(Path(path), batch["workspace_id"])
@@ -95,8 +110,10 @@ def snapshot(brand, tax, batch, path, previews):
                     )
                     refs.append(loc + " — " + e["note"])
                 notes[field] = refs
+        seen = u["vision"]
         names[key] = dict(
             notes=notes,
+            labelled_by=seen and LABELLED_BY[seen["source"]].format(seen["model_ref"]),
             headline=u["copy"]["headline"],
             copy=u["copy"]["primary"],
             cta=u["copy"]["cta"],
@@ -114,7 +131,12 @@ def snapshot(brand, tax, batch, path, previews):
                 p["sha256"] if p["media"] == "image" else None for p in u["parts"]
             ]
             eligible.update(x for x in art[key] if x)
-    covers = _covers(previews, eligible)
+    covers = _covers(
+        previews,
+        eligible,
+        known or units,
+        "The board shows complete ads that ran and have results.",
+    )
     for key, detail in names.items():
         detail["covers"] = [covers.get(h) for h in art.get(key, [])]
     scopes = []
