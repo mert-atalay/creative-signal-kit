@@ -613,11 +613,15 @@ def _content(state):
         # A newer status only matters if the numbers were newer than the old one.
         record["status_on"] = status_day(record) < newest
         record["unsure"] = record.get("unsure", False)
-        record.pop("status_by", None)
+        for name in ("status_by", "said_on"):
+            record.pop(name, None)
         for version in record["versions"]:
             version["last_seen"] = None
-            version.pop("page_on", None)
+            for name in ("page_on", "said_on"):
+                version.pop(name, None)
             version["source"].pop("names", None)
+            if not version.get("linked"):  # It says how long a corrected page holds.
+                version["source"].pop("page_on", None)
         for day in record["days"].values():
             day["read_on"] = None
     return settings, records

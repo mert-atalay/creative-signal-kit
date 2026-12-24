@@ -1,11 +1,13 @@
 """What an import may say and change: spend, a corrected page, odd cells. Fictional."""
 
 import json
+from itertools import permutations, product
 
 import ads_folder as made
 import fake_meta as fake
 import test_load_ads as loaded
 from pottery import MUG, SHELF, SPEND, Studio, of
+from src.creative_signal import ad_store as store
 
 CLASSES = "harbour.kilnleaf.example/classes"
 SUMMER = "harbour.kilnleaf.example/summer"
@@ -137,6 +139,179 @@ class NewerCorrection(Studio):
         self.link(SPRING)
         self.load("2026-11-12")
         self.assertEqual(self.leads_to(), SPRING)
+
+    def files(self, *steps):
+        """Files and corrections in the order somebody loads them, and where it ends."""
+        for kind, day, page in steps:
+            if kind == "file":
+                self.link(page)
+                self.rename(day)  # So there is always something new to save.
+                self.load(day)
+            else:
+                self.correct(page, day)
+        return self.leads_to()
+
+    def rename(self, name):
+        def change(rows):
+            for row in rows:
+                if of(row, MUG):
+                    row["Ad name"] = f"Mug {name}"
+
+        self.edit("ads.csv", change)
+
+    def test_a_file_from_before_the_last_look_does_not_undo_it(self):
+        """The link was the same on Nov 12, so what a file from Nov 11 says is over."""
+        first = next(r["Link"] for r in self.rows("ads.csv") if of(r, SHELF))
+        first = first.removeprefix("https://")
+        start = [("file", "2026-11-02", first), ("fix", "2026-11-10", CLASSES)]
+        same = ("file", "2026-11-12", first)
+        late = ("file", "2026-11-11", SPRING)
+        self.assertEqual(self.files(*start, same, late), CLASSES)
+        # A link that is new after that still counts.
+        self.assertEqual(self.files(("file", "2026-11-13", SPRING)), SPRING)
+
+    def test_results_alone_are_no_look_at_the_link(self):
+        self.load("2026-11-02")
+        self.correct(CLASSES, "2026-11-10")
+        path, rows = self.ads / "ads.csv", self.rows("ads.csv")
+        path.unlink()
+        self.load("2026-11-12")
+        made.table(path, list(rows[0]), [list(row.values()) for row in rows])
+        self.link(SPRING)
+        self.load("2026-11-11")
+        self.assertEqual(self.leads_to(), SPRING)
+
+    def test_a_newer_file_with_nothing_else_new_still_counts_as_a_look(self):
+        """load-ads would say that nothing is new, and forget when it looked."""
+        self.load("2026-11-02")
+        self.correct(CLASSES, "2026-11-10")
+        look = self.run_kit("add-ads", self.ads, "--read-on", "2026-11-12")
+        self.assertFalse(look["nothing_new"])
+        self.load("2026-11-12")
+        look = self.run_kit("add-ads", self.ads, "--read-on", "2026-11-12")
+        self.assertTrue(look["nothing_new"])
+
+    def test_every_order_of_files_and_a_correction(self):
+        """Four files and a correction, loaded in every order. A is the first link."""
+        planner = object.__new__(store._Planner)
+        days = ("2026-11-05", "2026-11-11", "2026-11-12", "2026-11-12")
+        count, held, new_ones = 0, 0, 0
+        for pages in product("ABD", repeat=len(days)):
+            steps = [*zip(days, pages), ("2026-11-10", "C")]
+            for order in permutations(steps):
+                version = store._new_version(1, "2026-11-02")
+                planner._leads(version, "A", "2026-11-02")
+                last, shown, corrected = "2026-11-02", {"A"}, ""
+                for day, page in order:
+                    before, count = version["page"], count + 1
+                    if page == "C":
+                        planner._correct(version, page, day)
+                        corrected = day
+                        continue
+                    planner._leads(version, page, day)
+                    # `shown` is what the person could see when they corrected it.
+                    if not corrected or day <= corrected:
+                        shown.add(page)
+                    if day < max(last, corrected) or corrected and page in shown:
+                        self.assertEqual(version["page"], before, order)
+                        held += bool(corrected)
+                    else:
+                        self.assertEqual(version["page"], page, order)
+                        shown.add(page)
+                        new_ones += bool(corrected)
+                        corrected = ""
+                    last = max(last, day)
+        self.assertGreater(min(count - held, held, new_ones), 500)
+
+
+class OlderFile(Studio):
+    """A file from before the last one may add what is missing. It undoes nothing."""
+
+    FACTS = {
+        "Ad name": ("Shelf two", "name"),
+        "Campaign": ("Winter", "campaign"),
+        "Ad set": ("Evening", "adset"),
+        "Goal": ("Awareness", "goal"),
+        "Format": ("carousel", "format"),
+        "Market": ("harbour", "market"),
+    }
+
+    def change(self, **cells):
+        def every(rows):
+            return [row | cells if of(row, SHELF) else row for row in rows]
+
+        self.edit("ads.csv", every)
+
+    def fact(self, key):
+        record = self.record(SHELF)
+        return record[key] if key in record else record["versions"][-1][key]
+
+    def test_no_fact_of_a_newer_file_goes_back(self):
+        columns = self.rows("ads.csv")[0].keys()
+        found = [name for name in self.FACTS if name in columns]
+        self.assertIn("Goal", found)
+        before = next(row for row in self.rows("ads.csv") if of(row, SHELF))
+        self.load("2026-11-02")
+        old = {key: self.fact(self.FACTS[key][1]) for key in found}
+        self.change(**{key: self.FACTS[key][0] for key in found})
+        self.load("2026-11-12")
+        new = {key: self.fact(self.FACTS[key][1]) for key in found}
+        self.assertNotEqual(old, new)
+        self.change(**{key: before[key] for key in found})
+        self.load("2026-11-11")
+        self.assertEqual(new, {key: self.fact(self.FACTS[key][1]) for key in found})
+        # A newer file still does.
+        self.change(**{key: before[key] for key in found})
+        self.load("2026-11-13")
+        self.assertEqual(old, {key: self.fact(self.FACTS[key][1]) for key in found})
+
+    def test_pictures_of_other_placements_stay_as_the_newest_file_has_them(self):
+        """Another picture in stories means that nobody can tell which one worked."""
+        mug = next(row for row in self.rows("ads.csv") if of(row, MUG))["Files"]
+        for newest, older in ((mug, ""), ("", mug)):
+            with self.subTest(newest=bool(newest)):
+                self.setUp()
+                placed = lambda name: self.edit(
+                    "ads.csv",
+                    lambda rows: [
+                        row | {"Other placements": name if of(row, SHELF) else ""}
+                        for row in rows
+                    ],
+                )
+                placed(newest)
+                self.load("2026-11-12")
+                found = lambda: self.record(SHELF)["versions"][-1].get("others", [])
+                self.assertEqual(len(found()), bool(newest))
+                placed(older)
+                self.load("2026-11-11")
+                self.assertEqual(len(found()), bool(newest))
+                self.load("2026-11-13")
+                self.assertEqual(len(found()), bool(older))
+
+    def test_an_older_file_fills_what_nobody_said(self):
+        before = next(row for row in self.rows("ads.csv") if of(row, SHELF))
+        self.change(Campaign="")
+        self.load("2026-11-12")
+        self.assertEqual(self.fact("campaign"), "")
+        self.change(Campaign=before["Campaign"])
+        self.load("2026-11-11")
+        self.assertEqual(self.fact("campaign"), before["Campaign"])
+
+    def test_a_workspace_from_before_the_dates_keeps_what_it_has(self):
+        before = next(row for row in self.rows("ads.csv") if of(row, SHELF))
+        self.change(Campaign="Winter")
+        self.load("2026-11-12")
+        path = self.workspace / f"ads/records/ad-{SHELF:03d}.json"
+        record = json.loads(path.read_text("utf8"))
+        record.pop("said_on", None)
+        for version in record["versions"]:
+            version.pop("said_on", None)
+        path.write_text(json.dumps(record), encoding="utf8")
+        self.change(Campaign=before["Campaign"])
+        self.load("2026-11-11")
+        self.assertEqual(self.fact("campaign"), "Winter")
+        self.load("2026-11-13")
+        self.assertEqual(self.fact("campaign"), before["Campaign"])
 
 
 class OwnCells(loaded.Case):

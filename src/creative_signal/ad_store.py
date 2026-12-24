@@ -369,9 +369,24 @@ class _Planner:
             known[key] = short
         return known[key]
 
-    def about(self, record, row):
+    def newer(self, record, owner, key, day):
+        """If a file may say this. One from before the last file that did undoes nothing.
+
+        `owner` is the ad or one of its versions. Older workspaces have no such dates, so
+        there the last file that had the ad counts.
+        """
+        said = owner.setdefault("said_on", {})
+        if day < said.get(key, _last_look(record)):
+            return False
+        said[key] = day
+        return True
+
+    def about(self, record, row, day, person=False):
         for key in ("name", "campaign", "adset"):
-            record[key] = row[key] or record[key]
+            if row[key] and (
+                self.newer(record, record, key, day) or person or not record[key]
+            ):
+                record[key] = row[key]
         record["created"] = row["created"] or record.get("created", "")
 
     def status(self, record, rows, day, person=False):
@@ -429,13 +444,14 @@ class _Planner:
         found["goal"] = row["goal"] if row["goal"] in GOALS else ""
         return {**row, **found}
 
-    def describe(self, version, row, *, fix=False):
+    def describe(self, record, version, row, day, *, fix=False):
         """Take the answers a row gives. What a person fixed by hand stays."""
         for key in ABOUT:
             if not row[key] or (fix and row[key] == version[key]):
                 continue
             no = key == "permission" and row[key] == "restricted"
-            if fix or no or key not in version["fixed"]:
+            may = self.newer(record, version, key, day) or not version[key]
+            if fix or no or may and key not in version["fixed"]:
                 version[key] = row[key]
             if fix and key not in version["fixed"]:
                 version["fixed"].append(key)
@@ -458,24 +474,36 @@ class _Planner:
         return next((v for v in versions if self.same(v, row, parts)), None)
 
     def _leads(self, version, page, seen_on):
-        """Take the page of the ads file. A corrected one stays until that one changes.
+        """Take the page of the ads file. The newest one counts.
 
-        Another page of the same site is no new version. The newest one counts, so a file
-        from before the page was corrected or last seen changes nothing.
+        Another page of the same site is no new version. A page that a person corrected
+        holds against every page that files showed until that day. One that shows up
+        later counts, unless a newer file has already been here without it.
         """
         version.setdefault("page", "")
         if not page:
             return
-        seen = version["source"].setdefault("pages", [])
-        since = version.get("page_on") or version["last_seen"] or ""
-        late = not version["page"] or seen_on >= since
-        if late and not (version.get("linked") and page in seen):
+        source, on = version["source"], version.get("page_on") or ""
+        # Workspaces from before have no day for the last look at the page itself.
+        looked = source.get("page_on") or max(on, version["last_seen"] or "")
+        pages, linked = source.setdefault("pages", []), version.get("linked")
+        newest = seen_on >= max(looked, on)
+        if not version["page"] or newest and not (linked and page in pages):
             version.update(page=page, page_on=seen_on)
             version.pop("linked", None)
-        if page not in seen:
-            seen.append(page)
+            linked = False
+        source["page_on"] = max(looked, seen_on)
+        if page not in pages and (not linked or seen_on <= on):
+            pages.append(page)
 
-    def _take(self, version, row, parts, problems, seen):
+    def _correct(self, version, page, day):
+        """A person says where the ad leads."""
+        pages = version["source"].setdefault("pages", [])
+        if not pages and version.get("page"):  # From before the kit kept them.
+            pages.append(version["page"])
+        version.update(page=page, linked=True, page_on=day)
+
+    def _take(self, record, version, row, parts, problems, seen):
         for key in WORDS:
             version[key] = version[key] or row[key]
             version["source"][key] = row[key] or version["source"][key]
@@ -493,10 +521,12 @@ class _Planner:
                     for have, problem in zip(version["parts"], problems)
                 ]
             version["source"]["parts"] = [p and p["sha256"] for p in parts]
-        if row["single"]:
-            version.pop("others", None)
-        self._place(version, row["others"])
-        self.describe(version, row)
+        placed = row["single"] or row["others"]
+        if placed and self.newer(record, version, "others", seen):
+            if row["single"]:
+                version.pop("others", None)
+            self._place(version, row["others"])
+        self.describe(record, version, row, seen)
 
     def _place(self, version, others):
         """The pictures of other placements, and if each is the same one reshaped."""
@@ -549,7 +579,7 @@ class _Planner:
         place = 0
         self.status(record, rows, self.status_on)
         for row in rows:
-            self.about(record, row)
+            self.about(record, row, seen)
             parts, problems = self.parts(row)
             if last and row["names"] == before and self.same(last, row, parts):
                 row = {**row, "changed": ""}  # The same row twice.
@@ -572,7 +602,7 @@ class _Planner:
             version = version or self._add(record, place, seen)
             place = versions.index(version) + 1
             sure = _still_shown(version, row, parts)
-            self._take(version, row, parts, problems, seen)
+            self._take(record, version, row, parts, problems, seen)
             last, before = version, row["names"]
         if sure and (last is versions[-1] or last["last_seen"] is None):
             last["last_seen"] = max(last["last_seen"] or seen, seen)
@@ -609,16 +639,13 @@ class _Planner:
             row["status"] = ""
         row = self.answer(row, "to-fix.csv")
         self.plan.here.add(row["ad"])
-        self.about(record, row)
+        self.about(record, row, self.corrected_on, person=True)
         self.status(record, [row], self.today, person=True)
         before = [version[key] for key in WORDS] + [version["parts"]]
         if row["page"]:
-            seen = version["source"].setdefault("pages", [])
-            if not seen and version.get("page"):  # From before the kit kept them.
-                seen.append(version["page"])
-            version.update(linked=True, page_on=self.corrected_on)
-        for name in (*WORDS, "page"):
-            version[name] = row[name] or version.get(name, "")
+            self._correct(version, row["page"], self.corrected_on)
+        for name in WORDS:
+            version[name] = row[name] or version[name]
         parts, problems = self.parts(row)
         have = {p["sha256"] for p in version["parts"] if p}
         holes = [i for i, part in enumerate(version["parts"]) if not part]
@@ -639,7 +666,7 @@ class _Planner:
             version["vision"] = None  # The labels were for other words or pictures.
             for said in ("agreed", "settled"):  # So was what a person said of them.
                 version.pop(said, None)
-        self.describe(version, row, fix=True)
+        self.describe(record, version, row, self.corrected_on, fix=True)
 
     def recount(self, result, read_on, none=False):
         """Another result or another counting rule replaces the first. Never mix them."""
@@ -1204,12 +1231,18 @@ def _unit(record, version, brand, status, last):
     )
 
 
+def _last_look(record):
+    """The last day of a file with this ad's words, or nothing if there was none."""
+    return max(
+        (version["last_seen"] or "" for version in record["versions"]), default=""
+    )
+
+
 def status_day(record):
     """The day the kit learned if an ad runs. 1.6.0 didn't save it."""
     if "status_on" in record:
         return record["status_on"]
-    seen = [version["last_seen"] or "" for version in record["versions"]]
-    return max(seen, default="") if record["running"] is not None else ""
+    return _last_look(record) if record["running"] is not None else ""
 
 
 def _status(record, version, days, today, brand):
