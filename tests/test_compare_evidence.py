@@ -1,9 +1,15 @@
 """What a check of a new ad may claim. All fictional, on the made-up pottery studio."""
 
 import json
+import random
+from itertools import permutations
+from unittest import TestCase
+
+from PIL import Image
 
 import test_new_ad_answer as answer
 from pottery import EXAMPLE
+from src.creative_signal.ad_groups import same_words, tokens
 from test_new_ad_answer import OF_GIFT, OF_VASE, VASE
 
 Case = answer.Twins.__base__  # The studio with its labels, ready for a new ad.
@@ -35,7 +41,9 @@ class Pairs(Case):
         self.new(*self.mug())
         notes = {row["id"]: " ".join(row["notes"]) for row in self.data()["fresh"]}
         self.assertIn("new-003 has nearly the same words", notes["new-001"])
-        self.assertIn("new-001 and new-002 have nearly the same words", notes["new-003"])
+        self.assertIn(
+            "new-001 and new-002 have nearly the same words", notes["new-003"]
+        )
 
     def test_the_order_of_the_drafts_does_not_matter(self):
         self.new(*self.mug())
@@ -62,6 +70,85 @@ class Pairs(Case):
         )
 
 
+class BothWays(Case):
+    """What two new ads have in common doesn't depend on which one came first."""
+
+    FRIENDS = "Join us for a pottery class. Bring your friends."
+    TWICE = "Join us for a pottery class. Friends bring friends."
+
+    def said(self):
+        """Each new ad with the ones the kit names for it, on the page and in a list."""
+        named = {row["ad"]: row["twin"] for row in self.listed().values()}
+        found = {}
+        for row in self.data()["fresh"]:
+            twin, notes = row["twin"], " ".join(row["notes"])
+            self.assertEqual(twin and twin["says"], named[row["id"]])
+            same = [ident for ident in named if ident != row["id"] and ident in notes]
+            found[row["id"]] = (twin["ads"] if twin else []), same
+        return found
+
+    def test_two_headlines_get_one_answer_in_both_orders(self):
+        seen = []
+        for one, two in permutations((self.FRIENDS, self.TWICE)):
+            for ident in self.listed():
+                self.run_kit("check-ad", "--remove", ident)
+            first = self.new(headline=one)["ad"]
+            second = self.new(headline=two)["ad"]
+            found = self.said()
+            self.assertEqual(found[first][0], [second])
+            self.assertEqual(found[second][0], [first])
+            seen.append(self.fresh(first)["twin"]["says"].replace(second, "the other"))
+        self.assertEqual(*seen)
+
+    def test_shared_words_are_said_on_both_sides_or_on_neither(self):
+        self.new(headline=self.FRIENDS)
+        self.new(*self.media("mug.png"), headline=self.TWICE)
+        found = self.said()
+        self.assertEqual(found["new-001"], ([], ["new-002"]))
+        self.assertEqual(found["new-002"], ([], ["new-001"]))
+
+    def test_two_shapes_at_the_limit_get_one_answer_in_both_orders(self):
+        """1000 to 1104 is over ten percent more, and 1104 to 1000 is less than that."""
+        sizes = []
+        with Image.open(self.file("new-ads/gift.png", of=".")) as picture:
+            for high in (1000, 1104):
+                path = self.home / f"gift-{high}.png"
+                picture.convert("RGB").resize((1000, high)).save(path)
+                sizes.append(path)
+        labels = self.of_gift()
+        labels["evidence"][0].update(note="The hands show it.", source="pixels")
+        seen = set()
+        for pair in permutations(sizes):
+            for ident in self.listed():
+                self.run_kit("check-ad", "--remove", ident)
+            for path, words in zip(
+                pair, ("Clay for two.", "Wrap up a whole afternoon.")
+            ):
+                self.reply(labels, self.new(path, headline=words)["ad"])
+            for row in self.data()["fresh"]:
+                seen.add(row["twin"] and row["twin"]["says"].partition(" new-")[0])
+        self.assertEqual(len(seen), 1, seen)
+        self.assertNotIn(None, seen)
+
+
+class Ratio(TestCase):
+    def test_any_two_texts_are_as_alike_as_the_other_way_around(self):
+        luck, words = random.Random(7), "clay friends bring your a class us for".split()
+        near = 0
+        for _ in range(4000):
+            one = luck.choices(words, k=luck.randint(1, 14))
+            two = list(one)
+            for _ in range(luck.randint(0, 4)):
+                at = luck.randrange(len(two) + 1)
+                two[at : at + luck.randint(0, 1)] = luck.choices(
+                    words, k=luck.randint(0, 2)
+                )
+            self.assertEqual(same_words(one, two), same_words(two, one), (one, two))
+            near += same_words(one, two) and one != two
+        self.assertGreater(near, 500)  # Enough of them are close to the limit.
+        self.assertTrue(same_words(*map(tokens, (BothWays.TWICE, BothWays.FRIENDS))))
+
+
 class Known(Case):
     """One shared question isn't a shared idea."""
 
@@ -84,7 +171,13 @@ class Known(Case):
         labels = json.loads(json.dumps(LOVED[name]))
         self.new(headline="Something else here.")
         given = self.of_gift()
-        for axis in ("need", "intended_audience", "angle", "asset_type", "visual_format"):
+        for axis in (
+            "need",
+            "intended_audience",
+            "angle",
+            "asset_type",
+            "visual_format",
+        ):
             given["axes"].pop(axis, None)
             if axis not in without:
                 given["axes"][axis] = dict(

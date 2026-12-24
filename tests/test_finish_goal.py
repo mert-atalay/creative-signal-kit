@@ -32,8 +32,10 @@ class Counted(Case):
         self.write(
             "results.csv",
             [
-                {VISITS if k == BOOKINGS else k: 1 if k == BOOKINGS else v
-                 for k, v in row.items()}
+                {
+                    VISITS if k == BOOKINGS else k: 1 if k == BOOKINGS else v
+                    for k, v in row.items()
+                }
                 for row in rows
             ],
         )

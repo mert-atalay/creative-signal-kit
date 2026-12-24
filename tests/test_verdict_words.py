@@ -23,9 +23,7 @@ DAYS = dict(
 
 
 def week(first, spend, leads):
-    return {
-        f"2026-10-{first + k:02d}": day(spend=spend, leads=leads) for k in range(7)
-    }
+    return {f"2026-10-{first + k:02d}": day(spend=spend, leads=leads) for k in range(7)}
 
 
 def edited(first, second, running=True):
@@ -89,7 +87,9 @@ class Words(TestCase):
                 )
                 for question in ("stop", "more"):
                     said = ask(question)["say"]
-                    if about := re.search(r"but the version that runs now(.*?)\.", said):
+                    if about := re.search(
+                        r"but the version that runs now(.*?)\.", said
+                    ):
                         self.assertTrue(running)
                         self.fits(about[1], now["status"])
 

@@ -266,8 +266,10 @@ def calibrate(brand, tax, batch, labels):
     samples, spaces = _pairs(brand, batch, units, ready, labels)
     policy = brand["policy"]
     for view, (space, _) in spaces.items():
-        check(policy.get("similarity_spaces",{}).get(view,space)==space,
-              "The calibration space differs from the selected policy. Use a separate evaluation policy.")
+        check(
+            policy.get("similarity_spaces", {}).get(view, space) == space,
+            "The calibration space differs from the selected policy. Use a separate evaluation policy.",
+        )
     current = {**policy["similarity_candidates"], HASH: policy[HASH]}
     synthetic = (
         labels["synthetic"]

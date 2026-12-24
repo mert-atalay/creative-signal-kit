@@ -696,7 +696,9 @@ class _Planner:
                 day.update(leads=0, said=True)  # A person looked it up.
             asked = "leads" in row
             if day["leads"] is None and (asked or old.get("unknown")):
-                day["unknown"] = True  # Someone asked, now or before, and got no number.
+                day["unknown"] = (
+                    True  # Someone asked, now or before, and got no number.
+                )
             differs = old and any(
                 day[k] != old[k] for k in day if k not in ("zero", "unknown", "said")
             )
@@ -1023,11 +1025,15 @@ def _same_idea(records, answer):
     elif first != "no":
         for said in answer:
             key = " ".join(said.split()).casefold()
-            match = [key] if key in records else [
-                name
-                for name, record in records.items()
-                if key in (record["name"].casefold(), called[name].casefold())
-            ]
+            match = (
+                [key]
+                if key in records
+                else [
+                    name
+                    for name, record in records.items()
+                    if key in (record["name"].casefold(), called[name].casefold())
+                ]
+            )
             check(match, f"There is no ad called {said}.")
             check(
                 len(match) == 1,
@@ -1246,7 +1252,9 @@ def built(state, brand, today, *, taxonomy=None):
         empty = [d for d, v in days.items() if any(v[k] is None for k in NUMBERS)]
         gone = {k: [d for d, v in days.items() if v[k] is None] for k in NUMBERS}
         could = {day: could_run(record["versions"], day) for day in days}
-        owned = {day: some[0] if len(some) == 1 else None for day, some in could.items()}
+        owned = {
+            day: some[0] if len(some) == 1 else None for day, some in could.items()
+        }
         versions = []
         for version in record["versions"]:
             mine = [day for day, who in owned.items() if who is version]

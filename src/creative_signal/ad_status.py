@@ -74,7 +74,9 @@ def blocked(ads):
     parts = []
     for span in ([first, back(days[0], 1)], [back(days[-1], -1), last]):
         some = within(ads, *span) if span[0] <= span[1] else []
-        if rule(some, {}) and not quick_look([key for ad in some for key in ad["daily"]]):
+        if rule(some, {}) and not quick_look(
+            [key for ad in some for key in ad["daily"]]
+        ):
             parts.append(span)
     return dict(days=days, span=max(parts, key=length, default=None))
 

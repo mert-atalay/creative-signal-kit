@@ -557,22 +557,33 @@ class _Desk:
     def today(self, new):
         """The answer with the ads that are here now, and the new ads that are twins."""
         found = _labels(new, self.brand, self.tax)
-        options = (found, self.known)
-        result = compare(self.drafts, self.store, new, self.ads, *options)
+        result = compare(self.drafts, self.store, new, self.ads, found, self.known)
         result["twins"], result["same_words"] = [], []
         for other in self.drafts.saved():
             if other["id"] == new["id"]:
                 continue
             # Each pair on its own. What two of them share says nothing about a third.
-            pair = [self._as_ad(other)]
-            one = compare(self.drafts, self.drafts, new, pair, *options)
+            one = self._pair(new, other)
             if one["key"] in ("copy", "another"):
                 close = one["closest"][0]["looks"] in CLOSE
-                result["twins"].append(dict(ad=other["id"], key=one["key"], close=close))
+                result["twins"].append(
+                    dict(ad=other["id"], key=one["key"], close=close)
+                )
             elif any(row["words"] for row in one["closest"]):
                 result["same_words"].append(other["id"])
         self.remember()
         return result
+
+    def _pair(self, *two):
+        """What two new ads share. It's one answer for both, whichever came first."""
+        content = lambda new: (
+            [part["sha256"] for part in new["parts"]],
+            *(new[key] for key in ("headline", "text", "button", "id")),
+        )
+        one, other = sorted(two, key=content)
+        found = _labels(one, self.brand, self.tax)
+        both = one, [self._as_ad(other)]
+        return compare(self.drafts, self.drafts, *both, found, self.known)
 
     def remember(self):
         """Two pictures stay as alike as they were, so nobody opens them again."""
@@ -662,7 +673,11 @@ def twin_of(result):
         says.append(f"{how} {listed([twin['ad'] for twin in ideas])}")
         close = all(twin["close"] for twin in ideas)
         made = "their pictures look alike" if close else "they’re made the same way"
-        whose = f"{listed([twin['ad'] for twin in ideas])} and this one" if copies else "They"
+        whose = (
+            f"{listed([twin['ad'] for twin in ideas])} and this one"
+            if copies
+            else "They"
+        )
         why.append(f"{whose} say the same, and {made}.")
     return dict(
         ads=[*copies, *(twin["ad"] for twin in ideas)],

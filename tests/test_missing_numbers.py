@@ -19,9 +19,7 @@ class Columns(Studio):
 
     def test_an_empty_column_gives_way_to_one_with_numbers(self):
         def swap(rows):
-            return [
-                {**row, "Spend (EUR)": row[SPEND]} | {SPEND: ""} for row in rows
-            ]
+            return [{**row, "Spend (EUR)": row[SPEND]} | {SPEND: ""} for row in rows]
 
         self.edit("results.csv", swap)
         self.load()
@@ -239,7 +237,9 @@ class Rules(TestCase):
     def test_unknown_spend_never_reads_as_too_little(self):
         rule = status.rule([ad(1, [day("100.00", leads=10)])], {})
         row = groups.total([groups.sums([day("5.00"), day(None)])])
-        self.assertEqual(status.of(row, rule)["why"], "The spend of some days is missing.")
+        self.assertEqual(
+            status.of(row, rule)["why"], "The spend of some days is missing."
+        )
 
     def test_ads_with_unknown_spend_are_neither_cheap_nor_dear(self):
         ads = [ad(n, [day("50.00", leads=5)] * 10) for n in (1, 2)]

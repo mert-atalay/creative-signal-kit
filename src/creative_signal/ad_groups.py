@@ -324,7 +324,9 @@ def _open(axis, ads):
             if len(some) == 1:
                 continue
             if len(values) == 1:
-                mine.setdefault(values.pop(), (some[-1], []))[1].append(ad["daily"][key])
+                mine.setdefault(values.pop(), (some[-1], []))[1].append(
+                    ad["daily"][key]
+                )
             else:
                 rest.append(ad["daily"][key])
         for value, (version, days) in mine.items():
@@ -490,12 +492,18 @@ def tokens(*texts):
 
 
 def same_words(one, two):
-    """If two lists of words say nearly the same, such as for two towns."""
+    """If two lists of words say nearly the same, such as for two towns.
+
+    The matcher can find less in one direction than in the other, so both count.
+    """
     if not one or not two:
         return False
     if min(len(one), len(two)) < FEW:
         return one == two
-    return SequenceMatcher(None, one, two, autojunk=False).ratio() >= SAME_WORDS
+    return any(
+        SequenceMatcher(None, *pair, autojunk=False).ratio() >= SAME_WORDS
+        for pair in ((one, two), (two, one))
+    )
 
 
 def _by_words(rows, key):

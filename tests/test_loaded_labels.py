@@ -52,7 +52,12 @@ class Unsure(Loaded):
         path = self.home / "labels.json"
         self.tag(sure=0.3)
         done = self.run_kit(
-            "save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace"
+            "save-labels",
+            "--labels",
+            codes.add(self.workspace, path),
+            "--assistant",
+            "claude",
+            "--replace",
         )
         (row,) = done["ask"]
         self.assertEqual((row["label"], row["says"]), ("Reasons to care", "Comparison"))
@@ -73,7 +78,12 @@ class Unsure(Loaded):
         path = self.home / "labels.json"
         path.write_text(json.dumps(labels), encoding="utf8")
         self.run_kit(
-            "save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace"
+            "save-labels",
+            "--labels",
+            codes.add(self.workspace, path),
+            "--assistant",
+            "claude",
+            "--replace",
         )
         self.assertIsNone(self.group("Reasons to care", "Benefit"))
 
@@ -140,7 +150,9 @@ class Agent(Loaded):
         code = self.run_agent()["confirmation"]
         done = self.run_agent("--allow-upload", "--confirm", code)
         self.assertEqual(done["status"], "complete")
-        self.assertIsNone(self.group("Customer questions", "How do I choose the clay for my project?"))
+        self.assertIsNone(
+            self.group("Customer questions", "How do I choose the clay for my project?")
+        )
         (row,) = done["ask"]
         self.assertIn("exact words", row["why"])
         self.run_kit("save-labels", "--agree", "need=choose_clay")

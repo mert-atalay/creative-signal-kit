@@ -396,6 +396,7 @@ def _ads(path, media, wrong):
 
 def _fixes(path, media, wrong):
     """The sheet the kit made. It names ads the kit's way, so no ID can be mangled."""
+
     def clean(head, where, row):
         keys = [row[i] for i in where.get("key", []) if i < len(row)]
         if not any(key.startswith(MARKED) for key in keys):
@@ -428,9 +429,7 @@ def _fixes(path, media, wrong):
 
 
 def _results(path, wrong):
-    head, where, records = _records(
-        path, RESULT_COLUMNS, one=True, clean=_marked(path)
-    )
+    head, where, records = _records(path, RESULT_COLUMNS, one=True, clean=_marked(path))
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:
             wrong.append(f"{path.name} has no column for {titles[0]}.")

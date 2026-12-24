@@ -73,7 +73,7 @@ class Quotes(unittest.TestCase):
         self.bad(("headline", "This is an offer"))
 
     def test_marks_case_and_punctuation_do_not_matter(self):
-        self.good(("headline", "\"GIVE THEM, an afternoon\""))
+        self.good(("headline", '"GIVE THEM, an afternoon"'))
         self.good(("headline", "Give them an afternoon with clay"))
         self.good(("headline", "“l’argile”"), headline="Aimez l'argile !")
 

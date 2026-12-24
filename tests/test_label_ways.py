@@ -98,7 +98,13 @@ class Asking(Ways):
         labels = json.loads(path.read_text("utf8"))
         labels["ad-002"]["axes"] = {}
         path.write_text(json.dumps(labels), encoding="utf8")
-        words = ("--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace")
+        words = (
+            "--labels",
+            codes.add(self.workspace, path),
+            "--assistant",
+            "claude",
+            "--replace",
+        )
         done = self.run_kit("save-labels", *words)
         self.assertEqual(done["no_question"], ["ad-002"])
         self.assertIn("under no_question", done["next"])

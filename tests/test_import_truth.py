@@ -6,6 +6,7 @@ import ads_folder as made
 import fake_meta as fake
 import test_load_ads as loaded
 from pottery import MUG, SHELF, SPEND, Studio, of
+
 CLASSES = "harbour.kilnleaf.example/classes"
 SUMMER = "harbour.kilnleaf.example/summer"
 SPRING = "harbour.kilnleaf.example/spring"
@@ -186,6 +187,3 @@ class OwnCells(loaded.Case):
         look = self.kit("add-ads", self.ads)
         self.kit("add-ads", self.ads, "--confirm", look["confirmation"])
         self.assertEqual(self.words(), ("=1+1", "'@Clay"))
-
-
-

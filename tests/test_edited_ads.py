@@ -86,7 +86,9 @@ class One(Studio):
         self.assertIn("Door: Works well.", said)
         self.assertIn("The version that runs now costs more.", said)
         self.assertIn("No result came of it yet.", said)
-        self.assertNotIn("version that runs", self.ask("ad", "--ad", "ad-001-v2")["say"])
+        self.assertNotIn(
+            "version that runs", self.ask("ad", "--ad", "ad-001-v2")["say"]
+        )
         self.assertNotIn("version that runs", self.ask("ad", "--ad", "Mug")["say"])
 
     def test_a_new_version_with_little_spend_gets_no_more_money_yet(self):
@@ -125,7 +127,9 @@ class Briefs(Studio):
 
     def test_the_list_for_the_assistant_tells_the_versions_apart(self):
         listed = self.run_kit("next-briefs")
-        names = [n for rows in listed["groups"].values() for g in rows for n in g["which"]]
+        names = [
+            n for rows in listed["groups"].values() for g in rows for n in g["which"]
+        ]
         self.assertIn("ad-001-v1", names)
         self.assertIn("ad-001-v2", names)
         self.assertNotIn("ad-001", names)
@@ -174,7 +178,9 @@ class Kinds(Studio):
 class Rules(TestCase):
     def two(self, one, other, *, sure=(5, 5), maybe=1, **more):
         """An ad whose version changed, with days in between that nobody can place."""
-        daily = {f"2026-10-{k:02d}": day("10.00") for k in range(1, sum(sure) + maybe + 1)}
+        daily = {
+            f"2026-10-{k:02d}": day("10.00") for k in range(1, sum(sure) + maybe + 1)
+        }
         found, keys = ad(1, [], daily=daily, **more), list(daily)
         first = found["versions"][0]
         first |= one | dict(on=keys[: sure[0]], maybe=keys[sure[0] : sure[0] + maybe])

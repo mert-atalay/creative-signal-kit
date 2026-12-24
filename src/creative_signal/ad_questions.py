@@ -319,7 +319,9 @@ class _Answer:
             return ["The files don’t say which ads are running." + NOBODY_KNOWS]
         some = f"{', '.join(open_[:10])}" + " and others" * (len(open_) > 10)
         one = len(open_) == 1
-        return [f"The files don’t say if {some} {'runs' if one else 'run'}.{NOBODY_KNOWS}"]
+        return [
+            f"The files don’t say if {some} {'runs' if one else 'run'}.{NOBODY_KNOWS}"
+        ]
 
     def known_on(self):
         """From which day the kit knows who runs, if the numbers are newer."""
@@ -1005,7 +1007,9 @@ def _one(at):
         first, last = at.span
         around = [d for d in at.by[name]["versions"][0]["maybe"] if first <= d <= last]
         if around:
-            said += f" {_each_day(around)} {'isn’t' if len(around) == 1 else 'aren’t'} in"
+            said += (
+                f" {_each_day(around)} {'isn’t' if len(around) == 1 else 'aren’t'} in"
+            )
             said += " it, because nobody can tell which version ran then."
     elif len(whole(at.by[name])) > 1:
         found_ = [at.version(at.by[name], version) for version in whole(at.by[name])]

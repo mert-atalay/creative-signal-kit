@@ -383,9 +383,7 @@ class Keeping(Case):
         )
         self.assertIn(row["pic"], self.data()["pics"])
         (close,) = row["closest"]
-        self.assertEqual(
-            (close["ad"], close["looks"]), ("ad-002", "The same file")
-        )
+        self.assertEqual((close["ad"], close["looks"]), ("ad-002", "The same file"))
         named = {name: state for name, _, state in row["facts"]}
         self.assertEqual(named["Question"], "new")
         self.assertEqual(named["For"], "same")

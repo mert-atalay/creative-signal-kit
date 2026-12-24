@@ -77,7 +77,13 @@ class Briefs(TestCase):
         }
         path = self.home / "labels.json"
         path.write_text(json.dumps(labels), encoding="utf8")
-        self.run_kit("save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude")
+        self.run_kit(
+            "save-labels",
+            "--labels",
+            codes.add(self.workspace, path),
+            "--assistant",
+            "claude",
+        )
 
     def brief(self, **changes):
         return {**BRIEF, "audience": self.audience, "theme": self.theme, **changes}

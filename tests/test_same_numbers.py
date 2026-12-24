@@ -217,7 +217,9 @@ def account(seed, count=14, loaded=40):
             newer = dict(first, name=first["name"] + "-v2", n=2, on=keys[cut + 1 :])
             first["on"] = keys[:cut]
             one["versions"].append(newer)
-            if first["mixed"] is None and far.random() < 0.7:  # Now it's something else.
+            if (
+                first["mixed"] is None and far.random() < 0.7
+            ):  # Now it's something else.
                 newer.update(format=far.choice(["static", "carousel", "video"]))
                 newer.update(page=far.choice(["kiln.example/a", "kiln.example/b"]))
                 newer.update(ms=far.choice([None, 9000, 12000, 40000]))
@@ -357,7 +359,9 @@ class SameNumbers(Same, TestCase):
     def test_days_that_take_every_average_away(self):
         """Single days nobody has a number for, in the middle or at an end."""
         cases = []
-        for seed, lost in enumerate([[27], [0], [9], [3, 20], [12, 13, 14], [0, 27]] * 2):
+        for seed, lost in enumerate(
+            [[27], [0], [9], [3, 20], [12, 13, 14], [0, 27]] * 2
+        ):
             ads, gone = account(300 + seed, count=6, loaded=28), {}
             for one in ads:
                 for k in lost:

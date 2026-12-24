@@ -251,6 +251,7 @@ def _plots(groups, volume, cost, currency):
 
 def _section(scope, label, zone):
     from .metrics import group_label
+
     suffix = " · " + escape(group_label(scope)) if group_label(scope) else ""
     currency = escape(scope["currency"])
     groups = scope["groups"]

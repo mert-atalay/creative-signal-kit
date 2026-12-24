@@ -70,9 +70,7 @@ def _with(ad, daily, versions):
     """The same ad with fewer days. What it was then can differ from what it is now."""
     last = versions[-1] if versions else ad["versions"][-1]
     more = dict(kind=last["format"], ms=last.get("ms", ad.get("ms")))
-    return dict(
-        ad, daily=daily, versions=versions or [last], whole=whole(ad), **more
-    )
+    return dict(ad, daily=daily, versions=versions or [last], whole=whole(ad), **more)
 
 
 def running_as(ad):
