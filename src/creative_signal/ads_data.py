@@ -188,7 +188,8 @@ def figures(ads, brand, guide, lists, settings):
         knows=[list(pair) for pair in KNOWN_AS.items()],
         pairs=PAIRS,
         no_idea=sorted(NO_IDEA),
-        wordings=ad_ideas.wordings(ads),
+        wordings=(rows := ad_ideas.wordings(ads)),
+        reworded=ad_ideas.reworded(ads, rows),
         said=dict(
             status=NAMES,
             near=NEAR,

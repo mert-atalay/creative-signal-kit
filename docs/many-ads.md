@@ -246,7 +246,7 @@ A table shows your customer questions next to your audiences, with the share of 
 
 ### The same words
 
-The **Headlines** page also lists ads that share a headline or a post text, or say nearly the same, such as for two towns. Their numbers are added up, so you see how the words did across several pictures.
+The **Headlines** page also lists ads that share a headline or a post text, or say nearly the same, such as for two towns. Their numbers are added up, so you see how the words did across several pictures. If some words differ, the row names them, such as “$200” instead of “$20”. Then look at those ads on their own, because the result may come from the other offer.
 
 ### Check a new ad
 

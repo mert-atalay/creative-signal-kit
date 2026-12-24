@@ -198,12 +198,14 @@ def account(seed, count=14, loaded=40):
         first.update(format=luck.choice(["static", "static", "carousel", "video"]))
         far = random.Random(seed * 100 + n)
         for version in one["versions"]:
-            version["headline"] = far.choice(["Come and see", "Come in!", "", "A pot"])
+            heads = ["Come and see", "Come in!", "", "A pot", "Ages 8+", "Ages 8"]
+            version["headline"] = far.choice(heads)
             words = "Come in hang up your coat and pick an apron. See you in {}."
             place = far.choice(["Harbour", "Hillside", "spring or in summer or later"])
             version["text"] = far.choice([words.format(place), "", "Nothing like it"])
         one.update(goal=far.choice(["consideration"] * 4 + ["conversion", "", ""]))
         one.update(ms=far.choice([None, 4000, 9000, 12000, 15000, 15001, 40000]))
+        first.update(ms=one["ms"])  # The kit writes it down for each version.
         for row in daily.values() if first["format"] == "video" else ():
             left = int((row["impressions"] or 700) * (0.3 + n * 5 % 9 / 10))
             row["video"] = []

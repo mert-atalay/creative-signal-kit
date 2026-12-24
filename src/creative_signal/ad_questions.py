@@ -907,6 +907,10 @@ def _alike(at):
     same = lambda rows: [
         dict(
             words=row["text"],
+            differ=[
+                dict(words=said, ads=at.ads_named(names))
+                for said, names in row["differ"]
+            ],
             ads=at.ads_named(row["ads"]),
             **at.numbers(row),
             **at.share(row),

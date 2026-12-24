@@ -462,6 +462,20 @@ class Words(Ask):
         )
         self.assertEqual(found["same_picture"][0]["share_of_spend"], "67%")
         self.assertEqual(found["same_headline"][0]["words"], "A mug")
+        self.assertEqual(found["same_headline"][0]["differ"], [])
+        for one, words in zip(ads, ("Save $20 today", "Save 20% today", "A bowl")):
+            one["versions"][0].update(headline=words)
+        (row,) = self.ask("alike", ads)["same_headline"]
+        self.assertEqual(row["words"], "Save $20 today")
+        self.assertEqual(
+            row["differ"],
+            [
+                dict(
+                    words="“20%” instead of “$20”",
+                    ads=[dict(ad="ad-002", name="Two")],
+                )
+            ],
+        )
         self.assertIn("3 ads have 2 different pictures.", found["say"])
         ads.append(running(4, "20.00", 1, name="Four"))
         found = self.ask("alike", ads)

@@ -583,6 +583,33 @@ change("results.csv", results)
       }
       await page.close();
     }
+
+    // Three offers in one row of shared headlines. The row names what differs.
+    const offers = join(home, "offers"), three = join(home, "offers-ads"), sheet = join(three, "ads.csv");
+    await cp(example("my-ads"), three, {recursive: true});
+    const priced = ["Save $20 on your first class", "Save 20% on your first class", "Save $200 on your first class"];
+    const heads = (await readFile(sheet, "utf8")).split("\n").map((line, n) => {
+      if (n < 2 || n > 4) return line; // The first two rows are one ad.
+      const cells = line.split(",");
+      return [...cells.slice(0, 5), priced[n - 2], ...cells.slice(6)].join(",");
+    });
+    await writeFile(sheet, heads.join("\n"));
+    execFileSync(python, [join(root, "kit.py"), "onboard", offers, "--answers", example("studio.json")], {cwd: root});
+    const load = (...words) => kit("--workspace", offers, "add-ads", three, ...words);
+    load("--confirm", load().confirmation);
+    for (const width of [1366, 390]) {
+      const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      await page.goto(pathToFileURL(join(offers, "ads/index.html")).href + "#g/headline_tactic");
+      const row = page.getByRole("region", {name: "Same headline"}).locator("tbody tr");
+      await row.first().waitFor();
+      const said = (await row.first().innerText()).replace(/\s+/g, " ");
+      assert.match(said, /^Save \S+ on your first class Not the same in each ad: “\S+” instead of “\S+” in “[^”]+”; “\S+” instead of “\S+” in “[^”]+”\./);
+      for (const amount of ["$20", "20%", "$200"]) assert.ok(said.includes(`“${amount}”`) || said.startsWith(`Save ${amount} on`), amount);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `offers-${width}.png`)});
+      await page.close();
+    }
     const html = await readFile(join(brand, "ads/index.html"), "utf8");
     assert.doesNotMatch(html, /99000000000/);
     console.log("My ads: menu, groups, search, labels, briefs, results, board and accessibility at 2 widths");

@@ -559,10 +559,12 @@ function byLook({columns, rows, missing, ideas}) {
 }
 // Ads with the same headline or post text, whatever picture they have.
 function sameWords() {
-  const row = r => [[h('span', {dir: 'auto'}, r.text.length > 140 ? r.text.slice(0, 139).trimEnd() + '…' : r.text), strip(r.ads)], ...(view.rule ? [standing(r)] : []), howManyAds(r.ads), ...columns(r).map(([, v]) => v)];
+  const where = names => [...new Set(names.map(name => '“' + adOf(name).title + '”'))].join(', ');
+  const differ = r => r.differ.length > 0 && h('p', {class: 'muted', dir: 'auto'}, 'Not the same in each ad: ' + r.differ.slice(0, 3).map(([said, names]) => said + ' in ' + where(names)).join('; ') + (r.differ.length > 3 ? '; and ' + (r.differ.length - 3) + ' more' : '') + '.');
+  const row = r => [[h('span', {dir: 'auto'}, r.text.length > 140 ? r.text.slice(0, 139).trimEnd() + '…' : r.text), differ(r), strip(r.ads)], ...(view.rule ? [standing(r)] : []), howManyAds(r.ads), ...columns(r).map(([, v]) => v)];
   const heads = ['Words', ...(view.rule ? ['Status'] : []), 'Ads', ...columns(view.total).map(([k]) => k)];
   const {headline, text} = view.words;
-  return [h('h2', {}, 'The same words in several ads'), h('p', {class: 'sub'}, 'Ads that share a headline or a post text, or say nearly the same, counted as one.'),
+  return [h('h2', {}, 'The same words in several ads'), h('p', {class: 'sub'}, 'Ads that share a headline or a post text, or say nearly the same, counted as one. One word can change an offer, so a row names the words that differ.'),
     headline.length > 0 && [h('h3', {class: 'over'}, 'Same headline'), table('Same headline', heads, headline.map(row))],
     text.length > 0 && [h('h3', {class: 'over'}, 'Same post text'), table('Same post text', heads, text.map(row))],
     !headline.length && !text.length && h('p', {}, 'No two ads share their words.')];

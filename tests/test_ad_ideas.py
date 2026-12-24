@@ -192,6 +192,30 @@ class SameWords(TestCase):
         )
         self.assertEqual(row["status"]["key"], "usual")
 
+    def test_words_that_differ_are_named_with_their_ads(self):
+        """One row adds up a price of 20 and of 200. The row says so."""
+        price = "Book your pottery session for {} per person."
+        free = "Your first class is {}free to all studio members."
+        for texts, want in (
+            (("Save $20 today", "Save 20% today"), "“20%” instead of “$20”"),
+            (
+                (price.format("USD 20"), price.format("USD 200")),
+                "“200” instead of “20”",
+            ),
+            ((free.format(""), free.format("not ")), "“not” added"),
+            ((free.format("not "), free.format("")), "“not” left out"),
+            (("Ages 8 only", "Ages 8+ only"), "“8+” instead of “8”"),
+            (("Come and see", "Come, and see!"), None),
+        ):
+            with self.subTest(want):
+                ads = [said(n, text) for n, text in enumerate([*texts, texts[1]], 1)]
+                (row,) = ideas.repeated(ads, ideas.wordings(ads), None)["headline"]
+                named = [[want, ["ad-002", "ad-003"]]] if want else []
+                self.assertEqual((row["text"], row["differ"]), (texts[0], named))
+                # The first one isn't in the chosen days. The others still differ.
+                (row,) = ideas.repeated(ads[1:], ideas.wordings(ads), None)["headline"]
+                self.assertEqual(row["differ"], named)
+
     def test_one_ad_with_two_versions_is_no_group(self):
         one = said(1, "Your first class", "")
         second = dict(one["versions"][0], name="ad-001-v2", n=2)

@@ -787,7 +787,12 @@ const numbers = (() => {
         .filter(([, mine]) => new Set(mine.map((run) => run.ad.ad)).size > 1)
         .map(([text, mine]) => {
           const all = total(mine.map((run) => run.sums));
-          return { ...all, text, ads: mine.map((run) => run.name), status: statusOf(all, rule, data.said) };
+          const differ = new Map();
+          for (const { name } of mine) {
+            const said = data.reworded[field][name];
+            if (said) differ.set(said, [...(differ.get(said) ?? []), name]);
+          }
+          return { ...all, text, differ: [...differ], ads: mine.map((run) => run.name), status: statusOf(all, rule, data.said) };
         })
         .sort((a, b) => less(millionths(b.spend), millionths(a.spend)));
     }
