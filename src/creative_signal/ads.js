@@ -538,6 +538,7 @@ function grid(found) {
       h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, 'Question'), found.columns.map(name => h('th', {scope: 'col'}, name)))),
       h('tbody', {}, found.rows.map(row => h('tr', {}, h('th', {scope: 'row'}, row.name), row.cells.map(c => h('td', {class: c ? '' : 'empty'}, cell(c)))))))),
     found.missing > 0 && h('p', {class: 'muted'}, many(found.missing, 'ad') + (found.apart === null ? ' ' : ' with ' + ofSpend(found.apart) + ' ') + (found.missing === 1 ? 'isn’t' : 'aren’t') + ' in this table, because the question or the audience isn’t clear.'),
+    view.ads.some(ad => ad.whole.length > 1) && h('p', {class: 'muted'}, 'Each ad counts with its newest version. What earlier versions spent isn’t in these shares.'),
     h('p', {class: 'muted'}, 'An empty box isn’t a mistake. Not every question matters to everyone.')];
 }
 // Each theme next to each visual format. An empty box next to one that works is an idea.

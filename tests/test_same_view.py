@@ -5,11 +5,12 @@ import shlex
 import shutil
 import subprocess
 import unittest
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import kit
 from ads_folder import table
 from pottery import APRON, DOOR, MUG, WHEEL, Studio, of
+from src.creative_signal.ad_groups import percent
 
 
 KIND = {
@@ -137,6 +138,75 @@ class SameView(Studio):
                 (None, "", None, None),
             ],
         )
+
+
+class OneShare(Studio):
+    """A share is a part of all the spend in the choice, wherever it stands."""
+
+    def edited(self):
+        """Three ads get new words, and nobody knows on which day. Door did before."""
+        every = self.rows("results.csv")
+        self.write("results.csv", [r for r in every if r["Day"] <= "2026-10-08"])
+        self.load("2026-10-09")
+        self.write("results.csv", every)
+
+        def words(rows):
+            for row in rows:
+                if row["Ad ID"][-2:] in ("03", "06", "12"):
+                    row["Headline"] = f"New words {row['Ad ID'][-2:]}"
+
+        self.edit("ads.csv", words)
+        self.load()
+
+    def compare(self, *words, **choice):
+        """The page, the answers and the briefs, next to the spend that they show."""
+        view = self.view(**choice)
+        whole = Decimal(view["total"]["spend"])
+        part = lambda *spend: float(sum(map(Decimal, spend)) / whole)
+        for key, rows in view["pages"].items():
+            for row in rows:
+                self.assertAlmostEqual(row["share"], part(row["spend"]), msg=key)
+        titles = {page["title"]: page["key"] for page in self.data()["pages"]}
+        said = []
+        for found in self.ask("works", *words)["lists"]:
+            rows = {row["name"]: row for row in view["pages"][titles[found["title"]]]}
+            for row in found["works_well"] + found["costs_more"]:
+                said.append((row["share_of_spend"], rows[row["name"]]["spend"]))
+        self.assertGreater(len(said), 3)
+        if not choice:
+            for rows in self.run_kit("next-briefs")["groups"].values():
+                said += [(row["share_of_spend"], row["spend"]) for row in rows]
+        for share, spend in said:
+            self.assertEqual(share, percent(part(spend)))
+        # This one is about the newest version of each ad.
+        look = view["variety"]
+        for row in [*look["alike"], *look["same_message"]]:
+            found = [self.ask("ad", "--ad", name, *words)["ad"] for name in row["ads"]]
+            spend = [ad["spend"].removeprefix("USD ").replace(",", "") for ad in found]
+            self.assertAlmostEqual(row["share"], part(*spend))
+        return look
+
+    def test_with_the_edited_ad_of_the_example(self):
+        self.load()
+        self.label()
+        self.assertTrue(self.compare()["same_message"])
+        days = ("2026-10-15", "2026-10-28")
+        words = ("--from", days[0], "--to", days[1])
+        self.compare(*words, first=days[0], last=days[1])
+
+    def test_with_many_days_that_belong_to_no_version(self):
+        self.edited()
+        self.label()
+        self.compare()
+
+    def test_a_half_rounds_up_like_on_the_page(self):
+        halves = {0.625: "63%", 0.125: "13%", 0.375: "38%", 0.545: "55%"}
+        for value, said in halves.items():
+            self.assertEqual(percent(value), said)
+        # The page takes toFixed, which goes by the exact number too.
+        for value in (0.01125, 0.00125, 0.010625, 0.0101):
+            exact = Decimal(value * 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+            self.assertEqual(percent(value, 2), f"{exact}%")
 
 
 class Names(Studio):

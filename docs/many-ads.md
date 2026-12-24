@@ -39,7 +39,7 @@ The assistant shows which results your account has, such as website leads or pur
 - **One result, one rule.** The kit counts one type, within 7 days after a click. The page names both. It never adds two types together, because one lead can be in several of them.
 - **Ads Manager can show more.** It can also count people who only saw the ad. Choose the 7-day click column there to compare.
 - **No number isn’t zero.** Meta leaves zeros out. The kit writes 0 only if Meta’s own totals prove it. If they can’t, it shows you the totals and asks if Ads Manager says the same. Until then that ad has no cost per result.
-- **A number that nobody gave is never 0.** If some days have no number, the rest is “at least” that much. If all of them have none, it’s “Not known”. A share then counts only the known spend, and an ad or a group with a day missing has no share.
+- **A number that nobody gave is never 0.** If some days have no number, the rest is “at least” that much. If all of them have none, it’s “Not known”. A share then counts only the known spend, and an ad or a group with a day missing has no share. A share is always a part of all the spend you chose, also on days that belong to no version of an edited ad.
 - **One open day leaves the ad out of the average.** If a day has no number of results, or no spend, nobody knows the ad’s true cost. So the page names the days that are missing. Load them again, or [choose days](#choose-the-days-and-the-ads) without them.
 - **The last days can still rise.** Someone can click today and become a lead next week.
 
@@ -240,7 +240,7 @@ It checks two things apart.
 - **Do your ads look different?** It compares the first picture of each ad and shows the ones that are nearly the same. This works without labels.
 - **Do they say something different?** This needs labels. A message is the question an ad answers and who it speaks to. Ten ads can have ten pictures and still say two things.
 
-A table shows your customer questions next to your audiences, with the share of spend, and how much the ads expect people to know already. An empty box means no ad does that yet. This isn’t a score from Meta, and your labels never go to Meta. [What Meta says about it](andromeda.md)
+A table shows your customer questions next to your audiences, with the share of spend, and how much the ads expect people to know already. Each ad counts with its newest version, so what earlier versions spent isn’t in these shares. An empty box means no ad does that yet. This isn’t a score from Meta, and your labels never go to Meta. [What Meta says about it](andromeda.md)
 
 **Which message works with which look?** A second table shows your themes next to your visual formats, with what a result cost. An empty box next to one that works well becomes an idea: the same message in another look, or the same look for another message. It keeps the message or the look of an ad that did well and changes the other. If that look or message has only cost more so far, the page says so and puts the idea last. That’s a reason to try it, not a promise.
 

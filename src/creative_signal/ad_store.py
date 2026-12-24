@@ -382,12 +382,12 @@ class _Planner:
         return True
 
     def about(self, record, row, day, person=False):
-        for key in ("name", "campaign", "adset"):
+        for key in ("name", "campaign", "adset", "created"):
             if row[key] and (
-                self.newer(record, record, key, day) or person or not record[key]
+                self.newer(record, record, key, day) or person or not record.get(key)
             ):
                 record[key] = row[key]
-        record["created"] = row["created"] or record.get("created", "")
+        record.setdefault("created", "")
 
     def status(self, record, rows, day, person=False):
         """Who runs now, as of one day. An older file never replaces a newer one."""

@@ -265,6 +265,13 @@ class OlderFile(Studio):
         self.load("2026-11-13")
         self.assertEqual(old, {key: self.fact(self.FACTS[key][1]) for key in found})
 
+    def test_the_day_an_ad_was_made_does_not_go_back_either(self):
+        """From that day on an ad can count as new."""
+        for day, on in (("2026-10-20", "2026-11-12"), ("2026-09-01", "2026-11-11")):
+            self.edit("ads.csv", lambda rows: [row | {"Created": day} for row in rows])
+            self.load(on)
+        self.assertEqual(self.record(SHELF)["created"], "2026-10-20")
+
     def test_pictures_of_other_placements_stay_as_the_newest_file_has_them(self):
         """Another picture in stories means that nobody can tell which one worked."""
         mug = next(row for row in self.rows("ads.csv") if of(row, MUG))["Files"]

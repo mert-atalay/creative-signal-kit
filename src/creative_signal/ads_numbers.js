@@ -82,6 +82,10 @@ const numbers = (() => {
 
   const spendOf = (rows) => rows.reduce((all, row) => all + row.spend, 0n);
 
+  // All that the ads spent, for `shareOf`. Also on days that belong to no version and on
+  // earlier versions, so a share fits the total that people see.
+  const spentBy = (ads) => ads.map((ad) => sums(ad.days));
+
   // Which part of the spend some rows have, or null if nobody can tell. A day without a
   // number for spend leaves the part of its ad open. That's never 0%.
   function shareOf(some, everything) {
@@ -659,7 +663,7 @@ const numbers = (() => {
   // Each page of the menu with its groups, the one with the most spend first.
   const READ = ['format', 'page']; // These need no label.
   function groupsOf(data, ready, ads, some, rule) {
-    const pages = {};
+    const pages = {}, everything = spentBy(ads);
     for (const { key } of data.pages) {
       const group = ready.groups[key];
       const runs = READ.includes(key) ? [...some, ...openDays(ready, ads, key).runs] : some;
@@ -672,7 +676,7 @@ const numbers = (() => {
           ads: [...new Set(mine.map((run) => run.name))],
           count: new Set(mine.map((run) => run.ad.ad)).size,
           running: new Set(mine.filter((run) => run.ad.running).map((run) => run.ad.ad)).size,
-          share: shareOf(sumsOf(mine), sumsOf(runs)),
+          share: shareOf(sumsOf(mine), everything),
         };
         return { ...row, status: statusOf(row, rule, data.said) };
       });
@@ -816,7 +820,8 @@ const numbers = (() => {
   // How many really different pictures and messages there are behind the ads.
   function variety(data, ready, ads) {
     const runs = sorted(ads.map((ad) => ad.runs.at(-1)));
-    const share = (some) => shareOf(sumsOf(some), sumsOf(runs));
+    const everything = spentBy(ads);
+    const share = (some) => shareOf(sumsOf(some), everything);
     const names = (some) => some.map((run) => run.name);
     const label = (axis, run) => {
       const group = ready.groups[axis]?.get(run.name);
@@ -874,10 +879,9 @@ const numbers = (() => {
 
   // Each campaign with its ads, the one with the most spend first.
   function campaigns(ads) {
-    const rows = (some) => some.map((ad) => sums(ad.days));
-    const everything = rows(ads);
+    const everything = spentBy(ads);
     return [...split(ads, (ad) => ad.campaign)]
-      .map(([name, some]) => [name, some, rows(some)])
+      .map(([name, some]) => [name, some, spentBy(some)])
       .sort(([, , a], [, , b]) => less(spendOf(b), spendOf(a)))
       .map(([name, some, mine]) => ({
         ...total(mine),

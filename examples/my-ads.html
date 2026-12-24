@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-kONnTkTM3rD0JXHBLMarpJ1DakLj1XPT9eaKDq33NeY='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-mNPm4qGXb9WBTFfDDDnMwsMn73LM88VXtb0El9xzFNE='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -179,6 +179,10 @@ const numbers = (() => {
   }
 
   const spendOf = (rows) => rows.reduce((all, row) => all + row.spend, 0n);
+
+  // All that the ads spent, for `shareOf`. Also on days that belong to no version and on
+  // earlier versions, so a share fits the total that people see.
+  const spentBy = (ads) => ads.map((ad) => sums(ad.days));
 
   // Which part of the spend some rows have, or null if nobody can tell. A day without a
   // number for spend leaves the part of its ad open. That's never 0%.
@@ -757,7 +761,7 @@ const numbers = (() => {
   // Each page of the menu with its groups, the one with the most spend first.
   const READ = ['format', 'page']; // These need no label.
   function groupsOf(data, ready, ads, some, rule) {
-    const pages = {};
+    const pages = {}, everything = spentBy(ads);
     for (const { key } of data.pages) {
       const group = ready.groups[key];
       const runs = READ.includes(key) ? [...some, ...openDays(ready, ads, key).runs] : some;
@@ -770,7 +774,7 @@ const numbers = (() => {
           ads: [...new Set(mine.map((run) => run.name))],
           count: new Set(mine.map((run) => run.ad.ad)).size,
           running: new Set(mine.filter((run) => run.ad.running).map((run) => run.ad.ad)).size,
-          share: shareOf(sumsOf(mine), sumsOf(runs)),
+          share: shareOf(sumsOf(mine), everything),
         };
         return { ...row, status: statusOf(row, rule, data.said) };
       });
@@ -914,7 +918,8 @@ const numbers = (() => {
   // How many really different pictures and messages there are behind the ads.
   function variety(data, ready, ads) {
     const runs = sorted(ads.map((ad) => ad.runs.at(-1)));
-    const share = (some) => shareOf(sumsOf(some), sumsOf(runs));
+    const everything = spentBy(ads);
+    const share = (some) => shareOf(sumsOf(some), everything);
     const names = (some) => some.map((run) => run.name);
     const label = (axis, run) => {
       const group = ready.groups[axis]?.get(run.name);
@@ -972,10 +977,9 @@ const numbers = (() => {
 
   // Each campaign with its ads, the one with the most spend first.
   function campaigns(ads) {
-    const rows = (some) => some.map((ad) => sums(ad.days));
-    const everything = rows(ads);
+    const everything = spentBy(ads);
     return [...split(ads, (ad) => ad.campaign)]
-      .map(([name, some]) => [name, some, rows(some)])
+      .map(([name, some]) => [name, some, spentBy(some)])
       .sort(([, , a], [, , b]) => less(spendOf(b), spendOf(a)))
       .map(([name, some, mine]) => ({
         ...total(mine),
@@ -1593,6 +1597,7 @@ function grid(found) {
       h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, 'Question'), found.columns.map(name => h('th', {scope: 'col'}, name)))),
       h('tbody', {}, found.rows.map(row => h('tr', {}, h('th', {scope: 'row'}, row.name), row.cells.map(c => h('td', {class: c ? '' : 'empty'}, cell(c)))))))),
     found.missing > 0 && h('p', {class: 'muted'}, many(found.missing, 'ad') + (found.apart === null ? ' ' : ' with ' + ofSpend(found.apart) + ' ') + (found.missing === 1 ? 'isn’t' : 'aren’t') + ' in this table, because the question or the audience isn’t clear.'),
+    view.ads.some(ad => ad.whole.length > 1) && h('p', {class: 'muted'}, 'Each ad counts with its newest version. What earlier versions spent isn’t in these shares.'),
     h('p', {class: 'muted'}, 'An empty box isn’t a mistake. Not every question matters to everyone.')];
 }
 // Each theme next to each visual format. An empty box next to one that works is an idea.

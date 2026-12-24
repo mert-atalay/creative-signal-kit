@@ -5,7 +5,7 @@ the evidence checks count. A total never calls an ad or a group a winner.
 """
 
 import re
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
@@ -217,9 +217,22 @@ def share_said(part, blank):
 
 
 def percent(value, places=0):
+    """A part of 1 in percent. A half goes up, as it does on the page."""
     if value and not places and value < 0.01:
         return "under 1%"  # A little isn't nothing.
-    return None if value is None else f"{value * 100:.{places}f}%"
+    if value is None:
+        return None
+    said = Decimal(value * 100).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+    return f"{said}%"
+
+
+def spent(ads):
+    """All that the ads spent, for `share`.
+
+    Also on days that belong to no version and on earlier versions. So a share fits the
+    total that people see, and the page, an answer and the briefs say the same one.
+    """
+    return [sums(ad["daily"].values()) for ad in ads]
 
 
 def share(some, everything):
@@ -427,7 +440,7 @@ def axes(ads, brand, guide, lists=None, every=None):
     yet, and how a page is called, doesn't depend on that choice.
     """
     every = ads if every is None else every
-    pages = []
+    pages, everything = [], spent(ads)
     for key, title, question in PAGES:
         if lists is not None and key not in lists and key not in READ:
             continue
@@ -438,8 +451,6 @@ def axes(ads, brand, guide, lists=None, every=None):
         more, rest = _open(key, ads) if key in READ else ([], [])
         for value, ad, version in more:
             groups.setdefault(value, []).append((ad, version))
-        found = [v for _, v in _versions(ads)] + [v for *_, v in more]
-        everything = [version["sums"] for version in found]
         rows = []
         for value, found in groups.items():
             name, about = naming(key, value, brand, guide)
@@ -480,8 +491,7 @@ def axes(ads, brand, guide, lists=None, every=None):
 
 
 def _share(rows, everything):
-    of = lambda some: [version["sums"] for _, version in some]
-    return share(of(rows), of(everything))
+    return share([version["sums"] for _, version in rows], everything)
 
 
 def fingerprint(version):
@@ -618,7 +628,7 @@ def _knows(rows, all_):
     return [[name, _share(parts[name], all_)] for name in order if name in parts]
 
 
-def _grid(rows, messages, brand, guide):
+def _grid(rows, everything, messages, brand, guide):
     """Each question next to each audience, with what the ads in between got."""
     lists = [
         [key for key in keys if key != NOT_SORTED]
@@ -635,8 +645,8 @@ def _grid(rows, messages, brand, guide):
         found
         and dict(
             count=len(found),
-            share=_share(found, rows),
-            knows=_knows(found, rows) if told else [],
+            share=_share(found, everything),
+            knows=_knows(found, everything) if told else [],
             ads=[version["name"] for _, version in found],
         )
     )
@@ -650,7 +660,7 @@ def _grid(rows, messages, brand, guide):
             for need in lists[0]
         ],
         missing=len(apart),
-        apart=_share(apart, rows),
+        apart=_share(apart, everything),
     )
 
 
@@ -661,7 +671,7 @@ def variety(ads, brand, guide):
 
     It looks at the newest version of each ad. This isn't a score from Meta.
     """
-    rows = _sorted([(ad, ad["versions"][-1]) for ad in ads])
+    rows, everything = _sorted([(ad, ad["versions"][-1]) for ad in ads]), spent(ads)
     families = _alike(rows)
     messages, unknown = {}, 0
     for row in rows:
@@ -671,7 +681,7 @@ def variety(ads, brand, guide):
         else:
             messages.setdefault(values, []).append(row)
     family = lambda found, **more: dict(
-        more, ads=[v["name"] for _, v in found], share=_share(found, rows)
+        more, ads=[v["name"] for _, v in found], share=_share(found, everything)
     )
     labelled = any(version["labels"] for _, version in rows)
     lists = dict(
@@ -705,5 +715,5 @@ def variety(ads, brand, guide):
             if len(found) > 1
         ],
         open=open_,
-        grid=_grid(rows, messages, brand, guide),
+        grid=_grid(rows, everything, messages, brand, guide),
     )
