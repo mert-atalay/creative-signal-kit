@@ -226,6 +226,14 @@ const numbers = (() => {
     return count <= 7 ? count : 0;
   }
 
+  // Why there is no average, if it isn't for the days in `blocked`. The same as ad_status.py.
+  function noAverage(ads) {
+    const rows = ads.map((ad) => sums(ad.days));
+    const days = rows.reduce((n, row) => n + row.unknown, 0);
+    const came = rows.some((row) => row.count);
+    return { key: came ? 'free' : days ? 'unknown' : 'none', days };
+  }
+
   // Why no ad has a cost although results came. ad_status.py says what is in it.
   function blocked(ads, data) {
     const got = ads.filter((ad) => sums(ad.days).count);
@@ -920,6 +928,7 @@ const numbers = (() => {
       quick,
       rule,
       blocked: open && { days: open.days.map(day), span: open.span && open.span.map(day) },
+      none: rule || open ? null : noAverage(shown),
       total: total(shown.map((ad) => sums(ad.days))),
       each: each(shown),
       before: old && {

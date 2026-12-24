@@ -93,6 +93,7 @@ def answers(ads, settings, choice):
         quick=quick,
         rule=rule,
         blocked=status.blocked(shown),
+        none=None if rule or status.blocked(shown) else status.no_average(shown),
         total=groups.total(groups.sums(one["daily"].values()) for one in shown),
         each=each(shown),
         before=before,

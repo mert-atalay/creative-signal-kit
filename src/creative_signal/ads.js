@@ -30,10 +30,12 @@ function money(n, short) {
 }
 // What a result usually costs, and in which ads.
 const usually = rule => numbers.whose(rule) + (rule.some ? ', ' : ' of ') + money(rule.average);
-const share = n => n === null ? 'Not known' : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
+// Without a share, either a day has no number for spend or nobody spent anything.
+const noShare = (gone, zero) => view.total.blank ? gone : zero;
+const share = n => n === null ? noShare('Not known', '–') : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
 // If some days have no number for spend, a share can only be one of what is known.
 const theSpend = () => view.total.blank ? 'the known spend' : 'spend';
-const ofSpend = n => n === null ? 'share of spend not known' : share(n) + ' of ' + theSpend();
+const ofSpend = n => n === null ? noShare('share of spend not known', 'nothing spent') : share(n) + ' of ' + theSpend();
 const start = text => text[0].toUpperCase() + text.slice(1);
 const rate = n => n === null ? '–' : (n * 100).toFixed(2) + '%';
 // A day without its number can hide some, so the rest is the least it can be.
@@ -195,13 +197,19 @@ function openDays() {
     + days.slice(0, 3).map(day).join(', ') + (more > 0 ? ' and ' + many(more, 'more day') : '') + '. Load these days again'
     + (good ? ', or choose ' + span(...good) + '. Those days have all their numbers.' : '.');
 }
+// Why nothing has a status yet. An empty cell isn't a day without a result.
+function noStatus() {
+  const {key, days} = view.none;
+  return key === 'free' ? 'the results cost nothing'
+    : key === 'unknown' ? many(days, 'ad day') + (days === 1 ? ' has' : ' have') + ' no number of results' : 'no result came';
+}
 // How a group is doing, always with the rule in reach
 const STANDS = {good: 'good', usual: '', costly: 'gap', early: 'off'};
 const standing = group => group.status && h('span', {class: 'chip ' + STANDS[group.status.key], title: group.status.why}, group.status.name);
 function ruleBox() {
   const {rule} = view;
   if (!rule && view.blocked) return h('p', {class: 'note'}, openDays());
-  if (!rule) return h('p', {class: 'muted'}, data.counted ? 'No group has a status yet, because no result came.'
+  if (!rule) return h('p', {class: 'muted'}, data.counted ? 'No group has a status yet, because ' + noStatus() + '.'
     : 'To see which groups work, tell your assistant which result counts, such as leads or purchases.');
   const enough = money(rule.minimum), aim = rule.goal && money(rule.goal);
   return h('details', {class: 'rule'}, h('summary', {}, 'How the kit decides what works well'),
@@ -364,7 +372,7 @@ function newAds() {
       judged && ['Enough spend to judge', whole(enough), 'of ' + many(found.length, 'new ad')],
       judged && [fair(rule), whole(good), 'of the ' + whole(enough) + ' with enough spend']]),
     judged ? h('p', {class: 'muted'}, 'Enough spend is ' + money(rule.minimum) + '. The last number counts ads whose results cost ' + (rule.goal ? 'your goal of ' + money(rule.goal) : usually(rule)) + ' or less.')
-      : h('p', {class: 'note'}, rule ? tooShort() : view.blocked ? openDays() : data.counted ? 'No result came in these days, so there is no cost to judge.' : 'Tell your assistant which result counts, such as leads or purchases. Then this page also shows how many new ads did well.'),
+      : h('p', {class: 'note'}, rule ? tooShort() : view.blocked ? openDays() : data.counted ? 'There is no cost to judge in these days, because ' + noStatus() + '.' : 'Tell your assistant which result counts, such as leads or purchases. Then this page also shows how many new ads did well.'),
     h('h2', {}, 'Week by week'), h('p', {class: 'sub'}, 'The weeks count back from the last day. The newest ads had the least time to spend, so low numbers at the end are normal.'),
     table('New ads per week', ['Week', 'Started', ...(judged ? ['Enough spend to judge', fair(rule)] : [])], weeks.map(week =>
       [span(week.first, week.last) + (week.days < 7 ? ' (' + many(week.days, 'day') + ')' : ''), week.ads.length, ...(judged ? [week.enough.length, week.good.length] : [])])),

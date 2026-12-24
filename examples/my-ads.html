@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-dxyijCBLVaEo+e95J6SigA7nBdhieX+vHNPtuXOERfY='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-kONnTkTM3rD0JXHBLMarpJ1DakLj1XPT9eaKDq33NeY='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -322,6 +322,14 @@ const numbers = (() => {
   function quickLook(ads) {
     const count = daysOf(ads).size;
     return count <= 7 ? count : 0;
+  }
+
+  // Why there is no average, if it isn't for the days in `blocked`. The same as ad_status.py.
+  function noAverage(ads) {
+    const rows = ads.map((ad) => sums(ad.days));
+    const days = rows.reduce((n, row) => n + row.unknown, 0);
+    const came = rows.some((row) => row.count);
+    return { key: came ? 'free' : days ? 'unknown' : 'none', days };
   }
 
   // Why no ad has a cost although results came. ad_status.py says what is in it.
@@ -1018,6 +1026,7 @@ const numbers = (() => {
       quick,
       rule,
       blocked: open && { days: open.days.map(day), span: open.span && open.span.map(day) },
+      none: rule || open ? null : noAverage(shown),
       total: total(shown.map((ad) => sums(ad.days))),
       each: each(shown),
       before: old && {
@@ -1076,10 +1085,12 @@ function money(n, short) {
 }
 // What a result usually costs, and in which ads.
 const usually = rule => numbers.whose(rule) + (rule.some ? ', ' : ' of ') + money(rule.average);
-const share = n => n === null ? 'Not known' : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
+// Without a share, either a day has no number for spend or nobody spent anything.
+const noShare = (gone, zero) => view.total.blank ? gone : zero;
+const share = n => n === null ? noShare('Not known', '–') : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
 // If some days have no number for spend, a share can only be one of what is known.
 const theSpend = () => view.total.blank ? 'the known spend' : 'spend';
-const ofSpend = n => n === null ? 'share of spend not known' : share(n) + ' of ' + theSpend();
+const ofSpend = n => n === null ? noShare('share of spend not known', 'nothing spent') : share(n) + ' of ' + theSpend();
 const start = text => text[0].toUpperCase() + text.slice(1);
 const rate = n => n === null ? '–' : (n * 100).toFixed(2) + '%';
 // A day without its number can hide some, so the rest is the least it can be.
@@ -1241,13 +1252,19 @@ function openDays() {
     + days.slice(0, 3).map(day).join(', ') + (more > 0 ? ' and ' + many(more, 'more day') : '') + '. Load these days again'
     + (good ? ', or choose ' + span(...good) + '. Those days have all their numbers.' : '.');
 }
+// Why nothing has a status yet. An empty cell isn't a day without a result.
+function noStatus() {
+  const {key, days} = view.none;
+  return key === 'free' ? 'the results cost nothing'
+    : key === 'unknown' ? many(days, 'ad day') + (days === 1 ? ' has' : ' have') + ' no number of results' : 'no result came';
+}
 // How a group is doing, always with the rule in reach
 const STANDS = {good: 'good', usual: '', costly: 'gap', early: 'off'};
 const standing = group => group.status && h('span', {class: 'chip ' + STANDS[group.status.key], title: group.status.why}, group.status.name);
 function ruleBox() {
   const {rule} = view;
   if (!rule && view.blocked) return h('p', {class: 'note'}, openDays());
-  if (!rule) return h('p', {class: 'muted'}, data.counted ? 'No group has a status yet, because no result came.'
+  if (!rule) return h('p', {class: 'muted'}, data.counted ? 'No group has a status yet, because ' + noStatus() + '.'
     : 'To see which groups work, tell your assistant which result counts, such as leads or purchases.');
   const enough = money(rule.minimum), aim = rule.goal && money(rule.goal);
   return h('details', {class: 'rule'}, h('summary', {}, 'How the kit decides what works well'),
@@ -1410,7 +1427,7 @@ function newAds() {
       judged && ['Enough spend to judge', whole(enough), 'of ' + many(found.length, 'new ad')],
       judged && [fair(rule), whole(good), 'of the ' + whole(enough) + ' with enough spend']]),
     judged ? h('p', {class: 'muted'}, 'Enough spend is ' + money(rule.minimum) + '. The last number counts ads whose results cost ' + (rule.goal ? 'your goal of ' + money(rule.goal) : usually(rule)) + ' or less.')
-      : h('p', {class: 'note'}, rule ? tooShort() : view.blocked ? openDays() : data.counted ? 'No result came in these days, so there is no cost to judge.' : 'Tell your assistant which result counts, such as leads or purchases. Then this page also shows how many new ads did well.'),
+      : h('p', {class: 'note'}, rule ? tooShort() : view.blocked ? openDays() : data.counted ? 'There is no cost to judge in these days, because ' + noStatus() + '.' : 'Tell your assistant which result counts, such as leads or purchases. Then this page also shows how many new ads did well.'),
     h('h2', {}, 'Week by week'), h('p', {class: 'sub'}, 'The weeks count back from the last day. The newest ads had the least time to spend, so low numbers at the end are normal.'),
     table('New ads per week', ['Week', 'Started', ...(judged ? ['Enough spend to judge', fair(rule)] : [])], weeks.map(week =>
       [span(week.first, week.last) + (week.days < 7 ? ' (' + many(week.days, 'day') + ')' : ''), week.ads.length, ...(judged ? [week.enough.length, week.good.length] : [])])),

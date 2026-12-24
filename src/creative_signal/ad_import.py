@@ -17,7 +17,7 @@ from .ad_folder import AD_COLUMNS, read_folder
 from .ad_groups import PAGES, READ, choices, known, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day
-from .ad_status import explain, quick_look, rule
+from .ad_status import explain, no_status, quick_look, rule
 from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
 from .assistant_labels import code_of, job, save_labels
@@ -1052,8 +1052,7 @@ def own_amount(workspace, key, amount, *, advice=None):
         minimum=now and now["minimum"],
         goal=state.settings.get("goal"),
         currency=state.settings.get("currency"),
-        rule=explain(now)
-        or "There is no status yet, because no result counts or none came.",
+        rule=explain(now) or no_status(ads),
         see_them=_see(store, problem),
     )
 

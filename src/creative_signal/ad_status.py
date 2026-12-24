@@ -48,6 +48,32 @@ def quick_look(days):
     return count if count <= 7 else 0
 
 
+def no_average(ads):
+    """Why there is no average, if it isn't for the days in `blocked`.
+
+    `days` are the ad days without a number of results. Nobody knows if one came then.
+    """
+    rows = [sums(ad["daily"].values()) for ad in ads]
+    days = sum(row["unknown"] for row in rows)
+    came = any(row["count"] for row in rows)
+    return dict(key="free" if came else "unknown" if days else "none", days=days)
+
+
+def no_status(ads):
+    """The same in a sentence."""
+    found = no_average(ads)
+    if blocked(ads):
+        why = "every ad with results has a day with no number of results or no spend"
+    elif found["key"] == "free":
+        why = "the results cost nothing"
+    elif found["key"] == "unknown":
+        have = "ad day has" if found["days"] == 1 else "ad days have"
+        why = f"{found['days']:,} {have} no number of results"
+    else:
+        why = "no result counts or none came"
+    return f"There is no status yet, because {why}."
+
+
 def blocked(ads):
     """Why no ad has a cost although results came, or None if that isn't so.
 

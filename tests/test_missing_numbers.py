@@ -136,6 +136,33 @@ class Spend(Studio):
         self.assertIn("--zeros-checked", shown)
 
 
+class NoStatus(Studio):
+    """Without an average, the reason is the true one: unknown, zero or free."""
+
+    CASES = (
+        ({BOOKINGS: ""}, "261 ad days have no number of results", "unknown"),
+        ({BOOKINGS: "0"}, "no result counts or none came", "none"),
+        ({SPEND: "", BOOKINGS: ""}, "261 ad days have no number of results", "unknown"),
+        ({SPEND: "0"}, "the results cost nothing", "free"),
+        ({SPEND: ""}, "no spend", None),  # The days that are open.
+    )
+
+    def test_every_reason(self):
+        for cells, reason, key in self.CASES:
+            with self.subTest(cells):
+                self.setUp()
+                self.results(lambda row: row.update(cells))
+                self.load()
+                for words in (["stop"], ["more"], ["works"], ["ad", "--ad", "Door"]):
+                    said = self.ask(*words)["say"]
+                    self.assertIn(reason, said)
+                    self.assertEqual("none came" in said, key == "none", said)
+                found = self.view()
+                self.assertEqual(found["none"] and found["none"]["key"], key)
+                self.assertEqual(found["blocked"] is None, key is not None)
+                self.assertIn(reason, self.run_kit("good-cost", "9")["rule"])
+
+
 class Waiting(Studio):
     """What the ads that wait have cost, in the report and on the page."""
 

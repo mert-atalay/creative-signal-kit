@@ -15,7 +15,7 @@ from .ad_days import only, periods, unsorted, within
 from .ad_groups import PAGES, axes, known, least, percent, share, share_said, sums
 from .ad_groups import total, variety, whole
 from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
-from .ad_status import verdict, whose
+from .ad_status import no_status, verdict, whose
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
 from .review import check
 
@@ -46,7 +46,7 @@ GAP = (
     "There are no numbers for days_without_numbers. If ads ran then, those days still"
     " have to be loaded. Say so."
 )
-NO_STATUS = "There is no status yet, because no result counts or none came."
+
 NO_LABELS = "Label your ads first. The groups come from those labels."
 NEXT = (
     "This is the average so far. It doesn’t say what the next result costs if you move"
@@ -336,7 +336,7 @@ class _Answer:
     def unjudged(self):
         """Why no ad can get a verdict yet, or nothing."""
         if not self.rule:
-            return self.open_days() or NO_STATUS
+            return self.open_days() or no_status(self.shown)
         if self.rule["quick"]:
             few = self.rule["quick"]
             days = "One day is" if few == 1 else f"{few} days are"
@@ -1013,7 +1013,7 @@ def _one(at):
         for row in found["steps"]
     ]
     said = f"{line['name']}: {line['status']}. {line['why']}" if line["status"] else ""
-    said = said or f"{line['name']}: {at.open_days() or NO_STATUS}"
+    said = said or f"{line['name']}: {at.open_days() or no_status(at.shown)}"
     if gone := [day for day, row in at.by[name]["daily"].items() if row.get("unknown")]:
         said += f" There is no number of results for {_each_day(gone)}."
     base, versions = re.sub(r"-v\d+$", "", name), []
