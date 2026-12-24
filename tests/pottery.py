@@ -1,6 +1,7 @@
 """The made-up pottery studio in a folder of its own, to change and load again."""
 
 import csv
+import hashlib
 import io
 import json
 import shutil
@@ -8,10 +9,12 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 import kit
 from page_numbers import data_of, view_of
 from src.creative_signal.contracts import ROOT
+from src.creative_signal.intake import mp4
 from src.creative_signal.onboard import onboard
 
 EXAMPLE = ROOT / "examples/many-ads"
@@ -25,8 +28,35 @@ def of(row, n):
     return row["Ad ID"] == f"99000000000{n:03d}"
 
 
+# What ffprobe says about the one video of the example. test_pottery_video checks it.
+FILM = dict(
+    width=432,
+    height=540,
+    sha256="d2df35626577649345fc5178c03c506d5c7f78e774b57324dcd698ea7660784f",
+    dhash64=None,
+    duration_ms=12000,
+)
+
+
+# An empty box at the end. It makes another file of the same film.
+SAVED_AGAIN = b"\0\0\0\x08free"
+
+
+def film(path):
+    """The example's own video needs no ffprobe here. Any other one does."""
+    data = path.read_bytes()
+    digest = lambda some: hashlib.sha256(some).hexdigest()
+    if digest(data.removesuffix(SAVED_AGAIN)) == FILM["sha256"]:
+        return FILM | dict(sha256=digest(data))
+    return mp4(path)
+
+
 class Studio(TestCase):
     def setUp(self):
+        if not shutil.which("ffprobe"):
+            reader = patch("src.creative_signal.ad_store.mp4", film)
+            reader.start()
+            self.addCleanup(reader.stop)
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)

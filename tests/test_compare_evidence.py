@@ -8,7 +8,7 @@ from unittest import TestCase
 from PIL import Image
 
 import test_new_ad_answer as answer
-from pottery import EXAMPLE
+from pottery import EXAMPLE, SAVED_AGAIN
 from src.creative_signal.ad_groups import same_words, tokens
 from test_new_ad_answer import OF_GIFT, OF_VASE, VASE
 
@@ -386,7 +386,7 @@ class Unseen(Case):
     def film(self, **changes):
         path = self.home / "wheel-again.mp4"
         data = self.media("wheel.mp4")[0].read_bytes()
-        path.write_bytes(data + b"\0\0\0\x08free")
+        path.write_bytes(data + SAVED_AGAIN)
         self.new(path, headline=self.WORDS[0], text=self.WORDS[1])
         labels = json.loads(json.dumps(LOVED["ad-004"]))
         for axis, value in changes.items():

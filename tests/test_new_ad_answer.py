@@ -395,7 +395,7 @@ class Films(Case):
         """The Wheel clip saved another time: other bytes, the same film."""
         path = self.home / "wheel-again.mp4"
         data = self.media("wheel.mp4")[0].read_bytes()
-        path.write_bytes(data + b"\0\0\0\x08free")
+        path.write_bytes(data + pottery.SAVED_AGAIN)
         headline, text = words
         self.new(path, headline=headline, text=text)
 
