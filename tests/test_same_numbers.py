@@ -52,7 +52,9 @@ def answers(ads, settings, choice):
     span = days.loaded(ads)
     chosen = dict(choice)
     first, last = chosen.pop("first", None), chosen.pop("last", None)
-    fit = days.fitting(ads, **chosen)
+    kind = chosen.pop("kind", None)
+    near = days.fitting(ads, **chosen)
+    fit = days.fitting(near, kind=kind)
     shown = days.within(fit, first, last) if first else fit
     chosen_days = [first, last] if first else span
     quick = status.quick_look([key for one in shown for key in one["daily"]])
@@ -60,7 +62,10 @@ def answers(ads, settings, choice):
     missing = days.holes(ads)
     two = days.periods(span, first, last, missing=missing)
     pages = {}
+    open_ = {}
     for page in groups.axes(shown, BRAND, GUIDE, LISTS, every=ads):
+        if page["key"] in groups.READ:
+            open_[page["key"]] = page["open"]
         rows = [dict(row, status=status.of(row, rule)) for row in page["groups"]]
         pages[page["key"]] = rows
     look = groups.variety(shown, BRAND, GUIDE)
@@ -90,6 +95,8 @@ def answers(ads, settings, choice):
             for pair in PAIRS
         ],
         pages=pages,
+        open=open_,
+        unsorted=kind and days.unsorted(near, kind, *(chosen_days or ())),
         steps={one["ad"]: steps.steps(shown, one["ad"]) for one in shown},
         variety=look,
         looks=ideas.by_look(shown, rule, BRAND, GUIDE),
@@ -210,6 +217,16 @@ def account(seed, count=14, loaded=40):
             newer = dict(first, name=first["name"] + "-v2", n=2, on=keys[cut + 1 :])
             first["on"] = keys[:cut]
             one["versions"].append(newer)
+            if first["mixed"] is None and far.random() < 0.7:  # Now it's something else.
+                newer.update(format=far.choice(["static", "carousel", "video"]))
+                newer.update(page=far.choice(["kiln.example/a", "kiln.example/b"]))
+                newer.update(ms=far.choice([None, 9000, 12000, 40000]))
+                if len(newer["on"]) > 6:  # Nobody knows on which of these days.
+                    cut, newer["on"] = cut + 3, newer["on"][3:]
+                open_ = keys[len(first["on"]) : cut + 1]
+                if far.random() < 0.8:
+                    first["maybe"] = newer["maybe"] = open_
+                one.update(kind=newer["format"])
         for version in one["versions"]:
             version["days"] = len(version["on"])
             version["sums"] = groups.sums(daily[key] for key in version["on"])
@@ -284,6 +301,21 @@ class SameNumbers(Same, TestCase):
                 (account(65), SETTINGS, dict(campaign="Nobody has this one")),
             ]
         )
+
+    def test_ads_that_became_something_else(self):
+        """From a picture to a video, to another page, or to a video of another length."""
+        cases = []
+        for seed in range(400, 406):
+            ads = account(seed, count=18)
+            for kind in ("static", "carousel", "video"):
+                cases.append((ads, SETTINGS, dict(kind=kind)))
+                late = dict(kind=kind, first="2026-09-20", last="2026-10-05")
+                cases.append((ads, SETTINGS, late))
+            cases.append((ads, SETTINGS, {}))
+        self.both(cases)
+        found = [answers(*case) for case in cases]
+        self.assertGreater(sum(bool(one["unsorted"]) for one in found), 10)
+        self.assertGreater(sum(one["open"]["page"]["days"] > 0 for one in found), 5)
 
     def test_days_that_nobody_loaded(self):
         """A gap between two loads, at every place next to the days someone chose."""

@@ -146,6 +146,7 @@ class Steps(TestCase):
         one["daily"]["2026-10-03"] = day(
             "50.00", 10_000, 200, None, video=[None, None, 5, None, None]
         )
+        one["versions"][0]["on"] = list(one["daily"])
         found = steps.steps([one], "ad-001")["steps"]
         self.assertEqual(
             {row["key"]: (row["got"], row["base"]) for row in found},
@@ -156,6 +157,7 @@ class Steps(TestCase):
     def test_a_day_that_may_hide_a_result_keeps_that_step_open(self):
         one = image(1)
         one["daily"]["2026-10-02"] = day("50.00", 10_000, 200, None, unknown=True)
+        one["versions"][0]["on"] = list(one["daily"])
         others = [image(n) for n in (2, 3, 4)]
         found = steps.steps([one, *others], "ad-001")["steps"][1]
         self.assertEqual((found["state"], found["rate"]), ("open", None))

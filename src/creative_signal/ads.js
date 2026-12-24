@@ -115,9 +115,12 @@ const gapIn = (first, last) => view.missing.find(([from, to]) => from <= last &&
 const noNumbers = gap => 'There are no numbers for ' + span(...gap) + '. If ads ran then, load those days';
 function notes() {
   const gap = view.span && gapIn(...view.span);
-  return [...data.notes, ...(gap ? [noNumbers(gap) + ' too.'] : []), ...openSpend(), ...(view.quick ? [tooShort()] : [])].map(text => h('p', {class: 'note'}, text));
+  return [...data.notes, ...(gap ? [noNumbers(gap) + ' too.'] : []), ...openSpend(), ...openKind(), ...(view.quick ? [tooShort()] : [])].map(text => h('p', {class: 'note'}, text));
 }
 
+// The days of a change. Nobody can tell which version ran, so nothing is guessed.
+const around = ({days, spend}) => money(spend) + ' from ' + many(days, 'ad day') + ' around a change ' + (days === 1 ? 'is' : 'are') + ' left out here';
+const openKind = () => view.unsorted ? [around(view.unsorted) + ', because an ad was one kind before it and another kind after it.'] : [];
 const openSpend = () => view.total.blank ? [many(view.total.blank, 'ad day has', 'ad days have') + ' no number for spend. So the spend is at least what you see, and shares of it can change.'] : [];
 
 // A number next to the one of the days before, in words. It never says if up is good.
@@ -401,6 +404,7 @@ function groupPage(key) {
   if (real.length) draw();
   const left = inView().filter(ad => ad.state === 'Not compared').length;
   return [h('h1', {}, page.title), h('p', {class: 'sub'}, page.question), bar,
+    view.open[key]?.days > 0 && h('p', {class: 'note'}, around(view.open[key]) + ', because nobody can tell which version ran then.'),
     real.length ? [careful(), ruleBox(), sorter(draw), list] : read ? h('p', {}, 'No ad has a link yet.') : needLabels('With labels, this page puts your ads in groups.'),
     loose.length > 0 && real.length > 0 && [h('h2', {}, 'In no group yet'), h('div', {class: 'cards'}, loose.map(g => groupCard(page, g)))],
     key === 'headline_tactic' && sameWords(), untried(page),
@@ -458,7 +462,7 @@ const FAR = ['3 seconds', 'A quarter', 'Half', 'Three quarters', 'To the end'];
 function firstBox(ad) {
   const {steps, first, page_works, watched} = view.steps(ad.ad) || {steps: []}, {said, states, change, click} = data.steps;
   if (!steps.length) return null;
-  const film = ad.film, compared = steps.some(row => ['weak', 'strong', 'usual'].includes(row.state));
+  const {film} = view.ads.find(one => one.ad === ad.ad), compared = steps.some(row => ['weak', 'strong', 'usual'].includes(row.state));
   const fewer = steps.filter(row => row.state === 'few'), most = Math.max(...(watched || []).slice(1));
   const about = row => row.key === 'result' ? data.counted + ', of those who clicked' : said[row.key].about;
   return h('div', {class: 'box first'}, h('h2', {}, 'What to change first'),
@@ -651,7 +655,8 @@ const nothing = said => h('p', {}, said + ' ', h('button', {type: 'button', on: 
 // One bar for the days and the ads. It stays in place while the numbers around it
 // change, so a date that someone types isn't lost.
 const bar = h('section', {class: 'bar', 'aria-label': 'Days and ads'}), shownNow = h('p', {role: 'status', id: 'shown'});
-const valuesOf = (key, name) => [...new Set(data.ads.map(ad => ad[key]))].filter(value => value !== null).map(value => [value, name(value)]);
+const kindsOf = ad => ad.runs.map(run => run[2]);  // An ad can change from a picture to a video.
+const valuesOf = (key, name) => [...new Set(data.ads.flatMap(ad => key === 'kind' ? kindsOf(ad) : [ad[key]]))].filter(value => value !== null).map(value => [value, name(value)]);
 const CHOICES = [
   ['days', 'Days', data.span && daysIn(data.span) > 1 ? [['all', 'All ' + daysIn(data.span) + ' days'],
     ...[7, 14, 30].filter(n => n < daysIn(data.span)).map(n => [n, 'Last ' + n + ' days']), ['own', 'Own dates']] : []],

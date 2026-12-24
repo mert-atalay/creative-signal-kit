@@ -7,6 +7,7 @@ ads_numbers.js does the same for the page. tests/test_same_numbers.py compares t
 
 from statistics import median
 
+from .ad_days import part
 from .ad_groups import page_of
 
 STEPS = ("stop", "watch", "click", "result")
@@ -70,14 +71,14 @@ def length_group(ms):
     return sum(ms > most for most in LENGTHS)
 
 
-def counts(ad):
+def counts(daily):
     """For each step, how many were left and how many there were before it.
 
     A day counts for a step only if both of its numbers are there.
     """
     found = {key: [0, 0] for key in STEPS}
     hidden = False
-    for day in ad["daily"].values():
+    for day in daily.values():
         plays, _, half, _, _ = day.get("video") or [None] * 5
         hidden = hidden or bool(day.get("unknown"))
         for key, got, base in (
@@ -92,13 +93,33 @@ def counts(ad):
     return found, hidden
 
 
-def _steps_of(ad):
-    """The steps that this ad can have, before looking at its numbers."""
-    if ad["kind"] != "video":
+def _shape(ad):
+    """The kind and the length of the version these days end with."""
+    version = ad["versions"][-1]
+    return version["format"], _length(ad, version)
+
+
+def _length(ad, version):
+    return length_group(version.get("ms", ad["ms"]))
+
+
+def _as(ad, kind, long):
+    """The numbers of an ad from the days when it was of this kind and length.
+
+    An ad can change from a picture to a video. Then each number stays with its kind.
+    """
+    found, hidden = counts(part(ad, lambda version: version["format"] == kind))
+    if kind == "video" and long is not None:
+        alike = lambda v: v["format"] == kind and _length(ad, v) == long
+        found["watch"] = counts(part(ad, alike))[0]["watch"]
+    return found, hidden
+
+
+def _steps_of(kind, long):
+    """The steps that such an ad can have, before looking at its numbers."""
+    if kind != "video":
         return STEPS[2:]
-    return [
-        key for key in STEPS if key != "watch" or length_group(ad["ms"]) is not None
-    ]
+    return [key for key in STEPS if key != "watch" or long is not None]
 
 
 def _state(got, base, usual):
@@ -117,11 +138,12 @@ def rates(ads, step, kind, goal):
     """The rate of a step for each ad of one kind with one goal and enough numbers."""
     rates = []
     for ad in ads if goal else ():
-        numbers, hidden = counts(ad)
+        if ad["goal"] != goal:
+            continue
+        numbers, hidden = _as(ad, kind, None)
         got, base = numbers[step]
-        if ad["goal"] == goal and ad["kind"] == kind and base >= ENOUGH[step]:
-            if not (step == "result" and hidden):
-                rates.append(got / base)
+        if base >= ENOUGH[step] and not (step == "result" and hidden):
+            rates.append(got / base)
     return rates
 
 
@@ -130,25 +152,22 @@ def steps(ads, name):
     ad = next((one for one in ads if one["ad"] == name), None)
     if not ad:
         return None
-    mine, hidden = counts(ad)
+    kind, long = _shape(ad)
+    mine, hidden = _as(ad, kind, long)
     alike = [
-        (one, *counts(one))
+        (one, *_as(one, kind, long))
         for one in ads
-        if one is not ad
-        and one["goal"] == ad["goal"] != ""
-        and one["kind"] == ad["kind"]
+        if one is not ad and one["goal"] == ad["goal"] != ""
     ]
     rows = []
-    for key in _steps_of(ad):
+    for key in _steps_of(kind, long):
         got, base = mine[key]
         if not base:
             continue
         rates = [
             theirs[key][0] / theirs[key][1]
             for one, theirs, open_ in alike
-            if theirs[key][1] >= ENOUGH[key]
-            and not (key == "result" and open_)
-            and (key != "watch" or length_group(one["ms"]) == length_group(ad["ms"]))
+            if theirs[key][1] >= ENOUGH[key] and not (key == "result" and open_)
         ]
         usual = median(rates) if len(rates) >= PEERS else None
         open_ = key == "result" and hidden
@@ -171,24 +190,26 @@ def steps(ads, name):
     return dict(
         steps=rows,
         first=first and first["key"],
-        page_works=bool(first) and first["key"] == "result" and _works(ad, alike),
+        page_works=bool(first) and first["key"] == "result" and _works(ad, alike, kind),
         watched=_watched(ad),
     )
 
 
-def _works(ad, alike):
+def _works(ad, alike, kind):
     """If people do go on from this ad's page after two other ads or more.
 
     Then the page is hardly why they leave after this one.
     """
-    page = lambda one: page_of(one["versions"][-1])
+    page = page_of(ad["versions"][-1])
+    there = lambda version: version["format"] == kind and page_of(version) == page
     here, everywhere = [], []
     for one, theirs, open_ in alike:
         got, base = theirs["result"]
         if base >= ENOUGH["result"] and not open_:
             everywhere.append(got / base)
-            if page(ad) and page(one) == page(ad):
-                here.append(got / base)
+        found, open_ = counts(part(one, there)) if page else (None, True)
+        if not open_ and found["result"][1] >= ENOUGH["result"]:
+            here.append(found["result"][0] / found["result"][1])
     return len(here) >= 2 and median(here) > WEAK * median(everywhere)
 
 
@@ -198,12 +219,14 @@ def _watched(ad):
     Only days with all of these count, so the numbers belong together. A point without
     a number on any day stays empty.
     """
+    if _shape(ad)[0] != "video":
+        return None
     rows = [
         [day["impressions"], *day["video"]]
-        for day in ad["daily"].values()
+        for day in part(ad, lambda version: version["format"] == "video").values()
         if day.get("video") and day["impressions"] is not None
     ]
-    if ad["kind"] != "video" or not rows:
+    if not rows:
         return None
     known = [any(n is not None for n in column) for column in zip(*rows)]
     whole = [

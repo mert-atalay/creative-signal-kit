@@ -105,6 +105,7 @@ const numbers = (() => {
   function prepare(data) {
     if (made.has(data)) return made.get(data);
     const ads = data.ads.map((ad) => {
+      const open = new Map(ad.open);
       const days = ad.days.map(([at, spend, impressions, clicks, results, mark, run, video]) => ({
         at,
         spend: spend === null ? null : millionths(spend),
@@ -114,13 +115,14 @@ const numbers = (() => {
         unknown: mark & UNKNOWN ? 1 : 0,
         open: Boolean(mark & OPEN),
         run,
+        could: open.get(at) ?? (run < 0 ? [] : [run]), // The versions that may have run.
         video: video ?? null,
       }));
-      const runs = ad.runs.map(([name, look], n) => {
+      const runs = ad.runs.map(([name, look, kind, page, length], n) => {
         const mine = days.filter((day) => day.run === n);
-        return { ad, name, look, n, days: mine, sums: sums(mine) };
+        return { ad, name, look, kind, page, length, n, days: mine, sums: sums(mine) };
       });
-      return { ...ad, days, runs };
+      return withDays({ ...ad, whole: runs }, days, runs);
     });
     // Who is in which group never depends on the days.
     const groups = {};
@@ -134,6 +136,37 @@ const numbers = (() => {
     made.set(data, ready);
     return ready;
   }
+
+  // The same ad with fewer days. What it was then can differ from what it is now.
+  function withDays(ad, days, runs) {
+    const last = runs.at(-1) ?? ad.runs.at(-1);
+    const { kind, page, length } = last;
+    return { ...ad, days, runs: runs.length ? runs : [last], kind, page, length, film: kind === 'Video' };
+  }
+
+  // The days when every version that may have run fits.
+  const partOf = (ad, fits) =>
+    ad.days.filter((day) => day.could.length && day.could.every((n) => fits(ad.whole[n])));
+
+  // Only the days of one kind. An ad can change from a picture to a video.
+  function ofKind(ads, kind) {
+    const fits = (run) => run.kind === kind;
+    return ads
+      .map((ad) => withDays(ad, partOf(ad, fits), ad.runs.filter(fits)))
+      .filter((ad, n) => ad.days.length || fits(ads[n].runs.at(-1)));
+  }
+
+  // Days that may belong to this kind or to another, or null.
+  function unsorted(ads, kind, chosen) {
+    const fits = (run) => run.kind === kind;
+    const days = ads.filter((ad) => ad.whole.some(fits)).flatMap((ad) => {
+      const sure = new Set([...partOf(ad, fits), ...partOf(ad, (run) => !fits(run))]);
+      return ad.days.filter((day) => !sure.has(day));
+    });
+    const here = days.filter((day) => !chosen || (day.at >= chosen[0] && day.at <= chosen[1]));
+    return here.length ? left(here) : null;
+  }
+  const left = (days) => ({ days: days.length, spend: fixed(sums(days).spend, MILLION, 2) });
 
   // Days in between that nobody loaded, as first and last day of each gap.
   function holes(ads) {
@@ -162,7 +195,7 @@ const numbers = (() => {
       });
       // On the day of a change nobody knows which one ran. Then the newest stands in.
       const some = runs.filter((run) => run.days.some(ran));
-      found.push({ ...ad, days, runs: some.length ? some : runs.slice(-1) });
+      found.push(withDays(ad, days, some.length ? some : runs.slice(-1)));
     }
     return found;
   }
@@ -461,9 +494,9 @@ const numbers = (() => {
   const EXPECT = 25;
 
   // For each step, how many were left and how many there were before it.
-  function counts(ad) {
+  function counts(days) {
     const found = Object.fromEntries(STEPS.map((key) => [key, [0, 0]]));
-    for (const { impressions, clicks, results, video } of ad.days) {
+    for (const { impressions, clicks, results, video } of days) {
       const [plays, , half] = video ?? [null, null, null];
       for (const [key, got, base] of [
         ['stop', plays, impressions],
@@ -476,7 +509,17 @@ const numbers = (() => {
         found[key][1] += base;
       }
     }
-    return { found, hidden: ad.days.some((day) => day.unknown) };
+    return { found, hidden: days.some((day) => day.unknown) };
+  }
+
+  // The numbers of an ad from the days when it was of this kind and length.
+  function countsAs(ad, kind, length) {
+    const all = counts(partOf(ad, (run) => run.kind === kind));
+    if (kind === 'Video' && length !== null) {
+      const alike = partOf(ad, (run) => run.kind === kind && run.length === length);
+      all.found.watch = counts(alike).found.watch;
+    }
+    return all;
   }
 
   function stateOf(got, base, usual) {
@@ -496,10 +539,10 @@ const numbers = (() => {
   function steps(ads, name) {
     const ad = ads.find((one) => one.ad === name);
     if (!ad) return null;
-    const mine = counts(ad);
+    const mine = countsAs(ad, ad.kind, ad.length);
     const alike = ads
-      .filter((one) => one !== ad && ad.goal && one.goal === ad.goal && one.kind === ad.kind)
-      .map((one) => ({ ...counts(one), length: one.length, page: one.page }));
+      .filter((one) => one !== ad && ad.goal && one.goal === ad.goal)
+      .map((one) => ({ one, ...countsAs(one, ad.kind, ad.length) }));
     const rows = [];
     for (const key of STEPS) {
       const [got, base] = mine.found[key];
@@ -508,7 +551,7 @@ const numbers = (() => {
       const rates = alike
         .filter((one) => one.found[key][1] >= ENOUGH[key])
         .filter((one) => key !== 'result' || !one.hidden)
-        .filter((one) => key !== 'watch' || one.length === ad.length)
+
         .map((one) => one.found[key][0] / one.found[key][1]);
       const usual = rates.length >= PEERS ? middle(rates) : null;
       const open = key === 'result' && mine.hidden;
@@ -526,14 +569,19 @@ const numbers = (() => {
   // If people do go on from this ad's page after two other ads or more.
   function works(ad, alike) {
     const rate = (one) => one.found.result[0] / one.found.result[1];
-    const all = alike.filter((one) => one.found.result[1] >= ENOUGH.result && !one.hidden);
-    const here = all.filter((one) => ad.page && one.page === ad.page).map(rate);
+    const enough = (one) => one.found.result[1] >= ENOUGH.result && !one.hidden;
+    const all = alike.filter(enough);
+    const there = (run) => run.kind === ad.kind && run.page === ad.page;
+    const here = (ad.page ? alike : [])
+      .map(({ one }) => counts(partOf(one, there)))
+      .filter(enough)
+      .map(rate);
     return here.length >= 2 && middle(here) > 0.8 * middle(all.map(rate));
   }
 
   // Views, 3-second plays, and plays to a quarter, half, three quarters and the end.
   function watched(ad) {
-    const rows = ad.days
+    const rows = partOf(ad, (run) => run.kind === 'Video')
       .filter((day) => day.video && day.impressions !== null)
       .map((day) => [day.impressions, ...day.video]);
     if (!ad.film || !rows.length) return null;
@@ -561,19 +609,43 @@ const numbers = (() => {
     return found;
   }
 
+  // The days around a change. If every version that may have run is in the same group,
+  // they count there. The others are in no group.
+  function openDays(ready, ads, key) {
+    const runs = [], rest = [];
+    for (const ad of ads) {
+      const mine = new Map();
+      for (const day of ad.days.filter((one) => one.could.length !== 1)) {
+        const some = day.could.map((n) => ad.whole[n]);
+        const groups = new Set(some.map((run) => ready.groups[key].get(run.name)));
+        const [group] = groups;
+        if (groups.size !== 1 || !group) {
+          rest.push(day);
+          continue;
+        }
+        if (!mine.has(group)) mine.set(group, { run: some.at(-1), days: [] });
+        mine.get(group).days.push(day);
+      }
+      for (const { run, days } of mine.values()) runs.push({ ...run, days, sums: sums(days) });
+    }
+    return { runs, rest };
+  }
+
   // Each page of the menu with its groups, the one with the most spend first.
-  function groupsOf(data, ready, runs, rule) {
-    const everything = spendOf(runs);
+  const READ = ['format', 'page']; // These need no label.
+  function groupsOf(data, ready, ads, some, rule) {
     const pages = {};
     for (const { key } of data.pages) {
       const group = ready.groups[key];
+      const runs = READ.includes(key) ? [...some, ...openDays(ready, ads, key).runs] : some;
+      const everything = spendOf(runs);
       const rows = [...split(runs, (run) => group.get(run.name))].map(([one, mine]) => {
         const row = {
           ...total(mine.map((run) => run.sums)),
           value: one.value,
           name: one.name,
           about: one.about,
-          ads: mine.map((run) => run.name),
+          ads: [...new Set(mine.map((run) => run.name))],
           count: new Set(mine.map((run) => run.ad.ad)).size,
           running: new Set(mine.filter((run) => run.ad.running).map((run) => run.ad.ad)).size,
           share: part(spendOf(mine), everything),
@@ -799,12 +871,11 @@ const numbers = (() => {
     const span = data.span && data.span.map(at);
     const chosen = span && choice.first ? [at(choice.first), at(choice.last)] : null;
     const fits = (key, value) => value === undefined || value === null || key === value;
-    const fit = ready.ads.filter(
-      (ad) =>
-        fits(ad.campaign, choice.campaign) &&
-        fits(ad.kind, choice.kind) &&
-        fits(ad.running, choice.running),
+    const near = ready.ads.filter(
+      (ad) => fits(ad.campaign, choice.campaign) && fits(ad.running, choice.running),
     );
+    const { kind = null } = choice;
+    const fit = kind === null ? near : ofKind(near, kind);
     const shown = chosen ? within(fit, ...chosen) : fit;
     const runs = sorted(shown.flatMap((ad) => ad.runs));
     const quick = quickLook(shown);
@@ -847,7 +918,10 @@ const numbers = (() => {
       steps: (name) => steps(shown, name),
       started: started(shown, rule, chosen ?? span, data.said, start),
       campaigns: campaigns(shown),
-      pages: groupsOf(data, ready, runs, rule),
+      pages: groupsOf(data, ready, shown, runs, rule),
+      // Days that belong to no kind and to no landing page, because an ad changed then.
+      open: Object.fromEntries(READ.map((key) => [key, left(openDays(ready, shown, key).rest)])),
+      unsorted: kind === null ? null : unsorted(near, kind, chosen),
       variety: variety(data, ready, shown),
       looks: byLook(data, ready, runs, rule),
       words: repeated(data, runs, rule),

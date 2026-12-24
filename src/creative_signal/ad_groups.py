@@ -294,6 +294,43 @@ def together(ads, axis, value, brand, guide):
     return found
 
 
+def whole(ad):
+    """Every version of an ad, also if only some of its days were chosen."""
+    return ad.get("whole", ad["versions"])
+
+
+def candidates(ad):
+    """For each day, the versions that may have run. Only one of them is sure."""
+    found = {key: [] for key in ad["daily"]}
+    for version in whole(ad):
+        for key in (*version["on"], *version.get("maybe", ())):
+            if key in found:
+                found[key].append(version)
+    return found
+
+
+def _open(axis, ads):
+    """The days around a change, when nobody knows which version ran.
+
+    If all versions that may have run lead to the same page, or are all images, the day
+    still counts there. The others belong to no group, so their spend is named.
+    """
+    rows, rest = [], []
+    for ad in ads:
+        mine = {}
+        for key, some in candidates(ad).items():
+            values = {_group_of(axis, version) for version in some}
+            if len(some) == 1:
+                continue
+            if len(values) == 1:
+                mine.setdefault(values.pop(), (some[-1], []))[1].append(ad["daily"][key])
+            else:
+                rest.append(ad["daily"][key])
+        for value, (version, days) in mine.items():
+            rows.append((value, ad, dict(version, sums=sums(days))))
+    return rows, rest
+
+
 def _left(axis, ads, lists, brand, guide):
     """What no ad has tried yet. Empty as long as no ad has a label for it."""
     if axis == "format":
@@ -330,7 +367,7 @@ def axes(ads, brand, guide, lists=None, every=None):
     yet, and how a page is called, doesn't depend on that choice.
     """
     every = ads if every is None else every
-    pages, everything = [], sum((v["sums"]["spend"] for _, v in _versions(ads)), 0)
+    pages = []
     for key, title, question in PAGES:
         if lists is not None and key not in lists and key not in READ:
             continue
@@ -338,6 +375,11 @@ def axes(ads, brand, guide, lists=None, every=None):
         for ad, version in _sorted(_versions(ads)):
             if value := _group_of(key, version):
                 groups.setdefault(value, []).append((ad, version))
+        more, rest = _open(key, ads) if key in READ else ([], [])
+        for value, ad, version in more:
+            groups.setdefault(value, []).append((ad, version))
+        found = [v for _, v in _versions(ads)] + [v for *_, v in more]
+        everything = sum((version["sums"]["spend"] for version in found), 0)
         rows = []
         for value, found in groups.items():
             name, about = naming(key, value, brand, guide)
@@ -348,7 +390,7 @@ def axes(ads, brand, guide, lists=None, every=None):
                     value=value,
                     name=name,
                     about=about,
-                    ads=[v["name"] for _, v in found],
+                    ads=list(dict.fromkeys(v["name"] for _, v in found)),
                     count=len({ad["ad"] for ad, _ in found}),
                     running=len({ad["ad"] for ad, _ in found if ad["running"]}),
                     share=float(spend / everything) if everything else 0,
@@ -372,6 +414,7 @@ def axes(ads, brand, guide, lists=None, every=None):
                 side=next(s for s, p in SIDES.items() if (key, title, question) in p),
                 groups=rows,
                 left=_left(key, every, lists or {}, brand, guide),
+                open=dict(days=len(rest), spend=format(sums(rest)["spend"], ".2f")),
             )
         )
     return pages

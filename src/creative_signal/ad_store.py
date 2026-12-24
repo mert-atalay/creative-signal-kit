@@ -854,25 +854,29 @@ def _file_totals(rows, leads=False):
 # Building what the kit's other pages read
 
 
+def could_run(versions, day):
+    """The versions that may have run that day: one if it's sure, more around a change.
+
+    None of them stands for a day before the first one the kit knows.
+    """
+    if versions[0]["changed"] and day <= versions[0]["changed"]:
+        return []
+    found = [versions[0]]
+    for before, after in zip(versions, versions[1:]):
+        # Without a date, it changed on one of the days between two looks at it.
+        first, last = after["changed"], after["changed"]
+        if not last:
+            first, last = before["last_seen"] or "", after["first_seen"]
+        if day < first:
+            break
+        found = [after] if day > last and len(found) == 1 else [*found, after]
+    return found
+
+
 def owner(versions, day):
     """Which version ran that day. None for the day of a change, or if nobody knows."""
-    current = versions[0]
-    if current["changed"] and day <= current["changed"]:
-        return None
-    for before, after in zip(versions, versions[1:]):
-        if after["changed"]:
-            if day == after["changed"]:
-                return None
-            if day < after["changed"]:
-                return current
-        else:
-            seen = before["last_seen"] or ""
-            if day < seen:
-                return current
-            if day <= after["first_seen"]:
-                return None
-        current = after
-    return current
+    found = could_run(versions, day)
+    return found[0] if len(found) == 1 else None
 
 
 # Meta gives one total for these, and nobody can tell what people saw.
@@ -1057,6 +1061,12 @@ def revision(record, version):
     return record["ad"] + (f"-v{version['n']}" if version["n"] > 1 else "")
 
 
+def _ms(version):
+    """How long the video is. Nothing for a picture, or a video that isn't here."""
+    film = version["parts"] and _format(version) == "video" and version["parts"][0]
+    return film["duration_ms"] if film else None
+
+
 def _unit(record, version, brand, status, last):
     market = version["market"]
     return dict(
@@ -1149,7 +1159,8 @@ def built(state, brand, today, *, taxonomy=None):
         days = record["days"]
         empty = [d for d, v in days.items() if any(v[k] is None for k in NUMBERS)]
         gone = {k: [d for d, v in days.items() if v[k] is None] for k in NUMBERS}
-        owned = {day: owner(record["versions"], day) for day in days}
+        could = {day: could_run(record["versions"], day) for day in days}
+        owned = {day: some[0] if len(some) == 1 else None for day, some in could.items()}
         versions = []
         for version in record["versions"]:
             mine = [day for day, who in owned.items() if who is version]
@@ -1171,6 +1182,13 @@ def built(state, brand, today, *, taxonomy=None):
                     mixed=mixed,
                     ready=ready,
                     on=mine,
+                    # The days when this one or another one ran.
+                    maybe=[
+                        day
+                        for day, some in could.items()
+                        if some[1:] and any(one is version for one in some)
+                    ],
+                    ms=_ms(version),
                     days=len(mine),
                     sums=sums(days[day] for day in mine),
                     labels=unit
@@ -1224,11 +1242,6 @@ def built(state, brand, today, *, taxonomy=None):
         )
         if lacking:
             left_out += _spend(days.values())
-        film = (
-            latest["parts"][0]
-            if latest["format"] == "video" and latest["parts"]
-            else None
-        )
         ads.append(
             dict(
                 ad=record["ad"],
@@ -1237,7 +1250,7 @@ def built(state, brand, today, *, taxonomy=None):
                 running=record["running"],
                 kind=latest["format"],
                 goal=latest["goal"] if latest["goal"] in GOALS else "",
-                ms=film and film["duration_ms"],
+                ms=latest["ms"],
                 daily=days,
                 began=began(
                     days, record.get("since") or earliest, record.get("created", "")

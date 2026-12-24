@@ -7,8 +7,8 @@ person's own ads and keeps it with the brief, so nobody moves it after the ad ra
 from decimal import Decimal
 from statistics import median
 
-from .ad_days import LESS, MORE, loaded
-from .ad_groups import axes, sums, total
+from .ad_days import LESS, MORE, loaded, named, only
+from .ad_groups import axes, sums, total, whole
 from .ad_status import money, of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
 from .ads_data import ad_title, many
@@ -92,8 +92,7 @@ def line(brief, ads, rule):
 def _rate(brief, ads, step):
     if step == "watch":  # How long the new video gets is open.
         return dict(good="More than your other videos of about the same length.")
-    based = _based_on(brief)
-    goals = [ad["goal"] for ad in ads if ad["ad"] in based and ad["goal"]]
+    goals = [ad["goal"] for ad in _based_on(brief, ads) if ad["goal"]]
     found = rates(ads, step, brief["format"], goals[0] if goals else "")
     if not found:
         return dict(
@@ -113,10 +112,26 @@ def _rate(brief, ads, step):
     )
 
 
-def _based_on(brief):
-    names = brief.get("based_on")
-    names = names if isinstance(names, list) else []
-    return [name.split("-v")[0] for name in names if isinstance(name, str)]
+def _based_on(brief, ads):
+    """The ads behind a brief. A version stands there with only its own days.
+
+    What an earlier version did is no proof for the one the brief names.
+    """
+    names, found = brief.get("based_on"), {}
+    for name in names if isinstance(names, list) else ():
+        try:
+            ad, version = named(ads, name) if isinstance(name, str) else (None, None)
+        except ValueError:
+            continue  # The check of the names already says so.
+        if version and len(whole(ad)) > 1:
+            ad = dict(only(ad, version), version=version["n"])
+        if ad:
+            found[ad["ad"]] = ad
+    return list(found.values())
+
+
+def _title(ad):
+    return ad_title(ad) + (f", version {ad['version']}" if "version" in ad else "")
 
 
 def faults(brief, ads, rule, brand, guide):
@@ -129,7 +144,7 @@ def faults(brief, ads, rule, brand, guide):
     if step == "result" and not rule:
         said.append("No result counts or came yet. Choose judge_by from: click.")
     if brief.get("evidence") == "own_result":
-        if _based_on(brief) and not works(brief, ads, rule, brand, guide):
+        if _based_on(brief, ads) and not works(brief, ads, rule, brand, guide):
             said.append(_unproven(brief, ads, rule))
     return said
 
@@ -144,11 +159,10 @@ def _unproven(brief, ads, rule):
         few = "One day is" if few == 1 else f"{few} days are"
         return f"{few} too short to say that an ad works well." + instead
     costs = []
-    for ad in ads:
-        if ad["ad"] in _based_on(brief):
-            each = total([sums(ad["daily"].values())])["each"]
-            cost = f"{money(each, rule)} per result" if each else "no cost per result"
-            costs.append(f"{ad['ad']} ({cost})")
+    for ad in _based_on(brief, ads):
+        each = total([sums(ad["daily"].values())])["each"]
+        cost = f"{money(each, rule)} per result" if each else "no cost per result"
+        costs.append(f"{ad['ad']} ({cost})")
     than = "goal" if rule["goal"] else "average"
     return (
         "Base it on an ad that works well. By the numbers, this isn’t one yet:"
@@ -165,14 +179,14 @@ def works(brief, ads, rule, brand, guide):
     """
     if brief.get("evidence") != "own_result":
         return None
-    based = [ad for ad in ads if ad["ad"] in _based_on(brief)]
+    based = _based_on(brief, ads)
     rows = [(ad, total([sums(ad["daily"].values())])) for ad in based]
     state = lambda row: (of(row, rule) or {}).get("key")
     cost = lambda row: f"{money(row['each'], rule)} per result."
     good = [(ad, row) for ad, row in rows if state(row) == "good"]
     if good:
         ad, row = max(good, key=lambda pair: Decimal(pair[1]["spend"]))
-        return f"{ad_title(ad)}: {cost(row)}"
+        return f"{_title(ad)}: {cost(row)}"
     if any(state(row) == "costly" for _, row in rows):
         return None  # What it's based on does badly, so a group is no proof.
     mine = {version["name"] for ad in based for version in ad["versions"]}

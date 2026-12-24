@@ -80,6 +80,8 @@ RULES = (
     " that yourself.",
     "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
     " try every hook or format.",
+    "Name in based_on the version that the numbers come from, if an ad changed while it"
+    " ran: ad-001-v1 or ad-001-v2. ad-001 means all of its days.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
     " different places and at different times.",
     "Don’t make up facts, prices, dates, reviews or results. What has to be true goes"
@@ -125,6 +127,8 @@ def _loaded(workspace):
 def listed(workspace):
     """What an assistant needs to suggest briefs. No Meta IDs and no pictures."""
     brand, tax, ads, guide, settings = _loaded(workspace)
+    # The first version of an edited ad has the name of the ad. Here they’re apart.
+    first = {ad["ad"]: ad["ad"] + "-v1" for ad in ads if len(ad["versions"]) > 1}
     rows = over_time(ads)["rows"]
     quick = quick_look([day for ad in ads for day in ad["daily"]])
     groups, now = {}, rule(ads, settings, quick)
@@ -141,7 +145,7 @@ def listed(workspace):
                 results=group["results"],
                 cost_per_result=group["each"],
                 click_rate=group["ctr"] and round(group["ctr"], 5),
-                which=group["ads"][:10],
+                which=[first.get(name, name) for name in group["ads"][:10]],
                 status=(status(group, now) or {}).get("name"),
             )
             for group in page["groups"]
@@ -314,7 +318,8 @@ def save_briefs(workspace, files, assistant):
         new += file["briefs"]
     check(0 < len(new) <= MOST, f"Give 1 to {MOST} briefs at a time.")
     choices, before = _choices(brand, tax), saved(workspace)
-    names = {version["name"] for ad in ads for version in ad["versions"]}
+    names = {ad["ad"] for ad in ads}
+    names |= {f"{ad['ad']}-v{v['n']}" for ad in ads for v in ad["versions"]}
     ran, wrong, ideas = _ideas(ads), [], {}
     idea = lambda brief: tuple(brief[field] for field in (*REASON, *LOOK))
     for brief in before:

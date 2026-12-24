@@ -8,7 +8,8 @@ import re
 from datetime import date
 
 from .ad_days import loaded
-from .ad_groups import KNOWN_AS, NO_IDEA, PAIRS, axes, fingerprint, naming, page_of
+from .ad_groups import KNOWN_AS, NO_IDEA, PAIRS, axes, candidates, fingerprint
+from .ad_groups import naming, page_of
 from . import ad_ideas, ad_steps
 from .ad_status import COST, MOVED, NAMES, NEAR, uneven
 from .ad_store import SETTLED
@@ -70,6 +71,16 @@ def _days(ad, start):
     return rows
 
 
+def _open(ad, start):
+    """The days around a change, each with the versions that may have run."""
+    place = {version["name"]: n for n, version in enumerate(ad["versions"])}
+    return [
+        [_at(key, start), [place[version["name"]] for version in some]]
+        for key, some in candidates(ad).items()
+        if len(some) > 1
+    ]
+
+
 def figures(ads, brand, guide, lists, settings):
     """The numbers and groups for ads_numbers.js, with nothing added up yet."""
     span = loaded(ads)
@@ -98,11 +109,18 @@ def figures(ads, brand, guide, lists, settings):
                 running=ad["running"],
                 began=ad["began"] and _at(ad["began"], start),
                 goal=ad["goal"],
-                page=page_of(ad["versions"][-1]),
-                film=ad["kind"] == "video",
-                length=ad_steps.length_group(ad["ms"]),
-                runs=[[v["name"], _look(v)] for v in ad["versions"]],
+                runs=[
+                    [
+                        version["name"],
+                        _look(version),
+                        KINDS[version["format"]],
+                        page_of(version),
+                        ad_steps.length_group(version.get("ms", ad["ms"])),
+                    ]
+                    for version in ad["versions"]
+                ],
                 days=_days(ad, start),
+                open=_open(ad, start),
             )
             for ad in ads
         ],

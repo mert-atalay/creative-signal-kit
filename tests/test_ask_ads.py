@@ -240,11 +240,13 @@ class Choice(Ask):
         for name, wanted in (
             ("Mug-v2", "ad-001"),
             ("mug", "ad-002"),
-            ("ad-002-v3", "ad-002"),
+            ("ad-002-v1", "ad-002"),
             ("Vase 120000000000001", "ad-003"),
             ("Vase …", "ad-003"),
         ):
             self.assertEqual(self.ask("ad", ads, ad=name)["ad"]["ad"], wanted)
+        with self.assertRaisesRegex(ValueError, "There is no ad-002-v3"):
+            self.ask("ad", ads, ad="ad-002-v3")
 
     def test_ads_without_results_can_still_be_compared(self):
         ads = [ad(1, [], look=0b1, name="Pot"), ad(2, [], look=0b1, name="Mug")]
@@ -489,7 +491,7 @@ class OneAd(Ask):
             found["say"],
         )
         # Its name and the name of a version lead to the same ad.
-        for name in ("number 1", "ad-001-v2"):
+        for name in ("number 1", "ad-001-v1"):
             self.assertEqual(self.ask("ad", ads, ad=name)["ad"]["ad"], "ad-001")
         self.assertIn("No step", self.ask("ad", ads, ad="ad-002")["say"])
 

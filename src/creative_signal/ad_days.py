@@ -3,10 +3,12 @@
 ads_numbers.js does the same for the page. tests/test_same_numbers.py compares the two.
 """
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .ad_groups import sums, total
+from .ad_groups import candidates, sums, total, whole
+from .review import check
 
 LESS, MORE = Decimal("0.8"), Decimal("1.2")  # 20% is a difference worth a word.
 HOLE = 3  # So many days without a row from any ad. A weekend off is shorter.
@@ -44,14 +46,91 @@ def back(day, count):
 
 
 def fitting(ads, *, campaign=None, kind=None, running=None):
-    """The ads that fit every answer. An answer nobody gave leaves nothing out."""
-    return [
+    """The ads that fit every answer. An answer nobody gave leaves nothing out.
+
+    An ad can change from a picture to a video. Then only the days of that kind stay.
+    """
+    ads = [
         ad
         for ad in ads
-        if campaign in (None, ad["campaign"])
-        and kind in (None, ad["versions"][-1]["format"])
-        and running in (None, ad["running"])
+        if campaign in (None, ad["campaign"]) and running in (None, ad["running"])
     ]
+    return ads if kind is None else list(filter(None, (_of(ad, kind) for ad in ads)))
+
+
+def _of(ad, kind):
+    """An ad with only its days as one kind, or None if it never was that."""
+    fits = lambda version: version["format"] == kind
+    versions, daily = list(filter(fits, ad["versions"])), part(ad, fits)
+    now = versions and versions[-1] is ad["versions"][-1]
+    return _with(ad, daily, versions) if daily or now else None
+
+
+def _with(ad, daily, versions):
+    """The same ad with fewer days. What it was then can differ from what it is now."""
+    last = versions[-1] if versions else ad["versions"][-1]
+    more = dict(kind=last["format"], ms=last.get("ms", ad.get("ms")))
+    return dict(
+        ad, daily=daily, versions=versions or [last], whole=whole(ad), **more
+    )
+
+
+def running_as(ad):
+    """The version that runs now, if the ad does."""
+    return whole(ad)[-1]
+
+
+def part(ad, fits):
+    """The days when every version that may have run fits."""
+    ran = candidates(ad)
+    return {
+        key: day
+        for key, day in ad["daily"].items()
+        if ran[key] and all(map(fits, ran[key]))
+    }
+
+
+def only(ad, version):
+    """One version of an ad with its own days, under a name of its own."""
+    daily = {key: ad["daily"][key] for key in version["on"] if key in ad["daily"]}
+    name = f"{ad['ad']}-v{version['n']}"
+    return dict(_with(ad, daily, [version]), ad=name, whole=[version])
+
+
+def named(ads, name):
+    """The ad and the version somebody means with a name such as ad-001-v2.
+
+    The kit calls a whole ad ad-001, and that isn't only its first version.
+    """
+    found = re.fullmatch(r"(ad-\d+)(?:-v(\d+))?", name.strip().casefold())
+    ad = found and next((ad for ad in ads if ad["ad"] == found[1]), None)
+    if not ad or not found[2]:
+        return ad, None
+    versions = {str(version["n"]): version for version in whole(ad)}
+    there = ", ".join(f"{ad['ad']}-v{n}" for n in versions)
+    check(
+        found[2] in versions,
+        f"There is no {name.strip()}. The versions of this ad are: {there}.",
+    )
+    return ad, versions[found[2]]
+
+
+def unsorted(ads, kind, first=None, last=None):
+    """Days of these ads that may belong to one kind or to another, or None."""
+    days = []
+    for ad in ads:
+        fits = lambda version: version["format"] == kind
+        if any(map(fits, whole(ad))):
+            sure, other = part(ad, fits), part(ad, lambda version: not fits(version))
+            days += [
+                day
+                for key, day in ad["daily"].items()
+                if key not in sure
+                and key not in other
+                and (first is None or first <= key <= last)
+            ]
+    row = sums(days)
+    return dict(days=len(days), spend=format(row["spend"], ".2f")) if days else None
 
 
 def did_run(day):
@@ -93,7 +172,7 @@ def within(ads, first, last):
             versions.append(row)
         # On the day of a change nobody knows which one ran. Then the newest stands in.
         ran = [v for v in versions if any(did_run(daily[key]) for key in v["on"])]
-        found.append(dict(ad, daily=daily, versions=ran or versions[-1:]))
+        found.append(_with(ad, daily, ran or versions[-1:]))
     return found
 
 
