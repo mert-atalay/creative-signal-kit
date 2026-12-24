@@ -256,6 +256,8 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **Almost the same ad** | One ad you have has nearly the same picture and says the same. |
 | **The same idea again** | It says the same, and looks alike or is made the same way. |
 | **New look, same message** | You say the same thing in another way. |
+| **The same message** | It says the same. If it also looks new isn’t clear, and the answer says why. For a video that isn’t the same file, it adds **The look wasn’t compared**. |
+| **The same question. The rest isn’t clear** | An ad you have answers the same question. It takes more labels to tell if it’s the same idea. |
 | **New message, same look** | You use a look you have for something else. |
 | **New message, some cards reused** | Your new carousel has cards from an ad you have. |
 | **New mix** | You have the look and the message, but in two different ads. |
@@ -264,9 +266,9 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **New message. The look wasn’t compared** | It’s a video, and the kit can’t see if two video files look alike. |
 | **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked. |
 
-A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
+A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. They say the same if all three are clear on both and equal, or if the words are nearly the same. One shared question isn’t enough. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
 
-**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea.
+**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea. Each pair is compared on its own. If two new ads only share their words, a note says that.
 
 **The answer is always today’s.** It’s worked out again each time you load ads or labels. If your last check said something else, the page shows that with its date. It compares with all the ads you uploaded, also those that don’t run now, and says for each close one if it runs.
 

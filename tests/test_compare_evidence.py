@@ -1,0 +1,199 @@
+"""What a check of a new ad may claim. All fictional, on the made-up pottery studio."""
+
+import json
+
+import test_new_ad_answer as answer
+from pottery import EXAMPLE
+from test_new_ad_answer import OF_GIFT, OF_VASE, VASE
+
+Case = answer.Twins.__base__  # The studio with its labels, ready for a new ad.
+LOVED = json.loads((EXAMPLE / "labels.json").read_text("utf8"))
+
+
+class Pairs(Case):
+    """Each new ad next to each other one, on its own."""
+
+    def mug(self):
+        return self.media("mug.png")
+
+    def test_the_same_words_do_not_make_a_twin_of_another_picture(self):
+        self.new()
+        self.new()
+        self.new(*self.mug())
+        rows = self.listed()
+        self.assertEqual(rows["new-001"]["twin"], "Almost the same as new-002")
+        self.assertEqual(rows["new-002"]["twin"], "Almost the same as new-001")
+        self.assertIsNone(rows["new-003"]["twin"])
+        page = {row["id"]: row["twin"] for row in self.data()["fresh"]}
+        self.assertEqual(page["new-001"]["ads"], ["new-002"])
+        self.assertEqual(page["new-002"]["ads"], ["new-001"])
+        self.assertIsNone(page["new-003"])
+
+    def test_the_same_words_are_said_apart_and_on_both_sides(self):
+        self.new()
+        self.new()
+        self.new(*self.mug())
+        notes = {row["id"]: " ".join(row["notes"]) for row in self.data()["fresh"]}
+        self.assertIn("new-003 has nearly the same words", notes["new-001"])
+        self.assertIn("new-001 and new-002 have nearly the same words", notes["new-003"])
+
+    def test_the_order_of_the_drafts_does_not_matter(self):
+        self.new(*self.mug())
+        self.new()
+        self.new()
+        rows = self.listed()
+        self.assertIsNone(rows["new-001"]["twin"])
+        self.assertEqual(rows["new-002"]["twin"], "Almost the same as new-003")
+        self.assertEqual(rows["new-003"]["twin"], "Almost the same as new-002")
+
+    def test_a_copy_and_the_same_idea_are_told_apart(self):
+        """Two equal ads, and a third with other words, another picture, one idea."""
+        self.gift()
+        self.gift("new-002")
+        self.new(*self.mug(), headline="A thoughtful gift for a potter.")
+        labels = self.of_gift()
+        labels["evidence"][0]["note"] = "“A thoughtful gift” is for giving."
+        done = self.reply(labels, "new-003")
+        self.assertEqual(done["twin"]["ads"], ["new-001", "new-002"])
+        self.assertEqual(done["twin"]["says"], "The same idea as new-001 and new-002")
+        self.assertEqual(
+            self.listed()["new-001"]["twin"],
+            "Almost the same as new-002, and the same idea as new-003",
+        )
+
+
+class Known(Case):
+    """One shared question isn't a shared idea."""
+
+    def only_question(self, ident, quote):
+        labels = self.of_gift()
+        labels["axes"] = {"need": labels["axes"]["need"]}
+        labels["evidence"] = [dict(id="words", source="headline", note=f"“{quote}”")]
+        return self.reply(labels, ident)
+
+    def test_two_drafts_with_one_known_label_are_no_twins(self):
+        self.new()
+        self.only_question("new-001", "Give them")
+        self.new(*self.media("mug.png"), headline="A thoughtful gift for a potter.")
+        done = self.only_question("new-002", "gift")
+        self.assertIsNone(done["twin"])
+        self.assertIsNone(self.fresh("new-001")["twin"])
+
+    def like(self, name, **without):
+        """A new picture with the labels of a loaded ad, as far as they are given."""
+        labels = json.loads(json.dumps(LOVED[name]))
+        self.new(headline="Something else here.")
+        given = self.of_gift()
+        for axis in ("need", "intended_audience", "angle", "asset_type", "visual_format"):
+            given["axes"].pop(axis, None)
+            if axis not in without:
+                given["axes"][axis] = dict(
+                    labels["axes"][axis], evidence_ids=[OF_GIFT["evidence"][1]["id"]]
+                )
+        return self.reply(given)
+
+    def test_a_shared_question_is_said_and_is_no_shared_idea(self):
+        done = self.like("ad-008", intended_audience=0, angle=0)
+        self.assertEqual(done["answer"], "The same question. The rest isn’t clear")
+        self.assertIn("answers the same question", done["because"])
+        self.assertIn("Vase", [row["title"] for row in done["closest"]])
+        close = next(row for row in done["closest"] if row["title"] == "Vase")
+        self.assertEqual(close["says"], "The same question")
+        self.assertEqual(close["parts"]["Reason"], "not known")
+        self.assertIn("Vase", done["compared"]["not_checked"])
+        self.assertEqual(self.fresh()["title"], done["answer"])
+        self.assertEqual(self.listed()["new-001"]["answer"], done["answer"])
+
+    def test_two_of_three_parts_are_not_enough_either(self):
+        done = self.like("ad-008", angle=0)
+        self.assertEqual(done["answer"], "The same question. The rest isn’t clear")
+        self.assertIn("for the same people", done["because"])
+
+    def test_with_every_part_known_it_is_the_same_idea(self):
+        done = self.like("ad-008")
+        self.assertEqual(done["answer"], "The same idea again")
+
+    def test_an_unknown_look_is_not_made_the_same_way(self):
+        done = self.like("ad-008", asset_type=0, visual_format=0)
+        self.assertEqual(done["answer"], "The same message")
+        self.assertIn("don’t say if it’s made the same way", done["because"])
+
+    def test_a_clear_other_look_is_still_a_new_look(self):
+        labels = json.loads(json.dumps(LOVED["ad-008"]))
+        self.assertNotEqual(labels["axes"]["visual_format"]["value"], "montage")
+        self.new(headline="Something else here.")
+        given = self.of_gift()
+        for axis, label in labels["axes"].items():
+            if axis in given["axes"]:
+                ids = [OF_GIFT["evidence"][1]["id"]]
+                given["axes"][axis] = dict(label, evidence_ids=ids)
+        given["axes"]["visual_format"]["value"] = "montage"
+        self.assertEqual(self.reply(given)["answer"], "New look, same message")
+
+    def test_the_same_words_and_picture_need_no_labels(self):
+        self.new(self.file("vase-new.png"), headline=VASE)
+        self.assertEqual(self.reply(OF_VASE)["answer"], "Almost the same ad")
+
+
+class Unseen(Case):
+    """The kit can't see a video. So it never says that one looks new."""
+
+    WORDS = (
+        "Watch a bowl take shape.",
+        "Eight weeks of clay work start with one slow turn of the wheel.",
+    )
+
+    def film(self, **changes):
+        path = self.home / "wheel-again.mp4"
+        data = self.media("wheel.mp4")[0].read_bytes()
+        path.write_bytes(data + b"\0\0\0\x08free")
+        self.new(path, headline=self.WORDS[0], text=self.WORDS[1])
+        labels = json.loads(json.dumps(LOVED["ad-004"]))
+        for axis, value in changes.items():
+            labels["axes"][axis]["value"] = value
+        labels["code"] = self.asked["to_label"][0]["code"]
+        path = self.home / "reply.json"
+        path.write_text(json.dumps({"new-001": labels}), encoding="utf8")
+        words = ("--labels", path, "--assistant", "example")
+        return self.run_kit("check-ad", "new-001", *words)
+
+    def test_the_title_the_reason_and_the_list_agree(self):
+        done = self.film(visual_format="montage")
+        title = "The same message. The look wasn’t compared"
+        self.assertEqual(done["answer"], title)
+        self.assertIn("The look wasn’t compared", done["because"])
+        self.assertIn("words are nearly the same", done["because"])
+        self.assertEqual(done["closest"][0]["looks"], "Not compared")
+        self.assertEqual(self.fresh()["title"], title)
+        self.assertEqual(self.listed()["new-001"]["answer"], title)
+
+    def test_the_same_labels_are_still_the_same_idea(self):
+        done = self.film()
+        self.assertEqual(done["answer"], "The same idea again")
+        self.assertNotIn("New look", json.dumps(done, ensure_ascii=False))
+
+    def test_the_same_file_is_still_the_same_ad(self):
+        done = self.new(
+            *self.media("wheel.mp4"), headline=self.WORDS[0], text=self.WORDS[1]
+        )
+        self.assertEqual(done["answer"], "Almost the same ad")
+
+
+class History(Case):
+    def test_a_warning_about_another_new_ad_stays_as_history(self):
+        self.gift()
+        self.gift("new-002")
+        self.assertIsNone(self.listed()["new-002"]["last_check"])
+        self.run_kit("check-ad", "--remove", "new-001")
+        row = self.listed()["new-002"]
+        self.assertIsNone(row["twin"])
+        self.assertIn("Almost the same as new-001", row["last_check"]["title"])
+        self.assertEqual(self.fresh("new-002")["last"], row["last_check"])
+
+    def test_a_twin_that_came_later_is_no_history(self):
+        self.gift()
+        self.gift("new-002")
+        self.assertIsNone(self.listed()["new-001"]["last_check"])
+
+
+del Case

@@ -231,7 +231,9 @@ class Answers(Case):
         self.new()
         bare = dict(need="first_visit", angle=None, intended_audience=None)
         done = self.answer(**bare)
-        self.assertEqual(done["answer"], "The same idea again")
+        # One shared question is said, and it isn't taken for one shared idea.
+        self.assertEqual(done["answer"], "The same question. The rest isn’t clear")
+        self.assertIn("answers the same question", done["because"])
         self.assertIn("who it speaks to", " ".join(done["notes"]))
         path = self.file({"ad-001": self.axes(need=None)})
         words = ("--labels", path, "--assistant", "claude", "--replace")
