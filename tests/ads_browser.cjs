@@ -540,6 +540,49 @@ change("results.csv", results)
       if (!answered) assert.equal(await page.innerText("#notice"), "2 ads aren’t compared here. They spent USD 1,260.00.");
       await page.close();
     }
+    // Mug has rows without any number, and Door has a day without spend. That's never 0.
+    const holes = join(home, "holes"), empty = join(home, "holes-ads"), file = join(empty, "results.csv");
+    await cp(example("my-ads"), empty, {recursive: true});
+    const lines = (await readFile(file, "utf8")).split("\n").map(line => {
+      const cells = line.split(",");
+      if (line.startsWith("99000000000007,")) return cells.map((cell, n) => n < 2 ? cell : "").join(",");
+      if (line.startsWith("99000000000001,2026-10-31,")) return cells.map((cell, n) => n === 2 ? "" : cell).join(",");
+      return line;
+    });
+    await writeFile(file, lines.join("\n"));
+    execFileSync(python, [join(root, "kit.py"), "onboard", holes, "--answers", example("studio.json")], {cwd: root});
+    const partly = (...words) => kit("--workspace", holes, ...words);
+    partly("add-ads", empty, "--confirm", partly("add-ads", empty).confirmation);
+    partly("save-topics", example("topics.json"));
+    partly("save-labels", "--with", "assistant");
+    partly("save-labels", "--labels", given, "--assistant", "example");
+    for (const width of [1366, 390]) {
+      const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      const at = pathToFileURL(join(holes, "ads/index.html")).href, main = page.locator("main");
+      const read = async to => {
+        await page.goto(at + "#" + to);
+        await page.locator("h1").waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), to);
+        return (await main.innerText()).replace(/\s+/g, " ");
+      };
+      await read("");
+      const all = await page.locator("#menu a[data-to]").evaluateAll(links => links.map(a => a.dataset.to).filter(to => to !== "board"));
+      for (const to of all) assert.doesNotMatch(await read(to), /\d% of spend|\b0% of|Share of spend \d|null|NaN|undefined/, to);
+      assert.match(await read(""), /Spend At least USD [\d,]+ .* Class bookings At least \d+ .* Click rate [\d.]+% At least [\d,]+ clicks/);
+      assert.match(await read(""), /29 ad days have no number for spend\. So the spend is at least what you see\./);
+      const mug = await page.evaluate(() => data.ads.find(ad => ad.title === "Mug").ad);
+      const door = await page.evaluate(() => data.ads.find(ad => ad.title === "Door").ad);
+      assert.match(await read("ad/" + mug), /Spend Not known Class bookings Not known Cost per result – Click rate – Impressions Not known/);
+      assert.match(await read("ad/" + door), /Spend At least USD [\d.,]+ Class bookings \d+ /);
+      assert.match(await read("g/format"), /Share of the known spend/);
+      assert.match(await read("g/format"), /\d+% of the known spend/);
+      if (process.env.SHOTS) for (const [name, to] of [["home", ""], ["mug", "ad/" + mug], ["formats", "g/format"], ["variety", "variety"], ["campaigns", "campaigns"], ["time", "time"]]) {
+        await read(to);
+        await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `holes-${name}-${width}.png`)});
+      }
+      await page.close();
+    }
     const html = await readFile(join(brand, "ads/index.html"), "utf8");
     assert.doesNotMatch(html, /99000000000/);
     console.log("My ads: menu, groups, search, labels, briefs, results, board and accessibility at 2 widths");

@@ -781,7 +781,10 @@ def fetch(reader, account, media, days, today, kind=None):
         unread=len(idents) - len(rows),
         unwatched=unwatched,
         cut=cut,
-        unlisted=format(whole - sum(Decimal(r["spend"] or 0) for r in results), "f"),
+        # With a number missing, nobody knows how far the two are apart.
+        unlisted="0"
+        if any(row["spend"] in (None, "") for row in results)
+        else format(whole - sum(Decimal(row["spend"]) for row in results), "f"),
         first=str(first),
         last=str(last),
     )

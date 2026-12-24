@@ -30,11 +30,18 @@ function money(n, short) {
 }
 // What a result usually costs, and in which ads.
 const usually = rule => numbers.whose(rule) + (rule.some ? ', ' : ' of ') + money(rule.average);
-const share = n => n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
+const share = n => n === null ? 'Not known' : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
+// If some days have no number for spend, a share can only be one of what is known.
+const theSpend = () => view.total.blank ? 'the known spend' : 'spend';
+const ofSpend = n => n === null ? 'share of spend not known' : share(n) + ' of ' + theSpend();
+const start = text => text[0].toUpperCase() + text.slice(1);
 const rate = n => n === null ? '–' : (n * 100).toFixed(2) + '%';
-const count = row => row.results === null ? '–' : whole(row.results);
-// A day without a number for spend can hide some, so the rest is the least it can be.
-const spent = (row, short) => !row.blank ? money(row.spend, short) : Number(row.spend) ? 'At least ' + money(row.spend, short) : 'Not known';
+// A day without its number can hide some, so the rest is the least it can be.
+const least = (n, gone, say) => !gone ? say(n) : Number(n) ? 'At least ' + say(n) : 'Not known';
+const spent = (row, short) => least(row.spend, row.blank, n => money(n, short));
+const count = row => row.results === null && !row.unknown ? '–' : least(row.results, row.unknown, whole);
+const views = row => least(row.impressions, row.unseen, whole);
+const clicked = row => least(row.clicks, row.unclicked, whole);
 const cost = row => row.each === null ? '–' : money(row.each);
 const day = text => new Date(text + 'T12:00:00Z').toLocaleDateString('en', {day: 'numeric', month: 'short', timeZone: 'UTC'});
 const span = (a, b) => a === b ? day(a) : day(a) + ' to ' + day(b);
@@ -56,7 +63,7 @@ const inView = () => view.ads.map(ad => ads.get(ad.ad));
 const each = ad => view.each[ad.ad];
 
 const SORTS = [
-  ['spend', 'Spend', row => Number(row.spend), 'down'],
+  ['spend', 'Spend', row => row.blank && !Number(row.spend) ? null : Number(row.spend), 'down'],
   ['results', data.counted || 'Results', row => row.results, 'down'],
   ['each', 'Cost per result', row => row.each === null ? null : Number(row.each), 'up'],
   ['ctr', 'Click rate', row => row.ctr, 'down'],
@@ -91,6 +98,7 @@ const columns = row => [
   ['Click rate', rate(row.ctr)],
 ].filter(Boolean);
 function meter(part) {
+  if (part === null) return null;
   const fill = h('i');
   fill.style.width = Math.max(part * 100, part ? 1 : 0) + '%';
   return h('div', {class: 'share', 'aria-hidden': 'true'}, fill);
@@ -119,9 +127,9 @@ function notes() {
 }
 
 // The days of a change. Nobody can tell which version ran, so nothing is guessed.
-const around = ({days, spend}) => money(spend) + ' from ' + many(days, 'ad day') + ' around a change ' + (days === 1 ? 'is' : 'are') + ' left out here';
+const around = row => (row.blank && !Number(row.spend) ? 'An unknown amount' : spent(row)) + ' from ' + many(row.days, 'ad day') + ' around a change ' + (row.days === 1 ? 'is' : 'are') + ' left out here';
 const openKind = () => view.unsorted ? [around(view.unsorted) + ', because an ad was one kind before it and another kind after it.'] : [];
-const openSpend = () => view.total.blank ? [many(view.total.blank, 'ad day has', 'ad days have') + ' no number for spend. So the spend is at least what you see, and shares of it can change.'] : [];
+const openSpend = () => view.total.blank ? [many(view.total.blank, 'ad day has', 'ad days have') + ' no number for spend. So the spend is at least what you see. A share is one of the known spend, and what misses a day has no share.'] : [];
 
 // A number next to the one of the days before, in words. It never says if up is good.
 function was(now, before, say, plain) {
@@ -178,7 +186,7 @@ const charts = () => !view.time.rows.length ? null : h('div', {class: 'grid2'},
   h('div', {class: 'box'}, chart('Spend per ' + view.time.by, row => Number(row.spend), row => spent(row))),
   h('div', {class: 'box'}, data.counted
     ? chart(data.counted + ' per ' + view.time.by, row => row.results, count)
-    : chart('Clicks per ' + view.time.by, row => row.clicks, row => whole(row.clicks))));
+    : chart('Clicks per ' + view.time.by, row => row.clicks, clicked)));
 
 // The days that take every ad out of the average, and which days would work.
 function openDays() {
@@ -220,7 +228,7 @@ function groupCard(page, group) {
   return h('a', {class: 'card', href: '#' + toGroup(page.key, group.value)}, art(group.ads),
     h('div', {class: 'in'}, h('h3', {}, group.name), group.about && h('p', {class: 'muted'}, group.about),
       h('p', {}, standing(group), chip(many(group.count, 'ad')), group.count === 1 && !group.value.startsWith('@') && chip('Only 1 ad, so no pattern yet', 'gap')),
-      meter(group.share), h('p', {class: 'muted'}, share(group.share) + ' of spend'), facts(columns(group))));
+      meter(group.share), h('p', {class: 'muted'}, start(ofSpend(group.share))), facts(columns(group))));
 }
 const labelChips = (ad, keys) => ad.labels.filter(l => keys.includes(l.key) && l.state === 'sure')
   .map(l => h('span', {class: 'chip', title: l.title}, l.name));
@@ -243,7 +251,9 @@ function places(list) {
   const before = view.before && view.before.each;
   if (!before) return () => null;
   const [, , value] = SORTS.find(([name]) => name === chosen) || SORTS[0];
-  const placed = (rows, from) => sorted(rows.filter(ad => from[ad.ad] && from[ad.ad].days && value(from[ad.ad]) !== null), chosen, ad => from[ad.ad]);
+  // A place needs the whole number. With days missing, it could be another one.
+  const gone = {spend: 'blank', results: 'unknown'}[chosen];
+  const placed = (rows, from) => sorted(rows.filter(ad => from[ad.ad] && from[ad.ad].days && value(from[ad.ad]) !== null && !from[ad.ad][gone]), chosen, ad => from[ad.ad]);
   const now = placed(list, view.each), then = placed(data.ads, before);
   return ad => {
     if (!now.includes(ad)) return null;
@@ -285,7 +295,7 @@ function home() {
       ['Spend', spent(all, true), view.span ? many(daysIn(view.span), 'day') : ''],
       data.counted && [data.counted, count(all), all.unknown ? many(all.unknown, 'ad day') + ' without a number' : ''],
       data.counted && ['Cost per result', cost(all), all.each === null && all.results ? 'Open, because days are missing' : ''],
-      ['Click rate', rate(all.ctr), whole(all.clicks) + ' clicks']]),
+      ['Click rate', rate(all.ctr), all.unclicked && !all.clicks ? 'Clicks not known' : clicked(all) + ' clicks']]),
       ['Running now', ...runsNow(inView())]]),
     view.before && h('p', {class: 'muted'}, 'Next to ' + span(view.before.first, view.before.last) + ', the ' + many(daysIn(view.span), 'day') + ' before.'),
     pick.days !== 'all' && !view.before && h('p', {class: 'muted'}, notBefore()),
@@ -393,7 +403,7 @@ function time() {
     [...data.notes, ...openSpend()].map(text => h('p', {class: 'note'}, text)), charts(),
     table('Numbers per ' + by, [by === 'day' ? 'Day' : 'Week', 'Spend', ...(data.counted ? [data.counted, 'Cost per result'] : []), 'Clicks', 'Click rate'],
       view.time.rows.map(row => [span(row.first, row.last) + (short(row) ? ' (' + many(row.days, 'day') + ')' : ''),
-        ...(!row.there ? ['No numbers', ...(data.counted ? ['–', '–'] : []), '–', '–'] : [spent(row), ...(data.counted ? [count(row), cost(row)] : []), whole(row.clicks), rate(row.ctr)])]))];
+        ...(!row.there ? ['No numbers', ...(data.counted ? ['–', '–'] : []), '–', '–'] : [spent(row), ...(data.counted ? [count(row), cost(row)] : []), clicked(row), rate(row.ctr)])]))];
 }
 function groupPage(key) {
   const page = pages.get(key), real = view.pages[key].filter(g => !g.value.startsWith('@')), loose = view.pages[key].filter(g => g.value.startsWith('@'));
@@ -402,7 +412,7 @@ function groupPage(key) {
     const rows = sorted(real, chosen);
     list.replaceChildren(h('div', {class: 'cards'}, rows.map(g => groupCard(page, g))),
       h('h2', {}, 'The same in a table'),
-      table(page.title, [page.title, ...(view.rule ? ['Status'] : []), 'Ads', 'Share of spend', ...columns(view.total).map(([k]) => k)],
+      table(page.title, [page.title, ...(view.rule ? ['Status'] : []), 'Ads', 'Share of ' + theSpend(), ...columns(view.total).map(([k]) => k)],
         rows.map(g => [link(toGroup(key, g.value), g.name), ...(view.rule ? [standing(g)] : []), g.count, share(g.share), ...columns(g).map(([, v]) => v)])));
   };
   if (real.length) draw();
@@ -443,7 +453,7 @@ function groupOne(key, value) {
   const rows = [...new Map(group.ads.map(name => [adOf(name).ad, adOf(name)])).values()];
   const draw = () => list.replaceChildren(h('div', {class: 'cards'}, sorted(rows, chosen, each).map(ad => adCard(ad))));
   draw();
-  return [...top, tiles([['Ads', whole(group.count), rows.every(ad => ad.running !== null) && group.running + ' running'], ['Share of spend', share(group.share), spent(group)], ...columns(group).slice(1)]),
+  return [...top, tiles([['Ads', whole(group.count), rows.every(ad => ad.running !== null) && group.running + ' running'], ['Share of ' + theSpend(), share(group.share), spent(group)], ...columns(group).slice(1)]),
     group.status && h('p', {class: 'stands'}, standing(group), group.status.why),
     group.count === 1 ? h('p', {class: 'note'}, 'There is only 1 ad here. One ad can’t show a pattern.') : careful(), ruleBox(),
     group.count > 1 && !value.startsWith('@') && inside(key, value, group),
@@ -455,7 +465,7 @@ function resultsOf(ad) {
   if (!now) return nothing('This ad didn’t run in these days, or it doesn’t fit your choice.');
   const open = view.ads.find(one => one.ad === ad.ad).days.filter(one => one.open).length;
   const rows = columns(now), then = before && versus(now, before);
-  return [facts([...rows.map(([k, v], n) => [k, [v, then && h('small', {}, then[n][2])]]), ['Impressions', whole(now.impressions)]]),
+  return [facts([...rows.map(([k, v], n) => [k, [v, then && h('small', {}, then[n][2])]]), ['Impressions', views(now)]]),
     h('p', {class: 'muted'}, ad.began !== null && 'Started on ' + day(later(data.span[0], ad.began)) + '. ', now.days ? many(now.days, 'day') + ' of results.' : 'None yet.', open > 0 && ' ' + many(open, 'day') + ' can still change.',
       data.counted && now.known > 0 && now.known < now.days && ' ' + data.counted + ' are known for ' + now.known + ' of them.', now.unknown > 0 && ' No cost, because a number is missing for ' + many(now.unknown, 'day') + '.')];
 }
@@ -514,12 +524,12 @@ function onePage(name) {
           : h('p', {}, ad.state === 'Not compared' ? 'This ad can’t have labels, because nobody can tell what people saw.' : 'No labels yet. ', ad.state !== 'Not compared' && link('labels', 'See how to add them')))))];
 }
 function grid(found) {
-  const cell = c => !c ? h('span', {class: 'none'}, 'No ad') : [h('b', {}, share(c.share)), h('small', {}, many(c.count, 'ad')), c.knows.map(([name, part]) => h('small', {}, name + (c.knows.length > 1 ? ' ' + share(part) : '')))];
-  return [h('h2', {}, 'Who gets which answer'), h('p', {class: 'sub'}, 'Your customer questions next to your audiences, with the share of spend. ' + (found.rows.some(r => r.cells.some(c => c && c.knows.length)) ? 'The small words say how much the ads expect people to know already.' : '')),
+  const cell = c => !c ? h('span', {class: 'none'}, 'No ad') : [h('b', {}, share(c.share)), h('small', {}, many(c.count, 'ad')), c.knows.map(([name, part]) => h('small', {}, name + (c.knows.length > 1 && part !== null ? ' ' + share(part) : '')))];
+  return [h('h2', {}, 'Who gets which answer'), h('p', {class: 'sub'}, 'Your customer questions next to your audiences, with the share of ' + theSpend() + '. ' + (found.rows.some(r => r.cells.some(c => c && c.knows.length)) ? 'The small words say how much the ads expect people to know already.' : '')),
     h('div', {class: 'wrap grid', tabindex: 0, role: 'region', 'aria-label': 'Who gets which answer'}, h('table', {},
       h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, 'Question'), found.columns.map(name => h('th', {scope: 'col'}, name)))),
       h('tbody', {}, found.rows.map(row => h('tr', {}, h('th', {scope: 'row'}, row.name), row.cells.map(c => h('td', {class: c ? '' : 'empty'}, cell(c)))))))),
-    found.missing > 0 && h('p', {class: 'muted'}, many(found.missing, 'ad') + ' with ' + share(found.apart) + ' of spend ' + (found.missing === 1 ? 'isn’t' : 'aren’t') + ' in this table, because the question or the audience isn’t clear.'),
+    found.missing > 0 && h('p', {class: 'muted'}, many(found.missing, 'ad') + (found.apart === null ? ' ' : ' with ' + ofSpend(found.apart) + ' ') + (found.missing === 1 ? 'isn’t' : 'aren’t') + ' in this table, because the question or the audience isn’t clear.'),
     h('p', {class: 'muted'}, 'An empty box isn’t a mistake. Not every question matters to everyone.')];
 }
 // Each theme next to each visual format. An empty box next to one that works is an idea.
@@ -555,13 +565,13 @@ function variety() {
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
     h('h2', {}, 'Do they look different?'),
     number('Different pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
-    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same picture'), h('p', {class: 'muted'}, share(f.share) + ' of spend'), strip(f.ads)))
+    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), strip(f.ads)))
       : h('p', {}, 'No two ads share nearly the same picture.'),
     h('p', {class: 'muted'}, 'The kit compares the first picture of each ad. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
     h('h2', {}, 'Do they say something different?'),
     number('Different messages', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled' : ''),
     h('p', {class: 'muted'}, 'A message is the question an ad answers and who it speaks to.'),
-    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + share(f.share) + ' of spend'), strip(f.ads)))
+    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + ofSpend(f.share)), strip(f.ads)))
       : h('p', {}, labelled() ? 'Every ad with clear labels has its own message.' : ['Label your ads to see this. ', link('labels', 'See how')]),
     look.grid && grid(look.grid), view.looks.rows.length > 0 && byLook(view.looks),
     Object.keys(data.open).length > 0 && [h('h2', {}, 'No ad for this yet'), h('div', {class: 'box'}, facts(Object.entries(data.open).map(([axis, names]) => [titles(axis), names.join(' · ')]), true)),
@@ -655,7 +665,7 @@ function waiting() {
 }
 function campaigns() {
   return [h('h1', {}, 'Campaigns'), h('p', {class: 'sub'}, 'Your ads under the campaign they ran in.'), bar, view.campaigns.map(row =>
-    [h('h2', {dir: 'auto'}, row.name || 'No campaign name'), h('div', {class: 'box'}, facts(columns(row)), h('p', {class: 'muted'}, many(row.ads.length, 'ad') + ' · ' + share(row.share) + ' of spend')), strip(row.ads)])];
+    [h('h2', {dir: 'auto'}, row.name || 'No campaign name'), h('div', {class: 'box'}, facts(columns(row)), h('p', {class: 'muted'}, many(row.ads.length, 'ad') + ' · ' + ofSpend(row.share))), strip(row.ads)])];
 }
 const missing = () => [h('h1', {}, 'That page isn’t here'), h('p', {}, link('home', 'Go to the first page'))];
 const nothing = said => h('p', {}, said + ' ', h('button', {type: 'button', on: {click: showAll}}, 'Show everything'));

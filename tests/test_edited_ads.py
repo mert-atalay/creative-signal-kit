@@ -170,9 +170,11 @@ class Kinds(Studio):
         self.assertEqual(self.ask("ad", "--ad", "Door")["ad"]["spend"], "USD 578.64")
         # The page says the same.
         view = self.view(kind="Video")
-        self.assertEqual(view["unsorted"], dict(days=1, spend="16.38"))
+        self.assertEqual(view["unsorted"], dict(days=1, spend="16.38", blank=0))
         self.assertEqual(view["open"]["format"]["days"], 0)
-        self.assertEqual(self.view()["open"]["format"], dict(days=1, spend="16.38"))
+        self.assertEqual(
+            self.view()["open"]["format"], dict(days=1, spend="16.38", blank=0)
+        )
 
 
 class Rules(TestCase):
@@ -201,10 +203,10 @@ class Rules(TestCase):
         page = self.page("format", [found])
         self.assertEqual([row["spend"] for row in page["groups"]], ["130.00"])
         self.assertEqual(page["groups"][0]["share"], 1)
-        self.assertEqual(page["open"], dict(days=0, spend="0.00"))
+        self.assertEqual(page["open"], dict(days=0, spend="0.00", blank=0))
         page = self.page("page", [found])
         self.assertEqual([row["spend"] for row in page["groups"]], ["50.00", "50.00"])
-        self.assertEqual(page["open"], dict(days=3, spend="30.00"))
+        self.assertEqual(page["open"], dict(days=3, spend="30.00", blank=0))
 
     def test_only_the_open_days_were_chosen(self):
         found = self.two({}, {"format": "video"}, maybe=3)

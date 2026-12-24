@@ -12,7 +12,8 @@ from decimal import Decimal
 from . import ad_ideas, ad_steps
 from .ad_days import back, between, fitting, holes, kit_names, length, loaded, named
 from .ad_days import only, periods, unsorted, within
-from .ad_groups import PAGES, axes, sums, total, variety, whole
+from .ad_groups import PAGES, axes, known, least, percent, share, share_said, sums
+from .ad_groups import total, variety, whole
 from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
 from .ad_status import verdict, whose
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
@@ -66,10 +67,6 @@ WEAKEST = dict(
 )
 WATCHED = ("shown", "three_seconds", "quarter", "half", "three_quarters", "end")
 FIRST = ("messaging_theme", "need")  # What people mean by a message comes first.
-
-
-def _percent(value, places=0):
-    return None if value is None else f"{value * 100:.{places}f}%"
 
 
 def _day(text):
@@ -132,15 +129,23 @@ class _Answer:
             )
         kind = choice["kind"] and KINDS[choice["kind"]]
         if apart := kind and unsorted(self.near, kind, *(self.span or ())):
+            amount = least(apart["spend"], apart["blank"], self.money)
+            amount = amount or "an unknown amount"
             self.rules.append(
-                f"{self.money(apart['spend'])} is left out here. It’s from"
+                f"{amount[0].upper()}{amount[1:]} is left out here. It’s from"
                 f" {many(apart['days'], 'ad day')} around a change, when an ad was"
                 f" {choice['kind']} or something else, and nobody knows which."
             )
         if blank := self.all["blank"]:
             self.rules.append(
                 f"{many(blank, 'ad day has', 'ad days have')} no number for spend. So the"
-                " spend is at least what it says, and a share of it can change."
+                " spend is at least what it says. A share is one of the known spend. An"
+                " ad or a group that misses a day has no share. Say so with each share."
+            )
+        if gone := self.all["unknown"]:
+            self.rules.append(
+                f"{many(gone, 'ad day has', 'ad days have')} no number of results. So the"
+                " results are at least what it says. Never say 0 for them."
             )
         self.head = dict(
             looked_at=self._looked_at(ads, choice),
@@ -213,22 +218,23 @@ class _Answer:
 
     def spent(self, row):
         """What it cost, at least if a day has no number, or None if nobody knows."""
-        if not row["blank"]:
-            return self.money(row["spend"])
-        return f"at least {self.money(row['spend'])}" if Decimal(row["spend"]) else None
+        return least(row["spend"], row["blank"], self.money)
 
     def numbers(self, row):
-        found = dict(
-            spend=self.spent(row),
-            results=row["results"],
+        return known(row, self.money) | dict(
             cost_per_result=self.money(row["each"]),
-            click_rate=_percent(row["ctr"], 2),
+            click_rate=percent(row["ctr"], 2),
         )
-        return found | ({"days_without_spend": row["blank"]} if row["blank"] else {})
 
-    def share(self, spend):
-        everything = Decimal(self.all["spend"])
-        return _percent(float(Decimal(spend) / everything) if everything else 0)
+    def share(self, *rows):
+        """What part of the spend some rows have, for the fields of an answer."""
+        return share_said(share(rows, [self.all]), self.all["blank"])
+
+    def part(self, *rows):
+        """The same in a sentence, or nothing if nobody can tell."""
+        said = share(rows, [self.all])
+        known_ = "known " if self.all["blank"] else ""
+        return "" if said is None else f"{percent(said)} of the {known_}spend"
 
     def line(self, name, row=None):
         """One ad with its numbers and its status."""
@@ -238,7 +244,7 @@ class _Answer:
             ad=name,
             name=self.title[name],
             **self.numbers(row),
-            share_of_spend=self.share(row["spend"]),
+            **self.share(row),
             status=state.get("name"),
             why=state.get("why"),
         )
@@ -369,9 +375,9 @@ class _Answer:
         out = [ad for ad in self.shown if not any(v["labels"] for v in ad["versions"])]
         if not out:
             return ""
-        share = self.share(sum(self.sums(ad)["spend"] for ad in out))
+        took = self.part(*map(self.sums, out))
         have, are = ("has", "it isn’t") if len(out) == 1 else ("have", "they aren’t")
-        said = f" {many(len(out), 'ad')} with {share} of the spend {have} no labels,"
+        said = f" {many(len(out), 'ad')}{took and f' with {took}'} {have} no labels,"
         return f"{said} so {are} in this."
 
     def ads_named(self, names):
@@ -418,9 +424,13 @@ def _real(day):
 
 def _took(at, rows):
     """What some ads took together, so nobody has to add it up."""
-    spend = sum(Decimal(row["spend"]) for _, row, _ in rows)
-    least = "at least " if any(row["blank"] for _, row, _ in rows) else ""
-    return f"{least}{at.money(spend)}, {at.share(spend)} of the spend"
+    rows = [row for _, row, _ in rows]
+    spend = sum(Decimal(row["spend"]) for row in rows)
+    took = least(spend, sum(row["blank"] for row in rows), at.money)
+    if took is None:
+        return "an unknown amount"
+    part = at.part(*rows)
+    return f"{took}, {part}" if part else took
 
 
 def _early(rows, more="more "):
@@ -477,6 +487,8 @@ def _nobody(at, rows):
 
 def _aside(at, first):
     """An ad that is made for something else isn't dear in the same way."""
+    if at.all["blank"]:
+        return ""  # Nobody knows what most of the spend is for.
     spend = {}
     for ad in at.shown:
         if ad["goal"]:
@@ -724,8 +736,8 @@ def _weakest(at, name):
     kind = at.by[name]["kind"]
     return dict(
         step=ad_steps.SAID[row["key"]]["title"],
-        rate=_percent(row["rate"], 2),
-        usual=_percent(row["usual"], 2),
+        rate=percent(row["rate"], 2),
+        usual=percent(row["usual"], 2),
         **{"try": ad_steps.change(row["key"], kind, found["page_works"])},
     )
 
@@ -798,7 +810,7 @@ def _works(at):
                 single += 1
                 continue
             row = dict(name=group["name"], ads=group["count"], **at.numbers(group))
-            found[key].append(row | dict(share_of_spend=at.share(group["spend"])))
+            found[key].append(row | at.share(group))
             place = page["key"] not in FIRST, -Decimal(group["spend"])
             said[key].append((*place, f"{group['name']} ({page['title']})"))
         if any([*found.values(), *alone.values()]):
@@ -888,14 +900,16 @@ def _alike(at):
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
     group = lambda row, **more: dict(
-        more, ads=at.ads_named(row["ads"]), share_of_spend=_percent(row["share"])
+        more,
+        ads=at.ads_named(row["ads"]),
+        **share_said(row["share"], at.all["blank"]),
     )
     same = lambda rows: [
         dict(
             words=row["text"],
             ads=at.ads_named(row["ads"]),
             **at.numbers(row),
-            share_of_spend=at.share(row["spend"]),
+            **at.share(row),
         )
         for row in rows
     ]
@@ -992,8 +1006,8 @@ def _one(at):
             step=ad_steps.SAID[row["key"]]["title"],
             about=(row["key"] == "result" and counted)
             or ad_steps.SAID[row["key"]]["about"],
-            rate=_percent(row["rate"], 2),
-            usual=_percent(row["usual"], 2),
+            rate=percent(row["rate"], 2),
+            usual=percent(row["usual"], 2),
             state=ad_steps.STATES[row["state"]],
         )
         for row in found["steps"]

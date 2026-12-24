@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .ad_days import holes, loaded, over_time, periods
 from .ad_ideas import by_look
-from .ad_groups import FORMATS, axes, choices, naming, variety
+from .ad_groups import FORMATS, axes, choices, known, naming, share_said, variety
 from .ad_status import explain, moved, quick_look, rule
 from .ad_store import _dump
 from .ad_status import of as status
@@ -133,6 +133,7 @@ def listed(workspace):
     quick = quick_look([day for ad in ads for day in ad["daily"]])
     groups, now = {}, rule(ads, settings, quick)
     pages = axes(ads, brand, guide, choices(brand, tax))
+    blank = sum(day["spend"] is None for ad in ads for day in ad["daily"].values())
     for page in pages:
         groups[page["title"]] = [
             dict(
@@ -140,9 +141,8 @@ def listed(workspace):
                 id=None if group["value"].startswith("@") else group["value"],
                 name=group["name"],
                 ads=group["count"],
-                spend=group["spend"],
-                share_of_spend=round(group["share"], 3),
-                results=group["results"],
+                **known(group),
+                **share_said(group["share"], blank),
                 cost_per_result=group["each"],
                 click_rate=group["ctr"] and round(group["ctr"], 5),
                 which=[first.get(name, name) for name in group["ads"][:10]],
@@ -160,7 +160,13 @@ def listed(workspace):
     from .pages import shown as where
 
     path = Path(workspace) / "ads/to-brief.json"
-    unlabelled = _unlabelled(ads)
+    notes = [_unlabelled(ads)]
+    if blank:
+        notes.append(
+            f"{many(blank, 'ad day has', 'ad days have')} no number for spend. So the"
+            " spend is at least what it says, and each share here is one of the known"
+            " spend. A share of null means that nobody knows it."
+        )
     # What to do comes first. A long reply can get cut off at the end.
     job = dict(
         whole_list=f"If this reply is cut off, all of it is in {where(path)}.",
@@ -170,7 +176,7 @@ def listed(workspace):
         write=shape,
         rules=list(RULES),
         choices=allowed,
-        **(dict(notes=[unlabelled]) if unlabelled else {}),
+        **(dict(notes=[*filter(None, notes)]) if any(notes) else {}),
         network=False,
         saved=False,
         period=period,
@@ -188,7 +194,10 @@ def listed(workspace):
             ads=found["ads"],
             different_pictures=found["pictures"],
             different_messages=found["messages"],
-            pictures=[dict(ads=f["ads"], share=f["share"]) for f in found["alike"]],
+            pictures=[
+                dict(ads=f["ads"], **share_said(f["share"], blank))
+                for f in found["alike"]
+            ],
             messages=[
                 dict(ads=f["ads"], says=f["says"]) for f in found["same_message"]
             ],

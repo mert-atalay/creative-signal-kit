@@ -8,7 +8,7 @@ from decimal import Decimal
 from html import escape as e
 from pathlib import Path
 
-from .ad_groups import PAGES, naming, page_of, to_check, unlike, variety
+from .ad_groups import PAGES, least, naming, page_of, to_check, unlike, variety
 from .ad_store import confirmed, unsure
 from .ad_questions import QUESTIONS
 from .ads_data import figures, many, old_status, titles
@@ -200,6 +200,7 @@ def _next(ads, command, sheet, waiting, briefs):
         )
         to = to or "todo"
     if waiting:
+        waiting = waiting[0].upper() + waiting[1:]
         said.append(f"{waiting} isn’t compared yet, because of what is missing.")
     if not said:
         said.append("Nothing is open. Add new results when you have them.")
@@ -219,7 +220,7 @@ def ads_data(
     fresh=(),
     board=False,
     sheet=False,
-    left_out=0,
+    left_out=None,
     home="../index.html",
 ):
     """Everything the page shows. `command` turns words into the line a person types.
@@ -227,7 +228,11 @@ def ads_data(
     The page adds up the numbers itself, for the days and ads someone chooses.
     """
     ads = sorted(ads, key=lambda ad: -Decimal(ad["results"]["spend"]))
-    waiting = left_out and f"{settings.get('currency', '')} {left_out:,.2f}"
+    money = lambda spend: f"{settings.get('currency', '')} {spend:,.2f}"
+    left_out = left_out or dict(spend=0, blank=0)
+    waiting = any(left_out.values()) and (
+        least(left_out["spend"], left_out["blank"], money) or "an unknown amount"
+    )
     named = settings.get("result") or {}
     asked = [ad["results"]["outcome"] for ad in ads]
     counted = any(o["known"] or o["unknown"] for o in asked) and (

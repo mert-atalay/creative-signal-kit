@@ -91,7 +91,7 @@ class Built:
     ads: list
     batch: dict | None
     delivery: str | None
-    left_out: Decimal  # Spend of ads that need something first.
+    left_out: dict  # Spend of ads that need something first, and its empty days.
 
 
 def _dump(value):
@@ -259,6 +259,7 @@ class _Planner:
         self.sheet = store.sheet()
         self.seen, self.wrong, self.open, self.now = {}, [], [], None
         self.uncounted = []  # Days where Meta gave no number of results.
+        self.read = []  # Each row of the results, as the kit understands it.
         self.again = False  # If this ads.csv was read before.
         self.status_on, self.day_only = today, False  # When it says who runs.
         self.corrected_on = today  # When a person filled in to-fix.csv.
@@ -699,6 +700,7 @@ class _Planner:
                 day["unknown"] = (
                     True  # Someone asked, now or before, and got no number.
                 )
+            self.read.append(day)
             differs = old and any(
                 day[k] != old[k] for k in day if k not in ("zero", "unknown", "said")
             )
@@ -709,6 +711,7 @@ class _Planner:
             if video := watched(row.get("video"), old.get("video")):
                 day["video"] = video
             record["days"][row["day"]] = saved = dict(day, read_on=read_on)
+            self.read[-1] = saved
             if saved.get("unknown") and asked:
                 self.uncounted.append(saved)
             if saved["clicks"] is None and saved["impressions"] is not None:
@@ -886,7 +889,6 @@ def plan(
         f"A workspace holds up to {LIMIT} ad versions. Split these ads over more"
         " workspaces.",
     )
-    planned.totals = _file_totals(folder.results, folder.leads)
     text = _dump([planned.ids, planned.settings, planned.records])
     # The code stands for what the person looked at. Their two answers come after it.
     planned.code = hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -899,35 +901,38 @@ def plan(
         day.update(leads=0, said=True)
         day.pop("unknown")
         planned.unsure = {}
+    days = [row["day"] for row in folder.results]
+    planned.totals = _file_totals(days, work.read, folder.leads)
     planned.apart = _same_idea(planned.records, same)
     return planned
 
 
-def _file_totals(rows, leads=False):
-    """What the file adds up to. A sum of nothing but empty cells is unknown, not 0."""
+SUMMED = dict(clicks="outbound_clicks", leads="results")
+
+
+def _file_totals(days, rows, leads=False):
+    """What the file adds up to, with the zeros a person confirmed.
+
+    A sum of nothing but empty cells is unknown, not 0. That holds for every column.
+    """
     if not rows:
         return {}
-
-    def total(key):
-        there = [r[key] for r in rows if r[key] is not None]
-        return sum(map(Decimal, there)) if there else None
-
-    spend, impressions, clicks = map(total, ("spend", "impressions", "clicks"))
-    empty = {key: sum(r[key] is None for r in rows) for key in NUMBERS}
+    keys, found, empty = (*NUMBERS, *(["leads"] if leads else [])), {}, {}
+    for key in keys:
+        there = [Decimal(row[key]) for row in rows if row[key] is not None]
+        whole = sum(there) if there else None
+        if key != "spend" and there:
+            whole = int(whole)
+        name = SUMMED.get(key, key)
+        found[name] = format(whole, "f") if key == "spend" and there else whole
+        empty[name] = len(rows) - len(there)
     return dict(
-        first_day=min(r["day"] for r in rows),
-        last_day=max(r["day"] for r in rows),
+        first_day=min(days),
+        last_day=max(days),
         rows=len(rows),
-        spend=None if spend is None else format(spend, "f"),
-        impressions=None if impressions is None else int(impressions),
-        outbound_clicks=None if clicks is None else int(clicks),
+        **found,
         empty_cells=sum(empty.values()),
-        **{
-            f"unknown_{name}": empty[key]
-            for key, name in zip(NUMBERS, ("spend", "impressions", "outbound_clicks"))
-            if empty[key]
-        },
-        **({"results": sum(r["leads"] or 0 for r in rows)} if leads else {}),
+        **{f"unknown_{name}": count for name, count in empty.items() if count},
     )
 
 
@@ -1233,7 +1238,7 @@ def _outcome(days):
 
 def built(state, brand, today, *, taxonomy=None):
     """Everything the gallery, the labels and the board need, from the saved ads."""
-    ads, units, rows, left_out = [], [], [], Decimal(0)
+    ads, units, rows, left_out = [], [], [], dict(spend=Decimal(0), blank=0)
     records = filled(state.records, brand)
     earliest = first_loaded(records)
     cutoff = max(
@@ -1335,7 +1340,8 @@ def built(state, brand, today, *, taxonomy=None):
             latest["goal"] in GOALS if latest["mixed"] else latest["ready"]
         )
         if lacking:
-            left_out += _spend(days.values())
+            left_out["spend"] += _spend(days.values())
+            left_out["blank"] += sum(day["spend"] is None for day in days.values())
         ads.append(
             dict(
                 ad=record["ad"],

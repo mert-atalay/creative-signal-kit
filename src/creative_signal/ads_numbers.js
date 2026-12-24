@@ -37,7 +37,6 @@ const numbers = (() => {
     return `${currency} ${plain.replace(/\B(?=(\d{3})+\.)/g, ',')}`.trim();
   }
 
-  const part = (some, all) => (all ? Number(some) / Number(all) : 0);
   const less = (one, other) => (one < other ? -1 : one > other ? 1 : 0);
   const iso = (time) => new Date(time).toISOString().slice(0, 10);
 
@@ -53,6 +52,8 @@ const numbers = (() => {
     unknown: 0,
     bare: 0,
     blank: 0,
+    unseen: 0,
+    unclicked: 0,
   };
 
   // What some days add up to, in a form that adds up again.
@@ -63,10 +64,11 @@ const numbers = (() => {
       row.spend += day.spend ?? 0n;
       row.blank += day.spend === null;
       row.impressions += day.impressions ?? 0;
+      row.unseen += day.impressions === null;
       if (day.impressions !== null && day.clicks !== null) {
         row.seen += day.impressions;
         row.clicks += day.clicks;
-      }
+      } else row.unclicked += 1;
       row.unknown += day.unknown;
       if (day.results !== null) {
         row.known += 1;
@@ -76,6 +78,15 @@ const numbers = (() => {
       }
     }
     return row;
+  }
+
+  const spendOf = (rows) => rows.reduce((all, row) => all + row.spend, 0n);
+
+  // Which part of the spend some rows have, or null if nobody can tell. A day without a
+  // number for spend leaves the part of its ad open. That's never 0%.
+  function shareOf(some, everything) {
+    const all = spendOf(everything);
+    return !all || some.some((row) => row.blank) ? null : Number(spendOf(some)) / Number(all);
   }
 
   // One line for the page. The cost stays open if a day could hide a result.
@@ -90,7 +101,9 @@ const numbers = (() => {
       spend: fixed(all.spend, MILLION, 2),
       blank: all.blank, // So many days without a number for spend.
       impressions: all.impressions,
+      unseen: all.unseen, // The same for impressions, and for clicks.
       clicks: all.clicks,
+      unclicked: all.unclicked,
       ctr: all.seen ? all.clicks / all.seen : null,
       known: all.known,
       results: all.known ? all.count : null,
@@ -166,7 +179,10 @@ const numbers = (() => {
     const here = days.filter((day) => !chosen || (day.at >= chosen[0] && day.at <= chosen[1]));
     return here.length ? left(here) : null;
   }
-  const left = (days) => ({ days: days.length, spend: fixed(sums(days).spend, MILLION, 2) });
+  function left(days) {
+    const { spend, blank } = sums(days);
+    return { days: days.length, spend: fixed(spend, MILLION, 2), blank };
+  }
 
   // Days in between that nobody loaded, as first and last day of each gap.
   function holes(ads) {
@@ -595,7 +611,8 @@ const numbers = (() => {
   const sorted = (runs) =>
     [...runs].sort((a, b) => less(b.sums.spend, a.sums.spend) || less(a.name, b.name));
 
-  const spendOf = (runs) => runs.reduce((all, run) => all + run.sums.spend, 0n);
+  const sumsOf = (runs) => runs.map((run) => run.sums);
+  const bigger = (a, b) => less(spendOf(sumsOf(b)), spendOf(sumsOf(a)));
 
   // Put each thing in the list of its key. The first key comes first.
   function split(list, keyOf) {
@@ -638,7 +655,6 @@ const numbers = (() => {
     for (const { key } of data.pages) {
       const group = ready.groups[key];
       const runs = READ.includes(key) ? [...some, ...openDays(ready, ads, key).runs] : some;
-      const everything = spendOf(runs);
       const rows = [...split(runs, (run) => group.get(run.name))].map(([one, mine]) => {
         const row = {
           ...total(mine.map((run) => run.sums)),
@@ -648,7 +664,7 @@ const numbers = (() => {
           ads: [...new Set(mine.map((run) => run.name))],
           count: new Set(mine.map((run) => run.ad.ad)).size,
           running: new Set(mine.filter((run) => run.ad.running).map((run) => run.ad.ad)).size,
-          share: part(spendOf(mine), everything),
+          share: shareOf(sumsOf(mine), sumsOf(runs)),
         };
         return { ...row, status: statusOf(row, rule, data.said) };
       });
@@ -699,7 +715,7 @@ const numbers = (() => {
     const boxes = split(clear, (run) => `${theme(run).value}\n${look(run).value}`);
     const [themes, looks] = [theme, look].map((of) =>
       [...split(clear, of)]
-        .sort((a, b) => less(spendOf(b[1]), spendOf(a[1])) || (a[0].value < b[0].value ? -1 : 1))
+        .sort((a, b) => bigger(a[1], b[1]) || (a[0].value < b[0].value ? -1 : 1))
         .map(([{ value, name }]) => ({ value, name })),
     );
     const box = (row, column) => {
@@ -792,8 +808,7 @@ const numbers = (() => {
   // How many really different pictures and messages there are behind the ads.
   function variety(data, ready, ads) {
     const runs = sorted(ads.map((ad) => ad.runs.at(-1)));
-    const spent = spendOf(runs);
-    const share = (some) => part(spendOf(some), spent);
+    const share = (some) => shareOf(sumsOf(some), sumsOf(runs));
     const names = (some) => some.map((run) => run.name);
     const label = (axis, run) => {
       const group = ready.groups[axis]?.get(run.name);
@@ -828,7 +843,7 @@ const numbers = (() => {
       messages: messages.size,
       message_unknown: runs.length - labelled.length,
       same_message: [...messages.values()]
-        .sort((a, b) => less(spendOf(b), spendOf(a)))
+        .sort(bigger)
         .filter((same) => same.length > 1)
         .map((same) => ({
           says: [label('need', same[0]).name, label('intended_audience', same[0]).name],
@@ -843,7 +858,7 @@ const numbers = (() => {
               cells: data.who.map(([who]) => cell(messages.get(`${need}\n${who}`))),
             })),
             missing: runs.length - labelled.length,
-            apart: share(runs) - share(labelled),
+            apart: share(runs.filter((run) => !labelled.includes(run))),
           }
         : null,
     };
@@ -851,15 +866,16 @@ const numbers = (() => {
 
   // Each campaign with its ads, the one with the most spend first.
   function campaigns(ads) {
-    const spend = (some) => some.reduce((all, ad) => all + sums(ad.days).spend, 0n);
-    const everything = spend(ads);
+    const rows = (some) => some.map((ad) => sums(ad.days));
+    const everything = rows(ads);
     return [...split(ads, (ad) => ad.campaign)]
-      .sort(([, a], [, b]) => less(spend(b), spend(a)))
-      .map(([name, some]) => ({
-        ...total(some.map((ad) => sums(ad.days))),
+      .map(([name, some]) => [name, some, rows(some)])
+      .sort(([, , a], [, , b]) => less(spendOf(b), spendOf(a)))
+      .map(([name, some, mine]) => ({
+        ...total(mine),
         name,
         ads: some.map((ad) => ad.ad),
-        share: part(spend(some), everything),
+        share: shareOf(mine, everything),
       }));
   }
 

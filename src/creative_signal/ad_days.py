@@ -7,7 +7,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .ad_groups import candidates, sums, total, whole
+from .ad_groups import candidates, open_days, sums, total, whole
 from .review import check
 
 LESS, MORE = Decimal("0.8"), Decimal("1.2")  # 20% is a difference worth a word.
@@ -134,8 +134,7 @@ def unsorted(ads, kind, first=None, last=None):
                 and key not in other
                 and (first is None or first <= key <= last)
             ]
-    row = sums(days)
-    return dict(days=len(days), spend=format(row["spend"], ".2f")) if days else None
+    return open_days(days) if days else None
 
 
 def did_run(day):

@@ -14,6 +14,7 @@ from .ad_folder import PICTURES
 from .ad_groups import (
     MESSAGE,
     PAGES,
+    known,
     labels,
     naming,
     near,
@@ -890,9 +891,8 @@ def _close(desk, result):
                 says=SAYS.get(row["says"], "Not compared"),
                 parts={names[a]: state[found] for a, found in row["parts"].items()},
                 running=runs[ad["running"]],
-                spend=numbers["spend"],
-                results=numbers["results"],
-                each=numbers["each"],
+                **{key: numbers[key] for key in ("spend", "blank")},
+                **{key: numbers[key] for key in ("results", "unknown", "each")},
                 status=status(numbers, desk.rule),
             )
         )
@@ -1030,6 +1030,12 @@ def report(desk, new, result, last=None):
     if "to_label" in then:  # How an ad did could sway whoever labels this one.
         only = ("ad", "title", "looks", "says")
         close = [{key: row[key] for key in only} for row in close]
+    else:
+        page = ("blank", "unknown")  # An answer says these days in words.
+        close = [
+            {key: row[key] for key in row if key not in page} | known(row)
+            for row in close
+        ]
     if result["key"] not in (*UNDECIDED, "new", "nomatch"):
         gaps = variety(desk.ads, desk.brand, desk.guide)["open"]
         then["no_ad_covers"] = {

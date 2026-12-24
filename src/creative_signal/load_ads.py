@@ -669,7 +669,7 @@ def _look(workspace, folder, report, here, strange, given=()):
             f" {_count(results, 'outbound_clicks', 'outbound clicks')}"
         )
         if "results" in results:
-            say += f", with {results['results']:,} {results['result']}"
+            say += f", with {_count(results, 'results', results['result'])}"
         first, last = source.get("asked") or ("", "9999")
         if source["route"] == "mcp" and (
             results["first_day"] < first or results["last_day"] > last
@@ -868,8 +868,8 @@ def _done(workspace, report):
         then.append(
             f"Tell them what one of the {report['counted']} cost for the ads at the top"
             " of costs. each is empty if there were none, or if a day has no number."
-            " Never say 0 for an empty spend. With days_without_spend, it is at least"
-            " that much."
+            " Never say 0 for an empty spend or empty results. With days_without_spend"
+            " or days_without_results, it is at least that much."
         )
         if report["quick"]:
             then.append("These days are too few to call any ad better or worse.")

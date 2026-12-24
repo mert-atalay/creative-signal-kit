@@ -1,10 +1,11 @@
 """A number nobody has stays unknown. It never turns into a zero or into a verdict."""
 
+from itertools import product
 from unittest import TestCase
 
 import ads_folder as made
 from test_load_ads_again import Again as Loading
-from pottery import BOOKINGS, DOOR, SEAT, SPEND, Studio, of
+from pottery import BOOKINGS, DOOR, MUG, SEAT, SHELF, SPEND, Studio, of
 from src.creative_signal import ad_days as days
 from src.creative_signal import ad_groups as groups
 from src.creative_signal import ad_status as status
@@ -133,6 +134,33 @@ class Spend(Studio):
         shown = " ".join(self.run_kit("add-ads", self.ads)["check"])
         self.assertIn("no number for outbound clicks (Door: 2026-10-31; Shelf", shown)
         self.assertIn("--zeros-checked", shown)
+
+
+class Waiting(Studio):
+    """What the ads that wait have cost, in the report and on the page."""
+
+    def say(self):
+        found = self.load()
+        return found, self.data()["next"]["said"][-1]
+
+    def test_with_every_number_it_is_an_amount(self):
+        found, said = self.say()
+        self.assertGreater(float(found["waiting_spend"]), 0)
+        self.assertNotIn("waiting_days_without_spend", found)
+        self.assertRegex(said, r"^USD [\d,]+\.\d\d isn’t compared yet")
+
+    def test_with_some_missing_it_is_the_least(self):
+        gone = lambda row: of(row, SHELF) and row["Day"] >= "2026-10-31"
+        self.results(lambda row: row.update({SPEND: ""}), gone)
+        found, said = self.say()
+        self.assertEqual(found["waiting_days_without_spend"], 2)
+        self.assertRegex(said, r"^At least USD [\d,]+\.\d\d isn’t compared yet")
+
+    def test_with_all_of_it_missing_nobody_knows(self):
+        self.results(lambda row: row.update({SPEND: ""}))
+        found, said = self.say()
+        self.assertIsNone(found["waiting_spend"])
+        self.assertRegex(said, "^An unknown amount isn’t compared yet")
 
 
 class Few(Studio):
@@ -267,3 +295,285 @@ class Loader(Loading):
         self.assertIn("no number for spend (Made-up ad 1: 2026-10-04)", ask)
         self.assertNotIn("Meta gives no number of outbound clicks", ask)
         self.assertNotIn("--zeros-checked", look["then"])
+
+
+class Shares(TestCase):
+    """A share of the spend needs every number of its own ad and a total above zero."""
+
+    KINDS = dict(
+        known=[day("30.00")],
+        zero=[day("0.00")],
+        half=[day("30.00"), day(None)],
+        gone=[day(None)],
+    )
+
+    def test_every_mix_of_known_and_unknown(self):
+        for one, other in product(self.KINDS, repeat=2):
+            with self.subTest(ad=one, rest=other):
+                mine, rest = (groups.sums(self.KINDS[key]) for key in (one, other))
+                share = groups.share([mine], [mine, rest])
+                if one in ("half", "gone") or not mine["spend"] + rest["spend"]:
+                    self.assertIsNone(share)
+                else:
+                    whole = 30 * (one == "known") + 30 * (other in ("known", "half"))
+                    self.assertAlmostEqual(share, 30 * (one == "known") / whole)
+
+    def test_nothing_has_no_share(self):
+        self.assertIsNone(groups.share([], []))
+
+
+class Holes(Studio):
+    """Empty cells of every kind, and all that the kit says about them."""
+
+    MUG = staticmethod(lambda row: of(row, MUG))
+    WEEK = staticmethod(lambda row: of(row, MUG) and row["Day"] >= "2026-10-26")
+    ALL = staticmethod(lambda row: True)
+    QUESTIONS = "stop more changed new lose works make alike".split()
+
+    def answers(self):
+        """Every answer, for all days and for the last week."""
+        for words in ((), ("--days", "7")):
+            for question in self.QUESTIONS:
+                yield question, self.ask(question, *words)
+            for name in ("Mug", "Door", "Apron"):
+                yield name, self.ask("ad", "--ad", name, *words)
+
+    def walk(self, value, all_):
+        if isinstance(value, list):
+            for one in value:
+                self.walk(one, all_)
+        elif isinstance(value, dict):
+            self.numbers(value, all_)
+            for one in value.values():
+                self.walk(one, all_)
+        elif isinstance(value, str) and "days_without_spend" in all_:
+            self.assertNotRegex(value, r"\d% of (the |your )?spend")
+
+    def numbers(self, row, all_):
+        if "spend" in row and "cost_per_result" in row:
+            for key, gone in (("spend", "spend"), ("results", "results")):
+                said = str(row[key] or "")
+                if row.get(f"days_without_{gone}"):
+                    self.assertRegex(said, "^$|^at least ", row)
+                    self.assertNotRegex(said, r"least (USD )?0(\.00)?$", row)
+                else:
+                    self.assertNotIn("at least", said, row)
+        if "share_of_spend" in row:
+            known = row.get("share_of_known_spend")
+            if row.get("days_without_spend"):
+                self.assertIsNone(row["share_of_spend"], row)
+                self.assertIsNone(known, row)
+            elif "days_without_spend" in all_:
+                self.assertIsNone(row["share_of_spend"], row)
+            else:
+                self.assertNotIn("share_of_known_spend", row)
+                self.assertRegex(row["share_of_spend"], r"^(under )?\d+%$", row)
+
+    def test_no_answer_turns_an_unknown_number_into_one(self):
+        cells = (SPEND,), (BOOKINGS,), (SPEND, BOOKINGS)
+        self.load()
+        self.label()
+        whole = (self.ads / "results.csv").read_text("utf8")
+        for n, (gone, where) in enumerate(product(cells, ("MUG", "WEEK", "ALL"))):
+            (self.ads / "results.csv").write_text(whole, "utf8")
+            empty = dict.fromkeys(gone, "")
+            self.results(lambda row: row.update(empty), getattr(self, where))
+            self.load(f"2026-11-{n + 3:02d}")
+            for question, found in self.answers():
+                with self.subTest(gone=gone, where=where, question=question):
+                    self.walk(found, found["all"])
+
+    def test_an_ad_without_spend_has_no_share(self):
+        self.results(lambda row: row.update({SPEND: ""}), self.MUG)
+        self.load()
+        mug = self.ask("ad", "--ad", "Mug")["ad"]
+        self.assertIsNone(mug["spend"])
+        self.assertIsNone(mug["share_of_spend"])
+        self.assertNotIn("share_of_known_spend", mug)
+        self.assertEqual(mug["results"], 23)
+        self.assertIn("52% of the known spend", self.ask("stop")["say"])
+        self.assertIn("35% of the known spend", self.ask("more")["say"])
+        door = self.ask("ad", "--ad", "Door")["ad"]
+        self.assertIsNone(door["share_of_spend"])
+        self.assertRegex(door["share_of_known_spend"], r"^\d+%$")
+
+    def test_an_ad_that_really_spent_nothing_has_zero(self):
+        self.results(lambda row: row.update({SPEND: "0"}), self.MUG)
+        self.load()
+        mug = self.ask("ad", "--ad", "Mug")["ad"]
+        self.assertEqual((mug["spend"], mug["share_of_spend"]), ("USD 0.00", "0%"))
+
+    def test_no_spend_at_all_has_no_share(self):
+        for cell in ("0", ""):
+            with self.subTest(cell=cell):
+                self.results(lambda row: row.update({SPEND: cell}))
+                self.load("2026-11-03" if cell else "2026-11-04")
+                self.assertIsNone(self.ask("ad", "--ad", "Mug")["ad"]["share_of_spend"])
+
+    def test_the_briefs_say_it_too(self):
+        self.results(lambda row: row.update({SPEND: "", BOOKINGS: ""}), self.MUG)
+        self.load()
+        self.label()
+        job = self.run_kit("next-briefs")
+        rows = [row for page in job["groups"].values() for row in page]
+        self.assertTrue(any(row.get("days_without_spend") for row in rows))
+        self.assertTrue(any(row.get("days_without_results") for row in rows))
+        for row in rows:
+            self.walk(row, dict(days_without_spend=1))
+        self.assertIn("no number for spend", " ".join(job["notes"]))
+
+    def test_the_closest_ad_says_what_is_missing(self):
+        self.results(lambda row: row.update({SPEND: "", BOOKINGS: ""}), self.MUG)
+        self.load()
+        mug = next(row for row in self.rows("ads.csv") if of(row, MUG))
+        words = ("--headline", mug["Headline"], "--text", mug["Post text"])
+        words += ("--permission", "yes")
+        found = self.run_kit("check-ad", self.ads / "media" / mug["Files"], *words)
+        near = next(row for row in found["closest"] if row["title"] == "Mug")
+        self.assertIsNone(near["spend"])
+        self.assertIsNone(near["results"])
+        self.assertEqual(near["days_without_spend"], 28)
+        self.assertEqual(near["days_without_results"], 28)
+
+    def test_a_goal_with_unknown_spend_is_not_the_main_one(self):
+        """Nobody knows what most of the spend is for if some of it is unknown."""
+        goal = lambda row: {
+            "Goal": "Awareness" if row["Ad name"] == "Wheel video" else "Leads"
+        }
+        self.edit("ads.csv", lambda rows: [row | goal(row) for row in rows])
+        self.load()
+        self.assertIn("most of your spend is for", self.ask("stop")["say"])
+        self.results(lambda row: row.update({SPEND: ""}), self.MUG)
+        self.load("2026-11-03")
+        self.assertNotIn("most of your spend is for", self.ask("stop")["say"])
+
+
+class Preview(Studio):
+    """What a person reads before the yes is what the kit saves and says later."""
+
+    COLUMNS = dict(
+        spend=SPEND,
+        impressions="Impressions",
+        outbound_clicks="Outbound clicks",
+        results=BOOKINGS,
+    )
+    WORDS = dict(
+        spend="spen[td]",
+        impressions="impressions",
+        outbound_clicks="outbound clicks",
+        results="Class bookings",
+    )
+    WHERE = dict(
+        nowhere=lambda row: False,
+        one_ad=lambda row: of(row, MUG),
+        everywhere=lambda row: True,
+    )
+
+    def setUp(self):
+        super().setUp()
+        # The example has one empty click cell. Here every cell has a number first.
+        self.results(
+            lambda row: row.update({"Outbound clicks": "0"}),
+            lambda row: not row["Outbound clicks"],
+        )
+        self.whole = (self.ads / "results.csv").read_text("utf8")
+
+    def cells(self, column, where, cell=""):
+        (self.ads / "results.csv").write_text(self.whole, "utf8")
+        self.results(lambda row: row.update({column: cell}), self.WHERE[where])
+        return [row[column] for row in self.rows("results.csv")]
+
+    def look(self, *words):
+        return self.run_kit("add-ads", self.ads, *words)["results"]
+
+    def test_each_column_known_in_part_and_not_at_all(self):
+        for (key, column), where in product(self.COLUMNS.items(), self.WHERE):
+            with self.subTest(column=key, empty=where):
+                cells = self.cells(column, where)
+                empty = cells.count("")
+                found = self.look()
+                self.assertEqual(found["empty_cells"], empty)
+                self.assertEqual(found.get(f"unknown_{key}", 0), empty)
+                there = sum(float(cell) for cell in cells if cell)
+                if empty == len(cells):
+                    self.assertIsNone(found[key])
+                else:
+                    self.assertAlmostEqual(float(found[key]), there, 2)
+                say = self.run_kit("load-ads", "--route", "files")["say"]
+                word = self.WORDS[key]
+                least = rf"at least [^,.]*[\d.,]+ [^,.]*{word}"
+                if empty == len(cells):
+                    self.assertRegex(say, rf"{word}[^,.]* unknown")
+                    self.assertNotRegex(say, rf"\b0 {word}")
+                elif empty:
+                    self.assertRegex(say, least)
+                else:
+                    self.assertNotRegex(say, "at least|unknown")
+
+    def test_a_zero_that_somebody_gave_is_a_zero(self):
+        self.cells(BOOKINGS, "everywhere", "0")
+        found = self.look()
+        self.assertEqual((found["results"], found["empty_cells"]), (0, 0))
+        self.assertIn(
+            "with 0 Class bookings", self.run_kit("load-ads", "--route", "files")["say"]
+        )
+
+    def test_checked_zeros_are_zeros_in_the_preview_too(self):
+        for column, key in ((BOOKINGS, "results"), ("Outbound clicks",) * 2):
+            key = key if key == "results" else "outbound_clicks"
+            for where in ("one_ad", "everywhere"):
+                with self.subTest(column=column, empty=where):
+                    cells = self.cells(column, where)
+                    found = self.look("--zeros-checked")
+                    self.assertEqual(found[key], sum(int(c) for c in cells if c))
+                    self.assertNotIn(f"unknown_{key}", found)
+                    self.assertEqual(found["empty_cells"], 0)
+
+    def test_a_zero_from_an_earlier_load_is_still_one(self):
+        self.cells(BOOKINGS, "one_ad")
+        self.assertEqual(self.look()["unknown_results"], 28)
+        self.load("2026-11-02", "--zeros-checked")
+        found = self.look()
+        self.assertNotIn("unknown_results", found)
+        self.assertEqual(found["empty_cells"], 0)
+
+    def test_the_numbers_of_an_older_file_are_the_ones_in_it(self):
+        """What is saved stays. The person still compares this file with Ads Manager."""
+        self.load("2026-11-10")
+        cells = self.cells(BOOKINGS, "one_ad")
+        words = ("add-ads", self.ads, "--read-on", "2026-11-05")
+        found = self.run_kit(*words)["results"]
+        self.assertEqual(found["results"], sum(int(cell) for cell in cells if cell))
+        self.assertEqual(found["unknown_results"], 28)
+
+    def test_a_file_without_results_says_nothing_about_them(self):
+        self.edit(
+            "results.csv",
+            lambda rows: [{k: v for k, v in r.items() if k != BOOKINGS} for r in rows],
+        )
+        found = self.look()
+        self.assertNotIn("results", found)
+        self.assertNotIn("unknown_results", found)
+
+    def test_it_stays_unknown_after_the_yes(self):
+        self.cells(BOOKINGS, "everywhere")
+        self.load()
+        found = self.ask("more")
+        self.assertIsNone(found["all"]["results"])
+        self.assertEqual(found["all"]["days_without_results"], 261)
+        self.assertEqual(self.view()["total"]["unknown"], 261)
+
+    def test_a_part_stays_a_part_after_the_yes(self):
+        cells = self.cells(BOOKINGS, "nowhere")
+        self.results(
+            lambda row: row.update({BOOKINGS: ""}),
+            lambda row: of(row, MUG) and row["Day"] >= "2026-10-26",
+        )
+        report = self.load()
+        mug = next(row for row in report["costs"] if row["ad"] == "Mug")
+        self.assertGreater(mug["results"], 0)
+        self.assertEqual(mug["days_without_results"], 7)
+        found = self.ask("more")
+        self.assertRegex(found["all"]["results"], r"^at least \d+$")
+        self.assertLess(int(found["all"]["results"][9:]), sum(map(int, cells)))
+        self.assertIn("7 ad days have no number of results", " ".join(found["rules"]))

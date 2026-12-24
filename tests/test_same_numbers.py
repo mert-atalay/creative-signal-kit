@@ -7,6 +7,8 @@ odd about a number, and every answer has to be the same.
 
 import random
 from datetime import date, timedelta
+from decimal import Decimal
+from itertools import product
 from unittest import TestCase
 
 from src.creative_signal import ad_days as days
@@ -30,6 +32,15 @@ def each(ads):
     return {ad["ad"]: groups.total([groups.sums(ad["daily"].values())]) for ad in ads}
 
 
+def part(some, every):
+    """The share of the known spend. An ad with an empty day has none, and never 0."""
+    cells = lambda ads: [day["spend"] for a in ads for day in a["daily"].values()]
+    whole = sum(Decimal(cell) for cell in cells(every) if cell is not None)
+    if None in cells(some) or not whole:
+        return None
+    return float(sum(map(Decimal, cells(some))) / whole)
+
+
 def campaigns(ads):
     """Each campaign with what its ads did, the biggest first."""
     rows = {}
@@ -41,7 +52,7 @@ def campaigns(ads):
             groups.total(groups.sums(a["daily"].values()) for a in some),
             name=name,
             ads=[a["ad"] for a in some],
-            share=float(spent(some) / spent(ads)) if spent(ads) else 0,
+            share=part(some, ads),
         )
         for name, some in sorted(rows.items(), key=lambda row: -spent(row[1]))
     ]
@@ -556,6 +567,47 @@ class SameNumbers(Same, TestCase):
         kinds = {(True, True), (True, False), (False, True)}
         self.assertLessEqual(kinds | {5, "against"}, reasons)
         self.both(cases)
+
+    def test_every_mix_of_known_and_empty_cells(self):
+        """Three ads, each with one kind of cells, in one group or in different ones."""
+        cell = dict(known="30.00", zero="0.00", gone=None)
+        kinds = [(one, two) for one, two in product(cell, repeat=2)]
+        cases = []
+        for number in ("spend", "impressions", "clicks", "leads"):
+            for some in product(kinds, repeat=2):
+                ads = []
+                for n, two in enumerate((*some, ("known", "zero")), 1):
+                    rows = []
+                    for kind in two:
+                        value = cell[kind]
+                        if number != "spend" and value:
+                            value = int(float(value))
+                        elif number != "spend" and value is not None:
+                            value = 0
+                        row = day("20.00", 900, 40, leads=2) | {number: value}
+                        gone = number == "leads" and value is None
+                        rows.append(row | ({"unknown": True} if gone else {}))
+                    labels = dict(
+                        need="first_visit",
+                        intended_audience="first_timers" if n < 3 else "regulars",
+                        messaging_theme="orientation" if n < 3 else "glazes",
+                    )
+                    more = dict(
+                        campaign=f"Campaign {n}", look=7 if n < 3 else 0xFFFF0000
+                    )
+                    ads.append(ad(n, rows, labels=labels, **more))
+                cases.append((ads, SETTINGS, {}))
+        self.both(cases)
+        # The page says the same as this rule, for every ad.
+        for ads, settings, choice in cases:
+            for row in answers(ads, settings, choice)["campaigns"]:
+                gone = any(
+                    one["spend"] is None
+                    for made_ in ads
+                    if made_["campaign"] == row["name"]
+                    for one in made_["daily"].values()
+                )
+                self.assertEqual(row["share"] is None, gone)
 
     def test_odd_accounts(self):
         late = dict(first="2026-10-08", last="2026-10-14")

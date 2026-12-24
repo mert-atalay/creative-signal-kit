@@ -14,7 +14,7 @@ from PIL import Image, ImageOps
 
 from . import ad_briefs, new_ads, board as boards
 from .ad_folder import AD_COLUMNS, read_folder
-from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
+from .ad_groups import PAGES, READ, choices, known, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day
 from .ad_status import explain, quick_look, rule
@@ -508,7 +508,7 @@ def add_ads(
         edited=planned.edited,
         ready=sum(ad["compare"] for ad in result.ads),
         missing=dict(needs),
-        waiting_spend=format(result.left_out, "f"),
+        **_waiting(**result.left_out),
         needs=[
             dict(ad=called(ad), needs=" ".join(todo(ad, ad["versions"][-1])))
             for ad in result.ads
@@ -553,12 +553,14 @@ def add_ads(
         costs=[
             dict(
                 ad=called(ad),
-                **_spent(ad["results"]),
-                results=ad["results"]["outcome"]["count"],
+                **_known(ad["results"]),
                 each=ad["results"]["outcome"]["each"],
             )
             for ad in by_spend
-            if named and ad["results"]["outcome"]["known"]
+            if named
+            and (
+                ad["results"]["outcome"]["known"] or ad["results"]["outcome"]["unknown"]
+            )
         ][:20],
         not_compared=[
             dict(ad=called(ad), why=WHY[ad["mixed"]])
@@ -585,11 +587,21 @@ def add_ads(
     return report
 
 
-def _spent(results):
-    """What an ad cost, as far as it's known. No number at all is unknown, not 0."""
-    empty = len(results["gone"].get("spend", ()))
-    spend = None if empty == results["days"] else results["spend"]
-    return dict(spend=spend) | ({"days_without_spend": empty} if empty else {})
+def _known(results):
+    """What an ad cost and got, as far as it's known. No number at all isn't 0."""
+    outcome, empty = results["outcome"], len(results["gone"].get("spend", ()))
+    row = dict(spend=results["spend"], blank=empty, unknown=outcome["unknown"])
+    row["results"] = outcome["count"] if outcome["known"] else None
+    found = known(row)
+    there = [key for key in ("spend", "results") if found[key] is not None]
+    return found | {key: row[key] for key in there}
+
+
+def _waiting(spend, blank):
+    """What the ads that wait have cost, or the least it can be."""
+    said = None if blank and not spend else format(spend, "f")
+    days = {"waiting_days_without_spend": blank} if blank else {}
+    return dict(waiting_spend=said) | days
 
 
 def _content(state):
