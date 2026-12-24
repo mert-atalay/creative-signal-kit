@@ -72,6 +72,7 @@ SAME_WORDS, FEW = 0.8, 6
 WHY = {
     "low_confidence": "The labeller wasn’t sure enough.",
     "missing_evidence": "Nothing in the ad was named as proof.",
+    "needs_quote": "It doesn’t give the exact words from the ad.",
     "needs_headline": "This has to come from the headline.",
     "needs_visual": "This has to come from the picture.",
     "needs_opening": "This has to come from the start of the ad.",

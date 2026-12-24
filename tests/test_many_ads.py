@@ -12,6 +12,7 @@ from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 import ads_folder as made
+import codes
 import kit
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.onboard import onboard
@@ -99,8 +100,13 @@ class Command(TestCase):
     def label(self, job):
         labels = {
             ad["ad"]: {
+                "code": ad["code"],
                 "evidence": [
-                    {"id": "words", "source": "headline", "note": "The headline"}
+                    {
+                        "id": "words",
+                        "source": "headline",
+                        "note": f"“{ad['headline']}”",
+                    }
                 ],
                 "axes": {
                     "need": {
@@ -275,7 +281,7 @@ class Command(TestCase):
         path.write_text('{"ad-001": {"evidence": []}}', encoding="utf8")
         before = (self.workspace / "ads/records/ad-001.json").read_bytes()
         with self.assertRaisesRegex(ValueError, "Nothing was saved"):
-            self.run_kit("save-labels", "--labels", path, "--assistant", "claude")
+            self.run_kit("save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude")
         after = (self.workspace / "ads/records/ad-001.json").read_bytes()
         self.assertEqual(before, after)
 

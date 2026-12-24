@@ -2,9 +2,7 @@
 
 import base64
 import csv
-import hashlib
 import io
-import json
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -15,14 +13,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from PIL import Image, ImageOps
 
 from . import ad_briefs, new_ads, board as boards
-from .ad_folder import AD_COLUMNS, read_folder, stop
+from .ad_folder import AD_COLUMNS, read_folder
 from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day
 from .ad_status import explain, quick_look, rule
 from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
-from .assistant_labels import job, save_labels
+from .assistant_labels import code_of, job, save_labels
 from .contracts import NOT_SORTED, read
 from .learning import write_current
 from .review import check
@@ -604,13 +602,8 @@ def _content(state):
 
 
 def _contents(batch):
-    """What each ad says and shows, to notice a change between listing and saving."""
-    return {
-        unit["revision_id"]: hashlib.sha256(
-            json.dumps([unit["copy"], [p["sha256"] for p in unit["parts"]]]).encode()
-        ).hexdigest()[:16]
-        for unit in batch["units"]
-    }
+    """What each ad says and shows, to notice a change between listing and sending."""
+    return {unit["revision_id"]: code_of(unit) for unit in batch["units"]}
 
 
 LABEL_WAYS = [
@@ -723,7 +716,7 @@ def label_ads(
             imported=True,
             fields={key for key, *_ in PAGES if key not in READ} | {"call_to_action"},
         )
-        write_current(store.root / "listed.json", _dump(_contents(batch)))
+
         not_ready = _not_ready(state, brand, tax)
         if not listed["to_label"]:
             return _all_labelled(workspace, len(batch["units"]), not_ready)
@@ -743,20 +736,7 @@ def label_ads(
     check(
         labels and assistant, "To save labels, give --labels and --assistant together."
     )
-    files, now = [read(path) for path in labels], _contents(batch)
-    try:
-        before = read(store.root / "listed.json")
-    except (OSError, ValueError):
-        before = {}
-    names = {name for file in files if isinstance(file, dict) for name in file}
-    changed = sorted(n for n in names & now.keys() if before.get(n) != now[n])
-    stop(
-        [
-            f"{name}: Its words or pictures changed after you listed the ads. Run"
-            " save-labels without --labels, and label it again."
-            for name in changed
-        ]
-    )
+    files = [read(path) for path in labels]
     batch, report = save_labels(
         brand,
         tax,

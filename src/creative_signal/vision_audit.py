@@ -4,6 +4,8 @@ These checks cannot establish that a model inspected a frame, read a word
 correctly or saw a complete audio track. They constrain how labels are reused.
 """
 
+import re
+import unicodedata
 from collections import Counter, defaultdict
 
 VISUAL = {"pixels", "ocr"}
@@ -47,6 +49,64 @@ PIXELS_REQUIRED = {
     "visual_device",
 }
 ABSTENTIONS = {"unclear", "inapplicable"}
+# These three say what an ad is about, and every comparison of two ads starts there. If
+# one comes from the words alone, its note has to hold the exact words of that field.
+DECIDING = ("need", "intended_audience", "angle")
+WRITTEN = {
+    "headline": "the headline",
+    "primary": "the text above the ad",
+    "platform_cta": "the button",
+}
+# Labellers were asked for exact words from these versions on. Older labels stay.
+_ASKED = re.compile(r"(assistant-v([2-9]|\d\d)|evidence-v([5-9]|\d\d))(-|$)")
+_MARKS = re.compile(r"“([^”]*)”|\"([^\"]*)\"|«([^»]*)»|„([^“”]*)[“”]|「([^」]*)」")
+_SINGLE = re.compile(r"(?<!\w)[‘']([^’']+(?:[’'](?=\w)[^’']+)*)[’'](?!\w)")
+
+
+def _plain(text):
+    """Words only. Marks, case and spaces differ between an ad and a note about it."""
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold()))
+
+
+def _quotes(note):
+    """The quoted pieces of a note, or all of it when it has no quotation marks."""
+    for marks in (_MARKS, _SINGLE):
+        found = ["".join(filter(None, hit.groups())) for hit in marks.finditer(note)]
+        if found:
+            return found
+    return [note]
+
+
+def _invented(anchor, copy):
+    """The first quote of a note that its field doesn't have, or None."""
+    source = anchor["source"]
+    field = _plain(copy["cta" if source == "platform_cta" else source] or "")
+    for quote in _quotes(anchor["note"]):
+        pieces = [_plain(piece) for piece in re.split(r"…|\.\.\.", quote)]
+        pieces = [piece for piece in pieces if piece]
+        if not pieces or not all(piece in field for piece in pieces):
+            return quote
+    return None
+
+
+def unquoted(vision, copy):
+    """The deciding labels that rest on words alone, without the exact words.
+
+    Gives the source and the words that aren't there for each one. What a picture, a
+    sound or a word in the picture shows needs no quote, because the kit can't read it.
+    """
+    anchors, found = {e["id"]: e for e in vision["evidence"]}, {}
+    for name in DECIDING:
+        tag = vision["axes"].get(name)
+        if not tag or tag["value"] in ABSTENTIONS:
+            continue
+        cited = [anchors[k] for k in tag.get("evidence_ids", []) if k in anchors]
+        if not cited or any(e["source"] not in WRITTEN for e in cited):
+            continue
+        wrong = [_invented(e, copy) for e in cited]
+        if all(wrong):
+            found[name] = (cited[0]["source"], wrong[0])
+    return found
 
 
 def _coverage(part, intervals):
@@ -269,8 +329,12 @@ def audit_unit(unit, minimum):
         )
 
     eligible, issues, segments = {}, {}, []
+    asked = vision and _ASKED.match(vision.get("prompt_version") or "")
+    bare = unquoted(vision, unit["copy"]) if asked else {}
     for name, tag in vision.get("axes", {}).items():
         problem = _tag_issue(tag, anchors, minimum)
+        if not problem and name in bare:
+            problem = "needs_quote"
         if not problem and unit["completeness"] != "full":
             problem = "partial_creative"
         if not problem:

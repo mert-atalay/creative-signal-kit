@@ -495,7 +495,7 @@ function onePage(name) {
   const pics = (ad.pics || []).filter(pic => data.pics[pic]);
   const why = l => l.state === 'check' ? h('p', {class: 'muted'}, 'Not used yet. ' + l.why) : null;
   const label = l => h('div', {}, h('dt', {}, l.state === 'sure' ? link('g/' + l.key, l.title) : l.title), h('dd', {}, h('b', {}, l.name), ' ',
-    l.state === 'check' && chip('Needs your check', 'gap'), l.chosen ? chip('Chosen by you', 'good') : l.agreed && chip('Confirmed by you', 'good'), why(l), l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
+    l.state === 'check' && chip('Needs your check', 'gap'), l.chosen ? chip('Chosen by you', 'good') : l.agreed && chip('Confirmed by you', 'good'), why(l), l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.agreed && 'The labeller’s reason, not yours: ', l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
   return [h('p', {class: 'crumb'}, link('ads', '← All ads')), h('h1', {dir: 'auto'}, ad.title),
     h('p', {class: 'sub', dir: 'auto'}, [ad.ad, ad.kind, ad.campaign].filter(Boolean).join(' · ')), bar,
     h('p', {}, chip(ad.state, ad.state === 'Ready' ? 'good' : ad.state === 'Not compared' ? 'off' : 'gap'), moves(ad)),
@@ -573,22 +573,24 @@ function variety() {
     h('p', {}, link('briefs', 'Turn this into briefs →'))];
 }
 // One new ad with its answer, next to the ads that come closest.
-const SAME = {same: ['Same', 'gap'], new: ['Different', 'good']};
+const SAME = {same: ['Same', 'gap'], new: ['Different', 'good'], unknown: ['Not known', 'off']};
+const LOOKS = {'Another picture': '', 'Not compared': 'off'}, RUNS = {'Running': 'good', 'Not running': 'off'};
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
-    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, row.looks === 'Another picture' ? '' : 'gap'), chip(row.says, row.says === 'The same message' ? 'gap' : '')),
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, LOOKS[row.looks] ?? 'gap'), chip(row.says, row.says === 'The same message' ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);
   return h('article', {class: 'box'}, h('div', {class: 'fresh'},
     h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
-    h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), h('h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
-      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits),
-      ad.facts.length > 0 && facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true),
+    h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), ad.twin && [h('h2', {}, chip(ad.twin.says, 'gap')), h('p', {}, ad.twin.why), h('p', {class: 'muted'}, 'Next to your uploaded ads:')],
+      h(ad.twin ? 'h3' : 'h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
+      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits), ad.last && h('p', {class: 'note'}, 'Your last check, on ' + day(ad.last.on) + ', said: ' + ad.last.title + '.'),
+      ad.facts.length > 0 && [ad.beside && h('p', {class: 'muted', dir: 'auto'}, 'Next to “' + ad.beside + '”:'), facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true)],
       ad.notes.map(text => h('p', {class: 'note'}, text)))),
     near.length > 0 && [h('h3', {}, near.length === 1 ? 'The closest ad' : 'The closest ads'), h('div', {class: 'cards'}, near), ad.more > 0 && h('p', {class: 'muted'}, 'And ' + many(ad.more, 'more ad') + ' like these.')],
     open.length > 0 && [h('h3', {}, 'For a new idea, no ad of yours has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
-    h('p', {class: 'muted'}, 'Checked on ' + day(ad.on) + ' against ' + many(ad.ads, 'ad') + '. New ads since then? Tell your assistant: “Check ' + ad.id + ' again”.'));
+    h('p', {class: 'muted'}, 'Compared with all ' + many(ad.compared.loaded, 'uploaded ad') + ' on ' + day(ad.on) + ', also those that don’t run now. This answer is new each time you load your ads.'));
 }
 function fresh() {
   const rows = data.fresh;
@@ -596,8 +598,9 @@ function fresh() {
     !rows.length && h('div', {class: 'box'}, h('h2', {}, 'No new ad yet'), h('p', {}, 'Say “Check my new ad” to your assistant, and give it the picture, the headline and the post text. It starts with this command:'), h('code', {}, data.commands.check)),
     rows.map(freshAd),
     h('div', {class: 'box'}, h('h2', {}, 'What the answers mean'),
-      facts([['Almost the same ad', 'The picture and the message are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['New message, same look', 'You use a look you have for something else.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'No ad of yours looks like it or says this.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads do.']], true),
-      h('p', {}, 'A message is the question an ad answers, who it speaks to and the reason to care. If an ad doesn’t show one of the last two, the kit compares the rest.'),
+      facts([['Almost the same ad', 'The picture and the message are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['New message, same look', 'You use a look you have for something else.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'Every ad of yours was checked, and none looks like it or says this.'], ['No match in 10 of 12 ads', 'No ad that could be checked says this. The others need clearer labels first.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads could be checked.']], true),
+      h('p', {}, 'A message is the question an ad answers, who it speaks to and the reason to care. Two ads differ if one of the three is clear on both and not the same. The answer is only as good as the labels.'),
+      h('p', {}, 'The kit can’t see if two video files look alike. It only knows the same file.'),
       h('p', {class: 'muted'}, 'This compares your own ads. It isn’t a score from Meta. Meta says that ads should really differ, but not how it decides that two ads are alike. So nobody can promise how Meta will see yours. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
     rows.length > 0 && h('p', {}, 'To check another one, say “Check my new ad” to your assistant.')];
 }

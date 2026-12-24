@@ -611,6 +611,8 @@ class _Planner:
             )
         if before != [version[key] for key in WORDS] + [version["parts"]]:
             version["vision"] = None  # The labels were for other words or pictures.
+            for said in ("agreed", "settled"):  # So was what a person said of them.
+                version.pop(said, None)
         self.describe(version, row, fix=True)
 
     def recount(self, result, read_on, none=False):

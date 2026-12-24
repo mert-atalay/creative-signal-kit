@@ -9,6 +9,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import ads_folder as made
+import codes
 import test_next_briefs as briefs
 from src.creative_signal import gemini
 from src.creative_signal.assistant_labels import _complete
@@ -51,7 +52,7 @@ class Unsure(Loaded):
         path = self.home / "labels.json"
         self.tag(sure=0.3)
         done = self.run_kit(
-            "save-labels", "--labels", path, "--assistant", "claude", "--replace"
+            "save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace"
         )
         (row,) = done["ask"]
         self.assertEqual((row["label"], row["says"]), ("Reasons to care", "Comparison"))
@@ -72,7 +73,7 @@ class Unsure(Loaded):
         path = self.home / "labels.json"
         path.write_text(json.dumps(labels), encoding="utf8")
         self.run_kit(
-            "save-labels", "--labels", path, "--assistant", "claude", "--replace"
+            "save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace"
         )
         self.assertIsNone(self.group("Reasons to care", "Benefit"))
 
@@ -85,13 +86,15 @@ class Agent(Loaded):
         self.post = self.enterContext(patch.object(gemini, "_post"))
         self.enterContext(patch.dict(os.environ, {"GEMINI_API_KEY": "fake-token"}))
 
+    look = dict(
+        id="words", source="pixels", part=1, box=[0, 0, 1, 1], note="Two bags of clay"
+    )
+
     def answer(self, *_, **__):
         tax = read(ROOT / "config/taxonomy.json")
         vision = _complete(
             dict(
-                evidence=[
-                    dict(id="words", source="headline", note="The headline"),
-                ],
+                evidence=[self.look],
                 axes=dict(
                     need=dict(
                         value="choose_clay", confidence=0.9, evidence_ids=["words"]
@@ -129,6 +132,19 @@ class Agent(Loaded):
         self.assertEqual(len(group or []), 3)
         with self.assertRaisesRegex(ValueError, "No ad can go to the agent"):
             self.run_agent()
+
+    def test_a_paid_reply_without_the_exact_words_waits_for_a_person(self):
+        """Google may charge for it, so it is saved and not refused."""
+        self.look = dict(id="words", source="headline", note="This is an offer")
+        self.post.side_effect = self.answer
+        code = self.run_agent()["confirmation"]
+        done = self.run_agent("--allow-upload", "--confirm", code)
+        self.assertEqual(done["status"], "complete")
+        self.assertIsNone(self.group("Customer questions", "How do I choose the clay for my project?"))
+        (row,) = done["ask"]
+        self.assertIn("exact words", row["why"])
+        self.run_kit("save-labels", "--agree", "need=choose_clay")
+        self.assertEqual(self.data()["check"], [])
 
     def test_changed_ads_need_a_new_list(self):
         code = self.run_agent()["confirmation"]

@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import ads_folder as made
+import codes
 import test_loaded_labels as loaded
 import test_next_briefs as briefs
 from PIL import Image, ImageDraw, ImageOps
@@ -89,8 +90,7 @@ class Base(Loaded):
         labels = {
             k: dict(evidence=seen, axes=v, segments=parts) for k, v in found.items()
         }
-        path.write_text(json.dumps(labels), encoding="utf8")
-        return path
+        return codes.add(self.workspace, path, labels)
 
     def write_labels(self, found):
         self.run_kit("save-labels", "--with", "assistant")
@@ -237,9 +237,9 @@ class Answers(Case):
         words = ("--labels", path, "--assistant", "claude", "--replace")
         self.run_kit("save-labels", *words)
         done = self.answer(**bare)
-        self.assertEqual(done["answer"], "New idea")
         # It only claims what it compared.
-        self.assertIn("No ad with a clear question answers this one.", done["because"])
+        self.assertEqual(done["answer"], "No match in 1 of 2 ads")
+        self.assertIn("1 couldn’t be checked: Made-up ad 1.", done["because"])
 
     def test_an_ad_without_a_clear_question_cannot_be_new(self):
         self.new()
@@ -316,11 +316,8 @@ class Answers(Case):
         self.confirm()
         self.new()
         done = self.answer(need="first_visit", angle="objection")
-        self.assertEqual(done["answer"], "New idea")
-        self.assertIn(
-            "1 ad doesn’t clearly show which question it answers",
-            " ".join(done["notes"]),
-        )
+        self.assertEqual(done["answer"], "No match in 2 of 3 ads")
+        self.assertIn("1 couldn’t be checked: Made-up ad 3.", done["because"])
 
     def test_a_word_the_brand_does_not_use_is_named(self):
         path = self.workspace / "brand.json"
@@ -346,9 +343,9 @@ class Several(Case):
         self.new()
         self.answer(need="first_visit", angle="objection")
         done = self.new(sign="#FF0000", name="second.png")
-        self.assertIn("almost the same as new-001", " ".join(done["notes"]))
+        self.assertEqual(done["twin"]["says"], "Almost the same as new-001")
         done = self.new("stairs", name="third.png", headline="Other", text=LONG)
-        self.assertNotIn("new-00", " ".join(done["notes"]))
+        self.assertIsNone(done["twin"])
 
     def test_an_ad_without_words_shares_no_words(self):
         rows = [made.ad(n, Headline="none", **{"Post text": "none"}) for n in (1, 2)]
@@ -385,7 +382,7 @@ class Keeping(Case):
         self.assertIn(row["pic"], self.data()["pics"])
         (close,) = row["closest"]
         self.assertEqual(
-            (close["ad"], close["looks"]), ("ad-002", "Nearly the same picture")
+            (close["ad"], close["looks"]), ("ad-002", "The same file")
         )
         named = {name: state for name, _, state in row["facts"]}
         self.assertEqual(named["Question"], "new")
@@ -416,7 +413,9 @@ class Keeping(Case):
         for n, kind in enumerate(("door", "stripes", "stairs"), 1):
             scene(self.ads / f"media/ad-{n}.png", kind)
         self.confirm()
-        self.assertEqual(self.fresh()[0]["title"], "New idea")  # As it was then.
+        # The page shows today's answer, and what the last check said.
+        self.assertEqual(self.fresh()[0]["title"], "Almost the same ad")
+        self.assertEqual(self.fresh()[0]["last"]["title"], "New idea")
         done = self.run_kit("check-ad", "new-001")
         self.assertEqual(done["answer"], "Almost the same ad")
         self.assertEqual(done["closest"][0]["ad"], "ad-003")
@@ -505,7 +504,7 @@ class NoAds(Loaded):
 
 
 class OwnAgent(Case):
-    answers = loaded.Agent.answer
+    look, answers = loaded.Agent.look, loaded.Agent.answer
 
     def test_an_agent_someone_hosts_labels_the_new_ad_too(self):
         self.run_kit("save-labels", "--with", "hosted")
