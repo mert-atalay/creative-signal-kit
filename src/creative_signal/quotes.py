@@ -4,6 +4,7 @@ Labels that rest on the ad's words have to quote them, so a quote that is overlo
 read as something else would be a claim that nobody checked.
 """
 
+import html
 import re
 import unicodedata
 
@@ -21,16 +22,24 @@ _AMOUNT = (
     r"(?P<sign>(?<!\w)[-+])?"
     rf"(?P<before>[{_MONEY}] ?)?"
     r"(?P<number>(?:(?<![\w.])\.)?(?:(?<!\d)\d{1,3}(?: \d{3})+(?!\d)|\d+)"
-    rf"(?:[.,:/'\-]\d+)*{_LETTER}*)"
+    rf"(?:[.,:/'\-]\d+)*{_LETTER}*(?:'{_LETTER}+)?)"
     rf"(?P<after> ?[%‰°]| ?[{_MONEY}](?! ?\d)|[万億千百]*[円元圓])?"
 )
-_WORD = re.compile(rf"{_AMOUNT}|(?=\w)[{_JOINED}]|{_LETTER}+")
-_ONE_SIGN = str.maketrans({"−": "-", "–": "-", "‐": "-", "‑": "-", "⁄": "/", "’": "'"})
+# “Can't” is one word, and so is “non-toxic”: half of it can say the opposite. Only the
+# short words that French and Italian write before a vowel stand alone, as in l'argile.
+_BEFORE_VOWEL = "[cdjlmst]|qu|jusqu|lorsqu|puisqu|un|[dn]ell|d?all|sull|quell"
+_WORD = re.compile(
+    rf"{_AMOUNT}|(?=\w)[{_JOINED}]|(?:{_BEFORE_VOWEL})(?='{_LETTER})"
+    rf"|(?:non-)?{_LETTER}+(?:'{_LETTER}+)*"
+)
+_ONE_SIGN = str.maketrans({"−": "-", "–": "-", "‐": "-", "‑": "-", "⁄": "/"})
+_APOSTROPHE = str.maketrans(dict.fromkeys("’‘´`′ʼ＇", "'"))
 
 
 def words(text):
     """Words only. Marks, case and spaces differ between an ad and a note about it."""
-    text = unicodedata.normalize("NFKC", text).translate(_ONE_SIGN).casefold()
+    text = unicodedata.normalize("NFKC", text.translate(_APOSTROPHE))
+    text = text.translate(_ONE_SIGN).casefold()
     return [_amount(hit) if hit["number"] else hit[0] for hit in _WORD.finditer(text)]
 
 
@@ -59,14 +68,40 @@ def stand(quote, field):
 # The marks people and chats put around words. Each kind counts in every note, so a true
 # quote in one kind never hides a false one in another.
 _DOUBLE = '“”„‟"'
-_SINGLE = {"‘": "’'", "'": "'’", "’": "’'", "‚": "‘’'"}
-_PAIRS = {"«": "»", "»": "«", "‹": "›", "「": "」", "『": "』", "《": "》", "`": "`"}
-_SAME = str.maketrans("＂＇｢｣", "\"'「」")
+_SINGLE = {"‘": "’'‘", "'": "'’", "’": "’'", "‚": "‘’'‚"}
+_PAIRS = {"«": "»", "»": "«", "‹": "›", "›": "‹", "「": "」", "『": "』"}
+# Fonts, keyboards and scripts have many signs for the same few marks.
+_SAME = {
+    ord(sign): mark
+    for mark, signs in {
+        '"': "＂″‶ʺ˝ˮ״",
+        "'": "＇′‵´`ˋˊʹʼ׳",
+        "‘": "‛❛ʻʽ",
+        "’": "❜",
+        "‚": "❟",
+        "“": "❝🙶〝",
+        "”": "❞🙷〞〟",
+        "„": "❠🙸⹂",
+        "«": "《⟪︽",
+        "»": "》⟫︾",
+        "‹": "\u2329〈⟨❬❮❰︿",
+        "›": "\u232a〉⟩❭❯❱﹀",
+        "「": "｢﹁",
+        "」": "｣﹂",
+        "『": "﹃",
+        "』": "﹄",
+    }.items()
+    for sign in signs
+}
+# Two signs in a row, for a keyboard without the mark: <<so>>, ,,so'' and ''so''.
+_TWO = re.compile(
+    r"<<(.+?)>>|>>(.+?)<<|,,(?=\S)(.+?)(?:['‘’]{2}|[\"“”])"
+    r"|(?<!\w)['‘’]{2}(?=\S)(.+?)['‘’]{2}"
+)
 # Single marks are also apostrophes: in the '90s, 'til then.
-_SHORT = r"(?!(?:\d0s|tis|twas|til|em|cause|n)\b)"
+_SHORT = re.compile(r"(?:\d0s|tis|twas|til|em|cause|n)\b", re.I)
 _OPEN = re.compile(
-    rf"[“”„‟«»‹「『《`]|(?<!\d)\"|(?<!{_LETTER})[‘'‚]{_SHORT}(?=\S)|(?<!\S)’{_SHORT}(?=\w)",
-    re.I,
+    rf"[“”„‟«»‹›「『]|(?<!\d)\"|(?<!{_LETTER})['‚](?=\S)|‘(?=\S)|(?<![\w”\"'’])’(?=\w)"
 )
 # Without an end, these still open a quote. The others can be an arrow or an apostrophe.
 _SURE = '“„"«「『‘'
@@ -74,17 +109,31 @@ _SURE = '“„"«「『‘'
 
 def quotes(note):
     """The quoted pieces of a note, in every kind of marks. Without marks, no piece."""
-    note, found, at = note.translate(_SAME), [], 0
+    note, found, at = html.unescape(note).translate(_SAME), [], 0
+    note = _TWO.sub(lambda hit: f"«{next(filter(None, hit.groups()))}»", note)
     while hit := _OPEN.search(note, at):
         start = hit.end()
         end = _end(note, start, hit[0])
-        if end is None and hit[0] not in _SURE:
+        short = _apostrophe(note, hit.start())
+        if short and end and any(_starts(note, n) for n in range(start, end)):
+            end = None  # The quote starts later: the '90s, and 'so on'.
+        if end is None and (short or hit[0] not in _SURE):
             at = start
             continue
         end = len(note) if end is None else end
         found.append(note[start:end])
         at = end + 1
     return found
+
+
+def _apostrophe(note, n):
+    """If this mark can also stand for letters that are left out, as in '90s."""
+    inside = note[n] == "‘" and re.match(_LETTER, note[n - 1 : n])
+    return note[n] in _SINGLE and bool(inside or _SHORT.match(note, n + 1))
+
+
+def _starts(note, n):
+    return bool(_OPEN.match(note, n)) and not _apostrophe(note, n)
 
 
 def _end(note, start, mark):
@@ -95,7 +144,7 @@ def _end(note, start, mark):
             depth += -1 if note[n] == closer else note[n] == mark
             if not depth:
                 return n
-        return None
+        return next((n for n in range(start, len(note)) if note[n] == mark), None)
     double, n = mark in _DOUBLE, start
     closers = _DOUBLE if double else _SINGLE[mark]
     while n < len(note):
@@ -124,8 +173,8 @@ def _inside(note, n, closers, double):
     ):
         return False
     for later in range(n + 1, len(note)):
-        if note[later] in closers or _OPEN.match(note, later):
-            if _opens(note, later) or _OPEN.match(note, later) and not double:
+        if note[later] in closers or _starts(note, later):
+            if _opens(note, later) or _starts(note, later) and not double:
                 return False
             if note[later] in closers and _closes(note, later, double):
                 return True

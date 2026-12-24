@@ -1,5 +1,6 @@
 """A quote counts if its whole words stand in that field, in that order. Fictional."""
 
+import unicodedata
 import unittest
 from itertools import permutations, product
 
@@ -99,6 +100,53 @@ class Quotes(Reading):
                         self.bad(("headline", note))[1].strip(), "Free lessons"
                     )
 
+    # Two signs that people type for one mark, and marks that a web page spells out.
+    TYPED = ("<<{}>>", ",,{}''", "``{}''", "''{}''", "`{}'", "`{}`", "´{}´", "‘{}'")
+    TYPED += ("&quot;{}&quot;", "&ldquo;{}&rdquo;", "&#39;{}&#39;", "&laquo;{}&raquo;")
+
+    def named(self):
+        """Every sign that Unicode calls a quotation mark, or that looks like one."""
+        kinds = ("QUOTATION MARK", "CORNER BRACKET", "ANGLE BRACKET", "PRIME")
+        odd = ("WITH DOT", "SUBSTITUTION", "CURVED", "DOTTED", "TRIPLE", "QUADRUPLE")
+        for code in (
+            *range(0x80, 0x3100),
+            *range(0xFE10, 0xFFEF),
+            *range(0x1F676, 0x1F679),
+        ):
+            name = unicodedata.name(chr(code), "")
+            if any(k in name for k in kinds) and not any(k in name for k in odd):
+                yield chr(code), name
+
+    def test_no_kind_of_marks_hides_an_invented_quote(self):
+        signs = [sign for sign, _ in self.named()]
+        self.assertGreater(len(signs), 60)
+        # Some people close a quote with the sign that opened it: »so».
+        ends = [sign for sign in signs if sign not in "」』｣﹂﹄"]
+        for mark in (*self.TYPED, *(sign + "{}" + sign for sign in ends)):
+            with self.subTest(mark):
+                for words in ("Free lessons", "90s lessons", "'til late", "em all"):
+                    false = mark.format(words)
+                    for note in (f"“Give them” and {false}", f"{false}, “Give them”."):
+                        self.bad(("headline", note))
+
+    def test_two_signs_that_belong_together_keep_a_true_quote_true(self):
+        signs = {name: sign for sign, name in self.named()}
+        pairs = [
+            (sign, signs[other])
+            for name, sign in signs.items()
+            for other in (name.replace("LEFT", "RIGHT"), name.replace("TURNED ", ""))
+            if other != name and other in signs
+        ]
+        self.assertGreater(len(pairs), 20)
+        for left, right in (*pairs, *(m.split("{}") for m in self.TYPED)):
+            with self.subTest(left + right):
+                self.good(("headline", f"“Give them” and {left}with clay{right}, ok"))
+                self.bad(("headline", f"“Give them” and {left}Free clay{right}, ok"))
+
+    def test_a_quote_needs_no_space_before_it(self):
+        self.bad(("headline", "“Give them” and says‘free lessons’"))
+        self.good(("headline", "“Give them” and says‘with clay’"))
+
     def test_a_quote_that_nobody_closed_still_counts(self):
         for mark in '“„"«「『‘':
             self.bad(("headline", f"“Give them” and {mark}Free lessons"))
@@ -123,6 +171,27 @@ class Quotes(Reading):
             self.bad(("headline", "‘The potters’ free lessons’"), **many)[1],
             "The potters’ free lessons",
         )
+
+    APOSTROPHES = "'’‘´`′ʼ＇"
+
+    def test_a_piece_of_a_word_with_an_apostrophe_is_no_word(self):
+        """“We can” would say the opposite of an ad with “We can't”."""
+        for one, two in product(self.APOSTROPHES, repeat=2):
+            ad = dict(headline=f"We can{one}t fire it. Beginners don{one}t need tools.")
+            with self.subTest(ad=one, note=two):
+                for piece in ("We can", "Beginners don", "t need tools", "can fire"):
+                    self.bad(("headline", f"“{piece}” says who it is for"), **ad)
+                for whole in (f"We can{two}t fire", f"BEGINNERS don{two}t", "fire it"):
+                    self.good(("headline", f"“{whole}” says who it is for"), **ad)
+        self.bad(("headline", "“the 80”"), headline="Back to the 80's.")
+        self.bad(("headline", "“refundable”"), headline="A non-refundable place.")
+        self.good(("headline", "“Non-refundable”"), headline="A non‑refundable place.")
+
+    def test_a_french_article_is_a_word_of_its_own(self):
+        ad = dict(headline="Aimez l’argile, dell'acqua et qu’elle n’est pas d’ici.")
+        for piece in ("argile", "l'argile", "Aimez l’argile", "acqua", "ici"):
+            self.good(("headline", f"« {piece} »"), **ad)
+        self.bad(("headline", "« est pas »"), **ad)  # It leaves out the “not”.
 
     def test_an_inch_sign_is_no_quotation_mark(self):
         bowl = dict(headline='A 10" bowl in one hour.')
