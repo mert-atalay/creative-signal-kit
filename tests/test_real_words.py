@@ -1,6 +1,7 @@
 """A quote counts if its whole words stand in that field, in that order. Fictional."""
 
 import unittest
+from itertools import permutations, product
 
 from src.creative_signal.vision_audit import unquoted
 
@@ -22,7 +23,7 @@ def seen(*anchors):
     return dict(evidence=evidence, axes=dict(need=need))
 
 
-class Quotes(unittest.TestCase):
+class Reading(unittest.TestCase):
     def good(self, *anchors, **options):
         found = unquoted(seen(*anchors), dict(COPY, **options))
         self.assertEqual(found, {}, anchors)
@@ -32,6 +33,8 @@ class Quotes(unittest.TestCase):
         self.assertIn("need", found, anchors)
         return found["need"]
 
+
+class Quotes(Reading):
     def test_a_piece_of_a_word_is_no_word(self):
         self.bad(("headline", "“no”"))
         self.bad(("headline", "“after” names a time"))
@@ -81,3 +84,121 @@ class Quotes(unittest.TestCase):
         self.good(("headline", "「陶芸体験」"), headline="週末の陶芸体験をどうぞ")
         self.bad(("headline", "「体験…陶芸」"), headline="週末の陶芸体験をどうぞ")
         self.bad(("headline", "「無料」"), headline="週末の陶芸体験をどうぞ")
+
+    MARKS = ("“{}”", '"{}"', "„{}“", "„{}”", "”{}”", "«{}»", "« {} »", "»{}«")
+    MARKS += ("‘{}’", "'{}'", "‚{}‘", "「{}」", "『{}』", '“{}"')
+
+    def test_every_quote_counts_whatever_marks_stand_around_it(self):
+        """One true quote never hides a false one that is written another way."""
+        for one, two in product(self.MARKS, repeat=2):
+            true, false = one.format("Give them"), two.format("Free lessons")
+            with self.subTest(one=one, two=two):
+                self.good(("headline", f"{true} and {two.format('with clay')}"))
+                for note in (f"{true} and {false}", f"{false}, then {true}."):
+                    self.assertEqual(
+                        self.bad(("headline", note))[1].strip(), "Free lessons"
+                    )
+
+    def test_a_quote_that_nobody_closed_still_counts(self):
+        for mark in '“„"«「『‘':
+            self.bad(("headline", f"“Give them” and {mark}Free lessons"))
+            self.good(("headline", f"“Give them” and {mark}with clay"))
+
+    def test_an_apostrophe_is_no_quotation_mark(self):
+        gift = dict(headline="Give them a potter’s gift.")
+        for note in (
+            "‘a potter’s gift’",
+            "'a potter's gift'",
+            "“a potter’s gift” is the person’s own words",
+            "It’s for a friend: “Give them”",
+            "“Give them” sounds like the ’90s",
+            "“Give them” sounds like the '90s",
+            "“Give them” is the potters’ idea, and it isn’t new",
+        ):
+            self.good(("headline", note), **gift)
+        many = dict(headline="The potters’ gift is clay.")
+        self.good(("headline", "‘The potters’ gift’"), **many)
+        self.good(("headline", "‘The potters’ gift’ and ‘is clay’"), **many)
+        self.assertEqual(
+            self.bad(("headline", "‘The potters’ free lessons’"), **many)[1],
+            "The potters’ free lessons",
+        )
+
+    def test_an_inch_sign_is_no_quotation_mark(self):
+        bowl = dict(headline='A 10" bowl in one hour.')
+        self.good(("headline", '“A 10" bowl” names a size'), **bowl)
+        self.good(("headline", '"A 10" bowl"'), **bowl)
+        self.good(("headline", 'The 10" is a size: "in one hour"'), **bowl)
+        self.bad(("headline", '"A 10" vase"'), **bowl)
+        self.good(("headline", '"A 10" and "bowl"'), headline="A 10, bowl.")
+
+
+class Amounts(Reading):
+    """A number with its sign is one word. Half of it is another number."""
+
+    DIFFERENT = (
+        *("20", "$20", "€20", "£20", "¥20", "₺20", "20%", "20‰", "20°", "-20%", "+20%"),
+        *("2", "200", "20k", "20x", "20.5", "20,5", "0.20", "$.20", "20-30%", "30%"),
+        *(
+            "$1",
+            "$1,000",
+            "$1.00",
+            "1,000",
+            "1000",
+            "000",
+            "$2",
+            "$20k",
+            "1/20",
+            "20/7",
+        ),
+        *("20:30", "20円", "20万円", "120", "$120", "2020", "1st", "1"),
+    )
+
+    def test_every_amount_is_only_itself(self):
+        for said, quoted in permutations(self.DIFFERENT, 2):
+            ad = dict(headline=f"Save {said} now, and come in.")
+            with self.subTest(said=said, quoted=quoted):
+                for note in (f"“Save {quoted}”", f"“{quoted} now”", f"“{quoted}”"):
+                    self.bad(("headline", note), **ad)
+
+    def test_the_same_amount_counts_with_other_spaces_and_letters(self):
+        for said in self.DIFFERENT:
+            ad = dict(headline=f"Save {said} now, and come in.")
+            for note in (
+                f"“SAVE {said}”",
+                f"“{said}, now”",
+                f"‘{said}’",
+                f"«{said} now»",
+            ):
+                self.good(("headline", note), **ad)
+        for same in (
+            ("20%", "20 %", "20\u00a0%", "２０％"),
+            ("$20", "$ 20", "＄20"),
+            ("20€", "20 €", "€20", "€ 20", "20\u202f€"),
+            ("20–30%", "20-30%", "20-30 %"),
+            ("−20%", "-20%"),
+            ("1 000 €", "1\u202f000 €", "1\u00a0000\u00a0€"),
+        ):
+            for said, quoted in product(same, repeat=2):
+                with self.subTest(said=said, quoted=quoted):
+                    self.good(("headline", f"“{quoted}”"), headline=f"Now {said}.")
+
+    def test_two_amounts_stay_apart(self):
+        ad = dict(headline="From $20 to €30, or 40% and 50 in 2026, 12 classes.")
+        for note in (
+            "$20",
+            "€30",
+            "or 40%",
+            "50 in 2026",
+            "2026, 12 classes",
+            "12 classes",
+        ):
+            self.good(("headline", f"“{note}”"), **ad)
+        for note in ("€20", "30%", "40", "$50", "20 to 30"):
+            self.bad(("headline", f"“{note}”"), **ad)
+        self.bad(("headline", "“000 €”"), headline="Now 1 000 € less.")
+        self.bad(("headline", "“555 0123”"), headline="Call 604 555 0123.")
+
+
+if __name__ == "__main__":
+    unittest.main()

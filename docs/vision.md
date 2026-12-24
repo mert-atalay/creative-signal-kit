@@ -63,7 +63,7 @@ python kit.py --workspace private/my-brand match private/labelled.json private/d
 The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
 
 - Every label has to point to a spot in the picture or a line of the ad’s words.
-- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order.
+- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order. An amount is one word with its sign, so “20%” isn’t “$20”, and “$1” isn’t “$1,000”.
 - Each ad has a `code` for its words and pictures. The labels bring it back, so labels for an earlier version of the ad are refused.
 - If the assistant isn’t sure, it gives its best answer and says how sure it is. Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
 - It leaves out what nothing in the ad points to. The kit saves that as unclear.

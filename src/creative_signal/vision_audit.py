@@ -5,8 +5,9 @@ correctly or saw a complete audio track. They constrain how labels are reused.
 """
 
 import re
-import unicodedata
 from collections import Counter, defaultdict
+
+from .quotes import quotes, stand, words
 
 VISUAL = {"pixels", "ocr"}
 AUDIO = {"sound", "speech"}
@@ -59,33 +60,8 @@ WRITTEN = {
 }
 # Labellers were asked for exact words from these versions on. Older labels stay.
 _ASKED = re.compile(r"(assistant-v([2-9]|\d\d)|evidence-v([5-9]|\d\d))(-|$)")
-_MARKS = re.compile(r"“([^”]*)”|\"([^\"]*)\"|«([^»]*)»|„([^“”]*)[“”]|「([^」]*)」")
-_SINGLE = re.compile(r"(?<!\w)[‘']([^’']+(?:[’'](?=\w)[^’']+)*)[’'](?!\w)")
-
-
-# Thai, Lao, Burmese, Khmer, Japanese and Chinese put no spaces between words. There,
-# each sign counts as one.
-_JOINED = (
-    "\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff"
-    "\U00020000-\U0003ffff"
-)
-_WORD = re.compile(rf"(?=\w)[{_JOINED}]|[^\W{_JOINED}]+")
 # What the kit writes into a field that the ad doesn't have.
 NOTHING = {"(no headline)", "(no post text)", "(no button)"}
-
-
-def _words(text):
-    """Words only. Marks, case and spaces differ between an ad and a note about it."""
-    return _WORD.findall(unicodedata.normalize("NFKC", text).casefold())
-
-
-def _quotes(note):
-    """The quoted pieces of a note. None of them if it has no quotation marks."""
-    for marks in (_MARKS, _SINGLE):
-        found = ["".join(filter(None, hit.groups())) for hit in marks.finditer(note)]
-        if found:
-            return found
-    return []
 
 
 def written(source, copy):
@@ -94,24 +70,10 @@ def written(source, copy):
     return "" if text in NOTHING else text
 
 
-def _stands(quote, field):
-    """If the whole words of a quote stand in a field, its pieces in that order."""
-    pieces = [_words(piece) for piece in re.split(r"…|\.\.\.", quote)]
-    pieces, start = [piece for piece in pieces if piece], 0
-    for piece in pieces:
-        size = len(piece)
-        places = range(start, len(field) - size + 1)
-        place = next((n for n in places if field[n : n + size] == piece), None)
-        if place is None:
-            return False
-        start = place + size
-    return bool(pieces)
-
-
-def _invented(quotes, anchor, copy):
+def _invented(pieces, anchor, copy):
     """The first of these quotes that the field doesn't have, or None."""
-    field = _words(written(anchor["source"], copy))
-    return next((quote for quote in quotes if not _stands(quote, field)), None)
+    field = words(written(anchor["source"], copy))
+    return next((piece for piece in pieces if not stand(piece, field)), None)
 
 
 def unquoted(vision, copy):
@@ -132,11 +94,11 @@ def unquoted(vision, copy):
         proven -= len(said)
         bare = []
         for anchor in said:
-            quotes = _quotes(anchor["note"])
-            wrong = _invented(quotes or [anchor["note"]], anchor, copy)
+            pieces = quotes(anchor["note"])
+            wrong = _invented(pieces or [anchor["note"]], anchor, copy)
             if wrong is None:
                 proven += 1
-            elif quotes:
+            elif pieces:
                 found.setdefault(name, (anchor["source"], wrong))
             else:
                 bare.append((anchor["source"], wrong))

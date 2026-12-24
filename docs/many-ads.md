@@ -190,7 +190,7 @@ Both get the same lists and the same checks, and neither sees your results. Nobo
 
 There are 42 hooks, 34 visual formats and many more labels to choose from, each with a plain sentence. [See them all](../examples/labels.html). A workspace that `load-ads` made gets this list. An older one keeps its own list, and leaves out the pages its list can’t fill.
 
-**The exact words.** The customer question, the audience and the reason to care decide which ads are alike. So a label for one of them has to quote the ad’s own words, or point to the picture. The kit looks the quote up in the ad, as whole words in their order. If it isn’t there, the label waits for you.
+**The exact words.** The customer question, the audience and the reason to care decide which ads are alike. So a label for one of them has to quote the ad’s own words, or point to the picture. The kit looks up every quote in the ad, as whole words in their order, and an amount with its sign. If one isn’t there, the label waits for you.
 
 **Labels belong to one version.** Each ad in the list has a short code for its words and pictures, and the answer has to bring it back. If the ad changed in between, the kit refuses the old labels. If you correct an ad, its labels and your yes to them go away too.
 
