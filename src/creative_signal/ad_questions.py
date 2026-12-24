@@ -14,7 +14,7 @@ from .ad_days import back, between, fitting, holes, kit_names, length, loaded, n
 from .ad_days import only, periods, unsorted, within
 from .ad_groups import PAGES, axes, sums, total, variety, whole
 from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
-from .ad_status import whose
+from .ad_status import verdict, whose
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
 from .review import check
 
@@ -437,19 +437,12 @@ def _some(found, rows):
     return f"{len(found)} of {many(len(rows), 'running ad')}"
 
 
-NOW = dict(
-    good="works well",
-    usual="is about average",
-    costly="costs more",
-    early="is too early to judge",
-)
-
-
 def _was(at, names, did, so):
     """Ads whose earlier version did something, and the one that runs now didn't."""
     said = ""
     for name in names:
-        now = NOW.get(at.before[name][1], "has no numbers for these days")
+        key = at.before[name][1]
+        now = verdict(key, at.rule) if key else "has no numbers for these days"
         said += f" {at.title[name]} {did} before, but the version that runs now {now}."
         said += f" {so}"
     return said
@@ -976,20 +969,15 @@ def _lately(at, name):
     return dict(now=now, before=before)
 
 
-def _newest(at, name, status):
+def _newest(at, name):
     """What the newest version did, if that isn't what the whole ad did."""
-    line = at.line(newest) if (newest := at.now(name)[0]) else None
-    if not line or not line["status"] or line["status"] == status:
+    *_, whole_ad = at.judged(at.by[name])
+    newest, row, key = at.now(name)
+    if not key or key == whole_ad:
         return ""
-    verdict = {
-        "Works well": "works well",
-        "About average": "is about average",
-        "Costs more": "costs more",
-        "Too early to say": "is too early to judge",
-    }[line["status"]]
-    stopped = at.by[name]["running"] is False
-    who = "The last version" if stopped else "The version that runs now"
-    return f" {who} {verdict}. {line['why']}"
+    who = {True: "The version that runs now", False: "The last version"}
+    said = who.get(at.by[name]["running"], "The newest version")
+    return f" {said} {verdict(key, at.rule)}. {at.line(newest, row)['why']}"
 
 
 def _one(at):
@@ -1022,7 +1010,7 @@ def _one(at):
     elif len(whole(at.by[name])) > 1:
         found_ = [at.version(at.by[name], version) for version in whole(at.by[name])]
         versions = [at.line(one["ad"]) for one in found_ if one]
-        said += _newest(at, name, line["status"])
+        said += _newest(at, name)
     if weak:
         what = WEAKEST[found["first"]].format(weak["rate"])
         if found["first"] == "result" and at.counted:

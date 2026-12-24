@@ -19,6 +19,12 @@ NAMES = {
     "early": "Too early to say",
 }
 NEAR = "Near your goal"  # Instead of about average, if the person has a goal.
+SAID = {  # The same inside a sentence.
+    "good": "works well",
+    "usual": "is about average",
+    "costly": "costs more",
+    "early": "is too early to judge",
+}
 MOVED = (
     ("up", "Spend is growing", "At least 20% more than in the days before."),
     ("down", "Spend is dropping", "At least 20% less than in the days before."),
@@ -150,6 +156,15 @@ def whose(rule):
     return f"the average of {many}" if rule["some"] else "your average"
 
 
+def _name(key, rule, names=NAMES, near=NEAR):
+    return near if key == "usual" and rule["goal"] else names[key]
+
+
+def verdict(key, rule):
+    """A verdict inside a sentence. It names the goal wherever its status does."""
+    return _name(key, rule, SAID, "is near your goal")
+
+
 def of(row, rule):
     """The status of a group or an ad: one of four names, and why."""
     if not rule or row.get("value", "").startswith("@"):
@@ -183,8 +198,7 @@ def of(row, rule):
         than = "your goal" if goal else whose(rule)
         why = f"A result cost {money(row['each'], rule)}."
         why += f" {than[0].upper()}{than[1:]} is {money(aim, rule)}."
-    near = key == "usual" and rule["goal"]
-    return dict(key=key, name=NEAR if near else NAMES[key], why=why)
+    return dict(key=key, name=_name(key, rule), why=why)
 
 
 def explain(rule):
