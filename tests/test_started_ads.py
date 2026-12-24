@@ -115,6 +115,7 @@ class Files(TestCase):
         self.confirm()
         self.assertIsNone(self.data()["goal"])
 
+
     def test_a_goal_set_before_any_result_stays(self):
         """There was no other result, so nothing is mixed up."""
         made.write(self.ads, [made.ad(1)])

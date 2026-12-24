@@ -167,9 +167,7 @@ def own_name(directory):
         return  # The name doesn't matter. A workspace can be called summer-ads.
     name = here.name.removesuffix("-ads")
     other = directory.with_name(name) if name and name != here.name else None
-    files = [
-        n for n in ("ads.csv", "results.csv", "source.json") if (here / n).exists()
-    ]
+    files = [n for n in ("ads.csv", "results.csv", "source.json") if (here / n).exists()]
     if files:
         use = f"Use --workspace {other}." if other else "Use another name for it."
         check(

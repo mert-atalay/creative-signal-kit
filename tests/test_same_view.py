@@ -21,6 +21,9 @@ KIND = {
 }
 
 
+
+
+
 class SameView(Studio):
     def alike(self, **choice):
         """The page and the command, for one choice of ads."""

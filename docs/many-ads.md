@@ -39,6 +39,7 @@ The assistant shows which results your account has, such as website leads or pur
 - **One result, one rule.** The kit counts one type, within 7 days after a click. The page names both. It never adds two types together, because one lead can be in several of them.
 - **Ads Manager can show more.** It can also count people who only saw the ad. Choose the 7-day click column there to compare.
 - **No number isn’t zero.** Meta leaves zeros out. The kit writes 0 only if Meta’s own totals prove it. If they can’t, it shows you the totals and asks if Ads Manager says the same. Until then that ad has no cost per result.
+- **A number that nobody gave is never 0.** If some days have no number, the rest is “at least” that much. If all of them have none, it’s “Not known”. A share then counts only the known spend, and an ad or a group with a day missing has no share.
 - **One open day leaves the ad out of the average.** If a day has no number of results, or no spend, nobody knows the ad’s true cost. So the page names the days that are missing. Load them again, or [choose days](#choose-the-days-and-the-ads) without them.
 - **The last days can still rise.** Someone can click today and become a lead next week.
 
@@ -268,7 +269,7 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 
 A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. They say the same if all three are clear on both and equal, or if the words are nearly the same. One shared question isn’t enough. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
 
-**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea. Each pair is compared on its own. If two new ads only share their words, a note says that.
+**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea. Each pair is compared once, so both ads say the same about each other. If two new ads only share their words, a note says that.
 
 **The answer is always today’s.** It’s worked out again each time you load ads or labels. If your last check said something else, the page shows that with its date. It compares with all the ads you uploaded, also those that don’t run now, and says for each close one if it runs.
 
@@ -490,6 +491,7 @@ Then tell me the ad account’s timezone, the number of ads, the first and last 
 | **Meta picks which words or pictures go together** | Write `mixed`. The ad shows in My ads and its spend counts, but it isn’t compared. Nobody can tell which mix people saw. |
 | **An empty cell in the results** | The ad waits and the others go on. Look the day up in Ads Manager. If Ads Manager shows 0 or a dash for all the empty clicks, add `--zeros-checked`. Empty days of leads or purchases don’t hold an ad back. It only gets no cost per result. |
 | **Newer results** | They replace older ones for the same day. An older file never replaces newer results. Meta can change a day’s results for 28 days, so My ads says how many days can still change. |
+| **An older file** | It can add an ad, an earlier version or what was still empty. It changes no name, campaign, goal, link, placement or result that a newer file gave. |
 | **The same picture and words in two ads** | They stay two ads, because Meta gives them two IDs. |
 
 A workspace holds up to 500 ad versions. Use one workspace per currency.
@@ -502,7 +504,7 @@ A new picture counts as an edit too, even while its file is still missing. The d
 
 Give each version its own row in `ads.csv`, with the same ad ID, oldest first. In the newer row, write the day it started in `Version start date`. Results before that day go to the old version and later ones to the new. The day itself counts in the total only.
 
-Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays until a newer `ads.csv` brings a new page for that ad. An older file doesn’t change it.
+Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays, whatever links your files had until that day. It changes only if a newer `ads.csv` brings one that is new since then.
 
 **An apostrophe at the start of a cell** in `to-fix.csv` is from the kit. A spreadsheet would run a text that starts with `=`, `+`, `-` or `@` as a formula. Leave it there. The kit takes it off when it reads the sheet, and never touches one in a file of your own. `load-ads` does the same in the `ads.csv` it writes. If you change the text of such a cell there, take the apostrophe out too.
 

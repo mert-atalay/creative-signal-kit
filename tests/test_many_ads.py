@@ -281,13 +281,7 @@ class Command(TestCase):
         path.write_text('{"ad-001": {"evidence": []}}', encoding="utf8")
         before = (self.workspace / "ads/records/ad-001.json").read_bytes()
         with self.assertRaisesRegex(ValueError, "Nothing was saved"):
-            self.run_kit(
-                "save-labels",
-                "--labels",
-                codes.add(self.workspace, path),
-                "--assistant",
-                "claude",
-            )
+            self.run_kit("save-labels", "--labels", codes.add(self.workspace, path), "--assistant", "claude")
         after = (self.workspace / "ads/records/ad-001.json").read_bytes()
         self.assertEqual(before, after)
 
