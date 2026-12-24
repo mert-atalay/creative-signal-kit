@@ -594,6 +594,7 @@ class _Desk:
             ads=result["ads"],
             checked=result["checked"],
             twin=(twin_of(result) or {}).get("says"),
+            twins=[[twin["ad"], twin["key"]] for twin in result["twins"]],
         )
         self.drafts.write(new)
         return result
@@ -626,7 +627,9 @@ def last_check(new, result):
     if not last or last["key"] not in ANSWERS:
         return None
     title, twin = last.get("title", ANSWERS[last["key"]][0]), last.get("twin")
-    gone = twin and twin != (twin_of(result) or {}).get("says")
+    today = [[one["ad"], one["key"]] for one in result["twins"]]
+    # One more equal ad doesn't make the earlier warning wrong.
+    gone = twin and any(pair not in today for pair in last.get("twins", ()))
     if title == headline(result) and not gone:
         return None
     return dict(on=last["on"], title=f"{twin}. {title}" if gone else title)

@@ -202,6 +202,15 @@ class History(Case):
         self.assertIn("Almost the same as new-001", row["last_check"]["title"])
         self.assertEqual(self.fresh("new-002")["last"], row["last_check"])
 
+    def test_a_warning_that_still_holds_is_no_history(self):
+        """A third equal ad makes the line longer. What it said before is still true."""
+        self.gift()
+        self.gift("new-002")
+        self.gift("new-003")
+        row = self.listed()["new-002"]
+        self.assertEqual(row["twin"], "Almost the same as new-001 and new-003")
+        self.assertIsNone(row["last_check"])
+
     def test_a_twin_that_came_later_is_no_history(self):
         self.gift()
         self.gift("new-002")

@@ -214,7 +214,7 @@ You can add days, a campaign or a kind, such as “in the last 14 days” or “
 
 Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
 
-**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and doesn’t name the ad. If your files don’t say which ads run, the kit asks that first and names none to stop.
+**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and leaves the ad out of the list. If your files don’t say which ads run, the kit asks that first and names none to stop.
 
 <details>
 <summary>The commands behind it</summary>
@@ -264,7 +264,7 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **New idea** | Every ad of yours was checked, and none looks like it or says this. |
 | **No match in 10 of 12 ads** | Ten ads were checked, and none says this. The page names the other two. Label them for a full answer. |
 | **New message. The look wasn’t compared** | It’s a video, and the kit can’t see if two video files look alike. |
-| **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked. |
+| **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked and none of them says or asks the same. |
 
 A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. They say the same if all three are clear on both and equal, or if the words are nearly the same. One shared question isn’t enough. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
 
