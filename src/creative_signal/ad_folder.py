@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .sheet_cells import MARKED, unmark
+from .sheet_cells import MARKED, known, unmark
 
 from .review import check
 
@@ -195,20 +195,19 @@ def _columns(head, wanted, name, rows=None):
     return found
 
 
-def _records(path, wanted, *, one=False, ours=lambda head, cells: False):
-    """The rows by field. `ours` tells which of them the kit wrote with marks."""
+def _records(path, wanted, *, one=False, clean=lambda head, where, row: row):
+    """The rows by field. `clean` takes off the marks that the kit put on a row."""
     head, *rows = _table(path)
     where = _columns(head, wanted, path.name, rows if one else None)
     records = []
     for line, row in enumerate(rows, 2):
         if not any(row):
             continue
+        row = clean(head, where, row)
         cells = {
             k: next((row[i] for i in places if i < len(row) and row[i]), "")
             for k, places in where.items()
         }
-        if ours(head, cells):
-            cells = {k: unmark(cell).strip() for k, cell in cells.items()}
         records.append((line, cells))
     return head, where, records
 
@@ -356,17 +355,29 @@ def _ad(cells, media, wrong):
 
 
 def _marked(path):
-    """If load-ads wrote this file with marks. Someone can put an own file there."""
+    """Takes the marks off the cells that load-ads marked, and off no others.
+
+    Someone can put an own file there, with the same columns. So each marked cell is
+    known by its ad, its column and its text.
+    """
     try:
         source = json.loads((path.parent / "source.json").read_text(encoding="utf8"))
-        title = source["marked"][path.name]
+        marked = set(source["marked"][path.name])
     except (OSError, ValueError, KeyError, TypeError):
-        return lambda head, cells: False
-    return lambda head, cells: head == title
+        marked = set()
+
+    def clean(head, where, row):
+        ident = next((row[i] for i in where.get("id", []) if i < len(row)), "")
+        return [
+            unmark(cell).strip() if known(ident, title, cell) in marked else cell
+            for title, cell in zip(head, row)
+        ]
+
+    return clean if marked else lambda head, where, row: row
 
 
 def _ads(path, media, wrong):
-    _, where, records = _records(path, AD_COLUMNS, ours=_marked(path))
+    _, where, records = _records(path, AD_COLUMNS, clean=_marked(path))
     check("id" in where, f"{path.name} has no column for Ad ID.")
     ads = []
     for line, cells in records:
@@ -385,8 +396,13 @@ def _ads(path, media, wrong):
 
 def _fixes(path, media, wrong):
     """The sheet the kit made. It names ads the kit's way, so no ID can be mangled."""
-    ours = lambda head, cells: cells.get("key", "").startswith(MARKED)
-    _, where, records = _records(path, AD_COLUMNS, ours=ours)
+    def clean(head, where, row):
+        keys = [row[i] for i in where.get("key", []) if i < len(row)]
+        if not any(key.startswith(MARKED) for key in keys):
+            return row
+        return [unmark(cell).strip() for cell in row]
+
+    _, where, records = _records(path, AD_COLUMNS, clean=clean)
     check(
         {"ad", "version"} <= set(where),
         f"{path.name} needs its Ad and Version columns.",
@@ -413,7 +429,7 @@ def _fixes(path, media, wrong):
 
 def _results(path, wrong):
     head, where, records = _records(
-        path, RESULT_COLUMNS, one=True, ours=_marked(path)
+        path, RESULT_COLUMNS, one=True, clean=_marked(path)
     )
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:

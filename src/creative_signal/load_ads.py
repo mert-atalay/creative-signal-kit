@@ -29,7 +29,7 @@ from .contracts import (
 from .learning import write_current
 from .meta_ads import ADS, MAX_DAYS, RULE, Reader, Refused, fetch, kinds, period
 from .review import check, policy
-from .sheet_cells import mark
+from .sheet_cells import known, mark
 
 ROUTES = ("mcp", "api", "files")
 WEEK = 7
@@ -129,8 +129,13 @@ class _Folder:
         cells = [[mark(c) if isinstance(c, str) else c for c in row] for row in rows]
         csv.writer(out, lineterminator="\n").writerows([head, *cells])
         # Written first, so that no file with marks is ever read without knowing it.
-        marked = {**self.source.get("marked", {}), name: list(head)}
-        self.remember(marked=marked)
+        ours = [
+            known(row[0], title, cell)
+            for row, old in zip(cells, rows)
+            for title, cell, text in zip(head, row, old)
+            if cell != text
+        ]
+        self.remember(marked={**self.source.get("marked", {}), name: ours})
         write_current(path, out.getvalue())
         self.remember(wrote={**wrote, name: _digest(path)})
 
@@ -617,7 +622,17 @@ def _starter(workspace, folder, ads):
 
 
 def _money(results):
-    return f"{results['currency']} {float(results['spend']):,.2f}"
+    if results["spend"] is None:
+        return "spend unknown"
+    least = "at least " * bool(results.get("unknown_spend"))
+    return f"{least}{results['currency']} {float(results['spend']):,.2f} spent"
+
+
+def _count(results, key, name):
+    if results[key] is None:
+        return f"{name} unknown"
+    least = "at least " * bool(results.get(f"unknown_{key}"))
+    return f"{least}{results[key]:,} {name}"
 
 
 def _names(names, most=10):
@@ -649,9 +664,9 @@ def _look(workspace, folder, report, here, strange, given=()):
     if results:
         say += (
             f" with results from {results['first_day']} to {results['last_day']}"
-            f" ({results['timezone']} time): {_money(results)} spent,"
-            f" {results['impressions']:,} impressions and"
-            f" {results['outbound_clicks']:,} outbound clicks"
+            f" ({results['timezone']} time): {_money(results)},"
+            f" {_count(results, 'impressions', 'impressions')} and"
+            f" {_count(results, 'outbound_clicks', 'outbound clicks')}"
         )
         if "results" in results:
             say += f", with {results['results']:,} {results['result']}"
@@ -844,6 +859,8 @@ def _done(workspace, report):
         then.append(
             f"Tell them what one of the {report['counted']} cost for the ads at the top"
             " of costs. each is empty if there were none, or if a day has no number."
+            " Never say 0 for an empty spend. With days_without_spend, it is at least"
+            " that much."
         )
         if report["quick"]:
             then.append("These days are too few to call any ad better or worse.")

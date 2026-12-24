@@ -502,9 +502,9 @@ A new picture counts as an edit too, even while its file is still missing. The d
 
 Give each version its own row in `ads.csv`, with the same ad ID, oldest first. In the newer row, write the day it started in `Version start date`. Results before that day go to the old version and later ones to the new. The day itself counts in the total only.
 
-Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays until `ads.csv` brings a new page for that ad.
+Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays until a newer `ads.csv` brings a new page for that ad. An older file doesn’t change it.
 
-**An apostrophe at the start of a cell** in `to-fix.csv` is from the kit. A spreadsheet would run a text that starts with `=`, `+`, `-` or `@` as a formula. Leave it there. The kit takes it off when it reads the sheet, and never touches one in a file of your own.
+**An apostrophe at the start of a cell** in `to-fix.csv` is from the kit. A spreadsheet would run a text that starts with `=`, `+`, `-` or `@` as a formula. Leave it there. The kit takes it off when it reads the sheet, and never touches one in a file of your own. `load-ads` does the same in the `ads.csv` it writes. If you change the text of such a cell there, take the apostrophe out too.
 
 ## Where it’s kept
 

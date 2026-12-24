@@ -261,6 +261,7 @@ class _Planner:
         self.uncounted = []  # Days where Meta gave no number of results.
         self.again = False  # If this ads.csv was read before.
         self.status_on, self.day_only = today, False  # When it says who runs.
+        self.corrected_on = today  # When a person filled in to-fix.csv.
 
     def parts(self, row):
         """The row's pictures. A missing or unreadable one keeps its place."""
@@ -455,26 +456,29 @@ class _Planner:
     def _match(self, versions, row, parts):
         return next((v for v in versions if self.same(v, row, parts)), None)
 
-    def _leads(self, version, page):
+    def _leads(self, version, page, seen_on):
         """Take the page of the ads file. A corrected one stays until that one changes.
 
-        Another page of the same site is no new version. The newest one counts.
+        Another page of the same site is no new version. The newest one counts, so a file
+        from before the page was corrected or last seen changes nothing.
         """
         version.setdefault("page", "")
         if not page:
             return
         seen = version["source"].setdefault("pages", [])
-        if not version.get("linked") or page not in seen:
-            version["page"] = page
+        since = version.get("page_on") or version["last_seen"] or ""
+        late = not version["page"] or seen_on >= since
+        if late and not (version.get("linked") and page in seen):
+            version.update(page=page, page_on=seen_on)
             version.pop("linked", None)
         if page not in seen:
             seen.append(page)
 
-    def _take(self, version, row, parts, problems):
+    def _take(self, version, row, parts, problems, seen):
         for key in WORDS:
             version[key] = version[key] or row[key]
             version["source"][key] = row[key] or version["source"][key]
-        self._leads(version, row["page"])
+        self._leads(version, row["page"], seen)
         for key in ("names", "format"):
             version["source"][key] = row[key] or version["source"].get(key, row[key])
         version["cards"] = version["cards"] or row["cards"]
@@ -567,7 +571,7 @@ class _Planner:
             version = version or self._add(record, place, seen)
             place = versions.index(version) + 1
             sure = _still_shown(version, row, parts)
-            self._take(version, row, parts, problems)
+            self._take(version, row, parts, problems, seen)
             last, before = version, row["names"]
         if sure and (last is versions[-1] or last["last_seen"] is None):
             last["last_seen"] = max(last["last_seen"] or seen, seen)
@@ -611,7 +615,7 @@ class _Planner:
             seen = version["source"].setdefault("pages", [])
             if not seen and version.get("page"):  # From before the kit kept them.
                 seen.append(version["page"])
-            version["linked"] = True
+            version.update(linked=True, page_on=self.corrected_on)
         for name in (*WORDS, "page"):
             version[name] = row[name] or version.get(name, "")
         parts, problems = self.parts(row)
@@ -809,6 +813,7 @@ def plan(
         good = False
     check(good, "The day in --read-on should look like 2026-10-31.")
     check(not read_on or read_on <= today, "The day in --read-on is later than today.")
+    work.corrected_on = read_on or today
     # A file that was here before is as old as it was then, however often it's used.
     known, seen = settings.setdefault("read", {}), {}
     for name in ("ads", "results"):
@@ -897,16 +902,29 @@ def plan(
 
 
 def _file_totals(rows, leads=False):
+    """What the file adds up to. A sum of nothing but empty cells is unknown, not 0."""
     if not rows:
         return {}
+
+    def total(key):
+        there = [r[key] for r in rows if r[key] is not None]
+        return sum(map(Decimal, there)) if there else None
+
+    spend, impressions, clicks = map(total, ("spend", "impressions", "clicks"))
+    empty = {key: sum(r[key] is None for r in rows) for key in NUMBERS}
     return dict(
         first_day=min(r["day"] for r in rows),
         last_day=max(r["day"] for r in rows),
         rows=len(rows),
-        spend=format(sum(Decimal(r["spend"] or 0) for r in rows), "f"),
-        impressions=sum(r["impressions"] or 0 for r in rows),
-        outbound_clicks=sum(r["clicks"] or 0 for r in rows),
-        empty_cells=sum(r[k] is None for r in rows for k in NUMBERS),
+        spend=None if spend is None else format(spend, "f"),
+        impressions=None if impressions is None else int(impressions),
+        outbound_clicks=None if clicks is None else int(clicks),
+        empty_cells=sum(empty.values()),
+        **{
+            f"unknown_{name}": empty[key]
+            for key, name in zip(NUMBERS, ("spend", "impressions", "outbound_clicks"))
+            if empty[key]
+        },
         **({"results": sum(r["leads"] or 0 for r in rows)} if leads else {}),
     )
 

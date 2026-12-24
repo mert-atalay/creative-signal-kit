@@ -553,7 +553,7 @@ def add_ads(
         costs=[
             dict(
                 ad=called(ad),
-                spend=ad["results"]["spend"],
+                **_spent(ad["results"]),
                 results=ad["results"]["outcome"]["count"],
                 each=ad["results"]["outcome"]["each"],
             )
@@ -585,6 +585,13 @@ def add_ads(
     return report
 
 
+def _spent(results):
+    """What an ad cost, as far as it's known. No number at all is unknown, not 0."""
+    empty = len(results["gone"].get("spend", ()))
+    spend = None if empty == results["days"] else results["spend"]
+    return dict(spend=spend) | ({"days_without_spend": empty} if empty else {})
+
+
 def _content(state):
     """What is saved, without the days on which the files were read."""
     settings = {k: v for k, v in state.settings.items() if k not in ("read", "listed")}
@@ -597,6 +604,7 @@ def _content(state):
         record.pop("status_by", None)
         for version in record["versions"]:
             version["last_seen"] = None
+            version.pop("page_on", None)
             version["source"].pop("names", None)
         for day in record["days"].values():
             day["read_on"] = None
