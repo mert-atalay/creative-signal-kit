@@ -39,13 +39,38 @@ COST = (
 )
 
 
-def quick_look(days):
-    """How many days are loaded, if that is a week or less. Too few to pick a winner.
+WEEK = 7  # So many days are too few to pick a winner.
 
-    Days in between that nobody loaded don't count.
+
+def quick_look(ads):
+    """How many days have the result that counts, if that is a week or less.
+
+    Days without a number of results have spend, but nothing to compare. If no day has
+    one, all of them count. Days in between that nobody loaded never do.
     """
-    count = len(set(days))
-    return count if count <= 7 else 0
+    count = len(_measured(ads) or _loaded(ads))
+    return count if count <= WEEK else 0
+
+
+def _loaded(ads):
+    return {key for ad in ads for key in ad["daily"]}
+
+
+def _measured(ads):
+    rows = (row for ad in ads for row in ad["daily"].items())
+    return {key for key, day in rows if day["leads"] is not None}
+
+
+def few(rule):
+    """Why nothing can be judged yet: one sentence without its last words."""
+    count, loaded = rule["quick"], rule["loaded"]
+    if loaded:
+        return f"Only {_counted(count, loaded)}. That is"
+    return "One day is" if count == 1 else f"{count} days are"
+
+
+def _counted(some, days):
+    return f"{some} of {days} days {'has' if some == 1 else 'have'} a number of results"
 
 
 def no_average(ads):
@@ -100,9 +125,7 @@ def blocked(ads):
     parts = []
     for span in ([first, back(days[0], 1)], [back(days[-1], -1), last]):
         some = within(ads, *span) if span[0] <= span[1] else []
-        if rule(some, {}) and not quick_look(
-            [key for ad in some for key in ad["daily"]]
-        ):
+        if rule(some, {}) and not quick_look(some):
             parts.append(span)
     return dict(days=days, span=max(parts, key=length, default=None))
 
@@ -165,13 +188,15 @@ def rule(ads, settings, quick=0, *, some=False):
         return None  # Nothing counts as a result, none came yet, or it cost nothing.
     average = paid / count
     enough, own = average * RESULTS, settings.get("minimum")
+    quick, days = 0 if own else quick, len(_loaded(ads))
     return dict(
         average=format(average, ".2f" if average >= 1 else ".6f"),
         minimum=own or format(enough, ".0f" if enough >= 10 else ".2f"),
         own=bool(own),
         goal=settings.get("goal"),
         results=RESULTS,
-        quick=0 if own else quick,
+        quick=quick,
+        loaded=days if 0 < quick < days else 0,  # Most of them have no results.
         currency=settings.get("currency", ""),
         ads=len(sure),
         some=some,
@@ -193,6 +218,11 @@ def verdict(key, rule):
     return _name(key, rule, SAID, "is near your goal")
 
 
+def _partly(row, rule):
+    """If a few days have results and the others of the same ads don't."""
+    return not rule["own"] and row["known"] < row["days"] and row["longest"] <= WEEK
+
+
 def of(row, rule):
     """The status of a group or an ad: one of four names, and why."""
     if not rule or row.get("value", "").startswith("@"):
@@ -200,9 +230,7 @@ def of(row, rule):
     spend, average = Decimal(row["spend"]), Decimal(rule["average"])
     enough = money(rule["minimum"], rule)
     if rule["quick"]:
-        key, why = "early", f"{rule['quick']} days are too short to say."
-        if rule["quick"] == 1:
-            why = "One day is too short to say."
+        key, why = "early", f"{few(rule)} too short to say."
     elif spend < Decimal(rule["minimum"]):
         key, why = "early", f"It spent less than {enough}."
         if row["blank"]:
@@ -212,6 +240,8 @@ def of(row, rule):
     elif Decimal(row["paid"]) < Decimal(rule["minimum"]):
         key, why = "early", f"Only {money(row['paid'], rule)} of its spend is from days"
         why += " with a number of results."
+    elif _partly(row, rule):
+        key, why = "early", f"Only {_counted(row['known'], row['days'])}."
     elif row["results"] and not row["each"]:
         key, why = "early", "The spend of some days is missing."
     elif not row["results"]:
@@ -249,8 +279,7 @@ def explain(rule):
         f" {why} It’s a hint, not proof."
     )
     if rule["quick"]:
-        few = "One day is" if rule["quick"] == 1 else f"{rule['quick']} days are"
-        said += f" {few} too short, so nothing gets a verdict yet."
+        said += f" {few(rule)} too short, so nothing gets a verdict yet."
     return said
 
 
@@ -265,6 +294,8 @@ def _uneven(ads, rule):
     low = aim if rule["goal"] else aim * LESS
     cheap, dear = [], []
     for ad, row in rows:
+        if _partly(row, rule):
+            continue
         spend, each = Decimal(row["spend"]), _cost(row)
         if each is not None and row["results"] >= FEW and each <= low:
             if spend < usual / 2:

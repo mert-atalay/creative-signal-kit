@@ -47,7 +47,7 @@ Say “count purchases instead” to change it. The kit then loads the earlier d
 
 ### When a week is all you have
 
-Seven days are too short to pick a winner, so My ads and the board say that. They name no winner. Load again later, and the days add up.
+Seven days are too short to pick a winner, so My ads and the board say that. They name no winner. Only days that have a number of the result you count now are in those seven. So after you choose another result, it can start over. Load again later, and the days add up.
 
 ### Load again
 
@@ -127,7 +127,7 @@ Each group gets one of four answers. They compare what a result cost with the av
 | **Works well** | A result cost at least 20% less |
 | **About average** | A result cost within 20% of it |
 | **Costs more** | A result cost at least 20% more, or none came |
-| **Too early to say** | The group spent too little, a number is missing, there is no other ad to compare with, or you have a week or less |
+| **Too early to say** | The group spent too little, a number is missing, there is no other ad to compare with, or a week or less has a number of results |
 
 “Too little” is less than what five results cost on average. Spend on days without a number of results doesn’t count. You can choose the amount yourself. Tell your assistant “A group needs to spend 250 before you judge it”, or run:
 
@@ -504,7 +504,9 @@ A new picture counts as an edit too, even while its file is still missing. The d
 
 Give each version its own row in `ads.csv`, with the same ad ID, oldest first. In the newer row, write the day it started in `Version start date`. Results before that day go to the old version and later ones to the new. The day itself counts in the total only.
 
-Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays, whatever links your files had until that day. It changes only if a newer `ads.csv` brings one that is new since then. A name, a campaign, an ad set or a creation date you correct there also holds against every file until that day. After that, a newer `ads.csv` counts again, so correct it in Ads Manager too.
+If an ad goes back to earlier words, that is a new version too. So the results in between never go to the wrong one.
+
+Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays, whatever links your files had until that day. It changes only if an `ads.csv` from a later day brings one that is new since then. A name, a campaign, an ad set or a creation date you correct there also holds against every file until that day. After that, a newer `ads.csv` counts again, so correct it in Ads Manager too.
 
 **An apostrophe at the start of a cell** in `to-fix.csv` is from the kit. A spreadsheet would run a text that starts with `=`, `+`, `-` or `@` as a formula. Leave it there. The kit takes it off when it reads the sheet, and never touches one in a file of your own. `load-ads` does the same in the `ads.csv` it writes. If you change the text of such a cell there, take the apostrophe out too.
 

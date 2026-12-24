@@ -113,6 +113,7 @@ const numbers = (() => {
       unclicked: all.unclicked,
       ctr: all.seen ? all.drawn / all.seen : null,
       known: all.known,
+      longest: rows.reduce((most, row) => Math.max(most, row.known), 0), // Of one ad.
       results: all.known ? all.count : null,
       unknown: all.unknown,
       paid: fixed(all.paid, MILLION, 6),
@@ -226,12 +227,20 @@ const numbers = (() => {
   const between = (ad, [first, last]) =>
     total([sums(ad.days.filter((day) => day.at >= first && day.at <= last))]);
 
-  // How many days are loaded, if that is a week or less. Too few to pick a winner.
+  // How many days have the result that counts, if that is a week or less. Too few to pick
+  // a winner. If no day has one, all of them count. The same as ad_status.py.
+  const WEEK = 7;
   const daysOf = (ads) => new Set(ads.flatMap((ad) => ad.days.map((day) => day.at)));
   function quickLook(ads) {
-    const count = daysOf(ads).size;
-    return count <= 7 ? count : 0;
+    const measured = ads.map((ad) => ({ days: ad.days.filter((day) => day.results !== null) }));
+    const count = daysOf(measured).size || daysOf(ads).size;
+    return count <= WEEK ? count : 0;
   }
+  const counted = (some, days) =>
+    `${some} of ${days} days ${some === 1 ? 'has' : 'have'} a number of results`;
+
+  // If a few days have results and the others of the same ads don't.
+  const partly = (row, rule) => !rule.own && row.known < row.days && row.longest <= WEEK;
 
   // Why there is no average, if it isn't for the days in `blocked`. The same as ad_status.py.
   function noAverage(ads) {
@@ -274,13 +283,16 @@ const numbers = (() => {
     if (!count || !paid) return null;
     const results = MILLION * BigInt(count);
     const enough = paid * BigInt(RESULTS);
+    if (data.minimum) quick = 0;
+    const loaded = daysOf(ads).size;
     return {
       average: fixed(paid, results, paid >= results ? 2 : 6),
       minimum: data.minimum || fixed(enough, results, enough >= 10n * results ? 0 : 2),
       own: Boolean(data.minimum),
       goal: data.goal,
       results: RESULTS,
-      quick: data.minimum ? 0 : quick,
+      quick,
+      loaded: quick && quick < loaded ? loaded : 0, // Most of them have no results.
       currency: data.currency,
       ads: sure,
       some,
@@ -318,6 +330,9 @@ const numbers = (() => {
     if (!rule || (row.value ?? '').startsWith('@')) return null;
     const enough = money(rule.minimum, rule.currency);
     const said = (key, why) => ({ key, name: names.status[key], why });
+    if (rule.loaded) {
+      return said('early', `Only ${counted(rule.quick, rule.loaded)}. That is too short to say.`);
+    }
     if (rule.quick === 1) return said('early', 'One day is too short to say.');
     if (rule.quick) return said('early', `${rule.quick} days are too short to say.`);
     if (millionths(row.spend) < millionths(rule.minimum)) {
@@ -330,6 +345,7 @@ const numbers = (() => {
       const some = money(row.paid, rule.currency);
       return said('early', `Only ${some} of its spend is from days with a number of results.`);
     }
+    if (partly(row, rule)) return said('early', `Only ${counted(row.known, row.days)}.`);
     if (row.results && row.each === null) return said('early', OPEN_SPEND);
     if (!row.results) return said('costly', 'No result came of it yet.');
     if (rule.ads === 1 && !rule.goal) {
@@ -461,9 +477,10 @@ const numbers = (() => {
     const none = (row) => row.results === 0 && !row.unknown;
     const aim = rule.goal || rule.average, low = rule.goal ? 10n : 8n;
     const cost = (row) => row.each !== null;
+    const whole = rows.filter((row) => !partly(row, rule));
     return [
-      rows.filter((row) => row.results >= FEW && cost(row) && atMost(row, aim, low) && little(row)),
-      rows.filter((row) => much(row) && (none(row) || (cost(row) && farOver(row, aim)))),
+      whole.filter((row) => row.results >= FEW && cost(row) && atMost(row, aim, low) && little(row)),
+      whole.filter((row) => much(row) && (none(row) || (cost(row) && farOver(row, aim)))),
     ].map((list) => list.map((row) => row.ad));
   }
 

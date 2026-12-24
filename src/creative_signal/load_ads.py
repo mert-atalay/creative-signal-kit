@@ -997,7 +997,9 @@ def load_ads(
         folder.remember(home=home or folder.source.get("account"))
         return dict(_done(workspace, report), route=route)
     if workspace.exists():
-        report = add_ads(workspace, folder.path, named=True, **options)
+        report = add_ads(
+            workspace, folder.path, named=True, looked=True, advice=advice, **options
+        )
         if report["nothing_new"]:
             folder.use(route)
             return dict(

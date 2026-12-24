@@ -24,9 +24,16 @@ const by = (value = '') => value.replaceAll('_', ' ').replace(/^./, (s) => s.toU
 const tagLabel = (axis, value) =>
   Object.hasOwn(data.labels[axis] || {}, value) ? data.labels[axis][value] : by(value);
 // For ads from Meta: the number of days on screen, if they are too few to pick a winner.
-const few = () => (data.quick == null || dates.length > 7 ? data.quick || 0 : dates.length);
-const tooShort = () =>
-  'This is a quick look at ' + few() + (few() === 1 ? ' day' : ' days') + '. That’s too short to pick a winner.';
+// For a cost per result, only days that have a number of results count.
+const few = (m = metric) => {
+  if (data.quick == null) return 0;
+  const shown = dates.filter((d) => rows.some((r) => r.days.get(d)?.[4] != null)).length;
+  if (data.result && ['leads', 'cpl'].includes(m) && shown && shown <= 7) return shown;
+  return dates.length > 7 ? data.quick : dates.length;
+};
+const tooShort = (m = metric) =>
+  'This is a quick look at ' + few(m) + (few(m) === 1 ? ' day' : ' days') +
+  (few(m) !== few('ctr') ? ' with a number of results' : '') + '. That’s too short to pick a winner.';
 const uniq = (xs) => [...new Set(xs)];
 // With one location there is nothing to tell apart, so its name only takes space.
 const places = uniq(Object.values(names).map((u) => u.location)).length > 1;
@@ -454,7 +461,7 @@ function luckNote(items, m) {
   const [a, b] = items.map((item) => item.series.now);
   // The line above already covers a missing value and two values that look the same.
   if (a[m] == null || b[m] == null || fmt(m, a[m]) === fmt(m, b[m])) return '';
-  if (few()) return tooShort();
+  if (few(m)) return tooShort(m);
   if (scope.overall) return 'These totals mix campaigns. Choose one campaign to check for luck.';
   if (scope.unassigned)
     return 'These results aren’t assigned to one campaign, so they can’t be checked for luck.';
@@ -717,6 +724,8 @@ function showMix(items) {
   }
 }
 function draw() {
+  $('quick').hidden = !few();
+  $('quick').textContent = few() ? tooShort() : '';
   const scopeRows = rows.filter(
     (i) =>
       (!$('location').value || i.unit.location === $('location').value) &&
@@ -838,8 +847,6 @@ function refresh() {
     range = Number($('range').value);
   dates = indices(end, range || Math.round((date(end) - date(days[0])) / 86400000) + 1);
   previous = range ? indices(move(dates[0], -1), range) : [];
-  $('quick').hidden = !few();
-  $('quick').textContent = few() ? tooShort() : '';
   rows = Object.entries(scope.series)
     .filter(([k]) => k)
     .map(([key, v]) => ({ unit: names[key], key, days: new Map(v.map((row) => [row[0], row])) }));

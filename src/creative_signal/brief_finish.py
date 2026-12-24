@@ -9,7 +9,7 @@ from statistics import median
 
 from .ad_days import LESS, MORE, loaded, named, only
 from .ad_groups import axes, sums, total, whole
-from .ad_status import money, of
+from .ad_status import few, money, of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
 from .ads_data import many, titles
 from .problems import listed
@@ -226,9 +226,8 @@ def _unproven(brief, ads, rule):
     instead = f" Or say in evidence what really speaks for it: {others}."
     if not rule:
         return "No result counts or came yet, so no ad can work well." + instead
-    if few := rule["quick"]:
-        few = "One day is" if few == 1 else f"{few} days are"
-        return f"{few} too short to say that an ad works well." + instead
+    if rule["quick"]:
+        return f"{few(rule)} too short to say that an ad works well." + instead
     costs, earlier = [], ""
     for ad in _based_on(brief, ads):
         each = total([sums(ad["daily"].values())])["each"]

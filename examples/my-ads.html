@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-evnF3UWJb5BrzvfU8+Q4MNYWA9r+VPr5zW41HG4u3jQ='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-aGZExF1HXlRx680c9fRUH2q9Lr9uyFR1bvujFhErxZA='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -211,6 +211,7 @@ const numbers = (() => {
       unclicked: all.unclicked,
       ctr: all.seen ? all.drawn / all.seen : null,
       known: all.known,
+      longest: rows.reduce((most, row) => Math.max(most, row.known), 0), // Of one ad.
       results: all.known ? all.count : null,
       unknown: all.unknown,
       paid: fixed(all.paid, MILLION, 6),
@@ -324,12 +325,20 @@ const numbers = (() => {
   const between = (ad, [first, last]) =>
     total([sums(ad.days.filter((day) => day.at >= first && day.at <= last))]);
 
-  // How many days are loaded, if that is a week or less. Too few to pick a winner.
+  // How many days have the result that counts, if that is a week or less. Too few to pick
+  // a winner. If no day has one, all of them count. The same as ad_status.py.
+  const WEEK = 7;
   const daysOf = (ads) => new Set(ads.flatMap((ad) => ad.days.map((day) => day.at)));
   function quickLook(ads) {
-    const count = daysOf(ads).size;
-    return count <= 7 ? count : 0;
+    const measured = ads.map((ad) => ({ days: ad.days.filter((day) => day.results !== null) }));
+    const count = daysOf(measured).size || daysOf(ads).size;
+    return count <= WEEK ? count : 0;
   }
+  const counted = (some, days) =>
+    `${some} of ${days} days ${some === 1 ? 'has' : 'have'} a number of results`;
+
+  // If a few days have results and the others of the same ads don't.
+  const partly = (row, rule) => !rule.own && row.known < row.days && row.longest <= WEEK;
 
   // Why there is no average, if it isn't for the days in `blocked`. The same as ad_status.py.
   function noAverage(ads) {
@@ -372,13 +381,16 @@ const numbers = (() => {
     if (!count || !paid) return null;
     const results = MILLION * BigInt(count);
     const enough = paid * BigInt(RESULTS);
+    if (data.minimum) quick = 0;
+    const loaded = daysOf(ads).size;
     return {
       average: fixed(paid, results, paid >= results ? 2 : 6),
       minimum: data.minimum || fixed(enough, results, enough >= 10n * results ? 0 : 2),
       own: Boolean(data.minimum),
       goal: data.goal,
       results: RESULTS,
-      quick: data.minimum ? 0 : quick,
+      quick,
+      loaded: quick && quick < loaded ? loaded : 0, // Most of them have no results.
       currency: data.currency,
       ads: sure,
       some,
@@ -416,6 +428,9 @@ const numbers = (() => {
     if (!rule || (row.value ?? '').startsWith('@')) return null;
     const enough = money(rule.minimum, rule.currency);
     const said = (key, why) => ({ key, name: names.status[key], why });
+    if (rule.loaded) {
+      return said('early', `Only ${counted(rule.quick, rule.loaded)}. That is too short to say.`);
+    }
     if (rule.quick === 1) return said('early', 'One day is too short to say.');
     if (rule.quick) return said('early', `${rule.quick} days are too short to say.`);
     if (millionths(row.spend) < millionths(rule.minimum)) {
@@ -428,6 +443,7 @@ const numbers = (() => {
       const some = money(row.paid, rule.currency);
       return said('early', `Only ${some} of its spend is from days with a number of results.`);
     }
+    if (partly(row, rule)) return said('early', `Only ${counted(row.known, row.days)}.`);
     if (row.results && row.each === null) return said('early', OPEN_SPEND);
     if (!row.results) return said('costly', 'No result came of it yet.');
     if (rule.ads === 1 && !rule.goal) {
@@ -559,9 +575,10 @@ const numbers = (() => {
     const none = (row) => row.results === 0 && !row.unknown;
     const aim = rule.goal || rule.average, low = rule.goal ? 10n : 8n;
     const cost = (row) => row.each !== null;
+    const whole = rows.filter((row) => !partly(row, rule));
     return [
-      rows.filter((row) => row.results >= FEW && cost(row) && atMost(row, aim, low) && little(row)),
-      rows.filter((row) => much(row) && (none(row) || (cost(row) && farOver(row, aim)))),
+      whole.filter((row) => row.results >= FEW && cost(row) && atMost(row, aim, low) && little(row)),
+      whole.filter((row) => much(row) && (none(row) || (cost(row) && farOver(row, aim)))),
     ].map((list) => list.map((row) => row.ad));
   }
 
@@ -1184,7 +1201,8 @@ function table(caption, heads, rows) {
     h('tbody', {}, rows.map(row => h('tr', {}, row.map((cell, n) => h('td', {class: n ? 'n' : 'name'}, cell)))))));
 }
 const tiles = rows => h('dl', {class: 'stats'}, rows.filter(Boolean).map(([k, v, more]) => h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more)))));
-const tooShort = () => 'This is a quick look at ' + many(view.quick, 'day') + '. That’s too short to pick a winner.';
+const tooShort = () => (view.rule?.loaded ? 'Only ' + view.quick + ' of ' + view.rule.loaded + ' days ' + (view.quick === 1 ? 'has' : 'have') + ' a number of results'
+  : 'This is a quick look at ' + many(view.quick, 'day')) + '. That’s too short to pick a winner.';
 const careful = () => h('p', {class: 'note'}, view.quick ? tooShort()
   : 'These ads ran in different places and at different times. A lower cost here is a hint for your next test. It isn’t proof.');
 // Days in between that nobody loaded. Nobody can tell if ads ran then.
@@ -1284,7 +1302,7 @@ function ruleBox() {
       h('li', {}, h('b', {}, (aim ? data.said.near : data.said.status.usual) + '. '), aim ? 'A result cost up to 20% more than that.' : 'A result cost within 20% of it.'),
       h('li', {}, h('b', {}, 'Costs more. '), 'A result cost at least 20% more, or none came.'),
       h('li', {}, h('b', {}, 'Too early to say. '), 'It spent less than ' + enough + ', a number is missing, or there is nothing to compare it with.')),
-    rule.quick > 0 && h('p', {}, 'You see ' + many(rule.quick, 'day') + ' here. That’s too short, so every group is too early to say.'),
+    rule.quick > 0 && h('p', {}, 'You see ' + many(rule.quick, 'day') + (rule.loaded ? ' with results' : '') + ' here. That’s too short, so every group is too early to say.'),
     h('p', {}, rule.own ? 'You chose ' + enough + '.' : enough + ' is what ' + rule.results + ' results cost ' + (rule.some ? 'on average in the ads you see.' : 'you on average.'),
       ' To change it, tell your assistant: “A group needs to spend 250 before you judge it”. It then runs:'), h('code', {}, data.commands.minimum + ' 250'),
     h('p', {}, aim ? 'You chose what a good cost is. To go back to your average, run:' : 'Do you know what a result may cost? Then say so, and that counts instead of your average:'), h('code', {}, data.commands.goal + (aim ? ' auto' : ' 40')));

@@ -117,7 +117,8 @@ function table(caption, heads, rows) {
     h('tbody', {}, rows.map(row => h('tr', {}, row.map((cell, n) => h('td', {class: n ? 'n' : 'name'}, cell)))))));
 }
 const tiles = rows => h('dl', {class: 'stats'}, rows.filter(Boolean).map(([k, v, more]) => h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more)))));
-const tooShort = () => 'This is a quick look at ' + many(view.quick, 'day') + '. That’s too short to pick a winner.';
+const tooShort = () => (view.rule?.loaded ? 'Only ' + view.quick + ' of ' + view.rule.loaded + ' days ' + (view.quick === 1 ? 'has' : 'have') + ' a number of results'
+  : 'This is a quick look at ' + many(view.quick, 'day')) + '. That’s too short to pick a winner.';
 const careful = () => h('p', {class: 'note'}, view.quick ? tooShort()
   : 'These ads ran in different places and at different times. A lower cost here is a hint for your next test. It isn’t proof.');
 // Days in between that nobody loaded. Nobody can tell if ads ran then.
@@ -217,7 +218,7 @@ function ruleBox() {
       h('li', {}, h('b', {}, (aim ? data.said.near : data.said.status.usual) + '. '), aim ? 'A result cost up to 20% more than that.' : 'A result cost within 20% of it.'),
       h('li', {}, h('b', {}, 'Costs more. '), 'A result cost at least 20% more, or none came.'),
       h('li', {}, h('b', {}, 'Too early to say. '), 'It spent less than ' + enough + ', a number is missing, or there is nothing to compare it with.')),
-    rule.quick > 0 && h('p', {}, 'You see ' + many(rule.quick, 'day') + ' here. That’s too short, so every group is too early to say.'),
+    rule.quick > 0 && h('p', {}, 'You see ' + many(rule.quick, 'day') + (rule.loaded ? ' with results' : '') + ' here. That’s too short, so every group is too early to say.'),
     h('p', {}, rule.own ? 'You chose ' + enough + '.' : enough + ' is what ' + rule.results + ' results cost ' + (rule.some ? 'on average in the ads you see.' : 'you on average.'),
       ' To change it, tell your assistant: “A group needs to spend 250 before you judge it”. It then runs:'), h('code', {}, data.commands.minimum + ' 250'),
     h('p', {}, aim ? 'You chose what a good cost is. To go back to your average, run:' : 'Do you know what a result may cost? Then say so, and that counts instead of your average:'), h('code', {}, data.commands.goal + (aim ? ' auto' : ' 40')));

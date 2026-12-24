@@ -84,12 +84,27 @@ class Rule(TestCase):
 
     def test_spend_on_days_without_a_number_is_no_cost(self):
         """Someone chose a result later, so the first days have none."""
-        days = [day("100.00")] * 7 + [day("100.00", leads=5)] * 7
+        days = [day("100.00")] * 7 + [day("100.00", leads=5)] * 8
         ads = [ad(1, days), ad(2, days)]
         rule = status.rule(ads, {})
         found = status.of(dict(total([sums(days)]), value="photo"), rule)
         self.assertEqual((rule["average"], found["key"]), ("20.00", "usual"))
         self.assertEqual(moved(ads, rule)["lists"], [])
+
+    def test_a_week_with_results_is_too_few_of_many_days(self):
+        """A group of ads isn't longer than the longest one in it."""
+        for some, want in ((1, "early"), (7, "early"), (8, "good")):
+            days = [day("100.00")] * 9 + [day("100.00", leads=20)] * some
+            row = dict(total([sums(days)] * 9), value="photo")
+            found = status.of(row, self.rule)
+            self.assertEqual(found["key"], want)
+            own = status.rule(self.ads, {"minimum": "50"})
+            self.assertEqual(status.of(row, own)["key"], "good")
+        self.assertIn(
+            "days have a number", status.of(row | dict(longest=7), self.rule)["why"]
+        )
+        # An ad that only ran a few days has no other days.
+        self.assertEqual(status.of(group("900.00", 90), self.rule)["key"], "good")
 
     def test_results_that_cost_nothing_get_no_status(self):
         self.assertIsNone(status.rule([ad(1, [day("0.00", leads=3)])], {}))
@@ -199,8 +214,9 @@ class Moved(TestCase):
         self.assertEqual(moved(ads, status.rule(ads, {}))["lists"], [])
 
     def test_a_result_for_nothing_is_cheap_too(self):
+        free = [day("0.00", leads=4), *[day("0.00", leads=0)] * 7]
         ads = [
-            ad(1, [day("40.00", leads=None), day("0.00", leads=4)]),
+            ad(1, [day("40.00", leads=None), *free]),
             ad(2, [day("200.00", leads=10)]),
             ad(3, [day("200.00", leads=10)]),
         ]

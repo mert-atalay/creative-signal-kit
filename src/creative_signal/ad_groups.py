@@ -272,6 +272,8 @@ def total(rows):
         unclicked=add("unclicked"),
         ctr=add("drawn") / add("seen") if add("seen") else None,
         known=add("known"),
+        # The most days with results that one of these ads has.
+        longest=max((row["known"] for row in rows), default=0),
         results=add("count") if add("known") else None,
         unknown=add("unknown"),
         # Spend on days without a number of results isn't what a result cost.

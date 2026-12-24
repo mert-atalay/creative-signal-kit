@@ -571,7 +571,7 @@ class _Desk:
         self.titles = {
             name: self.called[ad["ad"]] for name, (ad, _) in self.versions.items()
         }
-        self.rule = rule(self.ads, self.settings, quick_look(days))
+        self.rule = rule(self.ads, self.settings, quick_look(self.ads))
 
         self.labelled = any(
             QUESTION in _values(version["labels"])

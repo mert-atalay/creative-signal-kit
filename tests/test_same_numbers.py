@@ -68,7 +68,7 @@ def answers(ads, settings, choice):
     fit = days.fitting(near, kind=kind)
     shown = days.within(fit, first, last) if first else fit
     chosen_days = [first, last] if first else span
-    quick = status.quick_look([key for one in shown for key in one["daily"]])
+    quick = status.quick_look(shown)
     rule = status.rule(shown, settings, quick, some=len(fit) < len(ads))
     missing = days.holes(ads)
     two = days.periods(span, first, last, missing=missing)
@@ -303,6 +303,30 @@ class SameNumbers(Same, TestCase):
             cases += [(account(40 + seed), SETTINGS | {"minimum": "120"}, choice)]
             goal = {"goal": "25", "minimum": "40"}
             cases += [(account(80 + seed), SETTINGS | goal, choice)]
+        self.both(cases)
+
+    def test_days_without_the_column_for_results(self):
+        """Only some days, of all ads or of a few, have the result that counts."""
+        cases = []
+        for seed in range(500, 516):
+            luck, ads = random.Random(seed), account(seed)
+            days = [(START + timedelta(k)).isoformat() for k in range(40)]
+            kept = luck.sample(days, luck.choice([1, 4, 7, 8, 12]))
+            for one in ads[:: luck.choice([1, 2])]:
+                for key, row in one["daily"].items():
+                    if key not in kept:
+                        row.update(leads=None)
+                        row.pop("unknown", None)
+                for version in one["versions"]:
+                    mine = (one["daily"][key] for key in version["on"])
+                    version["sums"] = groups.sums(mine)
+            settings = SETTINGS | luck.choice(
+                [{}, {}, {"goal": "25"}, {"minimum": "9"}]
+            )
+            cases.append((ads, settings, {}))
+            cases.append((ads, settings, dict(first=days[10], last=days[30])))
+        found = [answers(*case) for case in cases]
+        self.assertTrue(any((one["rule"] or {}).get("loaded") for one in found))
         self.both(cases)
 
     def test_chosen_ads(self):

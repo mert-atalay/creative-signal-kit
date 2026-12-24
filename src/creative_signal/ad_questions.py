@@ -14,8 +14,8 @@ from .ad_days import back, between, fitting, holes, kit_names, length, loaded, n
 from .ad_days import only, periods, unsorted, within
 from .ad_groups import PAGES, axes, known, least, percent, share, share_said, sums
 from .ad_groups import total, variety, whole
-from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
-from .ad_status import no_status, verdict, whose
+from .ad_status import blocked, explain, few, money, moved, of, quick_look, rule
+from .ad_status import no_status, started, verdict, whose
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
 from .review import check
 
@@ -112,7 +112,7 @@ class _Answer:
         self.span = [self.first, self.last] if self.first else self.loaded
         self.shown = within(self.fit, *self.span) if self.first else self.fit
         check(self.shown, "No ad ran in these days.")
-        quick = quick_look([day for ad in self.shown for day in ad["daily"]])
+        quick = quick_look(self.shown)
         self.rule = rule(self.shown, settings, quick, some=len(self.fit) < len(ads))
         self.currency = settings.get("currency", "")
         self.counted = (settings.get("result") or {}).get("name")
@@ -338,9 +338,9 @@ class _Answer:
         if not self.rule:
             return self.open_days() or no_status(self.shown)
         if self.rule["quick"]:
-            few = self.rule["quick"]
-            days = "One day is" if few == 1 else f"{few} days are"
-            return f"{days} too short to say. Load or choose more than 7 days."
+            more = "Load or choose more than 7 days"
+            more += " with results." if self.rule["loaded"] else "."
+            return f"{few(self.rule)} too short to say. {more}"
         if self.rule["ads"] == 1 and not self.rule["goal"]:
             return "There is no other ad with results to compare with."
         return ""

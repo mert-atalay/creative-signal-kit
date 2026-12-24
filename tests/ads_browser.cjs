@@ -512,6 +512,36 @@ change("results.csv", results)
       await page.close();
     }
 
+    // Four weeks, but only the last three days have a number of results.
+    {
+      const shop = join(home, "shop-few");
+      execFileSync(python, [join(root, "tests/results_folder.py"), shop + "-ads", "28"], {cwd: root});
+      const sheet = join(shop + "-ads", "results.csv");
+      const [head, ...rows] = (await readFile(sheet, "utf8")).trim().split(/\r?\n/);
+      const day = row => row.match(/\d{4}-\d\d-\d\d/)[0], last = [...new Set(rows.map(day))].sort().slice(-3);
+      const first = rows[0].split(",")[0];
+      await writeFile(sheet, [head, ...rows.filter(row => last.includes(day(row)) || row.startsWith(first + ","))
+        .map(row => last.includes(day(row)) ? row : row.replace(/,[^,]*$/, ","))].join("\n") + "\n");
+      const load = (...words) => kit("--workspace", shop, "load-ads", ...words);
+      load("--confirm", load("--route", "files").confirmation);
+      const page = await browser.newPage({viewport: {width: 1366, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      await page.goto(pathToFileURL(join(shop, "ads/index.html")).href);
+      assert.match(await page.innerText("main"), /Only 3 of 28 days have a number of results\. That’s too short to pick a winner\./);
+      await page.goto(pathToFileURL(join(shop, "ads/board.html")).href);
+      await page.locator(".card").first().waitFor();
+      assert.equal(await page.inputValue("#sort"), "spend");
+      await page.selectOption("#range", "28");
+      await page.selectOption("#sort", "cpl");
+      assert.match(await page.innerText("#quick"), /look at 3 days with a number of results\. That’s too short/);
+      assert.equal(await page.locator(".stamp").count(), 0);
+      // The clicks are there for all four weeks.
+      await page.selectOption("#sort", "ctr");
+      assert.equal(await page.locator("#quick").isVisible(), false);
+      assert.equal(await page.locator(".stamp").count(), 3);
+      await page.close();
+    }
+
     // Two ads left out for their story picture, until a person says it's one idea.
     const ideas = join(home, "ideas");
     execFileSync(python, [join(root, "tests/results_folder.py"), ideas + "-ads", "14", "2"], {cwd: root});

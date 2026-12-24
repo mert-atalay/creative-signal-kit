@@ -130,8 +130,7 @@ def listed(workspace):
     # The first version of an edited ad has the name of the ad. Here they’re apart.
     first = {ad["ad"]: ad["ad"] + "-v1" for ad in ads if len(ad["versions"]) > 1}
     rows = over_time(ads)["rows"]
-    quick = quick_look([day for ad in ads for day in ad["daily"]])
-    groups, now = {}, rule(ads, settings, quick)
+    groups, now = {}, rule(ads, settings, quick_look(ads))
     pages = axes(ads, brand, guide, choices(brand, tax))
     blank = sum(day["spend"] is None for ad in ads for day in ad["daily"].values())
     for page in pages:
@@ -315,7 +314,7 @@ def save_briefs(workspace, files, assistant):
     who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
     check(who, "Give the assistant’s name in plain letters, such as claude.")
     brand, tax, ads, guide, settings = _loaded(workspace)
-    now = rule(ads, settings, quick_look([day for ad in ads for day in ad["daily"]]))
+    now = rule(ads, settings, quick_look(ads))
     new = []
     for file in files:
         check(

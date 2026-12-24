@@ -70,14 +70,14 @@ class CorrectedLink(Studio):
         self.edit("to-fix.csv", change)
         self.load()
 
-    def link(self, link):
+    def link(self, link, on="2026-11-02"):
         def change(rows):
             for row in rows:
                 if of(row, SHELF):
                     row["Link"] = link
 
         self.edit("ads.csv", change)
-        self.load()
+        self.load(on)
 
     def leads_to(self):
         return self.record(SHELF)["versions"][-1]["page"]
@@ -94,9 +94,12 @@ class CorrectedLink(Studio):
         self.assertEqual(self.leads_to(), CLASSES)
 
     def test_a_new_page_in_the_ads_file_counts(self):
+        """From the day after. A file of the same day may be from before the correction."""
         self.correct("https://" + CLASSES)
         self.link("https://harbour.kilnleaf.example/spring")
-        self.assertEqual(self.leads_to(), "harbour.kilnleaf.example/spring")
+        self.assertEqual(self.leads_to(), CLASSES)
+        self.link("https://harbour.kilnleaf.example/summer", "2026-11-03")
+        self.assertEqual(self.leads_to(), "harbour.kilnleaf.example/summer")
 
     def test_an_old_file_does_not_undo_it(self):
         self.link("https://harbour.kilnleaf.example/spring")

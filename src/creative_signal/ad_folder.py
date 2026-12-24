@@ -108,6 +108,7 @@ class Folder:
     result: dict | None = None  # The name of the leads column, and its counting rule.
     leads: bool = False
     digests: dict = field(default_factory=dict)
+    marks: dict = field(default_factory=dict)  # When each file was written.
 
 
 def stop(wrong):
@@ -396,6 +397,7 @@ def _ads(path, media, wrong):
 
 def _fixes(path, media, wrong):
     """The sheet the kit made. It names ads the kit's way, so no ID can be mangled."""
+
     def clean(head, where, row):
         keys = [row[i] for i in where.get("key", []) if i < len(row)]
         if not any(key.startswith(MARKED) for key in keys):
@@ -428,9 +430,7 @@ def _fixes(path, media, wrong):
 
 
 def _results(path, wrong):
-    head, where, records = _records(
-        path, RESULT_COLUMNS, one=True, clean=_marked(path)
-    )
+    head, where, records = _records(path, RESULT_COLUMNS, one=True, clean=_marked(path))
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:
             wrong.append(f"{path.name} has no column for {titles[0]}.")
@@ -519,6 +519,7 @@ def read_folder(folder):
         if tables[name].exists():
             digest = hashlib.sha256(tables[name].read_bytes()).hexdigest()
             found.digests[name] = digest[:16]
+            found.marks[name] = tables[name].stat().st_mtime_ns
     if any(
         _rounded([row["id"] for row in rows]) for rows in (found.ads, found.results)
     ):

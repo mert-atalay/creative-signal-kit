@@ -17,7 +17,7 @@ from .ad_folder import AD_COLUMNS, read_folder
 from .ad_groups import PAGES, READ, choices, known, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day
-from .ad_status import explain, no_status, quick_look, rule
+from .ad_status import WEEK, explain, no_status, quick_look, rule
 from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
 from .assistant_labels import code_of, job, save_labels
@@ -128,8 +128,13 @@ def _names(store, ads):
     )
 
 
-def _board(store, result, brand, tax, cfg, brief, advice, named=None, quick=None):
-    """The board, or a sentence that says why there is none."""
+def _board(
+    store, result, brand, tax, cfg, brief, advice, named=None, quick=None, early=False
+):
+    """The board, or a sentence that says why there is none.
+
+    `early` is if too few days have results, so it doesn't open with what one costs.
+    """
     page, delivery = store.root / "board.html", store.root / "delivery.csv"
     ran = {u["revision_id"]: u for u in (result.batch or {}).get("units", [])}
     spent = {}
@@ -159,6 +164,7 @@ def _board(store, result, brand, tax, cfg, brief, advice, named=None, quick=None
             preferences=reporting(cfg, brief),
             result=named,
             quick=quick,
+            early=early,
             loaded=_names(store, result.ads),
             # Only an existing test history has advice. Don't start one here: that
             # would lock the customer questions before anyone wrote them.
@@ -183,8 +189,13 @@ def _command(workspace):
 
 
 def _quick(state):
-    """The board looks at its own days too."""
-    return quick_look([day for r in state.records.values() for day in r["days"]])
+    return quick_look([dict(daily=r["days"]) for r in state.records.values()])
+
+
+def _on_board(state):
+    """All the days, also without results. The board counts those by itself for a cost."""
+    days = {day for r in state.records.values() for day in r["days"]}
+    return len(days) if len(days) <= WEEK else 0
 
 
 def load(workspace):
@@ -209,8 +220,10 @@ def refresh(workspace, *, advice=None, sheet=None):
             write_current(store.root / name, text)
         else:
             (store.root / name).unlink(missing_ok=True)
-    named, quick = state.settings.get("result"), _quick(state)
-    problem = _board(store, result, brand, tax, cfg, brief, advice, named, quick)
+    named, quick, early = state.settings.get("result"), _on_board(state), _quick(state)
+    problem = _board(
+        store, result, brand, tax, cfg, brief, advice, named, quick, bool(early)
+    )
     guide, covers = plain_guide(), _covers(store, result.ads)
     page = render_ads(
         brand,
@@ -474,7 +487,12 @@ def add_ads(
     named=False,
     none=False,
     same=None,
+    looked=False,
 ):
+    """`looked` keeps the days of these files at once if they say nothing new.
+
+    An older file could undo what they confirm otherwise.
+    """
     brand, tax, *_ = load_workspace(Path(workspace))
     store = Store(workspace)
     today = _today(timezone) if timezone else _here(store.load())
@@ -516,7 +534,11 @@ def add_ads(
         ][:20],
     )
     if not confirm:
-        report["nothing_new"] = _content(store.load()) == _content(state)
+        before = store.load()
+        report["nothing_new"] = _content(before) == _content(state)
+        if looked and report["nothing_new"] and before.records != state.records:
+            store.commit(planned)
+            _again(workspace, advice)
         notes = _checks(planned, result, needs)
         if "apart" in notes and not named:
             notes["apart"] += (
@@ -606,7 +628,8 @@ def _waiting(spend, blank):
 
 def _content(state):
     """What is saved, without the days on which the files were read."""
-    settings = {k: v for k, v in state.settings.items() if k not in ("read", "listed")}
+    files = ("read", "listed", "marks")
+    settings = {k: v for k, v in state.settings.items() if k not in files}
     records = deepcopy(state.records)
     newest = max((day for r in records.values() for day in r["days"]), default="")
     for record in records.values():
@@ -617,13 +640,14 @@ def _content(state):
             record.pop(name, None)
         for version in record["versions"]:
             version["last_seen"] = None
-            for name in ("page_on", "said_on"):
+            for name in ("page_on", "said_on", "looks"):
                 version.pop(name, None)
             version["source"].pop("names", None)
             if not version.get("linked"):  # It says how long a corrected page holds.
                 version["source"].pop("page_on", None)
         for day in record["days"].values():
             day["read_on"] = None
+            day.pop("looks", None)
     return settings, records
 
 
