@@ -45,8 +45,9 @@ const numbers = (() => {
     spend: 0n,
     paid: 0n,
     impressions: 0,
-    seen: 0,
     clicks: 0,
+    seen: 0,
+    drawn: 0,
     known: 0,
     count: 0,
     unknown: 0,
@@ -65,10 +66,12 @@ const numbers = (() => {
       row.blank += day.spend === null;
       row.impressions += day.impressions ?? 0;
       row.unseen += day.impressions === null;
+      row.clicks += day.clicks ?? 0;
+      row.unclicked += day.clicks === null;
       if (day.impressions !== null && day.clicks !== null) {
-        row.seen += day.impressions;
-        row.clicks += day.clicks;
-      } else row.unclicked += 1;
+        row.seen += day.impressions; // The click rate needs both.
+        row.drawn += day.clicks;
+      }
       row.unknown += day.unknown;
       if (day.results !== null) {
         row.known += 1;
@@ -108,7 +111,7 @@ const numbers = (() => {
       unseen: all.unseen, // The same for impressions, and for clicks.
       clicks: all.clicks,
       unclicked: all.unclicked,
-      ctr: all.seen ? all.clicks / all.seen : null,
+      ctr: all.seen ? all.drawn / all.seen : null,
       known: all.known,
       results: all.known ? all.count : null,
       unknown: all.unknown,

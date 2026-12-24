@@ -23,7 +23,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps
 
-from .ad_days import began
+from .ad_days import back, began
 from .ad_folder import PICTURES, stop
 from .ad_groups import labels, sums
 from .contracts import NOT_SORTED, read
@@ -263,6 +263,7 @@ class _Planner:
         self.again = False  # If this ads.csv was read before.
         self.status_on, self.day_only = today, False  # When it says who runs.
         self.corrected_on = today  # When a person filled in to-fix.csv.
+        self.relinked = set()  # The versions whose link that sheet corrects now.
 
     def parts(self, row):
         """The row's pictures. A missing or unreadable one keeps its place."""
@@ -369,24 +370,32 @@ class _Planner:
             known[key] = short
         return known[key]
 
-    def newer(self, record, owner, key, day):
+    def newer(self, record, owner, key, day, have):
         """If a file may say this. One from before the last file that did undoes nothing.
 
-        `owner` is the ad or one of its versions. Older workspaces have no such dates, so
-        there the last file that had the ad counts.
+        `owner` is the ad or one of its versions, and `have` is what it says now. An older
+        file fills what is empty, with its own day. So a file from after that one can
+        still replace it. Older workspaces have no such days. There the last file that
+        had the ad counts.
         """
         said = owner.setdefault("said_on", {})
-        if day < said.get(key, _last_look(record)):
+        if have and day < said.get(key, _last_look(record)):
             return False
         said[key] = day
         return True
 
     def about(self, record, row, day, person=False):
         for key in ("name", "campaign", "adset", "created"):
-            if row[key] and (
-                self.newer(record, record, key, day) or person or not record.get(key)
-            ):
-                record[key] = row[key]
+            have = record.get(key)
+            if not row[key]:
+                continue
+            if person:
+                # The files until that day are from before the person said it.
+                said = record.setdefault("said_on", {})
+                said[key] = max(back(day, -1), said.get(key, _last_look(record)))
+            elif not self.newer(record, record, key, day, have):
+                continue
+            record[key] = row[key]
         record.setdefault("created", "")
 
     def status(self, record, rows, day, person=False):
@@ -450,7 +459,7 @@ class _Planner:
             if not row[key] or (fix and row[key] == version[key]):
                 continue
             no = key == "permission" and row[key] == "restricted"
-            may = self.newer(record, version, key, day) or not version[key]
+            may = self.newer(record, version, key, day, version[key])
             if fix or no or may and key not in version["fixed"]:
                 version[key] = row[key]
             if fix and key not in version["fixed"]:
@@ -473,12 +482,13 @@ class _Planner:
     def _match(self, versions, row, parts):
         return next((v for v in versions if self.same(v, row, parts)), None)
 
-    def _leads(self, version, page, seen_on):
+    def _leads(self, version, page, seen_on, beside=False):
         """Take the page of the ads file. The newest one counts.
 
         Another page of the same site is no new version. A page that a person corrected
-        holds against every page that files showed until that day. One that shows up
-        later counts, unless a newer file has already been here without it.
+        holds against every page that files showed until that day, and against the file
+        `beside` the correction. One that shows up later counts, unless a newer file has
+        already been here without it.
         """
         version.setdefault("page", "")
         if not page:
@@ -486,14 +496,16 @@ class _Planner:
         source, on = version["source"], version.get("page_on") or ""
         # Workspaces from before have no day for the last look at the page itself.
         looked = source.get("page_on") or max(on, version["last_seen"] or "")
+        if not version["page"]:
+            looked = ""  # No file had one. A look without a link is none.
         pages, linked = source.setdefault("pages", []), version.get("linked")
-        newest = seen_on >= max(looked, on)
+        newest = seen_on >= max(looked, on) and not beside
         if not version["page"] or newest and not (linked and page in pages):
             version.update(page=page, page_on=seen_on)
             version.pop("linked", None)
             linked = False
         source["page_on"] = max(looked, seen_on)
-        if page not in pages and (not linked or seen_on <= on):
+        if page not in pages and (beside or not linked or seen_on <= on):
             pages.append(page)
 
     def _correct(self, version, page, day):
@@ -507,7 +519,8 @@ class _Planner:
         for key in WORDS:
             version[key] = version[key] or row[key]
             version["source"][key] = row[key] or version["source"][key]
-        self._leads(version, row["page"], seen)
+        beside = (record["ad"], version["n"]) in self.relinked
+        self._leads(version, row["page"], seen, beside)
         for key in ("names", "format"):
             version["source"][key] = row[key] or version["source"].get(key, row[key])
         version["cards"] = version["cards"] or row["cards"]
@@ -522,7 +535,8 @@ class _Planner:
                 ]
             version["source"]["parts"] = [p and p["sha256"] for p in parts]
         placed = row["single"] or row["others"]
-        if placed and self.newer(record, version, "others", seen):
+        told = "others" in version or "others" in version.get("said_on", {})
+        if placed and self.newer(record, version, "others", seen, told):
             if row["single"]:
                 version.pop("others", None)
             self._place(version, row["others"])
@@ -644,6 +658,7 @@ class _Planner:
         before = [version[key] for key in WORDS] + [version["parts"]]
         if row["page"]:
             self._correct(version, row["page"], self.corrected_on)
+            self.relinked.add((record["ad"], version["n"]))
         for name in WORDS:
             version[name] = row[name] or version[name]
         parts, problems = self.parts(row)
@@ -940,19 +955,20 @@ SUMMED = dict(clicks="outbound_clicks", leads="results")
 def _file_totals(days, rows, leads=False):
     """What the file adds up to, with the zeros a person confirmed.
 
-    A sum of nothing but empty cells is unknown, not 0. That holds for every column.
+    A sum of nothing but empty cells is unknown, not 0. So is one of zeros next to empty
+    cells, because those can hide some. That holds for every column.
     """
     if not rows:
         return {}
     keys, found, empty = (*NUMBERS, *(["leads"] if leads else [])), {}, {}
     for key in keys:
         there = [Decimal(row[key]) for row in rows if row[key] is not None]
-        whole = sum(there) if there else None
-        if key != "spend" and there:
-            whole = int(whole)
-        name = SUMMED.get(key, key)
-        found[name] = format(whole, "f") if key == "spend" and there else whole
+        whole, name = sum(there), SUMMED.get(key, key)
         empty[name] = len(rows) - len(there)
+        if empty[name] and not whole:
+            found[name] = None
+        else:
+            found[name] = format(whole, "f") if key == "spend" else int(whole)
     return dict(
         first_day=min(days),
         last_day=max(days),

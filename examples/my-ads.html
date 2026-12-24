@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-mNPm4qGXb9WBTFfDDDnMwsMn73LM88VXtb0El9xzFNE='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-P5O5dNMCRXnGsEJZywhLWGwtPkdfYzz4PRsbVNiaMwM='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -143,8 +143,9 @@ const numbers = (() => {
     spend: 0n,
     paid: 0n,
     impressions: 0,
-    seen: 0,
     clicks: 0,
+    seen: 0,
+    drawn: 0,
     known: 0,
     count: 0,
     unknown: 0,
@@ -163,10 +164,12 @@ const numbers = (() => {
       row.blank += day.spend === null;
       row.impressions += day.impressions ?? 0;
       row.unseen += day.impressions === null;
+      row.clicks += day.clicks ?? 0;
+      row.unclicked += day.clicks === null;
       if (day.impressions !== null && day.clicks !== null) {
-        row.seen += day.impressions;
-        row.clicks += day.clicks;
-      } else row.unclicked += 1;
+        row.seen += day.impressions; // The click rate needs both.
+        row.drawn += day.clicks;
+      }
       row.unknown += day.unknown;
       if (day.results !== null) {
         row.known += 1;
@@ -206,7 +209,7 @@ const numbers = (() => {
       unseen: all.unseen, // The same for impressions, and for clicks.
       clicks: all.clicks,
       unclicked: all.unclicked,
-      ctr: all.seen ? all.clicks / all.seen : null,
+      ctr: all.seen ? all.drawn / all.seen : null,
       known: all.known,
       results: all.known ? all.count : null,
       unknown: all.unknown,

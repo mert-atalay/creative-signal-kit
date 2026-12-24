@@ -545,6 +545,43 @@ class Preview(Studio):
             "with 0 Class bookings", self.run_kit("load-ads", "--route", "files")["say"]
         )
 
+    def test_zeros_next_to_empty_cells_prove_nothing(self):
+        """“At least 0” says nothing, and after the yes the answer is “not known”."""
+        for key, column in self.COLUMNS.items():
+            with self.subTest(column=key):
+                self.cells(column, "everywhere", "0")
+                self.results(lambda row: row.update({column: ""}), self.WHERE["one_ad"])
+                if key == "impressions":
+                    self.results(lambda row: row.update({"Outbound clicks": ""}))
+                empty = [row[column] for row in self.rows("results.csv")].count("")
+                found = self.look()
+                self.assertIsNone(found[key])
+                self.assertEqual(found[f"unknown_{key}"], empty)
+                say = self.run_kit("load-ads", "--route", "files")["say"]
+                self.assertRegex(say, rf"{self.WORDS[key]}[^,.]* unknown")
+                self.assertNotIn("at least 0", say)
+                self.assertNotIn("at least USD 0", say)
+
+    def test_clicks_count_without_the_impressions_of_that_day(self):
+        """Only the click rate needs both. The clicks themselves are known."""
+        for where, after in (("everywhere", ""), ("after", "2026-10-20")):
+            with self.subTest(where):
+                (self.ads / "results.csv").write_text(self.whole, "utf8")
+                self.results(
+                    lambda row: row.update({"Impressions": ""}),
+                    lambda row: row["Day"] > after,
+                )
+                rows = self.rows("results.csv")
+                clicks = sum(int(row["Outbound clicks"]) for row in rows)
+                self.assertEqual(self.look()["outbound_clicks"], clicks)
+                self.load()
+                total = self.view()["total"]
+                self.assertEqual((total["clicks"], total["unclicked"]), (clicks, 0))
+                both = [row for row in rows if row["Impressions"]]
+                seen = sum(int(row["Impressions"]) for row in both)
+                rate = sum(int(row["Outbound clicks"]) for row in both)
+                self.assertEqual(total["ctr"], rate / seen if seen else None)
+
     def test_checked_zeros_are_zeros_in_the_preview_too(self):
         for column, key in ((BOOKINGS, "results"), ("Outbound clicks",) * 2):
             key = key if key == "results" else "outbound_clicks"

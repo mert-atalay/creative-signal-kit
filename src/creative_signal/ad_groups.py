@@ -165,9 +165,9 @@ def labels(unit, minimum, agreed=None, settled=None):
 def sums(days):
     """What some days add up to, in a form that adds up again without mistakes."""
     row = dict(
-        days=0, spend=Decimal(0), seen=0, clicks=0, known=0, paid=Decimal(0), unknown=0
+        days=0, spend=Decimal(0), seen=0, drawn=0, known=0, paid=Decimal(0), unknown=0
     )
-    row.update(count=0, impressions=0, bare=0, blank=0, unseen=0, unclicked=0)
+    row.update(count=0, impressions=0, clicks=0, bare=0, blank=0, unseen=0, unclicked=0)
     for day in days:
         spend = Decimal(day["spend"] or 0)
         row["days"] += 1
@@ -175,11 +175,11 @@ def sums(days):
         row["blank"] += day["spend"] is None
         row["impressions"] += day["impressions"] or 0
         row["unseen"] += day["impressions"] is None
+        row["clicks"] += day["clicks"] or 0
+        row["unclicked"] += day["clicks"] is None
         if day["impressions"] is not None and day["clicks"] is not None:
-            row["seen"] += day["impressions"]
-            row["clicks"] += day["clicks"]
-        else:
-            row["unclicked"] += 1
+            row["seen"] += day["impressions"]  # The click rate needs both.
+            row["drawn"] += day["clicks"]
         row["unknown"] += bool(day.get("unknown"))
         if day["leads"] is not None:
             row["known"] += 1
@@ -270,7 +270,7 @@ def total(rows):
         unseen=add("unseen"),  # The same for impressions, and for clicks.
         clicks=add("clicks"),
         unclicked=add("unclicked"),
-        ctr=add("clicks") / add("seen") if add("seen") else None,
+        ctr=add("drawn") / add("seen") if add("seen") else None,
         known=add("known"),
         results=add("count") if add("known") else None,
         unknown=add("unknown"),

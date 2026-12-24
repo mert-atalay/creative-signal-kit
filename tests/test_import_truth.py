@@ -125,6 +125,43 @@ class NewerCorrection(Studio):
         self.load("2026-11-05")
         self.assertEqual(self.leads_to(), SPRING)
 
+    def test_it_holds_against_the_file_that_comes_with_it(self):
+        """A new export and a filled in sheet, both in the folder at once."""
+        for before in ("harbour.kilnleaf.example/clay-guide", ""):
+            with self.subTest(before=before):
+                self.setUp()
+                self.bare() if not before else self.link(before)
+                self.load("2026-11-02")
+                self.link(SPRING)
+                self.correct(CLASSES, "2026-11-12")
+                self.assertEqual(self.leads_to(), CLASSES)
+                # The person has already said no to that link, so it stays out later too.
+                self.rename("again")
+                self.load("2026-11-13")
+                self.assertEqual(self.leads_to(), CLASSES)
+                self.link(SUMMER)  # Nobody has seen this one.
+                self.load("2026-11-13")
+                self.assertEqual(self.leads_to(), SUMMER)
+
+    def bare(self):
+        rows = self.rows("ads.csv")
+        self.write(
+            "ads.csv", [row | {"Link": ""} if of(row, SHELF) else row for row in rows]
+        )
+
+    def test_of_two_older_files_the_later_one_counts(self):
+        """The newest file has no link, and the two before it come in any order."""
+        for order in permutations(
+            [("2026-11-26", ""), ("2026-11-11", SUMMER), ("2026-11-13", SPRING)]
+        ):
+            with self.subTest(order):
+                self.setUp()
+                for day, page in order:
+                    self.link(page) if page else self.bare()
+                    self.rename(day)
+                    self.load(day)
+                self.assertEqual(self.leads_to(), SPRING)
+
     def test_a_correction_from_before_the_dates_stays(self):
         self.load("2026-11-02")
         self.correct(CLASSES, "2026-11-10")
@@ -303,6 +340,74 @@ class OlderFile(Studio):
         self.change(Campaign=before["Campaign"])
         self.load("2026-11-11")
         self.assertEqual(self.fact("campaign"), before["Campaign"])
+
+    def test_of_two_older_files_the_later_one_counts(self):
+        """What the newest file leaves empty, in every order of the files."""
+        mug = next(row for row in self.rows("ads.csv") if of(row, MUG))["Files"]
+        names = [*self.rows("ads.csv")[0], "Created", "Other placements"]
+        old = {"Campaign": "Winter", "Goal": "Awareness", "Created": "2026-09-01"}
+        new = {"Campaign": "Spring", "Goal": "Leads", "Created": "2026-10-01"}
+        files = [
+            ("2026-11-26", dict.fromkeys(new, "")),
+            ("2026-11-11", old),
+            ("2026-11-13", new | {"Other placements": mug}),
+        ]
+        for order in permutations(files):
+            with self.subTest([day for day, _ in order]):
+                self.setUp()
+                rows = self.rows("ads.csv")
+                for day, cells in order:
+                    here = [name for name in names if name in {**rows[0], **cells}]
+                    self.write(
+                        "ads.csv",
+                        [
+                            {name: row.get(name, "") for name in here}
+                            | (cells if of(row, SHELF) else {})
+                            for row in rows
+                        ],
+                    )
+                    self.load(day)
+                self.assertEqual(self.fact("campaign"), "Spring")
+                self.assertEqual(self.fact("goal"), "conversion")
+                self.assertEqual(self.fact("created"), "2026-10-01")
+                others = self.record(SHELF)["versions"][-1].get("others", [])
+                self.assertEqual(len(others), 1)
+
+    def test_a_name_from_the_sheet_holds_against_the_file_next_to_it(self):
+        """ads.csv always has a name too. The next newer file says it again."""
+        self.load("2026-11-02")
+
+        def name(rows):
+            for row in rows:
+                if row["Ad"] == f"ad-{SHELF:03d}":
+                    row["Ad name"] = "Tall shelf"
+
+        self.edit("to-fix.csv", name)
+        self.load("2026-11-12")
+        self.assertEqual(self.fact("name"), "Tall shelf")
+        self.change(Campaign="Winter")
+        self.load("2026-11-12")
+        self.assertEqual(self.fact("name"), "Tall shelf")
+        self.change(**{"Ad name": "Shelf two"})
+        self.load("2026-11-13")
+        self.assertEqual(self.fact("name"), "Shelf two")
+
+    def test_a_name_from_the_sheet_holds_when_older_files_come_after_it(self):
+        """The newest file was there first, so the person had seen what it says."""
+        self.load("2026-11-28")
+
+        def name(rows):
+            for row in rows:
+                if row["Ad"] == f"ad-{SHELF:03d}":
+                    row["Ad name"] = "Tall shelf"
+
+        self.edit("to-fix.csv", name)
+        self.load("2026-11-18")
+        self.change(**{"Ad name": "Shelf two"})
+        self.load("2026-11-20")
+        self.assertEqual(self.fact("name"), "Tall shelf")
+        self.load("2026-11-29")
+        self.assertEqual(self.fact("name"), "Shelf two")
 
     def test_a_workspace_from_before_the_dates_keeps_what_it_has(self):
         before = next(row for row in self.rows("ads.csv") if of(row, SHELF))
