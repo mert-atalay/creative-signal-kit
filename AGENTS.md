@@ -68,12 +68,14 @@ Say that it compares their own ads. Don’t promise that Meta will see the ad as
 
 ## Make and verify a change
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Keep real data, tokens, user paths and working databases out of version control, reports and examples. Use fictional tests and mock external providers. Never authorize uploads, ad changes or public deployments through a test.
+Read [the product page](docs/product.md) first. It says what the kit is for and which rules stay true. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, vocabulary, providers and releases. Read [SECURITY.md](SECURITY.md) before you touch data, tokens, uploads or anything people share. Keep real data, tokens, user paths and working databases out of version control, reports and examples. Use fictional tests and mock external providers. Never authorize uploads, ad changes or public deployments through a test.
 
 ```sh
 uv sync --locked --extra design --extra plugin-check
-uv run --locked --extra design --extra plugin-check python -m unittest discover -s tests -v
+uv run --locked --extra design --extra plugin-check python -m unittest discover -s tests -v  # the verify skill has a faster way
 python tools/codex_skills.py --check
 ```
+
+Before you call a change done, follow [the verify skill](.claude/skills/verify/SKILL.md), also in tools that don’t load it by themselves. It names the checks for each kind of change and ends with a short report.
 
 For UI changes run the relevant browser suites at both widths. Review regenerated examples before updating the demo manifest. Check the extracted demo and links. Use [release instructions](docs/publishing.md) for packaging and hosting.

@@ -33,7 +33,7 @@ Use these when the work calls for them. A local comparison needs no provider acc
 - **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md).
 - **Data sources** · [Access checks](connections.md), [warehouse exports](connectors.md), [Meta results](meta.md) and [read-only refresh](meta-refresh.md).
 - **Method and research** · [Diversification](diversification.md), [Meta Andromeda](andromeda.md), [research](research.md), [field notes](field-research.md), [Motion comparison](motion-review.md) and [interface review](ui-audit.md).
-- **Maintainers** · [Contributing](../CONTRIBUTING.md), [demo releases and hosting](publishing.md), [privacy](../SECURITY.md) and [release history](../CHANGELOG.md).
+- **Maintainers** · [The product in one page](product.md), [Contributing](../CONTRIBUTING.md), [demo releases and hosting](publishing.md), [privacy](../SECURITY.md) and [release history](../CHANGELOG.md).
 
 ## In development
 

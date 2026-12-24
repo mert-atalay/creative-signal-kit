@@ -77,6 +77,7 @@ node tests/watch_browser.cjs
 node tests/start_browser.cjs
 node tests/campaign_browser.cjs
 node tests/import_browser.cjs
+node tests/ads_browser.cjs
 node tests/trends_browser.cjs
 node tests/metrics_browser.cjs
 node tests/studio_browser.cjs
