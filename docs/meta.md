@@ -63,7 +63,8 @@ Any token can stop earlier, for example when you change your password or remove 
 - The names, currency and timezone of the ad accounts the token can see
 - Daily spend, impressions and outbound clicks for each ad that ran
 - Which leads, purchases and conversions of your own the account has, and the daily number of [the one you choose](many-ads.md#leads-purchases-and-what-one-costs)
-- Those ads’ words, status, campaign, ad set and pictures
+- Those ads’ words, status, campaign, ad set and pictures, and the day each one was made
+- For videos, how many people watched 3 seconds, and 25%, 50%, 75% and 100% of it
 
 It asks for the last 30 completed days in your account’s timezone. Use `--days` for up to 90. Meta leaves a number out when it’s zero. The kit writes 0 only if the ad’s other days already add up to Meta’s own total for that ad. For leads and purchases, the total of the whole account can prove it too. Otherwise the cell stays empty and you decide.
 

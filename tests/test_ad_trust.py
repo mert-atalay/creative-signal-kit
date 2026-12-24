@@ -5,6 +5,8 @@ import csv
 from PIL import ImageDraw, ImageFont
 
 import ads_folder as made
+from page_numbers import data_of
+from src.creative_signal.ads_data import OPEN
 from src.creative_signal.contracts import read
 from test_many_ads import Command as Base
 
@@ -178,7 +180,8 @@ class Trust(Base):
         self.write([made.ad(1)], made.days(1))
         self.on("2026-10-08")
         self.on("2026-12-20")
-        self.assertIn("7 days can still change", self.page())
+        (ad,) = data_of(self.page())["ads"]
+        self.assertEqual([bool(day[5] & OPEN) for day in ad["days"]], [True] * 7)
 
     def test_nobody_read_a_file_tomorrow(self):
         self.write([made.ad(1)], made.days(1))

@@ -6,9 +6,10 @@ import json
 import os
 import re
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode, urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PIL import Image
 
@@ -22,7 +23,7 @@ MAX_DAYS = 90
 LONGEST = 2000  # The most words of one ad the kit holds, in characters.
 TYPES = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif"}
 AD_FIELDS = (
-    "name,effective_status,campaign{name,objective},adset{name},creative{id,body,title,"
+    "name,effective_status,created_time,campaign{name,objective},adset{name},creative{id,body,title,"
     "call_to_action_type,link_url,image_hash,image_url,video_id,object_story_spec,"
     "asset_feed_spec}"
 )
@@ -31,6 +32,9 @@ DAY_FIELDS = "ad_id,date_start,spend,impressions,outbound_clicks"
 # people who only saw the ad, and it differs from one ad set to the next.
 WINDOW, RULE = "7d_click", "7-day click"
 RESULT_FIELDS = "actions,conversions"
+# How far people watched. Meta calls a 3-second play a video view.
+PLAYS = "video_view"
+FILM_FIELDS = tuple(f"video_p{far}_watched_actions" for far in (25, 50, 75, 100))
 CUSTOM = "offsite_conversion.custom."
 OWN_EVENT = "offsite_conversion.fb_pixel_custom."
 # Types that mean the same thing share a line. The first one Meta gives counts.
@@ -56,7 +60,7 @@ RESULTS = {
 }
 ADS = ("Ad ID", "Ad name", "Campaign", "Ad set", "Status", "Headline", "Post text")
 ADS += ("Button", "Link", "Files", "Other placements", "Card headlines", "Format")
-ADS += ("Goal",)
+ADS += ("Goal", "Created")
 LIMITS = {4, 17, 32, 613, *range(80000, 80015)}
 SAVED = {*TYPES.values(), ".jpeg", ".mp4"}
 SAY = {
@@ -189,7 +193,7 @@ class Reader:
             )
         return found
 
-    def days(self, account, first, last, daily=True, counted=False):
+    def days(self, account, first, last, daily=True, counted=False, films=False):
         """Results for each ad, in smaller pieces if Meta finds it too much."""
         query = dict(
             level="ad",
@@ -200,6 +204,8 @@ class Reader:
         if counted:
             query["fields"] += "," + RESULT_FIELDS
             query["action_attribution_windows"] = json.dumps([WINDOW])
+        if films:
+            query["fields"] = ",".join(("ad_id,date_start,actions", *FILM_FIELDS))
         if daily:
             query["time_increment"] = 1
         try:
@@ -208,8 +214,9 @@ class Reader:
             if not daily or first == last:
                 raise
         middle = first + (last - first) // 2
-        return self.days(account, first, middle, counted=counted) + self.days(
-            account, middle + timedelta(1), last, counted=counted
+        more = dict(counted=counted, films=films)
+        return self.days(account, first, middle, **more) + self.days(
+            account, middle + timedelta(1), last, **more
         )
 
     def total(self, account, first, last):
@@ -640,6 +647,38 @@ def _add_results(reader, account, first, last, rows, kind):
             row["leads"] = 0
 
 
+def _plays(r):
+    """3-second plays, and plays to a quarter, half, three quarters and the end."""
+    views = [e for e in r.get("actions") or [] if e.get("action_type") == PLAYS]
+    found = [views, *(r.get(field) or [] for field in FILM_FIELDS)]
+    return [sum(int(e["value"]) for e in rows) if rows else None for rows in found]
+
+
+def _add_plays(reader, account, first, last, rows, films):
+    """Put how far people watched in the rows of the videos. Empty is only zero with proof."""
+    known = {(row["id"], row["day"]): row for row in rows if row["id"] in films}
+    added, found = Counter(), {}
+    for r in reader.days(account["id"], first, last, films=True):
+        key = str(r["ad_id"]), date.fromisoformat(r["date_start"]).isoformat()
+        if key in known:
+            found[key] = _plays(r)
+            for n, many in enumerate(found[key]):
+                added[key[0], n] += many or 0
+    whole = {}
+    if any(None in found.get(key, [None]) for key in known):
+        try:
+            totals = reader.days(account["id"], first, last, daily=False, films=True)
+        except _TooMuch:
+            totals = []  # Then nothing is proven, and the empty days stay empty.
+        whole = {str(r["ad_id"]): _plays(r) for r in totals}
+    for key, row in known.items():
+        total = whole.get(key[0]) or [None] * 5
+        row["video"] = [
+            0 if many is None and total[n] and total[n] == added[key[0], n] else many
+            for n, many in enumerate(found.get(key) or [None] * 5)
+        ]
+
+
 def _row(r):
     return dict(
         id=str(r["ad_id"]),
@@ -697,6 +736,12 @@ def fetch(reader, account, media, days, today, kind=None):
         if i in found
     ]
     missing = _files(reader, account, media, ads)
+    films, unwatched = {i for i, _, said in ads if said["format"] == "video"}, False
+    if films:
+        try:
+            _add_plays(reader, account, first, last, results, films)
+        except (Refused, KeyError, TypeError, ValueError):
+            unwatched = True  # Everything else is here, so this doesn't stop the load.
     rows, cut = [], []
     for ident, ad, said in ads:
         for key in ("headline", "text"):
@@ -724,6 +769,7 @@ def fetch(reader, account, media, days, today, kind=None):
                         " | ".join(said.get("cards", [])),
                         said["format"],
                         campaign.get("objective") or "",
+                        _made(ad.get("created_time"), account["timezone"]),
                     ),
                 )
             )
@@ -733,11 +779,25 @@ def fetch(reader, account, media, days, today, kind=None):
         results=results,
         missing=missing,
         unread=len(idents) - len(rows),
+        unwatched=unwatched,
         cut=cut,
         unlisted=format(whole - sum(Decimal(r["spend"] or 0) for r in results), "f"),
         first=str(first),
         last=str(last),
     )
+
+
+def _made(text, zone):
+    """The day an ad was made, where the ad account is. Its results count by that day."""
+    try:
+        when = datetime.fromisoformat(str(text))
+    except ValueError:
+        return ""
+    try:
+        when = when.astimezone(ZoneInfo(zone)) if when.tzinfo else when
+    except (ZoneInfoNotFoundError, ValueError):
+        pass  # Then it's the day as Meta wrote it.
+    return when.date().isoformat()
 
 
 def _files(reader, account, media, ads):

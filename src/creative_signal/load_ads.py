@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import ad_import, meta_token
-from .ad_folder import read_folder
+from .ad_folder import FILMS, read_folder
 from .ad_import import add_ads
 from .ad_store import Store, _dump
 from .ads_html import many
@@ -524,19 +524,22 @@ def _api(workspace, folder, days, account, opened, wanted):
     folder.put("ads.csv", ADS, ads, today)
     spend = f"Amount spent ({one['currency']})"
     counted = (f"Results ({named['name']}, {RULE})",) if named else ()
+    films = FILMS if any("video" in row for row in got["results"]) else ()
+    results = []
+    for row in got["results"]:
+        plays = row.pop("video", [None] * len(films))
+        cells = [*row.values(), *plays]
+        results.append(["" if value is None else value for value in cells])
     folder.put(
         "results.csv",
-        ("Ad ID", "Day", spend, "Impressions", "Outbound clicks", *counted),
-        [
-            ["" if value is None else value for value in row.values()]
-            for row in got["results"]
-        ],
+        ("Ad ID", "Day", spend, "Impressions", "Outbound clicks", *counted, *films),
+        results,
         today,
     )
     gap = date.fromisoformat(last) + timedelta(1) if last else None
     before = date.fromisoformat(got["first"]) - timedelta(1)
     folder.source.update(
-        {k: got[k] for k in ("missing", "unread", "cut", "unlisted")},
+        {k: got[k] for k in ("missing", "unread", "unwatched", "cut", "unlisted")},
         kept=folder.kept,
         gap=[str(gap), str(before)] if gap and gap <= before else None,
         loaded=today,
@@ -759,6 +762,11 @@ def _api_notes(folder, results):
         say.append(
             f"Meta gave no words or pictures for {many(source['unread'], 'ad')}. Their"
             " results still count."
+        )
+    if source.get("unwatched"):
+        say.append(
+            "Meta didn’t say how far people watched your videos. Everything else is"
+            " here. The next load asks again."
         )
     if source.get("cut"):
         say.append(

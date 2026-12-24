@@ -3,6 +3,7 @@
 import argparse, json, os
 from pathlib import Path
 from src.creative_signal import __version__
+from src.creative_signal.ad_questions import KINDS, QUESTIONS
 from src.creative_signal.contracts import ROOT, read, schemas, export
 from src.creative_signal.review import review, policy, validate, fingerprint, check
 from src.creative_signal.intake import prepare, bound_media, now, save
@@ -328,6 +329,23 @@ def parser():
         help="Open the private token file for the person to paste into",
     )
     a = actions.add_parser(
+        "ask-ads",
+        description="Answer a question about your ads from their numbers",
+    )
+    a.add_argument(
+        "question",
+        nargs="?",
+        choices=QUESTIONS,
+        metavar="QUESTION",
+        help="One of: " + ", ".join(QUESTIONS) + ". Leave out to see them",
+    )
+    a.add_argument("--days", type=int, metavar="N", help="The last N loaded days")
+    a.add_argument("--from", dest="first", metavar="DATE", help="Such as 2026-10-05")
+    a.add_argument("--to", dest="last", metavar="DATE")
+    a.add_argument("--campaign", metavar="NAME")
+    a.add_argument("--kind", choices=KINDS)
+    a.add_argument("--ad", metavar="NAME", help="For the question ad, such as ad-001")
+    a = actions.add_parser(
         "save-topics",
         description="Add customer questions, audiences and themes to a workspace",
     )
@@ -338,6 +356,13 @@ def parser():
     )
     a.add_argument(
         "amount", help="In the currency of the ads, such as 250, or auto for the rule"
+    )
+    a = actions.add_parser(
+        "good-cost",
+        description="Set what a result may cost for My ads to say it works well",
+    )
+    a.add_argument(
+        "amount", help="In the currency of the ads, such as 40, or auto for the average"
     )
     a = actions.add_parser(
         "save-labels",
@@ -957,12 +982,13 @@ def execute(args):
             attribution=args.attribution,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
-    if cmd == "minimum-spend":
-        from src.creative_signal.ad_import import minimum_spend
+    if cmd in ("minimum-spend", "good-cost"):
+        from src.creative_signal.ad_import import own_amount
 
         check(cfg, "Use --workspace FOLDER.")
-        return minimum_spend(
+        return own_amount(
             args.workspace,
+            "minimum" if cmd == "minimum-spend" else "goal",
             args.amount,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
@@ -984,6 +1010,13 @@ def execute(args):
             remove=args.remove,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
+    if cmd == "ask-ads":
+        from src.creative_signal.ad_questions import ask
+
+        check(cfg, "Use --workspace FOLDER before ask-ads.")
+        chosen = ("days", "first", "last", "campaign", "kind", "ad")
+        given = {key: getattr(args, key) for key in chosen}
+        return ask(args.workspace, args.question, **given)
     if cmd == "next-briefs":
         from src.creative_signal import ad_briefs
 

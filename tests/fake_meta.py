@@ -136,6 +136,9 @@ class FakeMeta:
         self.actions = {}  # A type of result, and how many an ad had on a day.
         self.views, self.unlisted = set(), {}  # Only seen, and of ads not listed.
         self.names = {}  # Custom conversions by their number.
+        # How far people watched a video: five numbers for a day. Then what only the
+        # total holds, and Meta's number for a refusal of just these fields.
+        self.films, self.hidden, self.no_films = {}, 0, None
         self.requests, self.fail = [], {}
         self.headers = {}
 
@@ -170,6 +173,9 @@ class FakeMeta:
             return 200, self.pictures[link.path.strip("/").split(".")[0]]
         assert host == "graph.facebook.com", host
         assert headers.get("Authorization") == "Bearer " + TOKEN
+        if self.no_films and "video_p25" in query.get("fields", ""):
+            error = {"message": "Private words from Meta", "code": self.no_films}
+            return 400, json.dumps({"error": error}).encode()
         path = link.path.split("/", 2)[2]
         if len(query.get("ids", "").split(",")) > self.most:
             error = {"message": "Private words from Meta", "code": 1}
@@ -225,12 +231,14 @@ class FakeMeta:
                         {"action_type": "outbound_click", "value": str(clicks)}
                     ]
                 self.count(row, query, [ident], group)
+                if "video_p25" in query["fields"] and ident in self.films:
+                    self.watch(row, ident, group, "time_increment" in query)
                 rows.append(row)
         return rows
 
     def count(self, row, query, idents, days, more=()):
         """Meta's own total, and beside it the window that was asked for."""
-        if "actions" not in query["fields"]:
+        if "action_attribution_windows" not in query:
             return
         windows = json.loads(query["action_attribution_windows"])
         for kind, many in self.actions.items():
@@ -242,6 +250,15 @@ class FakeMeta:
                     entry |= {window: str(n) for window in windows}
                 field = "conversions" if "_custom." in kind else "actions"
                 row.setdefault(field, []).append(entry)
+
+    def watch(self, row, ident, days, daily):
+        """Like Meta, it leaves a zero out."""
+        far = [f"video_p{n}_watched_actions" for n in (25, 50, 75, 100)]
+        for field, many in zip(["actions", *far], zip(*map(self.films[ident], days))):
+            if n := sum(many) + (0 if daily else self.hidden):
+                entry = {"action_type": "video_view", "value": str(n)}
+                row.setdefault(field, []).insert(0, entry)
+        row.setdefault("actions", []).append({"action_type": "like", "value": "7"})
 
     @staticmethod
     def page(rows, query):

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps
 
+from .ad_days import began
 from .ad_folder import PICTURES, stop
 from .ad_groups import labels, sums
 from .contracts import NOT_SORTED, read
@@ -69,6 +70,7 @@ class Plan(State):
     older: int = 0
     read_on: str = ""
     counted: str = ""  # What the results were before, if they count another thing now.
+    goal: str = ""  # The good cost of what was counted before.
     unsure: dict = field(default_factory=dict)  # Ads with days nobody has a number for.
     earlier: str = ""  # The first of such days before this file starts.
     apart: list = field(default_factory=list)  # Ads to ask about: is it one idea?
@@ -337,6 +339,8 @@ class _Planner:
                 running=None,
                 campaign="",
                 adset="",
+                created="",
+                since="",
                 versions=[],
                 days={},
             )
@@ -362,6 +366,7 @@ class _Planner:
     def about(self, record, row):
         for key in ("name", "campaign", "adset"):
             record[key] = row[key] or record[key]
+        record["created"] = row["created"] or record.get("created", "")
         if row["running"] is not None:
             record["running"] = row["running"]
 
@@ -597,6 +602,8 @@ class _Planner:
             f" is saved, which counts {counted_as(before)}. Export it again.",
         )
         settings["result"] = result
+        if before:  # A goal belongs to the result it was set for.
+            self.plan.goal = settings.pop("goal", "")
         if not result:
             settings.pop("result")
             settings.pop("attribution", None)
@@ -614,8 +621,15 @@ class _Planner:
             "Some results are for days after the day they were read. Check the dates"
             " and --read-on.",
         )
+        start = min((r["day"] for r in rows), default="")
+        earliest = first_loaded(self.plan.records)
+        for record in self.plan.records.values():
+            if record["days"] and not record.get("since"):
+                record["since"] = earliest
         for row in rows:
             record = self.record(row["id"])
+            # The days before a file say nothing about the ads in it.
+            record["since"] = min(record.get("since") or start, start)
             if not record["versions"]:
                 record["versions"].append(_new_version(1, read_on))
             old = record["days"].get(row["day"], {})
@@ -634,6 +648,8 @@ class _Planner:
                 self.plan.older += bool(differs)
                 continue
             self.plan.replaced += bool(differs)
+            if video := watched(row.get("video"), old.get("video")):
+                day["video"] = video
             record["days"][row["day"]] = saved = dict(day, read_on=read_on)
             if saved.get("unknown"):
                 self.uncounted.append(saved)
@@ -644,7 +660,6 @@ class _Planner:
                 total + (saved["leads"] or 0),
                 open_ or bool(saved.get("unknown")),
             )
-        start = min((r["day"] for r in rows), default="")
         for record in self.plan.records.values():
             record["days"] = dict(sorted(record["days"].items()))
             before = [d for d, v in record["days"].items() if v.get("unknown")]
@@ -665,6 +680,17 @@ class _Planner:
                     f"{record['ad']}: Put its versions oldest first, and give each a"
                     " later start date than the one before it."
                 )
+
+
+def watched(new, old):
+    """How far people watched on a day. A file that doesn't say it takes nothing away."""
+    new, old = new or [None] * 5, old or [None] * 5
+    found = [b if a is None else a for a, b in zip(new, old)]
+    return found if set(found) != {None} else None
+
+
+def first_loaded(records):
+    return min((day for r in records.values() for day in r["days"]), default="")
 
 
 def counted_as(result):
@@ -945,6 +971,9 @@ def _format(version):
     parts = version["parts"]
     if len(parts) > 1:
         return "carousel"
+    names = version.get("source", {}).get("names") or []
+    if parts == [None] and names and names[0].lower().endswith((".mp4", ".mov")):
+        return "video"  # Its file is there, but nothing here can read it.
     return "video" if parts and parts[0] and parts[0]["media"] == "video" else "static"
 
 
@@ -1103,6 +1132,7 @@ def built(state, brand, today, *, taxonomy=None):
     """Everything the gallery, the labels and the board need, from the saved ads."""
     ads, units, rows, left_out = [], [], [], Decimal(0)
     records = filled(state.records, brand)
+    earliest = first_loaded(records)
     cutoff = max(
         (d["read_on"] for r in state.records.values() for d in r["days"].values()),
         default=None,
@@ -1138,6 +1168,7 @@ def built(state, brand, today, *, taxonomy=None):
                     gaps=found,
                     mixed=mixed,
                     ready=ready,
+                    on=mine,
                     days=len(mine),
                     sums=sums(days[day] for day in mine),
                     labels=unit
@@ -1191,13 +1222,24 @@ def built(state, brand, today, *, taxonomy=None):
         )
         if lacking:
             left_out += _spend(days.values())
+        film = (
+            latest["parts"][0]
+            if latest["format"] == "video" and latest["parts"]
+            else None
+        )
         ads.append(
             dict(
                 ad=record["ad"],
                 name=record["name"],
                 campaign=record["campaign"],
                 running=record["running"],
+                kind=latest["format"],
+                goal=latest["goal"] if latest["goal"] in GOALS else "",
+                ms=film and film["duration_ms"],
                 daily=days,
+                began=began(
+                    days, record.get("since") or earliest, record.get("created", "")
+                ),
                 versions=versions,
                 ready=latest["ready"],
                 mixed=latest["mixed"],

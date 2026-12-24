@@ -5,8 +5,6 @@ the evidence checks count. A total never calls an ad or a group a winner.
 """
 
 import re
-from collections import Counter
-from datetime import date, timedelta
 from decimal import Decimal
 from difflib import SequenceMatcher
 
@@ -191,17 +189,21 @@ def total(rows):
     rows = list(rows)
     add = lambda key: sum(row[key] for row in rows)
     fair = add("count") and not add("unknown") and not add("bare")
+    paid = sum((row["paid"] for row in rows), Decimal(0))
+    each = paid / add("count") if fair else None
+    small = each and each < Decimal("0.01")  # A click can cost less than a cent.
     return dict(
         days=add("days"),
         spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
         impressions=add("impressions"),
         clicks=add("clicks"),
         ctr=add("clicks") / add("seen") if add("seen") else None,
+        known=add("known"),
         results=add("count") if add("known") else None,
         unknown=add("unknown"),
-        each=format(sum((r["paid"] for r in rows), Decimal(0)) / add("count"), ".2f")
-        if fair
-        else None,
+        # Spend on days without a number of results isn't what a result cost.
+        paid=format(paid, ".6f"),
+        each=format(each, ".6f" if small else ".2f") if fair else None,
     )
 
 
@@ -261,21 +263,31 @@ def _loose(state):
     return "@check" if state == "check" else "@unclear"
 
 
-def _beside(axis, versions, brand, guide):
-    """The labels that the ads of a group have most often besides this one."""
-    found = {}
+def members(ads, axis, value):
+    """The ads that are in one group, with any of their versions."""
+    found = {ad["ad"] for ad, v in _versions(ads) if _group_of(axis, v) == value}
+    return [ad for ad in ads if ad["ad"] in found]
+
+
+def together(ads, axis, value, brand, guide):
+    """The other labels of the ads in one group, each with what those ads did."""
+    rows, found = _sorted(_versions(ads)), {}
+    inside = [version for _, version in rows if _group_of(axis, version) == value]
     for other in PAIRS:
-        if other == axis:
-            continue
-        counts = Counter(
-            value
-            for version in versions
-            if (value := _group_of(other, version)) and not value.startswith("@")
-        )
-        if counts:
+        parts = {}
+        for version in inside if other != axis else ():
+            label = _group_of(other, version) or "@"
+            if not label.startswith("@"):
+                parts.setdefault(label, []).append(version)
+        if parts:
             found[other] = [
-                [naming(other, value, brand, guide)[0], n]
-                for value, n in counts.most_common(3)
+                dict(
+                    total(version["sums"] for version in versions),
+                    value=label,
+                    name=naming(other, label, brand, guide)[0],
+                    ads=[version["name"] for version in versions],
+                )
+                for label, versions in parts.items()
             ]
     return found
 
@@ -298,20 +310,24 @@ def _left(axis, ads, lists, brand, guide):
     ]
 
 
-def _short(rows):
+def _short(rows, ads):
     """Leave out the site if every page is on the same one."""
-    rows = [row for row in rows if not row["value"].startswith("@")]
-    if len({row["value"].partition("/")[0] for row in rows}) == 1:
+    pages = {page_of(version) for _, version in _versions(ads)} - {""}
+    if len({page.partition("/")[0] for page in pages}) == 1:
         for row in rows:
             _, slash, path = row["value"].partition("/")
-            row.update(name=slash + path or "Home page", about=row["value"])
+            if not row["value"].startswith("@"):
+                row.update(name=slash + path or "Home page", about=row["value"])
 
 
-def axes(ads, brand, guide, lists=None):
+def axes(ads, brand, guide, lists=None, every=None):
     """Each page of the menu with its groups, the one with the most spend first.
 
     `lists` holds the choices of this workspace. A field it doesn't have gets no page.
+    `every` holds all loaded ads if `ads` are only some of them. What nobody has tried
+    yet, and how a page is called, doesn't depend on that choice.
     """
+    every = ads if every is None else every
     pages, everything = [], sum((v["sums"]["spend"] for _, v in _versions(ads)), 0)
     for key, title, question in PAGES:
         if lists is not None and key not in lists and key not in READ:
@@ -334,11 +350,10 @@ def axes(ads, brand, guide, lists=None):
                     count=len({ad["ad"] for ad, _ in found}),
                     running=len({ad["ad"] for ad, _ in found if ad["running"]}),
                     share=float(spend / everything) if everything else 0,
-                    **{"with": _beside(key, [v for _, v in found], brand, guide)},
                 )
             )
         if key == "page":
-            _short(rows)
+            _short(rows, every)
         order = list(LOOSE)
         rows.sort(
             key=lambda r: (
@@ -354,7 +369,7 @@ def axes(ads, brand, guide, lists=None):
                 question=question,
                 side=next(s for s, p in SIDES.items() if (key, title, question) in p),
                 groups=rows,
-                left=_left(key, ads, lists or {}, brand, guide),
+                left=_left(key, every, lists or {}, brand, guide),
             )
         )
     return pages
@@ -365,7 +380,8 @@ def _share(rows, everything):
     return float(spend / everything) if everything else 0
 
 
-def _look(version):
+def fingerprint(version):
+    """What an ad's first picture looks like, or which file it is. None without one."""
     part = next((p for p in version["parts"] if p), None)
     return part and (part.get("dhash64") or part["sha256"])
 
@@ -383,7 +399,7 @@ def _alike(rows):
     """Ads with nearly the same first picture, each next to the biggest one like it."""
     families = []
     for row in rows:
-        look = _look(row[1])
+        look = fingerprint(row[1])
         if not look:
             continue
         for family in families:
@@ -580,68 +596,3 @@ def variety(ads, brand, guide):
         open=open_,
         grid=_grid(rows, messages, spent, brand, guide),
     )
-
-
-def _range(ads):
-    days = [day for ad in ads for day in ad["daily"]]
-    return (date.fromisoformat(min(days)), date.fromisoformat(max(days))) if days else 0
-
-
-def over_time(ads):
-    """Each day, or weeks counted back from the last day if there are many."""
-    if not (span := _range(ads)):
-        return dict(by="day", rows=[])
-    first, last = span
-    length = (last - first).days + 1
-    step, rows, end = 1 if length <= 14 else 7, [], last
-    while end >= first:
-        start = max(first, end - timedelta(step - 1))
-        inside = [
-            day
-            for ad in ads
-            for key, day in ad["daily"].items()
-            if start.isoformat() <= key <= end.isoformat()
-        ]
-        rows.append(
-            dict(
-                total([sums(inside)]),
-                first=start.isoformat(),
-                last=end.isoformat(),
-                days=(end - start).days + 1,
-            )
-        )
-        end = start - timedelta(1)
-    return dict(by="day" if step == 1 else "week", rows=rows[::-1])
-
-
-def last_days(ads, count, skip=0):
-    """The first and last of so many days, counted back from the newest one."""
-    last = _range(ads)[1] - timedelta(skip)
-    return [(last - timedelta(count - 1)).isoformat(), last.isoformat()]
-
-
-def changes(ads):
-    """Each ad's last seven days next to the seven before. Empty for a short load."""
-    span = _range(ads)
-    if not span or (span[1] - span[0]).days < 13:
-        return {}
-    middle = (span[1] - timedelta(6)).isoformat()
-    before = (span[1] - timedelta(13)).isoformat()
-    found = {}
-    for ad in ads:
-        spent = lambda start, end: sum(
-            Decimal(day["spend"] or 0)
-            for key, day in ad["daily"].items()
-            if start <= key < end
-        )
-        old, new = spent(before, middle), spent(middle, "9999")
-        started = min(ad["daily"], default="")
-        if not ad["running"]:
-            found[ad["ad"]] = dict(kind="off")
-        elif started > before and not old and new:
-            found[ad["ad"]] = dict(kind="new")
-        elif old:
-            change = float(new / old) - 1
-            kind = "up" if change >= 0.2 else "down" if change <= -0.2 else "steady"
-            found[ad["ad"]] = dict(kind=kind, spend=round(change, 4))
-    return found

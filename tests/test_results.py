@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import ads_folder as made
 import fake_meta as fake
+from page_numbers import view_of
 from src.creative_signal.contracts import read
 from test_load_ads_again import Again
 
@@ -39,6 +40,11 @@ class Results(Again):
     def page(self):
         raw = (self.work / "ads/index.html").read_text(encoding="utf8")
         return raw.split('id="data">', 1)[1].split("</script>", 1)[0]
+
+    def found(self, n):
+        """How many results an ad has on the page, and what one cost."""
+        row = view_of(self.page())["each"][f"ad-{n:03d}"]
+        return row["results"], row["each"]
 
     def board(self):
         text = (self.work / "ads/board.html").read_text(encoding="utf8")
@@ -147,7 +153,7 @@ class Count(Results):
         self.assertEqual({d["leads"] for d in self.record(3)["days"].values()}, {None})
         self.assertIn("Made-up ad 3: 0", " ".join(look["ask"]))
         self.assertEqual((look["ready"], look["needs"]), (3, []))
-        self.assertIn("No number from Meta", self.page())
+        self.assertEqual(self.found(3), (None, None))
 
     def test_a_gap_in_the_days_gives_no_cost(self):
         """Without this, only the days with a lead would count, and look cheap."""
@@ -163,8 +169,9 @@ class Count(Results):
         self.meta.count = odd
         self.save("--result", "Website leads")
         self.assertIn(None, {d["leads"] for d in self.record(1)["days"].values()})
-        self.assertIsNone(json.loads(self.page())["ads"][0]["sum"]["each"])
-        self.assertNotIn(" each", str(json.loads(self.page())["ads"]))
+        self.assertEqual(
+            {r["each"] for r in view_of(self.page())["each"].values()}, {None}
+        )
 
     def test_a_result_after_the_ad_stopped_still_counts(self):
         whole = self.meta.insights
@@ -203,7 +210,8 @@ class Count(Results):
         days = self.record(1)["days"]
         old = {v["leads"] for day, v in days.items() if day < "2026-07-01"}
         self.assertEqual(old, {None})
-        self.assertRegex(self.page(), r"on 90 of 120 days · USD 7\.00 each")
+        row = view_of(self.page())["each"]["ad-001"]
+        self.assertEqual((row["known"], row["days"], row["each"]), (90, 120, "7.00"))
 
     def test_a_choice_after_the_first_load_fills_the_same_days(self):
         self.save("--result", "none", day="2026-10-20")
@@ -216,9 +224,9 @@ class Shown(Results):
     def test_my_ads_shows_the_result_its_cost_and_its_rule(self):
         self.save("--result", "Website leads")
         page = self.page()
-        self.assertIn("30 · USD 10.50 each", page)  # 30 days × 10.50 for 30 leads.
-        self.assertIn("1 · USD 315.00 each", page)
-        self.assertIn("None, so no cost", page)
+        self.assertEqual(self.found(1), (30, "10.50"))  # 30 days × 10.50 for 30 leads.
+        self.assertEqual(self.found(2), (1, "315.00"))
+        self.assertEqual(self.found(3), (0, None))
         self.assertIn("7-day click", page)
         self.assertIn("can still rise", page)
 
@@ -269,7 +277,8 @@ class Folder(Again):
         look = self.go()
         self.assertIn("14 Booked calls (1-day click)", look["say"])
         page = (self.work / "ads/index.html").read_text(encoding="utf8")
-        self.assertIn("14 · USD 5.25 each", page)
+        row = view_of(page)["each"]["ad-001"]
+        self.assertEqual((row["results"], row["each"]), (14, "5.25"))
         with (self.work / "ads/delivery.csv").open() as file:
             row = next(csv.DictReader(file))
         self.assertEqual(
@@ -294,7 +303,8 @@ class Folder(Again):
         self.folder("Leads")
         self.go()
         page = (self.work / "ads/index.html").read_text(encoding="utf8")
-        self.assertIn("14 · USD 5.25 each", page)
+        row = view_of(page)["each"]["ad-001"]
+        self.assertEqual((row["results"], row["each"]), (14, "5.25"))
         self.assertEqual(Decimal("73.50") / 14, Decimal("5.25"))
 
     def test_empty_days_get_a_cost_after_someone_checks_the_totals(self):
@@ -312,11 +322,15 @@ class Folder(Again):
         self.assertIn("--zeros-checked", look["then"])
         page = self.work / "ads/index.html"
         self.load("--confirm", look["confirmation"])
-        self.assertIn("No cost, because days are missing", page.read_text("utf8"))
+        row = view_of(page.read_text("utf8"))["each"]["ad-001"]
+        self.assertEqual((row["results"], row["unknown"], row["each"]), (4, 5, None))
         look = self.load("--zeros-checked")
         self.load("--confirm", look["confirmation"], "--zeros-checked")
-        self.assertIn("4 · USD 18.38 each", page.read_text("utf8"))
-        self.assertIn("None, so no cost", page.read_text("utf8"))
+        rows = view_of(page.read_text("utf8"))["each"]
+        self.assertEqual(
+            (rows["ad-001"]["results"], rows["ad-001"]["each"]), (4, "18.38")
+        )
+        self.assertEqual((rows["ad-002"]["results"], rows["ad-002"]["each"]), (0, None))
 
 
 class Answer(Results):
@@ -398,13 +412,13 @@ class Quick(Again):
         look = self.connector()
         self.assertIn("quick look", " ".join(look["check"]))
         page, board = self.pages()
-        self.assertIn("too short to pick a winner", page)
+        self.assertEqual(view_of(page)["quick"], 7)
         self.assertIn('"quick":7', board)
 
     def test_more_days_are_no_quick_look(self):
         self.connector(8)
         page, board = self.pages()
-        self.assertNotIn("too short to pick a winner", page)
+        self.assertEqual(view_of(page)["quick"], 0)
         self.assertIn('"quick":0', board)
 
     def test_the_steps_for_claude_code_add_sign_in_and_start_again(self):

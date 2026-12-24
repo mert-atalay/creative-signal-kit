@@ -7,6 +7,7 @@ import ads_folder as made
 import test_load_ads as loading
 import test_many_ads as many
 import test_next_briefs as briefs
+from page_numbers import data_of, view_of
 from src.creative_signal.ad_groups import PAGES
 from src.creative_signal.contracts import longer_list, read
 
@@ -124,9 +125,8 @@ class LandingPages(loading.Case):
         look = self.load("--route", "files")
         self.load("--confirm", look["confirmation"])
         text = (self.work / "ads/index.html").read_text(encoding="utf8")
-        data = json.loads(text.split('id="data">', 1)[1].split("</script>", 1)[0])
-        page = next(p for p in data["pages"] if p["key"] == "page")
-        return {g["name"]: g["count"] for g in page["groups"]}, text
+        page = next(p for p in data_of(text)["pages"] if p["key"] == "page")
+        return {g["name"]: len(g["ads"]) for g in page["groups"]}, text
 
     def test_two_pages_of_one_site_are_two_groups(self):
         found, text = self.bring(
@@ -191,14 +191,14 @@ class Status(TestCase):
         self.confirm()
 
     def formats(self):
-        page = next(p for p in self.data()["pages"] if p["key"] == "format")
-        return {g["name"]: g["status"] and g["status"]["name"] for g in page["groups"]}
+        rows = view_of(self.data())["pages"]["format"]
+        return {g["name"]: g["status"] and g["status"]["name"] for g in rows}
 
     def test_each_group_has_a_status_and_the_page_has_the_rule(self):
         self.assertEqual(
             self.formats(), {"Image": "About average", "Carousel": "Costs more"}
         )
-        rule = self.data()["rule"]
+        rule = view_of(self.data())["rule"]
         # 3 ads, 15 days, 10.50 a day, and 75 leads.
         self.assertEqual((rule["average"], rule["minimum"]), ("6.30", "32"))
         self.assertFalse(rule["own"])

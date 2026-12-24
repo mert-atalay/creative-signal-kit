@@ -2,7 +2,7 @@
 const { chromium } = require("playwright");
 const axe = require("axe-core");
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { cp, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
@@ -40,6 +40,16 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
     }
 
+    const table = async name => {
+      const [head, ...lines] = (await readFile(join(folder, name), "utf8")).replace("\ufeff", "").trim().split(/\r?\n/);
+      const cells = line => (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(cell => cell.replace(/,$/, "").replace(/^"|"$/g, ""));
+      const keys = cells(head).map(key => key.toLowerCase());
+      return lines.map(line => Object.fromEntries(cells(line).map((cell, n) => [keys[n], cell])));
+    };
+    const results = (await table("results.csv")).map(row => ({id: row["ad id"], day: row.day, spend: row["amount spent (usd)"],
+      seen: Number(row.impressions), clicks: Number(row["outbound clicks"]),
+      plays: Number(row["3-second video plays"]), half: Number(row["video plays at 50%"])}));
+    const campaigns = Object.fromEntries((await table("ads.csv")).map(row => [row["ad id"], row.campaign]));
     for (const width of [1366, 390]) {
       const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
       const errors = [];
@@ -64,7 +74,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
         const link = menu.getByRole("link", {name, exact: false}).first();
         if (await more.count() && !(await link.isVisible())) await more.click();
         await link.click();
-        if (name !== "Compare two ads") await heading(name);
+        if (name !== "Compare two ads") await heading(name === "Overview" ? "My ads" : name);
       };
 
       // From the start page, one click away.
@@ -139,6 +149,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       await heading("/classes/first-visit");
       await go("What moved");
       assert.match(await main.innerText(), /Spend is growing[^]*First hour[^]*USD 127\.40 → USD 169\.08/);
+      assert.match(await main.innerText(), /The cost changed[^]*(Little|High) spend at a (low|high) cost[^]*From Oct 5 to Nov 1\./);
 
       // All ads: choices, sorting and a search that also reads the post text.
       await go("All ads");
@@ -152,7 +163,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(await main.getByRole("button", {name: /^Needs something/}).getAttribute("aria-pressed"), "true");
       assert.match(await main.innerText(), /Add the picture for card 3\./);
       await choose(/^All/);
-      await page.getByLabel("Find an ad").fill("FINGERPRINT porcelain");
+      await page.getByLabel("Find an ad").fill("FINGERPRINT three");
       assert.equal(await seen(), 1);
       assert.match(await main.innerText(), /1 ad shown/);
       await page.getByLabel("Find an ad").fill("no such words");
@@ -163,6 +174,144 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       const costs = (await main.locator(".ad").allInnerTexts()).map(text => Number(text.match(/Cost per result\s+USD ([\d.]+)/)?.[1])).filter(Boolean);
       assert.deepEqual(costs, [...costs].sort((a, b) => a - b));
 
+      // Days and filters: every number follows. The test adds up the file on its own.
+      const spent = (first, last, ads) => results.filter(row => row.day >= first && row.day <= last && (!ads || ads.includes(row.id)))
+        .reduce((all, row) => all + Math.round(Number(row.spend) * 100), 0) / 100;
+      const dollars = (n, digits) => "USD " + n.toLocaleString("en", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+      const ranIn = (first, last, ads) => new Set(results.filter(row => row.day >= first && row.day <= last && ads.includes(row.id)).map(row => row.id)).size;
+      const oneOf = name => page.getByRole("combobox", {name, exact: true});
+      const pickDays = oneOf("Days"), shown = page.locator("#shown"), openBar = page.getByRole("button", {name: "Days and filters"});
+      const tile = name => main.locator(".stats div", {hasText: name}).first();
+      await go("Overview");
+      assert.equal(await openBar.isVisible(), phone);
+      if (phone) await openBar.click();
+      assert.equal(await shown.innerText(), "All 12 ads · Oct 5 to Nov 1");
+      assert.match(await main.innerText(), /The last 7 days[^]*Oct 26 to Nov 1 next to Oct 19 to Oct 25/);
+      await pickDays.focus();
+      await pickDays.selectOption({label: "Last 7 days"});
+      const last = spent("2026-10-26", "2026-11-01"), before = spent("2026-10-19", "2026-10-25");
+      const change = Math.round((last / before - 1) * 100);
+      assert.match(await tile("Spend").innerText(), new RegExp(`${dollars(last, 0)}\\s+Up ${change}% from ${dollars(before, 0)}`));
+      assert.equal(await shown.innerText(), "All 12 ads · Oct 26 to Nov 1");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "pick-days", "The choice keeps the focus");
+      await check("last 7 days");
+      await go("Top ads");
+      assert.match(await main.locator(".rank").innerText(), /(Up|Down) \d+ places?/);
+      await oneOf("Campaign").selectOption({label: "First class"});
+      const first = Object.entries(campaigns).filter(([, name]) => name === "First class").map(([id]) => id);
+      assert.equal(await main.locator(".rank li").count(), first.length);
+      assert.equal(await shown.innerText(), `${first.length} of 12 ads · Oct 26 to Nov 1`);
+      assert.equal(await menu.locator('a[data-to="ads"] span').textContent(), String(first.length));
+      await go("Campaigns");
+      assert.equal(await main.locator("h2").count(), 1);
+      assert.match(await main.innerText(), new RegExp(`${dollars(spent("2026-10-26", "2026-11-01", first), 2)}[^]*100% of spend`));
+      await go("All ads");
+      await main.locator(".ad").first().click();
+      await main.getByRole("heading", {name: "Results"}).waitFor();
+      assert.match(await main.innerText(), /(Up|Down) \d+% from USD[^]*\d days of results\./);
+      const address = page.url();
+
+      // Own dates: a date someone types isn't lost, and days that aren't loaded don't count.
+      await pickDays.selectOption({label: "Own dates"});
+      await page.getByLabel("From", {exact: true}).fill("2026-10-08");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "pick-first");
+      await page.getByLabel("to", {exact: true}).fill("2026-10-09");
+      assert.equal(await shown.innerText(), `${ranIn("2026-10-08", "2026-10-09", first)} of 12 ads · Oct 8 to Oct 9`);
+      await page.getByLabel("to", {exact: true}).fill("2027-01-09");
+      assert.equal(await shown.innerText(), `${ranIn("2026-10-08", "2026-10-09", first)} of 12 ads · Oct 8 to Oct 9`);
+      await page.getByLabel("to", {exact: true}).fill("2026-10-09");
+      await check("own dates");
+      await go("Overview");
+      assert.match(await tile("Spend").innerText(), new RegExp(dollars(spent("2026-10-08", "2026-10-09", first), 0)));
+      await page.getByLabel("From", {exact: true}).fill("2026-10-05");
+      assert.match(await main.innerText(), /The 5 days before aren’t all loaded, so there is nothing to compare with/);
+      assert.match(await main.innerText(), /This is a quick look at 5 days/);
+      await oneOf("Kind").selectOption({label: "Carousel"});
+      assert.equal(await shown.innerText(), "1 of 12 ads · Oct 5 to Oct 9");
+      await oneOf("Campaign").selectOption({label: "Choose your clay"});
+      await oneOf("Kind").selectOption({label: "Video"});
+      assert.match(await main.innerText(), /No ad ran in these days, or none fits your choice/);
+      await page.goto(address);
+      await main.getByText("This ad didn’t run in these days, or it doesn’t fit your choice.").waitFor();
+      await check("an ad out of view");
+      await main.getByRole("button", {name: "Show everything"}).last().click();
+      assert.equal(await shown.innerText(), "All 12 ads · Oct 5 to Nov 1");
+      assert.equal(await page.evaluate(() => document.activeElement.id), phone ? "bar-button" : "pick-days");
+      assert.match(await main.innerText(), /\d\d days of results/);
+      if (phone) await openBar.click();
+      assert.equal(await pickDays.isVisible(), !phone);
+
+      // New ads: the test finds the first day of each ad in the file on its own.
+      await go("New ads");
+      const starts = {};
+      for (const row of results) if (!(row.id in starts) || row.day < starts[row.id]) starts[row.id] = row.day;
+      const fresh = Object.values(starts).filter(day => day > "2026-10-05");
+      assert.ok(fresh.length >= 4 && fresh.length < 12);
+      const weekly = main.getByRole("region", {name: "New ads per week"}).locator("tbody tr");
+      const perWeek = ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"].map((day, n, all) =>
+        fresh.filter(one => one >= day && (n === 3 || one < all[n + 1])).length);
+      assert.deepEqual((await weekly.allInnerTexts()).map(text => Number(text.split("\t")[1])), perWeek);
+      assert.equal(await main.getByRole("region", {name: "The new ads"}).locator("tbody tr").count(), fresh.length);
+      assert.match(await main.innerText(), new RegExp(`${12 - fresh.length} ads aren’t counted, because they may have run before`));
+      assert.match(await main.innerText(), /Too early to say[^]*Works well/);
+      assert.match(await tile("Average or less").innerText(), /\d+\s+of the \d+ with enough spend/);
+      assert.match(await main.innerText(), /Enough spend is USD \d+\.00\. The last number counts ads whose results cost your average of USD 15\.88 or less\./);
+      if (phone) await openBar.click();
+      await pickDays.selectOption({label: "Last 7 days"});
+      assert.equal(await weekly.count(), 1);
+      assert.equal(await tile("New ads").innerText().then(text => Number(text.match(/\d+/)[0])), perWeek[3]);
+      assert.match(await main.innerText(), /This is a quick look at 7 days/);
+      assert.equal(await main.getByText("Average or less").count(), 0, "Nothing is judged after a week");
+      await check("new ads of a week");
+      await main.getByRole("button", {name: "Show everything"}).click();
+      if (phone) await openBar.click();
+
+      // What to change first. The test works the numbers out from the file on its own.
+      const sum = (id, key) => results.filter(row => row.id === id).reduce((all, row) => all + row[key], 0);
+      const step = name => main.locator(".steps li", {hasText: name});
+      const percent = part => (part * 100).toFixed(part < 0.1 ? 2 : 0) + "%";
+      await page.evaluate(() => { location.hash = "#ad/ad-007"; });
+      await heading("Mug");
+      const mug = "99000000000007";
+      assert.ok((await step("went to your page").innerText()).includes(percent(sum(mug, "clicks") / sum(mug, "seen"))));
+      assert.match(await main.locator(".first").innerText(), /What to change first\s+Weakest step: Result\. People click, and then they don’t go on\. Your other ads lead to the same page/);
+      assert.match(await step("of those who clicked").innerText(), /Lower than usual/);
+      assert.equal(await main.getByText("How far people watched").count(), 0, "A picture has no plays");
+      await main.getByText("How the kit compares").click();
+      await check("what to change first");
+      await page.evaluate(() => { location.hash = "#ad/ad-004"; });
+      await heading("Wheel video");
+      const film = "99000000000004";
+      assert.match(await main.locator(".first").innerText(), /There isn’t enough to compare yet\. It takes 3 other ads of this kind with the same goal, and you have none/);
+      // Only videos of a similar length are compared here, and ffprobe reads the length.
+      const lengthKnown = spawnSync("ffprobe", ["-version"]).status === 0, middle = step("watched to the middle");
+      assert.equal(await middle.count(), lengthKnown ? 1 : 0);
+      if (lengthKnown) assert.ok((await middle.innerText()).includes(percent(sum(film, "half") / sum(film, "plays"))));
+      assert.ok((await step("watched 3 seconds").innerText()).includes(percent(sum(film, "plays") / sum(film, "seen"))));
+      assert.deepEqual(await main.locator(".far dt").allInnerTexts(), ["3 seconds", "A quarter", "Half", "Three quarters", "To the end"]);
+      assert.ok((await main.locator(".far dd").first().innerText()).includes(sum(film, "plays").toLocaleString("en")));
+      const wide = await main.locator(".track i").evaluateAll(all => all.map(bar => bar.offsetWidth));
+      assert.ok(wide[0] > wide[2] && wide[2] > wide[4] && wide[4] > 0);
+      await check("how far people watched");
+
+      // One group in more detail: its parts add up, and only its own new ads count.
+      await page.evaluate(() => { location.hash = "#g/messaging_theme/material_choices"; });
+      await heading("Material choices");
+      const usd = text => Number(text.match(/USD ([\d,.]+)/)[1].replace(/,/g, ""));
+      const looks = main.getByRole("region", {name: "Visual formats in this group"}).locator("tbody tr");
+      const parts = (await looks.allInnerTexts()).map(text => usd(text));
+      assert.equal(parts.length, 2);
+      const ofGroup = usd(await tile("Share of spend").innerText());
+      assert.ok(Math.abs(parts[0] + parts[1] - ofGroup) < 0.011, `${parts} ${ofGroup}`);
+      assert.match(await looks.first().innerText(), /Still scene[^]*(Costs more|Works well|About average)/);
+      for (const line of await looks.allInnerTexts()) assert.equal(/Only 1 ad/.test(line), line.split("\t").at(2).trim() === "1", line);
+      const monthly = main.getByRole("region", {name: "New ads in this group per month"}).locator("tbody tr");
+      const own = ["99000000000006", "99000000000007", "99000000000008", "99000000000009"].filter(id => starts[id] > "2026-10-05");
+      assert.deepEqual((await monthly.allInnerTexts()).map(text => Number(text.split("\t")[1])), [own.length, 0]);
+      await check("one group");
+      await looks.first().getByRole("link").click();
+      await heading("Still scene");
+
       // Unsure labels, the variety check and the briefs a person chooses from.
       await go("Labels");
       assert.match(await main.innerText(), /Hooks: Result first[^]*save-labels --agree hook_tactic=result_first/);
@@ -170,7 +319,49 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(await main.innerText(), /Do they look different\?[^]*Do they say something different\?[^]*How do I choose the clay for my project\?[^]*No ad for this yet[^]*Gift givers/);
       const table = main.getByRole("region", {name: "Who gets which answer"});
       assert.deepEqual(await table.locator("thead th").allInnerTexts(), ["Question", "First time visitors", "Returning makers", "Gift givers"]);
-      assert.match(await table.locator("tbody tr").nth(1).innerText(), /Problem aware[^]*Solution aware 17%[^]*No ad/);
+      assert.match(await table.locator("tbody tr").nth(1).innerText(), /Problem aware[^]*Solution aware 11%[^]*No ad/);
+
+      // Ready questions, with the days a person chose in the command.
+      await go("Overview");
+      const asks = main.getByRole("region", {name: "Ask your ads"});
+      assert.equal(await asks.locator("li").count(), 8);
+      assert.match(await asks.innerText(), /“Which ads should I stop\?”[^]*ask-ads$/);
+      if (await openBar.isVisible() && !await pickDays.isVisible()) await openBar.click();
+      await pickDays.selectOption({label: "Last 7 days"});
+      assert.match(await asks.innerText(), /ask-ads --from 2026-10-26 --to 2026-11-01$/);
+      await oneOf("Campaign").selectOption({label: "First class"});
+      await oneOf("Kind").selectOption({label: "Image"});
+      assert.match(await asks.innerText(), /--to 2026-11-01 --campaign ['"]First class['"] --kind image$/);
+      await oneOf("Campaign").selectOption({label: "All campaigns"});
+      await oneOf("Kind").selectOption({label: "All kinds"});
+      await pickDays.selectOption({label: "All 28 days"});
+      await go("Variety check");
+
+      // An ad that somebody edited is one ad, however many versions it has.
+      assert.match(await main.getByRole("table").filter({hasText: "Step sequence"}).innerText(), /Studio orientation[^]*USD 1,126 · 2 ads/);
+      await go("Themes");
+      await main.getByRole("link", {name: "Studio orientation"}).first().click();
+      assert.match(await main.getByRole("region", {name: "Visual formats in this group"}).innerText(), /Still scene\s+About average\s+2\s+USD 1,126\.00/);
+      await go("Variety check");
+
+      // Which message works with which look: an empty box next to a good one is an idea.
+      const byLook = main.getByRole("region", {name: "Which message works with which look"});
+      const firstPot = byLook.locator("tbody tr", {hasText: "First pot"});
+      assert.match(await firstPot.innerText(), /Works well\s+USD 9\.57\s+USD 593 · 1 ad/);
+      assert.match(await main.locator(".ideas li").first().innerText(), /First pot as [^\n]+\s+1 ad about First pot, made as Step sequence, cost USD 9\.57 per result\./);
+      assert.equal(await main.locator(".ideas li").count(), 5);
+      const against = (await main.locator(".ideas li").allInnerTexts()).map(text => / But \d+ ads? about /.test(text));
+      assert.deepEqual(against, [...against].sort((a, b) => a - b), "What speaks against an idea puts it last");
+      assert.match(await main.innerText(), /keeps the message or the look of an ad that did well and changes the other/);
+      await check("message by look");
+      await byLook.getByRole("link", {name: "Step sequence"}).click();
+      await heading("Step sequence");
+      await go("Headlines");
+      const same = main.getByRole("region", {name: "Same post text"}).locator("tbody tr");
+      assert.equal(await same.count(), 1);
+      assert.match(await same.innerText(), /Stoneware forgives a slow start[^]*About average\s+2\s/);
+      assert.equal(await same.locator(".strip a").count(), 2);
+      await check("same words");
       await go("Labels");
       const text = await main.innerText();
       assert.match(text, /Easy: your AI assistant\s+You use this[^]*Advanced: your own vision agent[^]*save-labels --with hosted/);
@@ -183,8 +374,12 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       await main.locator("article .card").first().click();
       await heading("Vase");
       await go("Briefs");
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["Two hands, one bowl", "Ask the teacher anything", "Your first mug, both ways"]);
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["Two hands, one bowl", "Ask the teacher anything", "Your first pot, before and after"]);
       assert.match(await main.innerText(), /Chosen[^]*Choose brief-002[^]*Dropped[^]*In development/);
+      const lines = await main.locator(".finish").allInnerTexts();
+      assert.equal(lines.length, 3);
+      assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
+      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
 
       // A link to a page that isn’t there, then the board and the way back.
@@ -196,6 +391,59 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(await page.innerText("#caption"), /Campaign Choose your clay|Campaign First class/);
       await page.getByRole("link", {name: "My ads"}).click();
       await heading("My ads");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+
+    // An account with a week that nobody loaded, no word on which ads run, and results
+    // that cost less than a cent.
+    const gaps = join(home, "gaps");
+    await cp(join(root, "examples/many-ads/my-ads"), gaps + "-ads", {recursive: true});
+    execFileSync(python, ["-c", `
+import csv, sys
+from pathlib import Path
+folder = Path(sys.argv[1])
+def change(name, how):
+    with (folder / name).open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    rows = [row for row in rows if how(row) is not False]
+    with (folder / name).open("w", encoding="utf-8", newline="") as file:
+        table = csv.DictWriter(file, list(rows[0]))
+        table.writeheader()
+        table.writerows(rows)
+def results(row):
+    count = "Results (Class bookings, 7-day click)"
+    row[count] = row[count] and str(int(row[count]) * 10000)
+    return not "2026-10-19" <= row["Day"] <= "2026-10-25"
+change("ads.csv", lambda row: row.pop("Status") and None)
+change("results.csv", results)
+`, gaps + "-ads"]);
+    execFileSync(python, [join(root, "kit.py"), "onboard", gaps, "--answers", join(root, "examples/many-ads/studio.json")], {cwd: root});
+    const first = kit("--workspace", gaps, "add-ads", gaps + "-ads");
+    kit("--workspace", gaps, "add-ads", gaps + "-ads", "--confirm", first.confirmation);
+    {
+      const page = await browser.newPage({viewport: {width: 1366, height: 860}, offline: true});
+      const errors = [], main = page.locator("main");
+      page.on("pageerror", error => errors.push(error.message));
+      page.setDefaultTimeout(5000);
+      const open = async (hash, title) => {
+        await page.goto(pathToFileURL(join(gaps, "ads/index.html")).href + hash);
+        await page.locator("h1", {hasText: title}).waitFor();
+        return main.innerText();
+      };
+      const home = await open("#home", "My ads");
+      assert.match(home, /There are no numbers for Oct 19 to Oct 25\. If ads ran then, load those days too\./);
+      assert.match(home, /Running now\s+–\s+Your files don’t say/);
+      assert.match(home, /Cost per result\s+USD 0\.001\d+/);
+      assert.equal(await page.getByRole("combobox", {name: "Running"}).count(), 0);
+      const still = await open("#moved", "What moved");
+      assert.match(still, /There are no numbers for Oct 19 to Oct 25\. If ads ran then, load those days\. Until then, there is nothing to compare with\./);
+      assert.doesNotMatch(still, /14 days or more/);
+      assert.doesNotMatch(await open("#top", "Top ads"), /Not running/);
+      assert.doesNotMatch(await open("#g/format/static", "Image"), /\d running/);
+      await page.getByRole("combobox", {name: "Campaign", exact: true}).selectOption({label: "First class"});
+      await main.getByText("How the kit decides what works well").click();
+      assert.match(await main.locator(".rule").innerText(), /less than the average of these \d ads, USD 0\.00\d+\./);
       assert.deepEqual(errors, []);
       await page.close();
     }

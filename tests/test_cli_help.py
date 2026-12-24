@@ -11,8 +11,8 @@ import kit
 
 CORE = "launch load-ads onboard review board learn tag-batch".split()
 ADVANCED = """
-add-ads analyze apply-design benchmark calibrate campaign-form check-ad consistency context create-ad
-demo doctor embed first-ad first-campaign init inspect labels match minimum-spend
+add-ads analyze apply-design ask-ads benchmark calibrate campaign-form check-ad consistency context create-ad
+demo doctor embed first-ad first-campaign good-cost init inspect labels match minimum-spend
 next-briefs packet pages portfolio prepare report save-labels save-topics schemas status tag validate verify-inventory watch
 watch-form watch-schema write
 """.split()

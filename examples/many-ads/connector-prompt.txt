@@ -4,7 +4,7 @@ First show me which results people had after they clicked, such as website leads
 
 Make a folder called my-ads with these two files and a folder called media.
 
-ads.csv: Ad ID, Ad name, Campaign, Ad set, Status, Headline, Post text, Button, Link, Files, Other placements, Card headlines, Format, Goal
+ads.csv: Ad ID, Ad name, Campaign, Ad set, Status, Headline, Post text, Button, Link, Files, Other placements, Card headlines, Format, Goal, Created
 results.csv: Ad ID, Day, Amount spent (USD), Impressions, Outbound clicks, Results (NAME, 7-day click)
 
 For ads.csv:
@@ -12,6 +12,7 @@ For ads.csv:
 - Button is what the button says, such as Learn more. Write none if the ad has no button, no headline or no link.
 - Format is image, carousel, video or mixed. Use mixed if Meta itself picks which words or pictures go together. Use by placement if the words differ between feed, stories and other places.
 - Goal is the campaign’s objective.
+- Created is the day the ad was made, such as 2026-10-31. Leave it empty if you can’t see it.
 - To get the pictures, take every image hash from each ad’s own creative, also for each carousel card and each placement. The account’s first list of images can leave some out. Then ask for those hashes, and name the field download_url, or you won’t get the full size. Links stop working after a while, so save each file straight away.
 - Save each picture at full size in media, named after the ad ID, such as 123.jpg. For a carousel, use 123-1.jpg, 123-2.jpg and so on, in card order.
 - Write those file names in Files, in card order with | between them. If you can’t save a file, still write its name there, and tell me which ones are missing. For a video, write 123.mp4, and I’ll add the file myself. Never use its still instead.

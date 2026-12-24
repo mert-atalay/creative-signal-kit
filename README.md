@@ -7,16 +7,16 @@ Say “Load my ads” to Claude Code or Codex. Creative Signal Kit puts your ads
 <h2 align="center"><a href="https://mert-atalay.github.io/creative-signal-kit/">Try the live demo →</a></h2>
 <p align="center">Fictional ads and results. No installation, account or API key required.</p>
 
-![My ads for a made-up pottery studio. The menu on the left opens the overview, the message themes, the hooks, one group, the variety check, two new ads that were checked, and the briefs.](docs/walkthrough.gif)
+![My ads for a made-up pottery studio. The menu on the left opens the overview, the message themes, one group, what to change first in one ad, the new ads week by week, which message works with which look, a new ad that was checked, and the briefs.](docs/walkthrough.gif)
 
 | In the menu | What you find there |
 |---|---|
 | **Themes, questions, audiences** | What your ads say and to whom, with the spend, results and cost of each group |
 | **Hooks, headlines, formats** | What makes someone stop, how the ads look, and what you haven’t tried yet |
-| **What moved** | Ads that are new, growing, dropping or stopped, and where cost and spend don’t fit together |
-| **Variety check** | Ads that look or say almost the same, and a table of which questions and audiences have no ad yet |
+| **What moved, new ads** | What changed in the days you choose, and how many of your new ads did well |
+| **Variety check** | Ads that look or say almost the same, and which message works with which look |
 | **Check a new ad** | The closest ads you already have, and if the new one has a new look, a new message, or neither |
-| **Briefs** | Ideas for new ads, each based on ads you ran. Nothing gets made before you choose |
+| **Briefs** | Ideas for new ads, the best reason first, each with how to tell later if it worked. You choose what gets made |
 
 [Open this example yourself](https://mert-atalay.github.io/creative-signal-kit/my-ads.html), or [read how it works](docs/many-ads.md).
 
@@ -74,7 +74,7 @@ Open this project in your assistant or install the plugin. Paste the following i
 
 > Load my ads
 
-After that, say “Label my ads”, and then “Suggest my next briefs”. When you have a new ad, say “Check my new ad”. To look around first, paste this instead.
+After that, say “Label my ads”, and then “Suggest my next briefs”. Ask “Which ads should I stop?” or “What changed?” at any time. When you have a new ad, say “Check my new ad”. To look around first, paste this instead.
 
 > Start Creative Signal Kit with the fictional bag ads. Show me how the decision changes when we count qualified inquiries. Check each campaign separately. Give me one test for the next brief and explain what to hold constant.
 

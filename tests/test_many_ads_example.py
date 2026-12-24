@@ -46,7 +46,6 @@ class Example(TestCase):
         page = (self.workspace / "ads/index.html").read_text(encoding="utf8")
         for words in (
             "Video",
-            "2 of 3 cards",
             "from 2026-10-19 · 13 days",
             "an empty cell",
         ):

@@ -367,7 +367,7 @@ class Keeping(Case):
         self.new()
         self.answer(need="first_visit", angle="objection")
         after = self.data()
-        for key in ("ads", "pages", "variety", "total", "count"):
+        for key in ("ads", "pages", "open"):
             self.assertEqual(before[key], after[key], key)
         now = json.loads((self.workspace / "ads/batch.json").read_text("utf8"))
         self.assertEqual(

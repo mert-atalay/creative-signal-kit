@@ -210,7 +210,6 @@ class Command(TestCase):
         (self.ads / "media/c.png").unlink()
         self.confirm()
         page = self.page()
-        self.assertIn("2 of 3 cards", page)
         self.assertIn("Add the picture for card 3.", page)
         self.assertIn("Add the button, or write none.", page)
         self.assertIn("1 day has an empty cell", page)

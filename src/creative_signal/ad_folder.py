@@ -10,7 +10,7 @@ import io
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,6 +40,7 @@ AD_COLUMNS = {
     "market": ("Market",),
     "goal": ("Goal", "Campaign objective"),
     "layout": ("Layout",),
+    "created": ("Created", "Date created", "Creation date"),
 }
 RESULT_COLUMNS = {
     "id": ("Ad ID",),
@@ -50,7 +51,16 @@ RESULT_COLUMNS = {
     "leads": ("Leads", "Inquiries"),
     "qualified": ("Qualified leads", "Qualified inquiries"),
 }
-OPTIONAL = {"leads", "qualified"}
+# How often a video was watched that far, by Meta's own names for these columns.
+FILMS = (
+    "3-second video plays",
+    "Video plays at 25%",
+    "Video plays at 50%",
+    "Video plays at 75%",
+    "Video plays at 100%",
+)
+RESULT_COLUMNS |= {name: (name,) for name in FILMS}
+OPTIONAL = {"leads", "qualified", *FILMS}
 # The column says which result it holds and how that counts. Meta's own column is just
 # called Results. It can hold another result for each ad, so the kit doesn't take it.
 NAMED = re.compile(r"results \((.+), ([^,]+)\)", re.IGNORECASE)
@@ -185,6 +195,21 @@ def _day(text):
         return None
 
 
+def _made(text):
+    """The day at the front of a date or a time. Anything else says nothing.
+
+    Nobody knows the account's time zone here. A time in UTC can be a day ahead of it, so
+    the earlier day counts. Else an ad that ran before would look new.
+    """
+    try:
+        when = datetime.fromisoformat(text)
+        if when.tzinfo and not when.utcoffset():
+            return (when - timedelta(hours=12)).date().isoformat()
+    except ValueError:
+        pass
+    return _day(text[:10]) or ""
+
+
 def _host(text):
     if _key(text) in ("", "none"):
         return _key(text)
@@ -279,6 +304,7 @@ def _ad(cells, media, wrong):
         market=get("market"),
         goal=GOALS.get(goal, goal),
         layout=get("layout"),
+        created=_made(get("created")),
         **chosen,
     )
 
@@ -386,6 +412,9 @@ def _results(path, wrong):
             row.get("leads") is None or row["qualified"] > row["leads"]
         ):
             said("It has more qualified leads than leads.")
+        video = [row.pop(name, None) for name in FILMS]
+        if set(video) != {None}:
+            row["video"] = video
         results.append(row)
     return results, code and code[1].upper(), totals, result, "leads" in where
 

@@ -20,7 +20,8 @@ from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision
 from .ad_status import explain, quick_look, rule
-from .ads_html import WHY, _name, many, render_ads, todo
+from .ads_data import plain_name
+from .ads_html import WHY, many, render_ads, todo
 from .assistant_labels import job, save_labels
 from .contracts import NOT_SORTED, read
 from .learning import write_current
@@ -106,12 +107,14 @@ def _names(store, ads):
     adsets = {}
     for key, slug in ids["adsets"].items():
         campaign, name = key.split("|", 1)
-        adsets[campaign, slug] = _name(name)
+        adsets[campaign, slug] = plain_name(name)
     return dict(
-        campaigns={slug: _name(name) for name, slug in ids["campaigns"].items()},
+        campaigns={slug: plain_name(name) for name, slug in ids["campaigns"].items()},
         adsets=adsets,
         axes={key: title for key, title, _ in PAGES},
-        titles={v["name"]: _name(ad["name"]) for ad in ads for v in ad["versions"]},
+        titles={
+            v["name"]: plain_name(ad["name"]) for ad in ads for v in ad["versions"]
+        },
         agreed={
             v["name"]: {
                 axis: label["value"]
@@ -219,10 +222,8 @@ def refresh(workspace, *, advice=None, sheet=None):
         left_out=result.left_out,
         command=_command(workspace),
         briefs=ad_briefs.shown(workspace, brand, guide),
-        rule=rule(result.ads, state.settings, quick),
         board=(store.root / "board.html").exists(),
         sheet=bool(store.sheet()) if sheet is None else sheet,
-        quick=quick,
     )
     write_current(store.root / "index.html", page)
     return result, problem
@@ -350,6 +351,11 @@ def _checks(planned, result, needs):
             f"The page now counts {counted_as(named)}. The saved {planned.counted} go"
             " away, because two kinds of results don’t add up. Older days can stay"
             " without a number."
+        )
+    if planned.goal:
+        say["goal"] = (
+            f"Your goal of {planned.goal} was for another result, so it goes away too."
+            " You can set a new one with good-cost."
         )
     unknown = [
         (called(ad), planned.unsure[ad["ad"]])
@@ -978,25 +984,25 @@ def agree(workspace, answers, *, advice=None):
     )
 
 
-def minimum_spend(workspace, amount, *, advice=None):
-    """Keep how much a group has to spend before My ads says how it's doing."""
+def own_amount(workspace, key, amount, *, advice=None):
+    """Keep a person's own amount: enough spend to judge, or a good cost of a result."""
     store = Store(workspace)
     state = store.load()
     check(state.records, "Load your ads first. Then My ads can say how they’re doing.")
     if amount.strip().lower() == "auto":
-        state.settings.pop("minimum", None)
+        state.settings.pop(key, None)
     else:
         try:
             value = Decimal(amount.replace(",", ""))
         except InvalidOperation:
             value = Decimal("nan")
         check(
-            value.is_finite() and 0 < value <= 10**9,
+            value.is_finite() and Decimal("0.01") <= value <= 10**9,
             "Give an amount above 0, such as 250, or auto.",
         )
-        state.settings["minimum"] = format(value.quantize(Decimal("0.01")), "f")
+        state.settings[key] = format(value.quantize(Decimal("0.01")), "f")
         if value == value.to_integral():
-            state.settings["minimum"] = str(int(value))
+            state.settings[key] = str(int(value))
     write_current(store.root / "settings.json", _dump(state.settings))
     problem = _again(workspace, advice)
     ads = built(state, load_workspace(Path(workspace))[0], _here(state)).ads
@@ -1005,6 +1011,7 @@ def minimum_spend(workspace, amount, *, advice=None):
         network=False,
         saved=True,
         minimum=now and now["minimum"],
+        goal=state.settings.get("goal"),
         currency=state.settings.get("currency"),
         rule=explain(now)
         or "There is no status yet, because no result counts or none came.",

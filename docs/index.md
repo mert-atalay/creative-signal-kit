@@ -10,6 +10,7 @@
 | Open the project in Claude Code or Codex | [Agent setup and commands](agent-quickstart.md) |
 | Brief a new ad | [Brand setup](onboarding.md), then `brief.html` in your workspace · [Check the finished ad](first-ad.md#use-a-real-ad) |
 | See all your Meta ads in groups, and brief the next ones | [Load, label and brief](many-ads.md) · [Example page](https://mert-atalay.github.io/creative-signal-kit/my-ads.html) |
+| Ask which ads to stop, what changed, or what to change in an ad | [Ask your ads](many-ads.md#ask-your-ads) · [What to change first](many-ads.md#what-to-change-first) |
 | Check if a new ad is really different, before you publish it | [Check a new ad](many-ads.md#check-a-new-ad) · [Example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new) |
 | Compare ads you already ran | [Two ads](first-campaign.md) · [Many ads](many-ads.md) · [Label them](vision.md#let-an-assistant-label-many-ads) · [Get your results from Meta](meta.md) |
 | Set up or upgrade a local project | [Install and run](commands.md) · [Check this computer](setup.md) · [Upgrade safely](history-upgrades.md) |

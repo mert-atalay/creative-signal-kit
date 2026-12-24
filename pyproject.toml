@@ -1,6 +1,6 @@
 [project]
 name = "creative-signal-kit"
-version = "1.5.0"
+version = "1.6.0"
 description = "Groups your Meta ads by what they say and how they look, and helps you brief the next ones."
 requires-python = ">=3.11"
 readme = "README.md"

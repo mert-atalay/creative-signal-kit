@@ -1,6 +1,6 @@
 # Creative Signal Kit
 
-**Using the kit with your own brand, ads, or results?** Read [the assistant guide](docs/assistant-guide.md) first. Follow that workflow for marketing requests, including the fictional tour. The exceptions are “Load my ads”, “Label my ads”, “Suggest my next briefs” and “Check my new ad”, right below, which need no reading first. Use this page for code changes.
+**Using the kit with your own brand, ads, or results?** Read [the assistant guide](docs/assistant-guide.md) first. Follow that workflow for marketing requests, including the fictional tour. The exceptions are “Load my ads”, “Label my ads”, “Ask my ads”, “Suggest my next briefs” and “Check my new ad”, right below, which need no reading first. Use this page for code changes.
 
 ## “Load my ads”
 
@@ -31,11 +31,21 @@ Labels put the ads in groups, such as themes, hooks and audiences. Use the works
 6. If they say how much a group has to spend before you judge it, run `minimum-spend AMOUNT`.
 7. If some labels wait for a person, ask only about the first few rows, with the pictures. Customer questions and audiences come first, and the rest can wait on the page Labels. One answer counts for every ad in the row. Run `--agree` only after a yes.
 
+## “Ask my ads”
+
+For any question about how the loaded ads are doing, such as “Which ads should I stop?”, “What changed?” or “What should I change in the mug ad?”.
+
+1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME` or `--kind video` if they asked about a part.
+2. Start with `say`. Then name the ads or groups that matter, with their numbers as they are. `all` has the totals. **Don’t add up, average or guess a number yourself.** If you need another one, run the command with another choice. If no question gives it, say that the kit doesn’t work it out.
+3. Say which days it is about, and pass on what `notes` and `rules` say. The command only reads. It changes nothing in the workspace or in Meta.
+
+If their ads aren’t loaded yet, start with “Load my ads”.
+
 ## “Suggest my next briefs”
 
-1. Run `next-briefs`. It lists the groups with their status, what moved, what looks or sounds alike, what has no ad yet, and the rules for a brief.
-2. Write three to five briefs and save them with `--briefs FILE --assistant NAME`. If the kit refuses one, change the idea. Don’t only change the words.
-3. Tell the person each idea in one sentence and ask which ones they want. Then run `--choose` and `--drop`.
+1. Run `next-briefs`. It lists the groups with their status, ideas next to what works well, weak steps, what moved, what looks or sounds alike, what has no ad yet, and the rules for a brief. If the reply gets cut off, read the file it names in `whole_list`.
+2. Write three to five briefs and save them with `--briefs FILE --assistant NAME`. Say honestly in `evidence` what speaks for each one. If the kit refuses one, change the idea. Don’t only change the words.
+3. Tell the person each idea in one sentence, with what speaks for it and when it counts as good, and ask which ones they want. Then run `--choose` and `--drop`.
 
 **Don’t make a picture, a template or a finished ad here.** Do that only when someone has chosen a brief and asks for it. Making pictures is in development.
 

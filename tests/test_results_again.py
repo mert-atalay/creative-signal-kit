@@ -63,7 +63,7 @@ class Counting(Results):
         self.assertIn("Made-up ad 3: 0", again["then"])
         self.confirm(self.ask("--zeros-checked"))
         self.assertEqual({*self.leads(3)}, {0})
-        self.assertIn("None, so no cost", self.page())
+        self.assertEqual(self.found(3), (0, None))
 
     def test_two_kinds_of_empty_numbers_need_one_yes_for_both(self):
         self.meta.unlisted = {WEBSITE: 4}

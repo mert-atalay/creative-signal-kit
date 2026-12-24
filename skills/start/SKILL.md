@@ -21,6 +21,8 @@ Put the questions under `ask` in one short message. Add `--confirm` only after t
 
 **“Check my new ad”?** Follow [these steps](../../AGENTS.md#check-my-new-ad) with `check-ad`. It compares an ad they haven’t published yet with the ones they loaded. Don’t promise how Meta will see it.
 
+**A question about their loaded ads,** such as “Which ads should I stop?” or “What changed?”? Follow [these steps](../../AGENTS.md#ask-my-ads) with `ask-ads`. The kit works out every number. Don’t add any up yourself.
+
 **“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Ask once how they want to label: with you, or with their own vision agent. Briefs come first, and the person chooses. Don’t make a picture or a template unless they ask for one after that.
 
 **New brand?** Ask this first and wait for the answer.

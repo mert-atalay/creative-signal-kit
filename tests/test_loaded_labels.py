@@ -27,7 +27,7 @@ class Loaded(TestCase):
 
     def group(self, title, name):
         page = next(p for p in self.data()["pages"] if p["title"] == title)
-        return next((g for g in page["groups"] if g["name"] == name), None)
+        return next((g["ads"] for g in page["groups"] if g["name"] == name), None)
 
 
 class Unsure(Loaded):
@@ -39,11 +39,11 @@ class Unsure(Loaded):
         done = self.run_kit("save-labels", "--agree", "angle=comparison")
         self.assertEqual(done["agreed"], {"angle=comparison": ["ad-001", "ad-002"]})
         self.assertEqual(done["ask"], [])
-        self.assertEqual(self.group("Reasons to care", "Comparison")["count"], 2)
+        self.assertEqual(len(self.group("Reasons to care", "Comparison")), 2)
         self.assertEqual(self.data()["check"], [])
         # It stays when the same ads come in again.
         self.confirm()
-        self.assertEqual(self.group("Reasons to care", "Comparison")["count"], 2)
+        self.assertEqual(len(self.group("Reasons to care", "Comparison")), 2)
 
     def test_the_assistant_gets_one_question_per_label(self):
         job = self.run_kit("save-labels", "--with", "assistant")
@@ -126,7 +126,7 @@ class Agent(Loaded):
         group = self.group(
             "Customer questions", "How do I choose the clay for my project?"
         )
-        self.assertEqual(group and group["count"], 3)
+        self.assertEqual(len(group or []), 3)
         with self.assertRaisesRegex(ValueError, "No ad can go to the agent"):
             self.run_agent()
 

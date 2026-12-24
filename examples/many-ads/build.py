@@ -19,8 +19,9 @@ START = date(2026, 10, 5)
 DAYS = 28
 HEAD = ("Ad ID", "Ad name", "Campaign", "Ad set", "Status", "Headline", "Post text")
 HEAD += ("Button", "Link", "Files", "Card headlines", "Permission", "Question", "Goal")
-HEAD += ("Version start date",)
+HEAD += ("Version start date", "Created")
 BOOKED = "Results (Class bookings, 7-day click)"
+PLAYS = ("3-second video plays", *(f"Video plays at {n}%" for n in (25, 50, 75, 100)))
 FIRST, CLAYS = "First class", "Choose your clay"
 # Name, campaign, headline, post text, button, files, card headlines
 ADS = [
@@ -128,7 +129,7 @@ ADS = [
         "Three pots",
         CLAYS,
         "Three pots, three clays.",
-        "The same shape in stoneware, earthenware and porcelain.",
+        "Stoneware forgives a slow start. Porcelain shows every fingerprint.",
         "Explore classes",
         ["pots-1", "pots-2", "pots-3"],
         "Stoneware | Earthenware | Porcelain",
@@ -143,6 +144,8 @@ PAGES = {
     "studio": ("Seat", "Vase", "Test tiles"),
     "clay-guide": ("Two clays", "Shelf", "Three pots"),
 }
+# These start later, on this day of the 28. The others ran long before.
+LATER = {"Two clays": 8, "Vase": 10, "Test tiles": 15, "Bowl": 17, "Seat": 25}
 LEADS_TO = {name: page for page, names in PAGES.items() for name in names}
 
 
@@ -253,7 +256,7 @@ def video(path):
         for n in range(12):
             draw_one("wheel", n % 10).resize((432, 540)).save(f"{folder}/{n:02d}.png")
         subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-framerate", "4", "-i", f"{folder}/%02d.png",
+            ["ffmpeg", "-y", "-v", "error", "-framerate", "1", "-i", f"{folder}/%02d.png",
              "-pix_fmt", "yuv420p", "-c:v", "libx264", "-map_metadata", "-1", str(path)],
             check=True,
         )  # fmt: skip
@@ -266,15 +269,34 @@ def rows():
         end = ["yes", question, "Traffic"]
         names = " | ".join(f if "." in f else f + ".png" for f in files)
         link = f"https://harbour.kilnleaf.example/{LEADS_TO[name]}"
-        yield [*base, headline, text, button, link, names, cards, *end, ""]
+        made = START + timedelta(LATER.get(name, -40) - 1)
+        yield [*base, headline, text, button, link, names, cards, *end, "", made]
         if name == "Door":  # Edited while it ran, so it has a second row.
             new = "The red door is ours."
             changed = (START + timedelta(14)).isoformat()
-            yield [*base, new, text, button, link, "door-new.png", cards, *end, changed]
+            yield [
+                *base,
+                new,
+                text,
+                button,
+                link,
+                "door-new.png",
+                cards,
+                *end,
+                changed,
+                made,
+            ]
+
+
+def watched(seen, luck):
+    """3-second plays, and plays to a quarter, half, three quarters and the end."""
+    plays = round(seen * luck.uniform(0.22, 0.31))
+    far = [round(plays * luck.uniform(*part)) for part in ((0.9, 1.05), (0.42, 0.52))]
+    return [plays, *far, round(far[1] * 0.66), round(far[1] * 0.41)]
 
 
 def results():
-    luck, later = random.Random(12), random.Random(5)
+    luck, later, films = random.Random(12), random.Random(5), random.Random(8)
     for n in range(1, len(ADS) + 1):
         rate = luck.uniform(0.006, 0.017)
         booked = later.uniform(0.02, 0.09)
@@ -286,7 +308,10 @@ def results():
             shown = "" if (n, day) == (11, 8) else clicks
             when = (START + timedelta(day)).isoformat()
             classes = sum(later.random() < booked for _ in range(clicks))
-            yield [f"99000000000{n:03d}", when, spend, seen, shown, classes]
+            if day < LATER.get(ADS[n - 1][0], 0):
+                continue  # Not started yet.
+            far = watched(seen, films) if ADS[n - 1][0] == "Wheel video" else [""] * 5
+            yield [f"99000000000{n:03d}", when, spend, seen, shown, classes, *far]
 
 
 def main():
@@ -299,11 +324,16 @@ def main():
     fresh.mkdir(exist_ok=True)
     for name in NEW:
         draw_one(name).quantize(16).save(fresh / f"{name}.png", optimize=True)
-    video(media / "wheel.mp4")
+    video(media / "wheel.mp4")  # Twelve seconds, one picture each.
+    write()
+
+
+def write():
+    """The two files with words and numbers."""
     results_head = ("Ad ID", "Day", "Amount spent (USD)", "Impressions")
     tables = {
         "ads": (HEAD, rows()),
-        "results": ((*results_head, "Outbound clicks", BOOKED), results()),
+        "results": ((*results_head, "Outbound clicks", BOOKED, *PLAYS), results()),
     }
     for name, (head, lines) in tables.items():
         with (HERE / f"{name}.csv").open("w", encoding="utf8", newline="") as file:

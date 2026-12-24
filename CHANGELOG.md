@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0 · 2026-12-23
+
+- **Choose the days and the ads on every page.** [One bar](docs/many-ads.md#choose-the-days-and-the-ads) picks the last 7, 14 or 30 days or your own dates, a campaign, a kind, or only running ads. All numbers follow, and the days before stand next to them.
+- **Ask your ads.** Say “Which ads should I stop?” or “What changed?”. [The new command `ask-ads`](docs/many-ads.md#ask-your-ads) works out the answer, so your assistant doesn’t add up a table by itself.
+- **What to change first.** Each ad’s page follows people from the first seconds to the result and [names the weakest step](docs/many-ads.md#what-to-change-first), next to your own ads of the same goal and kind. For videos it shows how far people watched. The video numbers are tested with simulated replies, not on a real ad account.
+- **New ads** counts [the ads you started](docs/many-ads.md#new-ads), week by week, how many got enough spend to judge, and how many of those cost your average or less per result. `good-cost` sets what a result may cost you. Then that counts instead.
+- **More about each group.** A group’s page splits its ads by their other labels and counts the ones you started each month.
+- **Which message works with which look.** The [Variety check](docs/many-ads.md#variety-check) puts your themes next to your visual formats. An empty box next to one that works becomes an idea, with what speaks for it and against it.
+- **The same words.** The Headlines page adds up ads that share a headline or a post text.
+- **What moved** also lists ads whose cost per result went up or down by 20% or more.
+- **Briefs have a finish line.** [Each one says](docs/many-ads.md#briefs) which number it should move, when to look, what is good, and what to change first if it fails. The best reason comes first, and a brief names what works for you, with its cost. Briefs you saved before stay as they are.
+- **Fixed:** an ad or a group could be called **Costs more** although its cost was fine. The rule also counted spend on days without a number of results. The cost next to it was right.
+- **Fixed:** days that nobody loaded counted as days without spend. So ads looked stopped or new after a gap. The page now names the missing days and doesn’t compare across them.
+- **Fixed:** in files without a Status column, no ad looked like it was running. Now the page says that your files don’t tell.
+- **Fixed:** a cost of less than a cent showed as 0.00.
+- **Fixed:** an ad that somebody edited showed its picture twice in some lists.
+- **Fixed:** an ad whose spend grew by exactly 20% was missing from What moved, though the guide says it’s listed.
+
 ## 1.5.0 · 2026-12-23
 
 - **Check a new ad before you publish it.** Say “Check my new ad” and give your assistant the picture and the words. My ads shows [the closest ads you already have](docs/many-ads.md#check-a-new-ad) and says if the new one is almost the same ad, a new look, a new message or a new idea. `check-ad` is the command. It compares your own ads. It isn’t a score from Meta, and it can’t promise how Meta will see the ad. [Open the example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new).

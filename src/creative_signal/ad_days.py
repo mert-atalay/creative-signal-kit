@@ -1,0 +1,150 @@
+"""The days and ads someone looks at, the days right before them, and what changed.
+
+ads_numbers.js does the same for the page. tests/test_same_numbers.py compares the two.
+"""
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+from .ad_groups import sums, total
+
+LESS, MORE = Decimal("0.8"), Decimal("1.2")  # 20% is a difference worth a word.
+HOLE = 3  # So many days without a row from any ad. A weekend off is shorter.
+RESTED = 28  # An ad can wait this many days between the day it's made and its first.
+
+
+def loaded(ads):
+    """The first and last day with results of any ad, or None."""
+    days = [day for ad in ads for day in ad["daily"]]
+    return [min(days), max(days)] if days else None
+
+
+def holes(ads):
+    """Days in between that nobody loaded, as first and last day of each gap.
+
+    Nobody can tell them from days when no ad ran. Either way, they can't be compared.
+    """
+    there = sorted({date.fromisoformat(day) for ad in ads for day in ad["daily"]})
+    return [
+        [(one + timedelta(1)).isoformat(), (other - timedelta(1)).isoformat()]
+        for one, other in zip(there, there[1:])
+        if (other - one).days > HOLE
+    ]
+
+
+def length(span):
+    """How many days there are from the first to the last."""
+    first, last = map(date.fromisoformat, span)
+    return (last - first).days + 1
+
+
+def back(day, count):
+    """The day so many days earlier."""
+    return (date.fromisoformat(day) - timedelta(count)).isoformat()
+
+
+def fitting(ads, *, campaign=None, kind=None, running=None):
+    """The ads that fit every answer. An answer nobody gave leaves nothing out."""
+    return [
+        ad
+        for ad in ads
+        if campaign in (None, ad["campaign"])
+        and kind in (None, ad["versions"][-1]["format"])
+        and running in (None, ad["running"])
+    ]
+
+
+def did_run(day):
+    """If people saw the ad that day. An empty cell can hide that they did."""
+    if day["spend"] is None or day["impressions"] is None:
+        return True
+    return bool(Decimal(day["spend"]) or day["impressions"])
+
+
+def began(daily, since, created=""):
+    """The first day of a new ad, or None if it may have run before the loaded days.
+
+    `since` is the first day of the files that had this ad. If it ran that day already,
+    only the day it was made can tell that it's new.
+    """
+    first = next((key for key in sorted(daily) if did_run(daily[key])), None)
+    if not first or (created and created >= since):
+        return first
+    # An ad made long before it ran was most likely switched on again.
+    again = created and back(first, RESTED) > created
+    return first if first > since and not again else None
+
+
+def within(ads, first, last):
+    """The ads that ran from the first to the last day, with only those days."""
+    found = []
+    for ad in ads:
+        daily = {key: day for key, day in ad["daily"].items() if first <= key <= last}
+        if not any(map(did_run, daily.values())):
+            continue
+        versions = []
+        for version in ad["versions"]:
+            on = [key for key in version["on"] if key in daily]
+            row = dict(version, on=on, days=len(on), sums=sums(daily[k] for k in on))
+            versions.append(row)
+        # On the day of a change nobody knows which one ran. Then the newest stands in.
+        ran = [v for v in versions if any(did_run(daily[key]) for key in v["on"])]
+        found.append(dict(ad, daily=daily, versions=ran or versions[-1:]))
+    return found
+
+
+def periods(span, first=None, last=None, *, missing=()):
+    """The chosen days and as many right before them, or None if those aren't loaded.
+
+    Without a choice, it's the last seven days and the seven before them. `missing`
+    holds the days in between that aren't there, from holes.
+    """
+    if not span:
+        return None
+    last = last or span[1]
+    first = first or back(last, 6)
+    before = [back(first, length([first, last])), back(first, 1)]
+    if before[0] < span[0] or any(a <= last and b >= before[0] for a, b in missing):
+        return None
+    return [[first, last], before]
+
+
+def over_time(ads, span=None):
+    """Each day, or weeks counted back from the last day if there are many."""
+    if not (span := span or loaded(ads)):
+        return dict(by="day", rows=[])
+    step, rows, end = 1 if length(span) <= 14 else 7, [], span[1]
+    while end >= span[0]:
+        start = max(span[0], back(end, step - 1))
+        inside = [
+            day for ad in ads for key, day in ad["daily"].items() if start <= key <= end
+        ]
+        row = dict(first=start, last=end, days=length([start, end]))
+        rows.append(total([sums(inside)]) | row)
+        end = back(start, 1)
+    return dict(by="day" if step == 1 else "week", rows=rows[::-1])
+
+
+def between(ad, first, last):
+    """What an ad did from the first to the last day, on one line."""
+    return total([sums(d for key, d in ad["daily"].items() if first <= key <= last)])
+
+
+def changes(ads, two):
+    """How each ad's spend moved from the days before to the chosen ones."""
+    found = {}
+    for ad in ads if two else ():
+        spend = {k: Decimal(d["spend"] or 0) for k, d in ad["daily"].items()}
+        new, old = (
+            sum(value for key, value in spend.items() if first <= key <= last)
+            for first, last in two
+        )
+        if ad["running"] is False:  # Without a status, nobody knows.
+            found[ad["ad"]] = dict(kind="off")
+        elif new and ad["began"] and ad["began"] >= two[0][0]:
+            found[ad["ad"]] = dict(kind="new")
+        elif old:
+            kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
+            change = float((new / old - 1).quantize(Decimal("0.0001")))
+            found[ad["ad"]] = dict(kind=kind or "steady", spend=change)
+    return found

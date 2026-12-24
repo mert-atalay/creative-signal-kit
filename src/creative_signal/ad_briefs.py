@@ -9,9 +9,15 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .ad_groups import FORMATS, axes, choices, naming, over_time, variety
+from .ad_days import holes, loaded, over_time, periods
+from .ad_ideas import by_look
+from .ad_groups import FORMATS, axes, choices, naming, variety
 from .ad_status import explain, moved, quick_look, rule
+from .ad_store import _dump
 from .ad_status import of as status
+from .ad_steps import STEPS, steps
+from .ads_data import many
+from .brief_finish import EVIDENCE, faults, line, order, works
 from .contracts import NOT_SORTED, read, vocab
 from .review import check
 
@@ -32,7 +38,7 @@ CHOSEN = {
 KNOWS = {"knows": "awareness_cue"}
 REASON = ("question", "audience", "angle")
 LOOK = ("picture_type", "visual_format", "format")
-WORDS = {"title": 80, "message": 300, "show": 600, "why": 600}
+WORDS = {"title": 80, "message": 300, "show": 600, "why": 600, "if_it_fails": 300}
 LISTS = {"based_on": 20, "check": 10}
 SHAPE = dict(
     briefs=[
@@ -51,6 +57,9 @@ SHAPE = dict(
             why="What in the ads that ran led to this",
             based_on=["ad-001"],
             check=["A fact somebody has to confirm before the ad is made"],
+            evidence="an id from choices",
+            judge_by="an id from choices",
+            if_it_fails="The one thing to change first, and what stays",
         )
     ]
 )
@@ -59,6 +68,16 @@ RULES = (
     " audience or angle. If a reason already works for them, show it in another way.",
     "Start from groups, moved, who_and_what and no_ad_yet. Say in why what you saw"
     " there, with the numbers.",
+    "Go by what speaks for an idea, the best reason first, and say which it is in"
+    " evidence. own_result: an ad or a group they have works well, and this shows it in"
+    " another way, as under ideas. own_gap: no ad does this yet. research: their"
+    " customers say so, in reviews, calls or a survey. competitor: another brand does"
+    " it, which says little about what works. For the last two, say in why where it"
+    " comes from. The kit refuses own_result if the numbers don’t show it.",
+    "Choose in judge_by the one number the idea should move: result, click, or for a"
+    " video also stop or watch. If weak_steps names a step of an ad it’s based on, take"
+    " that one. The kit adds when to judge and what is good. Don’t write numbers for"
+    " that yourself.",
     "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
     " try every hook or format.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
@@ -87,7 +106,9 @@ def _choices(brand, tax):
         for field, axis in (CHOSEN | KNOWS).items()
         if axis in lists
     }
-    return dict(found, format=list(FORMATS))
+    return dict(
+        found, format=list(FORMATS), evidence=list(EVIDENCE), judge_by=list(STEPS)
+    )
 
 
 def _loaded(workspace):
@@ -130,15 +151,35 @@ def listed(workspace):
     if "knows" in allowed:
         shape = dict(briefs=[SHAPE["briefs"][0] | {"knows": "an id from choices"}])
     period = [rows[0]["first"], rows[-1]["last"]] if rows else None
+    from .learning import write_current
     from .load_ads import _kit
+    from .pages import shown as where
 
-    return dict(
+    path = Path(workspace) / "ads/to-brief.json"
+    unlabelled = _unlabelled(ads)
+    # What to do comes first. A long reply can get cut off at the end.
+    job = dict(
+        whole_list=f"If this reply is cut off, all of it is in {where(path)}.",
+        next="Write the briefs to a JSON file in the shape under write. Then run "
+        + _kit(workspace, "next-briefs --briefs FILE --assistant NAME")
+        + ".",
+        write=shape,
+        rules=list(RULES),
+        choices=allowed,
+        **(dict(notes=[unlabelled]) if unlabelled else {}),
         network=False,
         saved=False,
         period=period,
         currency=settings.get("currency"),
         counted=(settings.get("result") or {}).get("name"),
-        groups=groups,
+        status_rule=explain(now),
+        ideas=by_look(ads, now, brand, guide)["ideas"],
+        weak_steps=_weak(ads),
+        questions={k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
+        briefs=[
+            {k: b[k] for k in ("id", "status", "title", *REASON, *LOOK)}
+            for b in saved(workspace)
+        ],
         almost_the_same=dict(
             ads=found["ads"],
             different_pictures=found["pictures"],
@@ -154,20 +195,30 @@ def listed(workspace):
             if page["left"]
         },
         who_and_what=found["grid"],
-        moved=moved(ads, now)["lists"],
-        status_rule=explain(now),
-        briefs=[
-            {k: b[k] for k in ("id", "status", "title", *REASON, *LOOK)}
-            for b in saved(workspace)
-        ],
-        choices=allowed,
-        questions={k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
-        rules=list(RULES),
-        write=shape,
-        next="Write the briefs to a JSON file in the shape under write. Then run "
-        + _kit(workspace, "next-briefs --briefs FILE --assistant NAME")
-        + ".",
+        moved=moved(ads, now, periods(loaded(ads), missing=holes(ads)))["lists"],
+        groups=groups,
     )
+    write_current(path, _dump(job))
+    return job
+
+
+def _unlabelled(ads):
+    """Which ads a brief could copy without anybody noticing."""
+    names = [ad["ad"] for ad in ads if not ad["versions"][-1]["labels"]]
+    if not names:
+        return ""
+    some = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if names[5:] else "")
+    have = "has" if len(names) == 1 else "have"
+    return (
+        f"{many(len(names), 'ad')} {have} no labels: {some}. The kit can’t see if a"
+        " brief says and shows the same as one of them. So look yourself."
+    )
+
+
+def _weak(ads):
+    """Ads with a step that is clearly weaker than usual, so a brief can mend it."""
+    found = [dict(ad=ad["ad"], step=steps(ads, ad["ad"])["first"]) for ad in ads]
+    return [row for row in found if row["step"]]
 
 
 def _faults(brief, choices, names, forbidden):
@@ -200,6 +251,7 @@ def _faults(brief, choices, names, forbidden):
             if not rows or unknown:
                 said.append(
                     f"Name the ads it’s based on. There is no {', '.join(unknown)}."
+                    f" Use names such as {min(names)}."
                     if unknown
                     else "Name at least one ad it’s based on."
                 )
@@ -249,7 +301,8 @@ def save_briefs(workspace, files, assistant):
 
     who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
     check(who, "Give the assistant’s name in plain letters, such as claude.")
-    brand, tax, ads, _, _ = _loaded(workspace)
+    brand, tax, ads, guide, settings = _loaded(workspace)
+    now = rule(ads, settings, quick_look([day for ad in ads for day in ad["daily"]]))
     new = []
     for file in files:
         check(
@@ -269,16 +322,24 @@ def save_briefs(workspace, files, assistant):
             ideas[idea(brief)] = brief["id"]
     for place, brief in enumerate(new, 1):
         said = _faults(brief, choices, names, brand["forbidden_terms"])
-        if not said:
+        if said and isinstance(brief, dict):  # Say all that's wrong at once.
+            said += faults(brief, ads, now, brand, guide)
+        elif not said:
             brief["kind"], same = _kind(brief, ran)
             twin = ideas.setdefault(idea(brief), f"Brief {place}")
             if same:
                 said = [
                     f"It gives the same reason in the same look as {same}. Change the"
-                    " question, the audience or the angle, or show it in another way."
+                    " question, the audience or the angle. Or show it in another way:"
+                    " change picture_type, visual_format or format."
                 ]
             elif twin != f"Brief {place}":
                 said = [f"{twin} has the same reason and look. Keep one of them."]
+            said += faults(brief, ads, now, brand, guide)
+            if not said:
+                brief["finish"] = line(brief, ads, now)
+                if proof := works(brief, ads, now, brand, guide):
+                    brief["finish"]["works"] = proof
         wrong += [f"Brief {place}: {text}" for text in said]
     if wrong:
         raise ValueError(
@@ -299,15 +360,15 @@ def save_briefs(workspace, files, assistant):
         saved=True,
         added=[brief["id"] for brief in added],
         page=str(Path(workspace) / "ads/index.html"),
+        **(dict(notes=[unlabelled]) if (unlabelled := _unlabelled(ads)) else {}),
         then="Open the page and go to Briefs. Tell the person each idea in one"
         " sentence, and ask which ones they want. Then run "
-        + _kit(workspace, "next-briefs --choose brief-001")
+        + _kit(workspace, f"next-briefs --choose {added[0]['id']}")
         + " with the ones they said, and --drop for the ones they don’t want.",
     )
 
 
 def _write(workspace, briefs):
-    from .ad_store import _dump
     from .learning import write_current
 
     write_current(_path(workspace), _dump(dict(briefs=briefs)))
@@ -339,7 +400,8 @@ def mark(workspace, chosen=(), dropped=()):
         dropped=of("dropped"),
         waiting=of("suggested"),
         then="The chosen briefs are on the page under Briefs, ready for whoever makes"
-        " the ad. If the person asks, write the headline and post text from a chosen"
+        " the ad. Each one says when to judge the ad and what is good then. If the"
+        " person asks, write the headline and post text from a chosen"
         " brief. Making the picture with AI is in development. docs/create-ad.md says"
         " what can be tried."
         if chosen
@@ -356,6 +418,7 @@ def shown(workspace, brand, guide):
             for field, axis in (CHOSEN | KNOWS).items()
             if field in brief
         }
+        if "evidence" in brief:  # A brief from before version 1.6.0 has none.
+            names["evidence"] = EVIDENCE[brief["evidence"]]
         rows.append({**brief, "names": names})
-    order = {"chosen": 0, "suggested": 1, "dropped": 2}
-    return sorted(rows, key=lambda brief: order[brief["status"]])
+    return sorted(rows, key=order)

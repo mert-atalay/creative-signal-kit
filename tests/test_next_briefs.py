@@ -21,6 +21,9 @@ BRIEF = dict(
     why="Every ad so far is about choosing clay.",
     based_on=["ad-001"],
     check=["Is there a coat hook at the door?"],
+    evidence="own_gap",
+    judge_by="click",
+    if_it_fails="Keep the four cards and start with the wheel.",
 )
 OLD = dict(
     need="choose_clay",
@@ -111,6 +114,53 @@ class Briefs(TestCase):
         self.assertNotIn(made.ad_id(1), json.dumps(job))
         self.assertIn("Don’t make a picture", " ".join(job["rules"]))
 
+    def test_the_rules_come_first_and_all_of_it_is_in_a_file(self):
+        """An assistant may only see the start of a long reply."""
+        self.tag()
+        job = self.run_kit("next-briefs")
+        self.assertEqual(list(job)[:4], ["whole_list", "next", "write", "rules"])
+        self.assertEqual(list(job)[-1], "groups")
+        path = self.workspace / "ads/to-brief.json"
+        self.assertIn("to-brief.json", job["whole_list"])
+        saved = json.loads(path.read_text("utf8"))
+        self.assertEqual(saved["groups"], job["groups"])
+        self.assertFalse((self.workspace / "ads/briefs.json").exists())
+
+    def test_all_that_is_wrong_is_said_at_once(self):
+        self.tag()
+        half = self.brief(judge_by="stop", evidence="own_result")
+        del half["if_it_fails"]
+        said = self.refused(half)
+        for words in ("Add if_it_fails", "Only a video", "no ad can work well"):
+            self.assertIn(words, said)
+
+    def test_it_names_the_briefs_that_were_just_added(self):
+        self.tag()
+        self.save(self.brief())
+        done = self.save(self.brief(angle="objection", title="Mess is fine"))
+        self.assertIn("--choose brief-002", done["then"])
+
+    def test_a_name_from_ads_manager_is_no_id(self):
+        self.tag()
+        self.assertIn(
+            "such as ad-001", self.refused(self.brief(based_on=["The mug ad"]))
+        )
+
+    def test_ads_without_labels_are_named(self):
+        """The kit can't see that a brief copies one of them."""
+        self.tag()
+        self.assertNotIn("notes", self.run_kit("next-briefs"))
+        path = self.home / "my-ads"
+        made.write(
+            path,
+            [made.ad(1), made.ad(2), made.ad(3)],
+            made.days(1) + made.days(2) + made.days(3),
+        )
+        self.confirm()
+        (note,) = self.run_kit("next-briefs")["notes"]
+        self.assertIn("ad-003", note)
+        self.assertIn("ad-003", self.save(self.brief())["notes"][0])
+
     def test_a_saved_brief_waits_for_the_person(self):
         self.tag()
         done = self.save(self.brief())
@@ -121,6 +171,85 @@ class Briefs(TestCase):
         self.assertEqual(saved["briefs"][0]["kind"], "new_reason")
         page = self.page()
         self.assertIn("The first five minutes", page)
+
+    def test_the_finish_line_is_set_before_the_ad_runs(self):
+        self.tag()
+        self.save(self.brief())
+        path = self.workspace / "ads/briefs.json"
+        (brief,) = json.loads(path.read_text("utf8"))["briefs"]
+        self.assertEqual(brief["finish"]["measure"], "Click rate")
+        self.assertIn("At least 8 days", brief["finish"]["after"])
+        # Newer results change the averages, but never this line.
+        made.write(
+            self.ads, [made.ad(1), made.ad(2)], made.days(1, spend="99") + made.days(2)
+        )
+        self.confirm()
+        (after,) = json.loads(path.read_text("utf8"))["briefs"]
+        self.assertEqual(after["finish"], brief["finish"])
+        self.assertIn(brief["finish"]["good"], self.page())
+
+    def test_the_kit_checks_what_speaks_for_an_idea(self):
+        self.tag()
+        said = self.refused(self.brief(evidence="own_result", judge_by="watch"))
+        self.assertIn("Only a video", said)
+        self.assertIn("no ad can work well", said)
+        self.assertIn("own_gap, research, competitor", said)
+        self.assertIn("evidence", self.refused(self.brief(evidence="a feeling")))
+
+    def with_results(self, *skip):
+        """Two ads, 14 days each. The first one costs far less per result."""
+        rows = [[*row, 4] for row in made.days(1, 14)]
+        rows += [[*row, 1] for row in made.days(2, 14, spend="20.00")]
+        for row in rows[-7:]:
+            row[2] = "30.00"  # The second one spends more in the last week.
+        rows = [row for row in rows if row[1] not in skip]
+        head = (*made.RESULTS, "Results (Website leads, 7-day click)")
+        made.table(self.ads / "results.csv", head, rows)
+        self.confirm()
+
+    def test_the_brief_keeps_what_works(self):
+        self.with_results()
+        self.tag()
+        self.save(self.brief(evidence="own_result", judge_by="result"))
+        path = self.workspace / "ads/briefs.json"
+        (brief,) = json.loads(path.read_text("utf8"))["briefs"]
+        self.assertRegex(brief["finish"]["works"], r"ad 1: USD \d\.\d\d per result\.$")
+        self.assertIn(brief["finish"]["works"], self.page())
+
+    def test_what_moved_needs_all_days(self):
+        titles = lambda: [row["title"] for row in self.run_kit("next-briefs")["moved"]]
+        self.with_results("2026-10-08", "2026-10-09", "2026-10-10")
+        self.tag()
+        self.assertNotIn("The cost changed", titles())
+        self.with_results()
+        self.assertIn("The cost changed", titles())
+
+    def test_a_brief_from_an_older_version_stays(self):
+        self.tag()
+        self.save(self.brief())
+        path = self.workspace / "ads/briefs.json"
+        saved = json.loads(path.read_text("utf8"))
+        for key in ("evidence", "judge_by", "if_it_fails", "finish"):
+            del saved["briefs"][0][key]
+        path.write_text(json.dumps(saved), encoding="utf8")
+        done = self.run_kit("next-briefs", "--choose", "brief-001")
+        self.assertEqual(done["chosen"], ["brief-001"])
+        self.assertIn("The first five minutes", self.page())
+        self.assertEqual(self.run_kit("next-briefs")["briefs"][0]["id"], "brief-001")
+
+    def test_the_list_helps_to_find_good_reasons(self):
+        self.tag()
+        job = self.run_kit("next-briefs")
+        self.assertEqual(
+            list(job["choices"]["evidence"]),
+            ["own_result", "own_gap", "research", "competitor"],
+        )
+        self.assertEqual(
+            job["choices"]["judge_by"], ["stop", "watch", "click", "result"]
+        )
+        self.assertEqual(job["ideas"], [])
+        self.assertEqual(job["weak_steps"], [])
+        self.assertIn("if_it_fails", job["write"]["briefs"][0])
 
     def test_the_person_chooses_and_drops(self):
         self.tag()
@@ -148,6 +277,7 @@ class Briefs(TestCase):
         said = self.refused(same)
         self.assertIn("ad-001", said)
         self.assertIn("same reason", said)
+        self.assertIn("picture_type, visual_format or format", said)
         # Shown in another way it's a new look for a reason that ran before.
         self.save({**same, "picture_type": "product_demo", "format": "video"})
         saved = json.loads((self.workspace / "ads/briefs.json").read_text("utf8"))

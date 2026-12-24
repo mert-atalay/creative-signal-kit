@@ -15,7 +15,10 @@
       "show": "Two people at one wheel, seen from the side. Both have clay up to the wrists. The finished bowl stands in front, with a gift tag around it.",
       "why": "No ad speaks to people who look for a present. “First hour” shows the wheel to someone who wants to try it. This shows it to someone who pays for it.",
       "based_on": ["ad-003"],
-      "check": ["Does the studio sell a class as a gift?", "Can they take a bowl home, and when?"]
+      "check": ["Does the studio sell a class as a gift?", "Can they take a bowl home, and when?"],
+      "evidence": "own_gap",
+      "judge_by": "click",
+      "if_it_fails": "Keep the picture and change the headline. Say first that it’s a present, and then what is in it."
     },
     {
       "title": "Ask the teacher anything",
@@ -30,26 +33,32 @@
       "format": "video",
       "message": "Eight seats, so your question gets an answer.",
       "show": "A student looks into the camera and asks why their pots crack. The teacher comes into the picture, takes the pot and shows the spot. No music, only their voices.",
-      "why": "One ad, “Seat”, says that classes are small. It got 8% of the spend and speaks to beginners. Nobody has shown it to people who took a class before.",
+      "why": "One ad, “Seat”, says that classes are small. It speaks to beginners. In the studio’s reviews, people who come back thank the teacher for the time more than for anything else.",
       "based_on": ["ad-005"],
-      "check": ["Is a student happy to be filmed?", "Are there still eight seats in every class?"]
+      "check": ["Is a student happy to be filmed?", "Are there still eight seats in every class?"],
+      "evidence": "research",
+      "judge_by": "stop",
+      "if_it_fails": "Keep the question and the answer. Start with the crack in the pot, not with the face."
     },
     {
-      "title": "Your first mug, both ways",
-      "question": "choose_clay",
+      "title": "Your first pot, before and after",
+      "question": "first_visit",
       "audience": "first_time_visitors",
-      "knows": "problem",
-      "theme": "material_choices",
-      "angle": "comparison",
-      "hook": "problem",
-      "picture_type": "graphic",
+      "knows": "situation",
+      "theme": "first_pot",
+      "angle": "aspiration",
+      "hook": "comparison",
+      "picture_type": "photo",
       "visual_format": "side_by_side",
-      "format": "carousel",
-      "message": "Start with the clay that forgives you.",
-      "show": "Card 1: a mug that lost its handle. Card 2: the same mug in stoneware, still whole. Card 3: the two clays next to each other, with one word under each.",
-      "why": "“Two clays” compares clays for people who know them already, and it got the most money. Beginners have the same choice and no ad that compares.",
-      "based_on": ["ad-006", "ad-007"],
-      "check": ["Does the teacher agree that stoneware is easier for a first mug?"]
+      "format": "static",
+      "message": "An hour ago, this was a lump of clay.",
+      "show": "Left: a wet lump on the wheel. Right: the same clay as a small bowl, in the hands of the person who made it. The same table and the same light in both.",
+      "why": "The first pot works well in steps: a booking from “First hour” cost USD 9.57, and the average is USD 15.88. No ad shows it side by side yet.",
+      "based_on": ["ad-003"],
+      "check": ["Can a beginner really make this bowl in one hour?", "Does the person in the picture agree to be shown?"],
+      "evidence": "own_result",
+      "judge_by": "result",
+      "if_it_fails": "Keep the two pictures and change the words first. If that doesn’t help, show the bowl after it came out of the kiln."
     }
   ]
 }

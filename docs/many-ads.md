@@ -9,6 +9,8 @@ Say these four things to your assistant, in this order:
 3. “Suggest my next briefs”
 4. “Check my new ad”, before you publish one
 
+In between, [ask your ads](#ask-your-ads) anything, such as “Which ads should I stop?”.
+
 [Open a finished example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html) with 12 ads of a made-up pottery studio.
 
 ## Load your Meta ads
@@ -86,7 +88,8 @@ Open **My ads** from your workspace’s start page. The menu on the left has the
 
 | Part | Pages | What they answer |
 |---|---|---|
-| **Your ads** | Top ads, What moved, All ads, Campaigns, Week by week | Which ads got the spend, and what came of it? You can sort, filter and search. |
+| **Overview** | The first page | How are your ads doing, and what’s the next step? |
+| **Your ads** | Top ads, What moved, New ads, All ads, Campaigns, Over time | Which ads got the spend, what came of it, and what changed? You can sort and search. |
 | **What they say** | Themes, Customer questions, Audiences, Reasons to care, Offers, Proof | What are your ads about, and who are they for? |
 | **How they look** | Hooks, Headlines, Picture types, Visual formats, Image or video, Season | What makes someone stop, and how is the ad made? |
 | **More** | What people know, Story, Who speaks, On the screen, Landing pages | How much does the ad expect people to know, who tells it, and where does it lead? |
@@ -95,33 +98,77 @@ Open **My ads** from your workspace’s start page. The menu on the left has the
 
 Each group shows how many ads it has, its share of your spend, its results and what one cost. Choose a group to see its ads, and an ad to see why it has a label. At the end of a page, **Not tried yet** lists what none of your ads does, with a sentence for each. You don’t have to try them all.
 
+A group’s own page also splits its ads by hook, visual format, theme and audience, each with its cost, so you see what goes well with it. Below that, it counts the ads you started in this group, month by month.
+
 **A lower cost in a group is a hint, not proof.** Its ads ran in different places and at different times. A group with one ad says so.
 
 **Landing pages** are the web addresses your ads lead to. The kit doesn’t save what comes after a `?` or `#`, because that part can follow a person. Ads you loaded with an earlier version show only the site until you load them again.
 
+### Choose the days and the ads
+
+Every page with numbers has the same bar at the top. Choose the last 7, 14 or 30 days or your own dates, one campaign, one kind of ad, or only the ads that are running. All the numbers and answers on the page follow. **Show everything** goes back.
+
+When you choose days, the overview puts them next to the same number of days before. If those aren’t all loaded, it says so and compares nothing. The same goes for a gap of three days or more in between, and the page names the missing days. If no ad ran then, that’s fine. A week or less gets no answer about what works, unless you set [your own amount](#what-works-well).
+
+Your choice stays in the page while it’s open. It changes nothing in your workspace or in Meta.
+
 ### What works well
 
-Each group gets one of four answers. They compare what a result cost with the average of all your ads.
+Each group gets one of four answers. They compare what a result cost with the average of the ads you see. That’s all your ads, or the ones you [chose](#choose-the-days-and-the-ads). The page says which.
 
 | Answer | When |
 |---|---|
 | **Works well** | A result cost at least 20% less |
 | **About average** | A result cost within 20% of it |
 | **Costs more** | A result cost at least 20% more, or none came |
-| **Too early to say** | The group spent too little, a number is missing, or you have a week or less |
+| **Too early to say** | The group spent too little, a number is missing, there is no other ad to compare with, or you have a week or less |
 
-“Too little” is less than what five results cost you on average. You can choose the amount yourself. Tell your assistant “A group needs to spend 250 before you judge it”, or run:
+“Too little” is less than what five results cost on average. Spend on days without a number of results doesn’t count. You can choose the amount yourself. Tell your assistant “A group needs to spend 250 before you judge it”, or run:
 
 ```sh
 python kit.py --workspace private/my-brand minimum-spend 250
 python kit.py --workspace private/my-brand minimum-spend auto
 ```
 
-The second one goes back to the rule. If you set an amount, it also counts for a short load. There are no answers until you’ve picked [which result counts](#leads-purchases-and-what-one-costs).
+The second one goes back to the rule. If you set an amount, it also counts for a short load.
+
+Do you know what a result may cost you? Say “A booking may cost 40”, or run this. Then **Works well** means 40 or less, and up to 20% more is **Near your goal**:
+
+```sh
+python kit.py --workspace private/my-brand good-cost 40
+python kit.py --workspace private/my-brand good-cost auto
+```
+
+A goal belongs to one kind of result. If you count another one later, it goes away. There are no answers until you’ve picked [which result counts](#leads-purchases-and-what-one-costs).
+
+### What to change first
+
+Each ad’s page follows people through four steps and names the weakest one.
+
+| Step | What it counts | If it’s the weakest |
+|---|---|---|
+| **First 3 seconds** | 3-second plays, of all times it was shown | Change the first 3 seconds |
+| **Watch** | Plays to the middle, of those 3-second plays | Say the main point earlier |
+| **Click** | Clicks to your page, of all times it was shown | Say clearly what people get, or try another picture or headline |
+| **Result** | What you count, of those who clicked | Look at the page first. If it works for your other ads, compare what this ad promises with what the page says |
+
+An image or a carousel has only the last two. Each step stands next to the middle of **your own** other ads with the same goal and of the same kind. It takes three of them. A step is lower or better only if it’s at least 20% away and chance alone would hardly do that. Otherwise the page says that there isn’t enough yet.
+
+Videos also show how far people watched: five points, and no guess in between. How well people keep watching is only compared for videos of a similar length, from 6 seconds up. The kit takes the length from the file in your folder.
+
+**It shows where to look first, not why.** An ad can also lose people because of who sees it, or because of the page behind it.
+
+### New ads
+
+This page counts the ads you started, week by week: how many got enough spend to judge, and how many of those cost your average or less per result. If you set a goal, it counts your goal or less.
+
+An ad is new if its first day with spend is after the first day you loaded. If it already ran on that first day, nobody can tell when it began, so the page doesn’t count it. The API gives the day an ad was made, which settles most of these. For your own files, add a **Created** column to ads.csv, with the day where your ad account is. An ad that was made more than four weeks before it ran was probably switched on again, so it isn’t new either.
 
 ### What moved
 
-With 14 days or more, it compares the last 7 days with the 7 before. It lists ads whose spend grew or dropped by 20% or more, ads that are new, and ads that stopped. It also lists ads with a good cost that got little spend, and ads with a high cost that got a lot. More spend doesn’t mean a better ad. Meta often decides where the money goes.
+With 14 days or more, it compares the last 7 days with the 7 before. If you [choose days](#choose-the-days-and-the-ads), it compares those with the same number of days before. It lists ads whose spend grew or dropped by 20% or more, ads that are new, ads that stopped, and ads whose cost per result changed by 20% or more. With few results, luck alone can move a cost, so an ad needs three in both periods.
+
+Two more lists look at all the days you chose: ads with a low cost that got little spend, and ads with a high cost that got a lot. More spend doesn’t mean a better ad. Meta often decides where the money goes.
 
 ### Two ways to label
 
@@ -142,14 +189,48 @@ Your assistant says how sure it is. Below 80%, the label waits on the **Labels**
 
 **Look-alike ads should have the same labels.** An AI can call one picture a photo and its twin a drawing. The **Labels** page shows where nearly the same ads got different labels. You choose once, and it counts for all of them. If the ads differ for a reason, say so, and the kit doesn’t ask again. It compares labels about words only if the words are nearly the same too.
 
+### Ask your ads
+
+Say a question to your assistant as you would to a colleague:
+
+- “Which ads should I stop?” or “Which ads could get more money?”
+- “What changed in the last days?” or “How are my new ads doing?”
+- “Where do my ads lose people?” or “What should I change in the mug ad?”
+- “Which messages and looks work?” or “What should I make next?”
+- “Which of my ads are too much alike?”
+
+You can add days, a campaign or a kind, such as “in the last 14 days” or “only videos”. The kit works out every number and your assistant puts the answer in words. So it doesn’t add up a long table by itself, where mistakes happen. The numbers are the same as on the page for the same days. It only reads, and it never stops an ad for you.
+
+Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
+
+<details>
+<summary>The commands behind it</summary>
+
+```sh
+python kit.py --workspace private/my-brand ask-ads
+python kit.py --workspace private/my-brand ask-ads stop --days 14
+python kit.py --workspace private/my-brand ask-ads works --from 2026-10-05 --to 2026-10-18 --campaign "Autumn"
+python kit.py --workspace private/my-brand ask-ads ad --ad ad-007 --days 14
+```
+
+The first one lists the questions. `--kind` takes `image`, `carousel` or `video`.
+
+</details>
+
 ### Variety check
 
 It checks two things apart.
 
-- **Do your ads look different?** It compares the first picture of each ad and shows the ones that are nearly the same.
-- **Do they say something different?** A message is the question an ad answers and who it speaks to. Ten ads can have ten pictures and still say two things.
+- **Do your ads look different?** It compares the first picture of each ad and shows the ones that are nearly the same. This works without labels.
+- **Do they say something different?** This needs labels. A message is the question an ad answers and who it speaks to. Ten ads can have ten pictures and still say two things.
 
 A table shows your customer questions next to your audiences, with the share of spend, and how much the ads expect people to know already. An empty box means no ad does that yet. This isn’t a score from Meta, and your labels never go to Meta. [What Meta says about it](andromeda.md)
+
+**Which message works with which look?** A second table shows your themes next to your visual formats, with what a result cost. An empty box next to one that works well becomes an idea: the same message in another look, or the same look for another message. It keeps the message or the look of an ad that did well and changes the other. If that look or message has only cost more so far, the page says so and puts the idea last. That’s a reason to try it, not a promise.
+
+### The same words
+
+The **Headlines** page also lists ads that share a headline or a post text, or say nearly the same, such as for two towns. Their numbers are added up, so you see how the words did across several pictures.
 
 ### Check a new ad
 
@@ -192,7 +273,11 @@ The first one compares the picture and the words, and lists what to label. The s
 
 ### Briefs
 
-Say “Suggest my next briefs”. Your assistant reads your groups, what works well, what moved and what nobody tried. Then it writes three to five ideas. Each one names its question, audience, hook and format, what people see, the ads it’s based on, and the facts to check first. The kit refuses an idea that says and shows the same as an ad you ran.
+Say “Suggest my next briefs”. Your assistant reads your groups, what works well, what moved and what nobody tried. Then it writes three to five ideas. Each one names its question, audience, hook and format, what people see, the ads it’s based on, and the facts to check first. The kit refuses an idea that says and shows the same as an ad you ran. It can’t check that for ads without labels, so it names those.
+
+**The best reason comes first.** An idea that builds on something that works for you stands above one that no ad of yours has tried. Then comes what your customers say, and last what another brand does. The kit checks the first one: your assistant can’t say that something works if your numbers don’t show it. The brief names what works, with its cost.
+
+**Each brief has a finish line.** It says which number the idea should move, when to look at it, what is good, and what to change first if it fails. The kit works out these numbers from your own ads and keeps them with the brief. So you can’t move the line after you see the result. It asks for eight days, and for the spend that about ten results cost. Between good and not good, wait or test again, because with few results luck can decide. If you have only one or two ads like it, the number is a hint, and the brief says so.
 
 Then you choose. Give a chosen brief to whoever makes your ads. Your assistant can also write the headline and post text from it. Making the picture with AI is [in development](create-ad.md) and never starts on its own.
 
@@ -222,6 +307,13 @@ python kit.py --workspace private/pottery save-labels --labels examples/many-ads
 python kit.py --workspace private/pottery next-briefs --briefs examples/many-ads/briefs.json --assistant example
 ```
 
+Ask which ads to stop, or look at one ad.
+
+```sh
+python kit.py --workspace private/pottery ask-ads stop
+python kit.py --workspace private/pottery ask-ads ad --ad Mug
+```
+
 Now check two new ads for the studio. The first command for each compares the picture. The second one adds its labels and gives the answer.
 
 ```sh
@@ -241,7 +333,7 @@ The vase is almost the same ad as one that ran. The present is a new idea.
 4. Compare the dates, spend, impressions and clicks it shows with Ads Manager. If they’re right, confirm.
 5. Open **My ads**. If something is missing, fill it in in `to-fix.csv`, which the kit puts in your folder. Then run `add-ads` again.
 6. Ask your assistant to label the ads. It uses [`save-labels`](vision.md#let-an-assistant-label-many-ads).
-7. Look through [the groups](#whats-on-the-page), and say “Suggest my next briefs”. To compare two ads closely, open the [board](board.md) from the menu.
+7. Look through [the groups](#whats-on-the-page), and say “Suggest my next briefs”. To compare two ads closely, open **Compare two ads** from the menu. That’s the [board](board.md).
 
 If it stops halfway, run the same command again. It carries on, and never adds an ad twice.
 
@@ -276,6 +368,8 @@ You can start without `results.csv` and add it later. The kit leaves out every c
 | `Version start date` | Only for [an ad you edited](#ads-you-edited-while-they-ran) |
 
 **`results.csv`** needs `Ad ID`, `Day`, `Amount spent (USD)` with your own currency, `Impressions` and `Outbound clicks`. For leads or purchases, add one column that says what it counts and how, such as `Results (Website leads, 7-day click)`. Meta’s own `Results` column can hold another result for each ad, so the kit leaves that one out. `Leads` and `Qualified leads` work too.
+
+For videos, you can add how far people watched, by Meta’s own names: `3-second video plays` and `Video plays at 25%`, `50%`, `75%` and `100%`. The API brings them by itself. Whether Meta’s connector gives them isn’t known.
 
 ## Make the folder yourself
 
@@ -327,7 +421,7 @@ First show me which results people had after they clicked, such as website leads
 
 Make a folder called my-ads with these two files and a folder called media.
 
-ads.csv: Ad ID, Ad name, Campaign, Ad set, Status, Headline, Post text, Button, Link, Files, Other placements, Card headlines, Format, Goal
+ads.csv: Ad ID, Ad name, Campaign, Ad set, Status, Headline, Post text, Button, Link, Files, Other placements, Card headlines, Format, Goal, Created
 results.csv: Ad ID, Day, Amount spent (USD), Impressions, Outbound clicks, Results (NAME, 7-day click)
 
 For ads.csv:
@@ -335,6 +429,7 @@ For ads.csv:
 - Button is what the button says, such as Learn more. Write none if the ad has no button, no headline or no link.
 - Format is image, carousel, video or mixed. Use mixed if Meta itself picks which words or pictures go together. Use by placement if the words differ between feed, stories and other places.
 - Goal is the campaign’s objective.
+- Created is the day the ad was made, such as 2026-10-31. Leave it empty if you can’t see it.
 - To get the pictures, take every image hash from each ad’s own creative, also for each carousel card and each placement. The account’s first list of images can leave some out. Then ask for those hashes, and name the field download_url, or you won’t get the full size. Links stop working after a while, so save each file straight away.
 - Save each picture at full size in media, named after the ad ID, such as 123.jpg. For a carousel, use 123-1.jpg, 123-2.jpg and so on, in card order.
 - Write those file names in Files, in card order with | between them. If you can’t save a file, still write its name there, and tell me which ones are missing. For a video, write 123.mp4, and I’ll add the file myself. Never use its still instead.

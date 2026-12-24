@@ -20,6 +20,8 @@ More that you may need early:
 
 - `save-topics` adds customer questions, audiences and themes from a JSON file. Use it when a workspace made by `load-ads` needs labels.
 - `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
+- `good-cost` sets [what a result may cost](many-ads.md#what-works-well) for My ads to say that it works well. Use an amount, or `auto` for your average.
+- `ask-ads` answers [ready questions about your loaded ads](many-ads.md#ask-your-ads), such as which ones to stop or what changed. It only reads.
 - `next-briefs` lists what your ads say and what no ad says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose.
 - `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it.
 - `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
@@ -180,6 +182,6 @@ The brief records intent. Vision records observations. Brand rules and the revie
 
 ## Operating limits
 
-Creative Signal Kit is a local application. It does not host accounts, synchronize an entire ad account, decide media rights or activate campaigns. **Ready** means ready for a human review. The toolkit checks supplied measurements and declarations. A model’s guess never establishes consent or approval. The production skills generate direction, scripts and prompts, not finished image or video files. Similarity thresholds are editable examples. Compare them against your own labelled cases.
+Creative Signal Kit is a local application. It reads the ads and results you load. It does not host accounts, keep them in step with Meta by itself, decide media rights or activate campaigns. **Ready** means ready for a human review. The toolkit checks supplied measurements and declarations. A model’s guess never establishes consent or approval. The production skills generate direction, scripts and prompts, not finished image or video files. Similarity thresholds are editable examples. Compare them against your own labelled cases.
 
 Run `python -m unittest discover -s tests -v` to check the installation. Integration tests use mock transport. A passing test does not verify your credentials, model availability, account permissions or tagging accuracy.

@@ -3,6 +3,7 @@
 from decimal import Decimal
 from unittest import TestCase
 
+from src.creative_signal import ad_days as time
 from src.creative_signal import ad_groups as groups
 from src.creative_signal.contracts import ROOT, longer_list, read
 
@@ -38,21 +39,28 @@ def ad(n, days, *, labels=None, look=None, running=True, **more):
     version = dict(
         name=f"ad-{n:03d}",
         n=1,
-        format="static",
+        format=more.get("kind", "static"),
         parts=[part] if part else [],
         labels=found if labels is not None else None,
         sums=groups.sums(days),
         mixed=None,
         ready=True,
     )
-    start = 1
-    daily = {f"2026-10-{k:02d}": d for k, d in enumerate(days, start)}
+    daily = {f"2026-10-{k:02d}": d for k, d in enumerate(days, 1)}
+    daily = more.pop("daily", daily)
+    since, created = more.pop("since", "2026-10-01"), more.pop("created", "")
+    version.update(on=list(daily), days=len(daily), sums=groups.sums(daily.values()))
     return dict(
         ad=f"ad-{n:03d}",
+        campaign=more.pop("campaign", ""),
         running=running,
         versions=[version],
-        daily=more.pop("daily", daily),
+        daily=daily,
         mixed=None,
+        began=time.began(daily, since, created),
+        kind=more.pop("kind", "static"),
+        goal=more.pop("goal", "consideration"),
+        ms=more.pop("ms", None),
         **more,
     )
 
@@ -147,6 +155,19 @@ class Pages(TestCase):
         self.assertEqual(
             found, {"kiln.example/classes": 2, "kiln.example": 1, "@nolink": 2}
         )
+
+    def test_a_choice_of_days_changes_no_name_and_no_idea(self):
+        """The page keeps them too, whatever days someone looks at."""
+        ads = [ad(1, [day()], labels={"need": "first_visit"}), ad(2, [day()])]
+        ads[0]["versions"][0].update(page="kiln.example/a")
+        ads[1]["versions"][0].update(page="clay.example/b")
+        choices = groups.choices(BRAND, longer_list()[0])
+        found = groups.axes(ads[:1], BRAND, GUIDE, choices, every=ads)
+        name = next(p for p in found if p["key"] == "page")["groups"][0]["name"]
+        self.assertEqual(name, "kiln.example/a")
+        found = groups.axes(ads[1:], BRAND, GUIDE, choices, every=ads)
+        left = next(p for p in found if p["key"] == "need")["left"]
+        self.assertEqual([row["value"] for row in left], ["choose_clay"])
 
 
 class Totals(TestCase):
@@ -247,13 +268,22 @@ class Groups(TestCase):
     def test_what_goes_with_a_group(self):
         both = dict(messaging_theme="orientation")
         ads = [
-            ad(1, [day()], labels=dict(both, hook_tactic="question")),
-            ad(2, [day()], labels=dict(both, hook_tactic="question")),
-            ad(3, [day()], labels=dict(both, hook_tactic="number")),
+            ad(1, [day("5.00")], labels=dict(both, hook_tactic="question")),
+            ad(2, [day("6.00")], labels=dict(both, hook_tactic="question")),
+            ad(3, [day("9.00", leads=3)], labels=dict(both, hook_tactic="number")),
+            ad(4, [day()], labels=dict(both, hook_tactic=("check", "number"))),
+            ad(5, [day()], labels=dict(hook_tactic="number")),
         ]
-        found = self.of("messaging_theme", ads)["orientation"]["with"]
-        self.assertEqual(found["hook_tactic"], [["Question", 2], ["Number", 1]])
-        self.assertNotIn("messaging_theme", found)
+        found = groups.together(ads, "messaging_theme", "orientation", BRAND, GUIDE)
+        self.assertEqual(list(found), ["hook_tactic"])
+        self.assertEqual(
+            [(r["name"], r["ads"], r["spend"]) for r in found["hook_tactic"]],
+            [
+                ("Number", ["ad-003"], "9.00"),
+                ("Question", ["ad-002", "ad-001"], "11.00"),
+            ],
+        )
+        self.assertEqual(found["hook_tactic"][0]["each"], "3.00")
 
     def test_an_edited_ad_counts_its_days_under_each_version(self):
         one = ad(1, [day("10.00")], labels={"messaging_theme": "orientation"})
@@ -373,12 +403,12 @@ class Time(TestCase):
 
     def test_a_short_load_shows_days(self):
         ads = [ad(1, [day("5.00")] * 7), ad(2, [day("5.00")] * 7)]
-        found = groups.over_time(ads)
+        found = time.over_time(ads)
         self.assertEqual((found["by"], len(found["rows"])), ("day", 7))
         self.assertEqual(found["rows"][0]["spend"], "10.00")
 
     def test_a_long_load_shows_full_weeks_back_from_the_last_day(self):
-        found = groups.over_time([ad(1, [], daily=self.days(1, 17, spend="1.00"))])
+        found = time.over_time([ad(1, [], daily=self.days(1, 17, spend="1.00"))])
         self.assertEqual(found["by"], "week")
         rows = [(r["first"], r["last"], r["days"], r["spend"]) for r in found["rows"]]
         self.assertEqual(
@@ -400,10 +430,10 @@ class Time(TestCase):
             ad(3, [], daily=fresh),
             ad(4, [], daily=steady, running=False),
         ]
-        found = groups.changes(ads)
+        found = time.changes(ads, time.periods(time.loaded(ads)))
         self.assertEqual(found["ad-001"], dict(kind="up", spend=0.5))
         self.assertEqual(found["ad-002"], dict(kind="steady", spend=0.0))
         self.assertEqual(found["ad-003"]["kind"], "new")
         self.assertEqual(found["ad-004"]["kind"], "off")
         short = [ad(1, [], daily=self.days(1, 13))]
-        self.assertEqual(groups.changes(short), {})
+        self.assertEqual(time.changes(short, time.periods(time.loaded(short))), {})
