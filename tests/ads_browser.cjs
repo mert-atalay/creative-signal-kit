@@ -33,9 +33,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     run("next-briefs", "--briefs", example("briefs.json"), "--assistant", "example");
     run("next-briefs", "--choose", "brief-001", "--drop", "brief-003");
     // Two new ads: one like an ad that ran, and one like none.
-    for (const [name, headline] of [["vase-new", "Tall vases need grog."], ["gift", "Give them an afternoon with clay."]]) {
+    for (const [name, headline, text] of [["vase-new", "Tall vases need grog.", "Ground, fired clay helps a tall wall stand up."], ["gift", "Give them an afternoon with clay.", "One class, one bowl, wrapped for you."]]) {
       const picture = join(root, "examples/many-ads/new-ads", name + ".png");
-      const found = run("check-ad", picture, "--headline", headline, "--text", "none", "--permission", "yes");
+      const found = run("check-ad", picture, "--headline", headline, "--text", text, "--permission", "yes");
       assert.equal(found.answer, "One step left");
       run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
     }
@@ -367,7 +367,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(text, /Easy: your AI assistant\s+You use this[^]*Advanced: your own vision agent[^]*save-labels --with hosted/);
       assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
       await go("Check a new ad");
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["New idea", "Almost the same ad"]);
+      const checked = new Set(names.filter(name => labels[name].axes.need).map(name => name.slice(0, 6))).size;
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Almost the same ad"]);
+      assert.match(await main.locator("article").first().innerText(), /couldn’t be checked: [^]*Shelf[^]*next to your 12 uploaded ads/);
       assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It also says the same[^]*The closest ads[^]*Vase[^]*USD/);
       assert.match(await main.innerText(), /It isn’t a score from Meta/);
       assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
@@ -379,7 +381,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       const lines = await main.locator(".finish").allInnerTexts();
       assert.equal(lines.length, 3);
       assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
-      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result/);
+      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*A result is\s+Class bookings \(7-day click\)/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
 
       // A link to a page that isn’t there, then the board and the way back.

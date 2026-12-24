@@ -39,6 +39,7 @@ The assistant shows which results your account has, such as website leads or pur
 - **One result, one rule.** The kit counts one type, within 7 days after a click. The page names both. It never adds two types together, because one lead can be in several of them.
 - **Ads Manager can show more.** It can also count people who only saw the ad. Choose the 7-day click column there to compare.
 - **No number isn’t zero.** Meta leaves zeros out. The kit writes 0 only if Meta’s own totals prove it. If they can’t, it shows you the totals and asks if Ads Manager says the same. Until then that ad has no cost per result.
+- **One open day leaves the ad out of the average.** If a day has no number of results, or no spend, nobody knows the ad’s true cost. So the page names the days that are missing. Load them again, or [choose days](#choose-the-days-and-the-ads) without them.
 - **The last days can still rise.** Someone can click today and become a lead next week.
 
 Say “count purchases instead” to change it. The kit then loads the earlier days again, up to 90 days back, and drops the old numbers. Days it can’t reach stay without a number.
@@ -106,7 +107,11 @@ A group’s own page also splits its ads by hook, visual format, theme and audie
 
 ### Choose the days and the ads
 
-Every page with numbers has the same bar at the top. Choose the last 7, 14 or 30 days or your own dates, one campaign, one kind of ad, or only the ads that are running. All the numbers and answers on the page follow. **Show everything** goes back.
+Every page with numbers has the same bar at the top. Choose the last 7, 14 or 30 days or your own dates, one campaign, one kind of ad, or only the ads that are running. The kind can also be mixed or by placement. All the numbers and answers on the page follow. **Show everything** goes back.
+
+**Which ads run now** comes from the `Status` in your files, so it’s only as new as those. If your numbers go to a later day than the status, the page says from which day the status is. If the kit doesn’t know a word that stands there, it asks you and doesn’t guess. An older file never makes a stopped ad run again.
+
+**Two campaigns or ads with the same name** stay apart. The page adds a number to the campaign, such as “Autumn (1)”, and the kit’s own name to the ad, such as “Mug (ad-007)”.
 
 When you choose days, the overview puts them next to the same number of days before. If those aren’t all loaded, it says so and compares nothing. The same goes for a gap of three days or more in between, and the page names the missing days. If no ad ran then, that’s fine. A week or less gets no answer about what works, unless you set [your own amount](#what-works-well).
 
@@ -152,7 +157,7 @@ Each ad’s page follows people through four steps and names the weakest one.
 | **Click** | Clicks to your page, of all times it was shown | Say clearly what people get, or try another picture or headline |
 | **Result** | What you count, of those who clicked | Look at the page first. If it works for your other ads, compare what this ad promises with what the page says |
 
-An image or a carousel has only the last two. Each step stands next to the middle of **your own** other ads with the same goal and of the same kind. It takes three of them. A step is lower or better only if it’s at least 20% away and chance alone would hardly do that. Otherwise the page says that there isn’t enough yet.
+An image or a carousel has only the last two. If you edited an ad and it changed its kind, its page or its length, only the days of the version that ran last count here. Each step stands next to the middle of **your own** other ads with the same goal and of the same kind. It takes three of them. A step is lower or better only if it’s at least 20% away and chance alone would hardly do that. Otherwise the page says that there isn’t enough yet.
 
 Videos also show how far people watched: five points, and no guess in between. How well people keep watching is only compared for videos of a similar length, from 6 seconds up. The kit takes the length from the file in your folder.
 
@@ -162,7 +167,7 @@ Videos also show how far people watched: five points, and no guess in between. H
 
 This page counts the ads you started, week by week: how many got enough spend to judge, and how many of those cost your average or less per result. If you set a goal, it counts your goal or less.
 
-An ad is new if its first day with spend is after the first day you loaded. If it already ran on that first day, nobody can tell when it began, so the page doesn’t count it. The API gives the day an ad was made, which settles most of these. For your own files, add a **Created** column to ads.csv, with the day where your ad account is. An ad that was made more than four weeks before it ran was probably switched on again, so it isn’t new either.
+An ad is new if its first day with spend is after the first day you loaded. A day with an empty spend cell proves nothing, so it isn’t a start. If the ad already ran on the first loaded day, nobody can tell when it began, so the page doesn’t count it. There is one exception: the day it was made settles it. The API gives the day an ad was made, which settles most of these. For your own files, add a **Created** column to ads.csv, with the day where your ad account is. An ad that was made more than four weeks before it ran was probably switched on again, so it isn’t new either.
 
 ### What moved
 
@@ -185,6 +190,12 @@ Both get the same lists and the same checks, and neither sees your results. Nobo
 
 There are 42 hooks, 34 visual formats and many more labels to choose from, each with a plain sentence. [See them all](../examples/labels.html). A workspace that `load-ads` made gets this list. An older one keeps its own list, and leaves out the pages its list can’t fill.
 
+**The exact words.** The customer question, the audience and the reason to care decide which ads are alike. So a label for one of them has to quote the ad’s own words, or point to the picture. The kit looks the quote up in the ad. If it isn’t there, the label waits for you.
+
+**Labels belong to one version.** Each ad in the list has a short code for its words and pictures, and the answer has to bring it back. If the ad changed in between, the kit refuses the old labels. If you correct an ad, its labels and your yes to them go away too.
+
+If you said yes to a label, the ad’s page shows the labeller’s reason next to it, and says that it isn’t yours.
+
 Your assistant says how sure it is. Below 80%, the label waits on the **Labels** page with the ads’ pictures, and no group uses it. If it’s right, say so, and it counts for every ad in that box. If nothing in an ad points to an answer, the label stays empty.
 
 **Look-alike ads should have the same labels.** An AI can call one picture a photo and its twin a drawing. The **Labels** page shows where nearly the same ads got different labels. You choose once, and it counts for all of them. If the ads differ for a reason, say so, and the kit doesn’t ask again. It compares labels about words only if the words are nearly the same too.
@@ -203,6 +214,8 @@ You can add days, a campaign or a kind, such as “in the last 14 days” or “
 
 Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
 
+**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, a good result of the old version doesn’t speak for the new one. The answer names both.
+
 <details>
 <summary>The commands behind it</summary>
 
@@ -211,9 +224,11 @@ python kit.py --workspace private/my-brand ask-ads
 python kit.py --workspace private/my-brand ask-ads stop --days 14
 python kit.py --workspace private/my-brand ask-ads works --from 2026-10-05 --to 2026-10-18 --campaign "Autumn"
 python kit.py --workspace private/my-brand ask-ads ad --ad ad-007 --days 14
+python kit.py --workspace private/my-brand ask-ads ad --ad ad-001-v2
+python kit.py --workspace private/my-brand ask-ads stop --running yes
 ```
 
-The first one lists the questions. `--kind` takes `image`, `carousel` or `video`.
+The first one lists the questions. `--kind` takes `image`, `carousel`, `video`, `mixed` or `by-placement`. `--running` takes `yes` or `no`. For an ad you edited, `ad-001` is the whole ad, and `ad-001-v1` and `ad-001-v2` are its versions, each with only its own days. `--workspace` is the workspace, not the folder with your files.
 
 </details>
 
@@ -242,17 +257,24 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **The same idea again** | It says the same, and looks alike or is made the same way. |
 | **New look, same message** | You say the same thing in another way. |
 | **New message, same look** | You use a look you have for something else. |
+| **New message, some cards reused** | Your new carousel has cards from an ad you have. |
 | **New mix** | You have the look and the message, but in two different ads. |
-| **New idea** | No ad of yours looks like it or says this. |
-| **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads do. |
+| **New idea** | Every ad of yours was checked, and none looks like it or says this. |
+| **No match in 10 of 12 ads** | Ten ads were checked, and none says this. The page names the other two. Label them for a full answer. |
+| **New message. The look wasn’t compared** | It’s a video, and the kit can’t see if two video files look alike. |
+| **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked. |
 
-A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. The question matters most. Many ads never say who they’re for. Then the kit compares the rest, and tells you. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
+A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
+
+**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea.
+
+**The answer is always today’s.** It’s worked out again each time you load ads or labels. If your last check said something else, the page shows that with its date. It compares with all the ads you uploaded, also those that don’t run now, and says for each close one if it runs.
 
 **It’s about your own ads, not a score from Meta.** Meta [advises ads that really differ](https://www.facebook.com/business/news/demystifying-creative-diversification), but it doesn’t publish how it decides that two ads are alike. So nobody can promise that Meta will see yours as different. And different doesn’t mean better. A test shows that.
 
 What it can’t see:
 
-- **Videos.** It only knows if it’s the same file. The labels have to show the rest.
+- **Videos.** It only knows if it’s the same file. Whether two videos look alike is for you to see.
 - **Another shape.** It finds most square and tall versions of one picture. Ads made from the same template can look like another size too, so it says “may” and you look.
 - **Ads you didn’t load.** It only knows the ones in My ads.
 
@@ -267,7 +289,7 @@ python kit.py --workspace private/my-brand check-ad
 python kit.py --workspace private/my-brand check-ad --remove new-001
 ```
 
-The first one compares the picture and the words, and lists what to label. The second one saves the labels and gives the answer. The third one checks a changed picture. Without a picture, it lists your new ads. Several pictures are the cards of one carousel. Write `none` if there’s no headline or post text. `--permission yes` means that you may use the picture, so the assistant may look at it and the page may show it.
+The first one compares the picture and the words, and lists what to label. The second one saves the labels and gives the answer. The third one checks a changed picture. Without a picture, it lists your new ads. Several pictures are the cards of one carousel, in order. The kit compares every card. Write `none` if there’s no headline or post text. `--permission yes` means that you may use the picture, so the assistant may look at it and the page may show it.
 
 </details>
 
@@ -278,6 +300,10 @@ Say “Suggest my next briefs”. Your assistant reads your groups, what works w
 **The best reason comes first.** An idea that builds on something that works for you stands above one that no ad of yours has tried. Then comes what your customers say, and last what another brand does. The kit checks the first one: your assistant can’t say that something works if your numbers don’t show it. The brief names what works, with its cost.
 
 **Each brief has a finish line.** It says which number the idea should move, when to look at it, what is good, and what to change first if it fails. The kit works out these numbers from your own ads and keeps them with the brief. So you can’t move the line after you see the result. It asks for eight days, and for the spend that about ten results cost. Between good and not good, wait or test again, because with few results luck can decide. If you have only one or two ads like it, the number is a hint, and the brief says so.
+
+- **A cost belongs to one result.** The brief keeps which result it counted, the rule, the currency and the amount. If you count another one later, the brief warns you and changes nothing.
+- **A click target needs one goal.** People click for other reasons in a sales campaign than in one for visits. So the kit refuses a click target from ads with different goals.
+- **A target for the middle of a video is provisional.** It depends on the length, and nobody knows that yet. Write the number down once you do, before the ad runs.
 
 Then you choose. Give a chosen brief to whoever makes your ads. Your assistant can also write the headline and post text from it. Making the picture with AI is [in development](create-ad.md) and never starts on its own.
 
@@ -317,13 +343,13 @@ python kit.py --workspace private/pottery ask-ads ad --ad Mug
 Now check two new ads for the studio. The first command for each compares the picture. The second one adds its labels and gives the answer.
 
 ```sh
-python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/vase-new.png --headline "Tall vases need grog." --text none --permission yes
+python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/vase-new.png --headline "Tall vases need grog." --text "Ground, fired clay helps a tall wall stand up." --permission yes
 python kit.py --workspace private/pottery check-ad new-001 --labels examples/many-ads/new-labels.json --assistant example
-python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/gift.png --headline "Give them an afternoon with clay." --text none --permission yes
+python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/gift.png --headline "Give them an afternoon with clay." --text "One class, one bowl, wrapped for you." --permission yes
 python kit.py --workspace private/pottery check-ad new-002 --labels examples/many-ads/new-labels.json --assistant example
 ```
 
-The vase is almost the same ad as one that ran. The present is a new idea.
+The vase is almost the same ad as one that ran. The present matches none of the 10 ads that could be checked. The other two, Shelf and Three pots, still need something.
 
 ## With your own folder
 
@@ -335,7 +361,7 @@ The vase is almost the same ad as one that ran. The present is a new idea.
 6. Ask your assistant to label the ads. It uses [`save-labels`](vision.md#let-an-assistant-label-many-ads).
 7. Look through [the groups](#whats-on-the-page), and say “Suggest my next briefs”. To compare two ads closely, open **Compare two ads** from the menu. That’s the [board](board.md).
 
-If it stops halfway, run the same command again. It carries on, and never adds an ad twice.
+If it stops halfway, run the same command again. It carries on, and never adds an ad twice. An old file doesn’t undo a newer one.
 
 ## What goes in the folder
 
@@ -356,7 +382,7 @@ You can start without `results.csv` and add it later. The kit leaves out every c
 | `Headline`, `Post text` | The exact words |
 | `Button` | What the button says, or `none` |
 | `Link` | The web address, or `none` |
-| `Files` | The file names in `media`. For a carousel, put them in card order with <code>&#124;</code> between them. You can leave this empty if each file is named after its ad ID, such as `123.png`, or `123-1.png` and `123-2.png` for cards. |
+| `Files` | The file names in `media`, exactly as they are there. If only a similar name is there, the kit takes it, but not if two files fit. For a carousel, put them in card order with <code>&#124;</code> between them. You can leave this empty if each file is named after its ad ID, such as `123.png`, or `123-1.png` and `123-2.png` for cards. |
 | `Other placements` | Optional. The file names of other pictures of the same ad, such as the tall one for stories |
 | `Card headlines` | Optional, for a carousel. Same order, with <code>&#124;</code> between them. |
 | `Format` | `image`, `carousel`, `video`, `mixed` or `by placement`. The kit guesses from the files if you leave it empty. |
@@ -474,7 +500,9 @@ A new picture counts as an edit too, even while its file is still missing. The d
 
 Give each version its own row in `ads.csv`, with the same ad ID, oldest first. In the newer row, write the day it started in `Version start date`. Results before that day go to the old version and later ones to the new. The day itself counts in the total only.
 
-Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well.
+Did you only correct a typing mistake? Add a row in `to-fix.csv` with the ad, the version number and the right words, and it stays one version. You can correct `ads.csv` as well. A link you correct there stays until `ads.csv` brings a new page for that ad.
+
+**An apostrophe at the start of a cell** in `to-fix.csv` is from the kit. A spreadsheet would run a text that starts with `=`, `+`, `-` or `@` as a formula. Leave it there. The kit takes it off when it reads the sheet, and never touches one in a file of your own.
 
 ## Where it’s kept
 
@@ -485,7 +513,7 @@ The results go to My ads and the board. They don’t go into the [learning histo
 | Option | Use it when |
 |---|---|
 | `--permission yes` | You may use every picture that has no answer yet |
-| `--zeros-checked` | You looked up the empty clicks and all of them are 0 or a dash, and the totals of leads or purchases it shows match Ads Manager |
+| `--zeros-checked` | You looked up the empty clicks and all of them are 0 or a dash, and the totals of leads or purchases it shows match Ads Manager. It never fills an empty spend or impressions cell. Load that day again |
 | `--same-idea yes` | Pictures that look different are versions of the same ad idea. Give ad names instead of `yes` for only some ads, or `no` |
 | `--read-on 2026-10-31` | You exported the files on another day than the kit says |
 | `--currency USD` | The spend column doesn’t name the currency |

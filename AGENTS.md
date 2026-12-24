@@ -25,7 +25,7 @@ Labels put the ads in groups, such as themes, hooks and audiences. Use the works
 
 1. Run `save-labels`. If the workspace has no topics yet, it says so. Read the ads’ words, suggest customer questions, audiences and themes in one short message, and save the ones they agree with, using `save-topics`.
 2. **Ask once how to label**, in the same message. The easy way is you, without an extra key. The advanced way is their own vision agent, with a Gemini key or one they host, such as in Google Cloud. Wait for the answer, and don’t pick for them. Then run `save-labels --with assistant`, `gemini` or `hosted`. Never ask for a key in the chat.
-3. With `assistant`, it lists the pictures, the words and the choices. Open each picture and label one ad at a time. Don’t look at the results. If you aren’t sure, give your best answer with an honest confidence, and a person looks at it. Leave out only what nothing in the ad points to. With the other two, do what `then` or `next` says. If a reply is cut off, `whole_list` names the file that has all of it.
+3. With `assistant`, it lists the pictures, the words and the choices. Open each picture and label one ad at a time. Don’t look at the results. If you aren’t sure, give your best answer with an honest confidence, and a person looks at it. Leave out only what nothing in the ad points to. Copy each ad’s `code` into its labels. For the customer question, the audience and the reason, quote the ad’s exact words in the note, or point to the picture. With the other two, do what `then` or `next` says. If a reply is cut off, `whole_list` names the file that has all of it.
 4. Save the labels with `--labels FILE --assistant NAME`. Keep the file in `private/`. The name is yours, such as `claude`. Then open My ads, and say in two or three sentences what the ads are mostly about.
 5. If ads are under `not_ready` or `no_question`, tell them which ones and what each needs. If the reply has `look_alikes`, nearly the same ads got different labels. Show the pictures, ask once per row and run the command of their answer.
 6. If they say how much a group has to spend before you judge it, run `minimum-spend AMOUNT`.
@@ -35,7 +35,7 @@ Labels put the ads in groups, such as themes, hooks and audiences. Use the works
 
 For any question about how the loaded ads are doing, such as “Which ads should I stop?”, “What changed?” or “What should I change in the mug ad?”.
 
-1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME`, `--kind video` or `--running yes` if they asked about a part.
+1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. For an ad they edited, `ad-001-v2` is only that version. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME`, `--kind video` or `--running yes` or `no` if they asked about a part.
 2. Start with `say`. Then name the ads or groups that matter, with their numbers as they are. `all` has the totals. **Don’t add up, average or guess a number yourself.** If you need another one, run the command with another choice. If no question gives it, say that the kit doesn’t work it out.
 3. Say which days it is about, and pass on what `notes` and `rules` say. The command only reads. It changes nothing in the workspace or in Meta.
 
@@ -54,8 +54,8 @@ If their ads aren’t loaded yet, start with “Load my ads”.
 This is for an ad they haven’t published yet. It says if the ad is really different from the ones they loaded.
 
 1. Ask for the picture, the headline and the post text, unless they gave them. Then run `check-ad PICTURE --headline "…" --text "…"`. If there is no headline or no post text, write `none`. Add `--permission yes` if they made the picture or may use it. Add `--button` with its words if they told you. Several pictures are the cards of one carousel.
-2. Follow `then`. If it lists the ad under `to_label`, look at the picture and the words and label it for what it shows. Don’t copy the labels of the ads it looks like. Save them with `check-ad new-001 --labels FILE --assistant NAME`.
-3. Tell them the answer in one or two sentences, name the closest ad, and open the page Check a new ad. Pass on what `notes` says, such as how many ads it couldn’t compare. If it’s almost the same ad and they want a new idea, name something from `no_ad_covers`.
+2. Follow `then`. If it lists the ad under `to_label`, look at the picture and the words and label it for what it shows. Don’t copy the labels of the ads it looks like. Copy the `code` it gives. Save them with `check-ad new-001 --labels FILE --assistant NAME`.
+3. Tell them the answer in one or two sentences, name the closest ad, and open the page Check a new ad. If the reply has `twin`, say that first: another new ad is nearly the same. Never call it new if `compared` says that some ads weren’t checked. Say how many were, and offer to label the rest. Pass on what `notes` says. If it’s almost the same ad and they want a new idea, name something from `no_ad_covers`.
 
 Say that it compares their own ads. Don’t promise that Meta will see the ad as different, and don’t give a percentage. Different doesn’t mean better.
 

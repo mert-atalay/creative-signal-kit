@@ -590,7 +590,7 @@ function freshAd(ad) {
       ad.notes.map(text => h('p', {class: 'note'}, text)))),
     near.length > 0 && [h('h3', {}, near.length === 1 ? 'The closest ad' : 'The closest ads'), h('div', {class: 'cards'}, near), ad.more > 0 && h('p', {class: 'muted'}, 'And ' + many(ad.more, 'more ad') + ' like these.')],
     open.length > 0 && [h('h3', {}, 'For a new idea, no ad of yours has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
-    h('p', {class: 'muted'}, 'Compared with all ' + many(ad.compared.loaded, 'uploaded ad') + ' on ' + day(ad.on) + ', also those that don’t run now. This answer is new each time you load your ads.'));
+    h('p', {class: 'muted'}, 'From ' + day(ad.on) + ', next to your ' + many(ad.compared.loaded, 'uploaded ad') + '. Ads that don’t run now count too. The answer is new each time you load your ads.'));
 }
 function fresh() {
   const rows = data.fresh;

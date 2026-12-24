@@ -63,6 +63,8 @@ python kit.py --workspace private/my-brand match private/labelled.json private/d
 The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
 
 - Every label has to point to a spot in the picture or a line of the ad’s words.
+- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks them up.
+- Each ad has a `code` for its words and pictures. The labels bring it back, so labels for an earlier version of the ad are refused.
 - If the assistant isn’t sure, it gives its best answer and says how sure it is. Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
 - It leaves out what nothing in the ad points to. The kit saves that as unclear.
 - Ads that already have labels stay as they are. Add `--replace` to write over them.
@@ -76,7 +78,7 @@ An assistant can be sure and still be wrong, so look at the spots it points to.
 
 Do you host an agent yourself, for example in Google Cloud? It can label the ads too. The kit doesn’t connect to it. They share one JSON file.
 
-1. Run `save-labels --with hosted`. It writes `ads/to-label.json` in your workspace, with each ad’s files, words, choices and the shape of the answer. The kit remembers your choice.
+1. Run `save-labels --with hosted`. It writes `ads/to-label.json` in your workspace, with each ad’s files, words, code, choices and the shape of the answer. The kit remembers your choice.
 2. Let your agent write that JSON.
 3. Save it with `save-labels --labels FILE --assistant NAME`. Use your agent’s name, so the page says who labelled the ads.
 
