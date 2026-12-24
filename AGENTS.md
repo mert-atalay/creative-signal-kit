@@ -7,7 +7,7 @@
 When someone asks to load, import or see their Meta ads, do this. They shouldn’t have to type a command or edit a file.
 
 1. **Install the kit** if it isn’t here yet. Get it with `git clone` or **Download ZIP**, install [uv](https://docs.astral.sh/uv/getting-started/installation/) if it’s missing, and work in the kit’s folder.
-2. **Run this.** You don’t need a brand setup first. If `private/` already has a folder that ends in `-ads`, go on with that name. Otherwise use a short name for their brand, or `my-brand`. `private/` never goes into version control.
+2. **Run this.** You don’t need a brand setup first. Look in `private/` first. A folder with a `workspace.json` in it is their workspace, whatever its name is. Go on with that one. The folder next to it, with the same name and `-ads` at the end, only holds the files of the ads. If there are two workspaces, ask which brand this is for. Otherwise use a short name for their brand, or `my-brand`. `private/` never goes into version control.
 
    ```sh
    uv run --locked kit.py --workspace private/my-brand load-ads
@@ -35,7 +35,7 @@ Labels put the ads in groups, such as themes, hooks and audiences. Use the works
 
 For any question about how the loaded ads are doing, such as “Which ads should I stop?”, “What changed?” or “What should I change in the mug ad?”.
 
-1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME` or `--kind video` if they asked about a part.
+1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME`, `--kind video` or `--running yes` if they asked about a part.
 2. Start with `say`. Then name the ads or groups that matter, with their numbers as they are. `all` has the totals. **Don’t add up, average or guess a number yourself.** If you need another one, run the command with another choice. If no question gives it, say that the kit doesn’t work it out.
 3. Say which days it is about, and pass on what `notes` and `rules` say. The command only reads. It changes nothing in the workspace or in Meta.
 

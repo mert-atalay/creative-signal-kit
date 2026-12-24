@@ -5,6 +5,7 @@ does with these numbers is in ads_numbers.js.
 """
 
 import re
+from collections import Counter
 from datetime import date
 
 from .ad_days import loaded
@@ -33,7 +34,58 @@ def plain_name(text):
 def ad_title(ad):
     """What a person calls an ad."""
     headline = ad["versions"][-1].get("headline")
-    return plain_name(ad["name"]) or headline or "No headline yet"
+    return plain_name(ad.get("name", "")) or headline or "No headline yet"
+
+
+def old_status(ads, span):
+    """A sentence if the numbers are newer than what the kit knows about who runs."""
+    known = [ad.get("status_on") for ad in ads if ad["running"] is not None]
+    old = sorted(day for day in known if day and span and day < span[1])
+    if not old:
+        return ""
+    whose, when = "", old[0]
+    if len(old) < len(ads):
+        whose = f" of {many(len(old), 'ad')}"
+    if old[0] != old[-1]:
+        when = f"{old[0]} to {old[-1]}"
+    return (
+        f"The status{whose} is from {when}, and the numbers go to {span[1]}. So check in"
+        " Ads Manager which ads run now."
+    )
+
+
+def titles(ads):
+    """What a person calls each ad. Ads that share a name also get the kit's name."""
+    found = {ad["ad"]: ad_title(ad) for ad in ads}
+    often = Counter(title.casefold() for title in found.values())
+    return {
+        name: f"{title} ({name})" if often[title.casefold()] > 1 else title
+        for name, title in found.items()
+    }
+
+
+def campaigns(ads):
+    """What the page and the command call each campaign, by its name in the files.
+
+    Two campaigns stay two, also if only a long number or a capital sets them apart.
+    """
+    # The oldest ad comes first, so a new campaign doesn't change the other names.
+    names = [ad["campaign"] for ad in sorted(ads, key=lambda ad: ad["ad"])]
+    alike = {}
+    for name in dict.fromkeys(names):
+        alike.setdefault(plain_name(name).casefold(), []).append(name)
+    found = {some[0]: plain_name(some[0]) for some in alike.values() if len(some) == 1}
+    taken = set(alike)
+    for some in alike.values():
+        n = 0
+        for name in some if len(some) > 1 else ():
+            shown = None
+            while not shown or shown.casefold() in taken:
+                n += 1
+                shown = f"{plain_name(name)} ({n})".strip()
+            taken.add(shown.casefold())
+            found[name] = shown
+    return found
 
 
 def _look(version):
@@ -90,7 +142,7 @@ def figures(ads, brand, guide, lists, settings):
         for value in values
         if value != NOT_SORTED
     ]
-    pages = axes(ads, brand, guide, lists)
+    pages, called = axes(ads, brand, guide, lists), campaigns(ads)
     for page in pages:
         page["groups"] = [
             {key: group[key] for key in ("value", "name", "about", "ads")}
@@ -104,7 +156,7 @@ def figures(ads, brand, guide, lists, settings):
         ads=[
             dict(
                 ad=ad["ad"],
-                campaign=plain_name(ad["campaign"]),
+                campaign=called[ad["campaign"]],
                 kind=KINDS[ad["versions"][-1]["format"]],
                 running=ad["running"],
                 began=ad["began"] and _at(ad["began"], start),

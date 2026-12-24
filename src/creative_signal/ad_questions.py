@@ -15,7 +15,7 @@ from .ad_days import periods, unsorted, within
 from .ad_groups import PAGES, axes, sums, total, variety, whole
 from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
 from .ad_status import whose
-from .ads_data import ad_title, many, plain_name
+from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
 from .review import check
 
 QUESTIONS = {
@@ -30,6 +30,8 @@ QUESTIONS = {
     "ad": "What should I change in this ad?",
 }
 KINDS = {"image": "static", "carousel": "carousel", "video": "video"}
+KINDS |= {"mixed": "mixed", "by-placement": "placed"}
+RUNNING = {"yes": True, "no": False}
 OTHERS = {"static": "images", "carousel": "carousels", "video": "videos"}
 RULES = (
     "Use these numbers as they are. Don’t add any up and don’t work out a new one. For"
@@ -49,10 +51,7 @@ YOURS = (
     "Stopping an ad is the person’s choice, and they do it in Ads Manager. The kit never"
     " changes anything in Meta."
 )
-NOBODY_KNOWS = (
-    "The files don’t say which ads are running. Ask the person before you name one to"
-    " stop or to give more money."
-)
+NOBODY_KNOWS = " Ask the person before you name one to stop or to give more money."
 LUCK = "With few results, luck alone can move a cost. Say how many results there were."
 # The weakest step in a sentence, with its number at the front.
 WEAKEST = dict(
@@ -98,13 +97,14 @@ class _Answer:
             "Only one question looks at a single ad: ask-ads ad --ad NAME.",
         )
         check(ads, "Load your ads first. Then the kit can answer this.")
-        self.title = {ad["ad"]: ad_title(ad) for ad in ads}
+        self.title = titles(ads)
         self.loaded, self.missing = loaded(ads), holes(ads)
         check(
             self.loaded or question in ("alike", "make"),
             "Your ads have no results yet, so there are no numbers to answer this with."
             " Load their results first.",
         )
+        self.stopped = choice["running"] == "no"
         self.fit, self.first, self.last = self._ads(ads, choice)
         if question == "changed" and not self.first and (two := self.periods()):
             self.first, self.last = two[0]  # So every number is about the same days.
@@ -154,12 +154,14 @@ class _Answer:
             first, last = self._chosen(span, count, first, last)
         campaign, kind = choice["campaign"], choice["kind"]
         if campaign is not None:
-            named = {ad["campaign"] for ad in ads}
-            wanted = campaign.strip().casefold()
-            hits = {n for n in named if wanted in (n.casefold(), _plain(n))}
-            some = ", ".join(sorted(filter(None, map(plain_name, named))))
-            check(hits, f"There is no campaign with that name. There is: {some}.")
-            ads = [ad for ad in ads if ad["campaign"] in hits]
+            name = _campaign(ads, campaign)
+            ads = [ad for ad in ads if ad["campaign"] == name]
+        if choice["running"] is not None:
+            check(
+                choice["running"] in RUNNING,
+                "Use --running yes for the ads that run now, or --running no.",
+            )
+            ads = fitting(ads, running=RUNNING[choice["running"]])
         self.near, self.kind = ads, kind and KINDS[kind]
         ads = fitting(ads, kind=self.kind)
         check(ads, "No ad fits this choice.")
@@ -187,7 +189,8 @@ class _Answer:
 
     def _looked_at(self, ads, choice):
         found = dict(ads=len(self.shown), of=len(ads))
-        found.update((key, choice[key]) for key in ("campaign", "kind") if choice[key])
+        some = ("campaign", "kind", "running")
+        found.update((key, choice[key]) for key in some if choice[key])
         if not self.span:
             return found
         first, last = self.span
@@ -285,6 +288,21 @@ class _Answer:
         """If the files leave open for an ad whether it runs."""
         return any(ad["running"] is None for ad in self.shown)
 
+    def nobody_knows(self):
+        """Which ads that is, for the assistant to ask about."""
+        open_ = [self.title[ad["ad"]] for ad in self.shown if ad["running"] is None]
+        if not open_:
+            return []
+        if len(open_) == len(self.shown):
+            return ["The files don’t say which ads are running." + NOBODY_KNOWS]
+        some = f"{', '.join(open_[:10])}" + " and others" * (len(open_) > 10)
+        one = len(open_) == 1
+        return [f"The files don’t say if {some} {'runs' if one else 'run'}.{NOBODY_KNOWS}"]
+
+    def known_on(self):
+        """From which day the kit knows who runs, if the numbers are newer."""
+        return " " + said if (said := old_status(self.fit, self.loaded)) else ""
+
     def unjudged(self):
         """Why no ad can get a verdict yet, or nothing."""
         if not self.rule:
@@ -342,6 +360,29 @@ def _plain(name):
     return plain_name(name).casefold()
 
 
+def _campaign(ads, said):
+    """The one campaign somebody means, by the name on the page or in the files."""
+    called, wanted = campaigns(ads), said.strip().casefold()
+    exact = [name for name, shown in called.items() if said in (name, shown)]
+    hits = exact or [
+        name
+        for name, shown in called.items()
+        if wanted in (name.casefold(), shown.casefold(), _plain(name))
+    ]
+    some = ", ".join(sorted(filter(None, called.values())))
+    check(hits, f"There is no campaign with that name. There is: {some}.")
+    several = ", ".join(called[name] for name in hits)
+    check(len(hits) == 1, f"Several campaigns have that name. Use one of: {several}.")
+    return hits[0]
+
+
+def _none_runs(at):
+    """No ad runs now. Somebody may have asked for exactly these."""
+    if at.stopped:
+        return "None of these ads runs now. You chose the ones that don’t."
+    return "No ad is running now." + at.known_on()
+
+
 def _real(day):
     try:
         return date.fromisoformat(day).isoformat() == day
@@ -390,7 +431,7 @@ def _aside(at, first):
 
 def _stop(at):
     rows = at.running()
-    if said := "" if rows else "No ad is running now.":
+    if said := "" if rows else _none_runs(at):
         return dict(say=said, ads=[])
     if said := at.unjudged():
         return dict(say=said, ads=[])
@@ -419,6 +460,7 @@ def _stop(at):
         else:
             said += " It brought no result."
         said += _aside(at, name) + _early(rows)
+    said += at.known_on()
     found, beyond = [], f"above_{'goal' if at.rule['goal'] else 'average'}"
     goals = {ad["goal"] for ad in at.shown if ad["goal"]}
     for name, row, _ in dear:
@@ -433,7 +475,7 @@ def _stop(at):
         say=said,
         ads=found,
         notes=[
-            *([NOBODY_KNOWS] if at.unsure() else []),
+            *at.nobody_knows(),
             YOURS,
             "Don’t suggest to stop all of them at once. Some ads always cost more than"
             " the average. Start with the first one.",
@@ -445,7 +487,7 @@ def _stop(at):
 
 def _more(at):
     rows = at.running()
-    if said := "" if rows else "No ad is running now.":
+    if said := "" if rows else _none_runs(at):
         return dict(say=said, ads=[])
     if said := at.unjudged():
         return dict(say=said, ads=[])
@@ -477,13 +519,14 @@ def _more(at):
             if now[2] in (None, "early"):
                 said += f" {at.title[name]} changed, and the version that runs now is"
                 said += " too early to judge."
+    said += at.known_on()
     return dict(
         say=said,
         ads=ads,
         left_out=[at.line(name) | dict(running_version=at.line(at.now(name)[0])) for name in out],
         early_signs=[at.line(name) for name in signs],
         notes=[
-            *([NOBODY_KNOWS] if at.unsure() else []),
+            *at.nobody_knows(),
             "With more money, the cost can go up. Suggest a small step, and a look at it"
             " again after a week.",
             "early_signs have too little spend for a verdict. Say so.",
@@ -798,10 +841,13 @@ def _find(at):
     """The ad somebody means, by its name or the kit's name for it."""
     check(at.name, 'Say which ad, such as --ad ad-001 or --ad "Its name".')
     said = at.name.strip().casefold()
+    alone = {ad["ad"]: ad_title(ad).casefold() for ad in at.every}
     names = [
         name
         for name, title in at.title.items()
-        if name == said or title.casefold() in (said, _plain(said))
+        if name == said
+        or title.casefold() == said
+        or alone[name] in (said, _plain(said))
     ]
     ad, version = (None, None) if names else named(at.every, said)
     if version:
@@ -935,12 +981,12 @@ def answer(
     last=None,
     campaign=None,
     kind=None,
+    running=None,
     ad=None,
 ):
     """One question about the chosen ads and days."""
-    choice = dict(
-        days=days, first=first, last=last, campaign=campaign, kind=kind, ad=ad
-    )
+    choice = dict(days=days, first=first, last=last)
+    choice |= dict(campaign=campaign, kind=kind, running=running, ad=ad)
     at = _Answer(question, ads, settings, brand, guide, lists, command, choice)
     found = ANSWERS[question](at)
     return dict(
@@ -970,7 +1016,8 @@ def ask(workspace, question=None, **choice):
             then="Pick the one that is closest to what the person asked, such as "
             + command("ask-ads stop --days 14")
             + ". The question ad also needs --ad.",
-            choices="--days N, --from DATE, --to DATE, --campaign NAME, --kind image",
+            choices="--days N, --from DATE, --to DATE, --campaign NAME, --kind image,"
+            " --running yes",
         )
     brand, tax, ads, guide, settings = load(workspace)
     lists = choices(brand, tax)

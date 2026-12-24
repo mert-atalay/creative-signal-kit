@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-591kM3lZlCR95AxT8kZPgjUbDwg81CCYsc0lHX8j1E4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-u7AC0JKlKMvNOICChgXq51ka8ur06Obpqi+0HX9gvY8='; script-src 'sha256-Y4bkw2Ig6O/BtYP3+HAaksDwDnbTWxX/Gp8hAVGH6xw='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -1291,8 +1291,12 @@ const nextStep = () => h('section', {class: 'next', 'aria-label': 'What to do ne
   data.next.to && h('p', {}, link(data.next.to, {labels: 'How labels work', briefs: 'Open briefs', todo: 'See what is missing'}[data.next.to] + ' →')));
 // Questions a person can say as they are. The command follows the days chosen above.
 const typed = text => /^[\w./:-]+$/.test(text) ? text : data.windows ? '"' + text + '"' : "'" + text.replaceAll("'", "'\\''") + "'";
+// A name that starts with a dash would look like another option, so there it takes a "=".
+const named = text => (text.startsWith('-') ? '=' : ' ') + typed(text);
+const KIND = {Image: 'image', Carousel: 'carousel', Video: 'video', Mixed: 'mixed', 'Differs by placement': 'by-placement'};
 const askWith = () => data.commands.ask + (pick.days === 'all' ? '' : ' --from ' + view.span[0] + ' --to ' + view.span[1])
-  + (pick.campaign === null ? '' : ' --campaign ' + typed(pick.campaign)) + (['Image', 'Carousel', 'Video'].includes(pick.kind) ? ' --kind ' + pick.kind.toLowerCase() : '');
+  + (pick.campaign === null ? '' : ' --campaign' + named(pick.campaign)) + (pick.kind === null ? '' : ' --kind ' + KIND[pick.kind])
+  + (pick.running === null ? '' : ' --running ' + (pick.running ? 'yes' : 'no'));
 const askBox = () => h('section', {class: 'box asks', 'aria-label': 'Ask your ads'}, h('h2', {}, 'Ask your ads'),
   h('p', {}, 'Say one of these to your assistant. The kit works out the numbers, so your assistant doesn’t have to guess.'),
   h('ul', {}, data.questions.map(text => h('li', {}, '“' + text + '”'))),

@@ -261,8 +261,12 @@ const nextStep = () => h('section', {class: 'next', 'aria-label': 'What to do ne
   data.next.to && h('p', {}, link(data.next.to, {labels: 'How labels work', briefs: 'Open briefs', todo: 'See what is missing'}[data.next.to] + ' →')));
 // Questions a person can say as they are. The command follows the days chosen above.
 const typed = text => /^[\w./:-]+$/.test(text) ? text : data.windows ? '"' + text + '"' : "'" + text.replaceAll("'", "'\\''") + "'";
+// A name that starts with a dash would look like another option, so there it takes a "=".
+const named = text => (text.startsWith('-') ? '=' : ' ') + typed(text);
+const KIND = {Image: 'image', Carousel: 'carousel', Video: 'video', Mixed: 'mixed', 'Differs by placement': 'by-placement'};
 const askWith = () => data.commands.ask + (pick.days === 'all' ? '' : ' --from ' + view.span[0] + ' --to ' + view.span[1])
-  + (pick.campaign === null ? '' : ' --campaign ' + typed(pick.campaign)) + (['Image', 'Carousel', 'Video'].includes(pick.kind) ? ' --kind ' + pick.kind.toLowerCase() : '');
+  + (pick.campaign === null ? '' : ' --campaign' + named(pick.campaign)) + (pick.kind === null ? '' : ' --kind ' + KIND[pick.kind])
+  + (pick.running === null ? '' : ' --running ' + (pick.running ? 'yes' : 'no'));
 const askBox = () => h('section', {class: 'box asks', 'aria-label': 'Ask your ads'}, h('h2', {}, 'Ask your ads'),
   h('p', {}, 'Say one of these to your assistant. The kit works out the numbers, so your assistant doesn’t have to guess.'),
   h('ul', {}, data.questions.map(text => h('li', {}, '“' + text + '”'))),

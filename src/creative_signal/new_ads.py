@@ -383,10 +383,11 @@ class _Desk:
         return dict(ad=new["id"], versions=[version])
 
     def titles(self):
-        from .ads_data import plain_name
+        from .ads_data import titles
 
+        named = titles(self.ads)
         return {
-            version["name"]: plain_name(ad["name"]) or version["headline"] or ad["ad"]
+            version["name"]: named[ad["ad"]]
             for ad in self.ads
             for version in ad["versions"]
         }

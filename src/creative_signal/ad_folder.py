@@ -114,6 +114,17 @@ def stop(wrong):
     check(not wrong, "\n- ".join([STOPPED, *lines]))
 
 
+# What Meta's API and Ads Manager say. Any other word means that nobody knows.
+RUNS = {"active", "learning", "learning limited", "on"}
+NOT_RUNNING = {
+    *("paused", "inactive", "off", "archived", "deleted", "disapproved", "rejected"),
+    *("campaign paused", "adset paused", "ad set paused", "not delivering", "error"),
+    *("campaign off", "adset off", "ad set off", "completed", "recently completed"),
+    *("in process", "processing", "in review", "pending review", "preapproved"),
+    *("pending billing info", "with issues", "scheduled", "not running"),
+}
+
+
 def _key(text):
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
@@ -297,11 +308,12 @@ def _ad(cells, media, wrong):
     host = _host(get("link"))
     if host is None:
         wrong("Link should be a web address, or none.")
-    status = _key(get("status"))
+    status = _key(get("status").replace("_", " "))
     goal = _key(get("goal").replace("_", " ")).removeprefix("outcome ")
     return dict(
         name=" ".join(get("name").split()),
-        running=status == "active" if status else None,
+        running=True if status in RUNS else False if status in NOT_RUNNING else None,
+        status=get("status"),
         campaign=" ".join(get("campaign").split()),
         adset=" ".join(get("adset").split()),
         **{

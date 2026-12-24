@@ -11,7 +11,7 @@ from .ad_days import LESS, MORE, loaded, named, only
 from .ad_groups import axes, sums, total, whole
 from .ad_status import money, of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
-from .ads_data import ad_title, many
+from .ads_data import many, titles
 
 # What speaks for an idea, the best reason first.
 EVIDENCE = {
@@ -130,8 +130,9 @@ def _based_on(brief, ads):
     return list(found.values())
 
 
-def _title(ad):
-    return ad_title(ad) + (f", version {ad['version']}" if "version" in ad else "")
+def _title(ad, ads):
+    title = titles(ads)[ad["ad"].partition("-v")[0]]
+    return title + (f", version {ad['version']}" if "version" in ad else "")
 
 
 def faults(brief, ads, rule, brand, guide):
@@ -186,7 +187,7 @@ def works(brief, ads, rule, brand, guide):
     good = [(ad, row) for ad, row in rows if state(row) == "good"]
     if good:
         ad, row = max(good, key=lambda pair: Decimal(pair[1]["spend"]))
-        return f"{_title(ad)}: {cost(row)}"
+        return f"{_title(ad, ads)}: {cost(row)}"
     if any(state(row) == "costly" for _, row in rows):
         return None  # What it's based on does badly, so a group is no proof.
     mine = {version["name"] for ad in based for version in ad["versions"]}

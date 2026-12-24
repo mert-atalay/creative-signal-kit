@@ -75,6 +75,8 @@ class Plan(State):
     earlier: str = ""  # The first of such days before this file starts.
     apart: list = field(default_factory=list)  # Ads to ask about: is it one idea?
     words_from: str = ""  # When an ads.csv that was here before was read first.
+    status_from: str = ""  # The same for who runs, if --read-on says something else.
+    asked: dict = field(default_factory=dict)  # Ads nobody can say it for, with why.
     code: str = ""
 
     def key(self, name):
@@ -257,6 +259,7 @@ class _Planner:
         self.seen, self.wrong, self.open, self.now = {}, [], [], None
         self.uncounted = []  # Days where Meta gave no number of results.
         self.again = False  # If this ads.csv was read before.
+        self.status_on, self.day_only = today, False  # When it says who runs.
 
     def parts(self, row):
         """The row's pictures. A missing or unreadable one keeps its place."""
@@ -367,8 +370,30 @@ class _Planner:
         for key in ("name", "campaign", "adset"):
             record[key] = row[key] or record[key]
         record["created"] = row["created"] or record.get("created", "")
-        if row["running"] is not None:
-            record["running"] = row["running"]
+
+    def status(self, record, rows, day, person=False):
+        """Who runs now, as of one day. An older file never replaces a newer one."""
+        said = {row["running"]: row["status"] for row in rows if row["status"]}
+        was = status_day(record)
+        if not said or was and day < was:
+            return
+        same = day == was and not person
+        if same and record.get("status_by") == "person":
+            return
+        why, (found, *others) = "", said
+        if others:
+            why = f"its rows say {listed([f'“{word}”' for word in said.values()])}"
+        elif found is None:
+            why = f"“{said[None]}” is no status the kit knows"
+        elif same and self.day_only:
+            # Two files of one day. Without a time, nobody knows which came last.
+            if record.get("unsure") or record["running"] not in (None, found):
+                why = f"two files from {day} don’t agree"
+        if why:
+            self.plan.asked[record["ad"]] = why
+        record.update(running=None if why else found, status_on=day)
+        record["unsure"] = bool(why) and found is not None
+        record["status_by"] = "person" if person else ""
 
     def answer(self, row, file):
         """Take a question, market or layout the way a person writes it."""
@@ -502,6 +527,7 @@ class _Planner:
             )
             return
         place = 0
+        self.status(record, rows, self.status_on)
         for row in rows:
             self.about(record, row)
             parts, problems = self.parts(row)
@@ -557,11 +583,13 @@ class _Planner:
             row[name] = empty.get(name, "")
         if "link" in same:
             row["host"] = row["page"] = ""
+
         if "status" in same:
-            row["running"] = None
+            row["status"] = ""
         row = self.answer(row, "to-fix.csv")
         self.plan.here.add(row["ad"])
         self.about(record, row)
+        self.status(record, [row], self.today, person=True)
         before = [version[key] for key in WORDS] + [version["parts"]]
         for name in (*WORDS, "page"):
             version[name] = row[name] or version.get(name, "")
@@ -765,6 +793,15 @@ def plan(
         seen[name] = read_on or each.get(name) or known.get(digest, today)
         if name == "ads" and digest in known and not read_on and not each:
             work.again = True
+        if name == "ads" and digest:
+            # --read-on is about the numbers too. The same file knows no newer status.
+            first = settings.setdefault("listed", {})
+            if digest not in first or each:
+                first[digest] = seen[name] if each else known.get(digest, seen[name])
+            work.status_on = min(first[digest], seen[name])
+            work.day_only = bool(read_on)
+            if work.status_on < seen[name]:
+                planned.status_from = work.status_on
         if digest:
             known[digest] = seen[name]
     planned.read_on = seen["results"]
@@ -1115,6 +1152,14 @@ def _unit(record, version, brand, status, last):
     )
 
 
+def status_day(record):
+    """The day the kit learned if an ad runs. 1.6.0 didn't save it."""
+    if "status_on" in record:
+        return record["status_on"]
+    seen = [version["last_seen"] or "" for version in record["versions"]]
+    return max(seen, default="") if record["running"] is not None else ""
+
+
 def _status(record, version, days, today, brand):
     if not days:
         return "draft"
@@ -1248,6 +1293,7 @@ def built(state, brand, today, *, taxonomy=None):
                 name=record["name"],
                 campaign=record["campaign"],
                 running=record["running"],
+                status_on=status_day(record),
                 kind=latest["format"],
                 goal=latest["goal"] if latest["goal"] in GOALS else "",
                 ms=latest["ms"],

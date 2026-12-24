@@ -11,7 +11,8 @@ from pathlib import Path
 from .ad_groups import PAGES, naming, page_of, to_check, unlike, variety
 from .ad_store import confirmed, unsure
 from .ad_questions import QUESTIONS
-from .ads_data import ad_title, figures, many
+from .ads_data import figures, many, old_status, titles
+from .ad_days import loaded
 from .workspace_html import GUIDE
 
 WHY = {
@@ -123,7 +124,7 @@ def _labels(version, brand, guide):
     return rows
 
 
-def _ad(ad, covers, brand, guide):
+def _ad(ad, title, covers, brand, guide):
     """One ad for the page, with its sentences. Its numbers come from ads_data.py."""
     version = ad["versions"][-1]
     mixed, ready, lacking = ad["mixed"], ad["ready"], ad["lacking"]
@@ -150,7 +151,7 @@ def _ad(ad, covers, brand, guide):
     ]
     return dict(
         _art(version, covers),
-        title=ad_title(ad),
+        title=title,
         state=state,
         shown=[key for key in shown if key],
         todo=todo(ad, version),
@@ -239,9 +240,13 @@ def ads_data(
             " The numbers of the last days can still rise, because people can act days"
             " after they click."
         )
+    if said := old_status(ads, loaded(ads)):
+        notes.append(said)
     found = figures(ads, brand, guide, lists, settings)
+    called = titles(ads)
     rows = [
-        _ad(ad, covers, brand, guide) | row for ad, row in zip(ads, found.pop("ads"))
+        _ad(ad, called[ad["ad"]], covers, brand, guide) | row
+        for ad, row in zip(ads, found.pop("ads"))
     ]
     count = lambda key: sum(key in row["shown"] for row in rows)
     ready, needs = count("ready"), count("needs")

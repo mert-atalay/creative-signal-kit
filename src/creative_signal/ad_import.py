@@ -18,9 +18,9 @@ from . import ad_briefs, new_ads, board as boards
 from .ad_folder import AD_COLUMNS, read_folder, stop
 from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
-from .ad_store import revision
+from .ad_store import revision, status_day
 from .ad_status import explain, quick_look, rule
-from .ads_data import plain_name
+from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
 from .assistant_labels import job, save_labels
 from .contracts import NOT_SORTED, read
@@ -108,13 +108,15 @@ def _names(store, ads):
     for key, slug in ids["adsets"].items():
         campaign, name = key.split("|", 1)
         adsets[campaign, slug] = plain_name(name)
+    now, called_ = campaigns(ads), titles(ads)
     return dict(
-        campaigns={slug: plain_name(name) for name, slug in ids["campaigns"].items()},
+        campaigns={
+            slug: now.get(name) or plain_name(name)
+            for name, slug in ids["campaigns"].items()
+        },
         adsets=adsets,
         axes={key: title for key, title, _ in PAGES},
-        titles={
-            v["name"]: plain_name(ad["name"]) for ad in ads for v in ad["versions"]
-        },
+        titles={v["name"]: called_[ad["ad"]] for ad in ads for v in ad["versions"]},
         agreed={
             v["name"]: {
                 axis: label["value"]
@@ -309,6 +311,20 @@ def _checks(planned, result, needs):
             f"This is the same ads.csv as on {planned.words_from}, so its words count as"
             " read then. If you exported it again and nothing had changed, add"
             f" --read-on {planned.read_on}."
+        )
+    if planned.asked:
+        some = [ad for ad in result.ads if ad["ad"] in planned.asked]
+        why = [f"{called(ad)} ({planned.asked[ad['ad']]})" for ad in some[:10]]
+        more = f"; and {len(some) - 10} more" if len(some) > 10 else ""
+        say["status"] = (
+            f"Nobody can tell if these ads run now: {'; '.join(why)}{more}. Look in Ads"
+            " Manager, and write Active or Paused under Status in ads.csv."
+        )
+    if planned.status_from:
+        say["status_from"] = (
+            f"This is the same ads.csv as on {planned.status_from}. So the kit knows"
+            " which ads ran then, and not which ones run now. To know that, export"
+            " ads.csv again."
         )
     if planned.new:
         say["edits"] = (
@@ -571,9 +587,14 @@ def add_ads(
 
 def _content(state):
     """What is saved, without the days on which the files were read."""
-    settings = {k: v for k, v in state.settings.items() if k != "read"}
+    settings = {k: v for k, v in state.settings.items() if k not in ("read", "listed")}
     records = deepcopy(state.records)
+    newest = max((day for r in records.values() for day in r["days"]), default="")
     for record in records.values():
+        # A newer status only matters if the numbers were newer than the old one.
+        record["status_on"] = status_day(record) < newest
+        record["unsure"] = record.get("unsure", False)
+        record.pop("status_by", None)
         for version in record["versions"]:
             version["last_seen"] = None
             version["source"].pop("names", None)
