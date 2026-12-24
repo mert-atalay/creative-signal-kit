@@ -205,6 +205,12 @@ class SameWords(TestCase):
             ((free.format(""), free.format("not ")), "“not” added"),
             ((free.format("not "), free.format("")), "“not” left out"),
             (("Ages 8 only", "Ages 8+ only"), "“8+” instead of “8”"),
+            ((free.format("2½ x "), free.format("1½ x ")), "“1½” instead of “2½”"),
+            (
+                (price.format("$19⁹⁹"), price.format("$29⁹⁹")),
+                "“$29⁹⁹” instead of “$19⁹⁹”",
+            ),
+            (("Ages >  8", "Ages <  8"), "“<  8” instead of “>  8”"),
             (("Come and see", "Come, and see!"), None),
         ):
             with self.subTest(want):

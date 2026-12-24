@@ -4,6 +4,7 @@ import unicodedata
 import unittest
 from itertools import permutations, product
 
+from src.creative_signal.quotes import differences
 from src.creative_signal.vision_audit import unquoted
 
 COPY = dict(
@@ -298,6 +299,119 @@ class Amounts(Reading):
             self.bad(("headline", f"“{note}”"), **ad)
         self.bad(("headline", "“000 €”"), headline="Now 1 000 € less.")
         self.bad(("headline", "“555 0123”"), headline="Call 604 555 0123.")
+
+
+class Literal(Reading):
+    """A number is what the ad shows. The kit never puts another one together."""
+
+    def test_a_fraction_keeps_its_whole_number(self):
+        for said, wrong in (
+            (
+                "2½ hours",
+                ("21/2 hours", "½ hours", "2 hours", "2.5 hours", "21⁄2 hours"),
+            ),
+            ("2 ½ hours", ("½ hours", "21/2 hours", "2 hours")),
+            ("2 1/2 hours", ("1/2 hours", "21/2 hours", "2 hours")),
+            ("¾ price", ("3/4 of the price", "4 price", "¼ price")),
+            ("½ price", ("1 price", "2 price", "price ½")),
+            ("$2½ off", ("2½ off", "$21/2 off", "$2 off")),
+        ):
+            ad = dict(headline=f"Clay for {said}, today")
+            with self.subTest(said):
+                self.good(("headline", f"“{said}”"), **ad)
+                for other in wrong:
+                    self.bad(("headline", f"“{other}”"), **ad)
+        self.good(("headline", "“2½ hours”"), headline="Kids get 2 ½ hours.")
+
+    def test_raised_digits_are_no_plain_ones(self):
+        for said, wrong in (
+            ("$29⁹⁹", ("$2999", "$29", "$29.99", "2999", "⁹⁹")),
+            ("10² tiles", ("102 tiles", "10 tiles")),
+            ("20 m²", ("20 m2", "20 m", "20 m³")),
+            ("20 ㎡", ("20 m2", "20 m²", "20 ㎥")),
+            ("10⁻³ g", ("10-3 g", "10³ g", "103 g", "10 g")),
+            ("CO₂ free", ("CO2 free", "CO free")),
+            ("Step ①", ("Step 1", "Step ②")),
+        ):
+            ad = dict(headline=f"Now {said} here")
+            with self.subTest(said):
+                self.good(("headline", f"“{said}”"), **ad)
+                for other in wrong:
+                    self.bad(("headline", f"“{other}”"), **ad)
+
+    def test_a_count_and_a_unit_are_not_one_number(self):
+        ad = dict(headline="Includes 3 100% cotton aprons for your class.")
+        for note in ("3 100% cotton", "100% cotton aprons", "Includes 3"):
+            self.good(("headline", f"“{note}”"), **ad)
+        for note in ("3100%", "3100% cotton", "2 100% cotton", "00% cotton", "3,100%"):
+            self.bad(("headline", f"“{note}”"), **ad)
+
+    def test_nobody_knows_if_a_space_joins_two_numbers(self):
+        """Two bags of 500 g, or 2,500 g. Only all of it says what the ad says."""
+        for said, wrong in (
+            ("2 500 g", ("2500 g", "500 g", "2", "2,500 g")),
+            ("2 500 €", ("2500 €", "500 €", "€500")),
+            ("12 000 people", ("12000 people", "000 people", "12")),
+        ):
+            ad = dict(headline=f"Now {said} here")
+            with self.subTest(said):
+                self.good(("headline", f"“{said}”"), **ad)
+                for other in wrong:
+                    self.bad(("headline", f"“{other}”"), **ad)
+        for space in ("\u00a0", "\u202f", "\u2009", " "):
+            price = dict(headline=f"Now 1{space}000{space}€ here")
+            for other in ("\u00a0", "\u202f", " "):
+                self.good(("headline", f"“1{other}000 €”"), **price)
+            self.bad(("headline", "“000 €”"), **price)
+        # With such a space it's one number, also with a percent sign.
+        whole = dict(headline="Now 1\u202f100\u202f% here")
+        self.good(("headline", "“1 100 %”"), **whole)
+        self.bad(("headline", "“100 %”"), **whole)
+
+    def test_a_sign_counts_with_any_space(self):
+        for space in ("", " ", "  ", "\u00a0", "\t", " \n "):
+            ad = dict(headline=f"Book for ages >{space}8 now")
+            with self.subTest(repr(space)):
+                for note in ("> 8", ">8", "ages >  8"):
+                    self.good(("headline", f"“{note}”"), **ad)
+                for note in ("< 8", "8", "ages 8", ">= 8", "≥ 8", "> 80"):
+                    self.bad(("headline", f"“{note}”"), **ad)
+
+    def test_a_sign_between_two_numbers_counts(self):
+        for one, two in permutations(("2 × 4", "2 + 4", "2 ÷ 4", "2 = 4", "2 4"), 2):
+            self.good(("headline", f"“{one}”"), headline=f"Now {one} here")
+            self.bad(("headline", f"“{one}”"), headline=f"Now {two} here")
+
+    def test_a_difference_shows_what_stands_there(self):
+        for one, two, said in (
+            ("Kids get 1½ hours", "Kids get 2½ hours", ("1½", "2½")),
+            ("Now $19⁹⁹ each", "Now $29⁹⁹ each", ("$19⁹⁹", "$29⁹⁹")),
+            ("Ages >  8", "Ages <  8", (">  8", "<  8")),
+            ("Has 2 100% wool", "Has 3 100% wool", ("2", "3")),
+            ("Get 2 500 g", "Get 3 500 g", ("2 500", "3 500")),
+            ("Get 2 500 g", "Get 2500 g", ("2 500", "2500")),
+            ("From € 20", "From € 30", ("€ 20", "€ 30")),
+            ("20 m² here", "20 m³ here", ("m²", "m³")),
+            ("2 × 4 clay", "2 + 4 clay", ("×", "+")),
+            ("You can’t go", "You can go", ("can’t", "can")),
+        ):
+            with self.subTest(two):
+                self.assertEqual(differences(one, two), [said])
+                self.assertEqual(differences(two, one), [said[::-1]])
+
+    def test_the_same_offer_in_another_spelling_is_no_difference(self):
+        for one, two in (
+            ("Now 20 €", "Now €20"),
+            ("Now 1\u202f000 €", "Now 1 000 €"),
+            ("Save 20 %", "Save 20%"),
+            ("Ages 8+", "ages ８+"),
+            ("Ages 8+", "ages 8﹢"),
+            ("You can’t", "You can't"),
+            ("Now $1,000", "now $ 1,000"),
+            ("2½ hours", "2 ½ hours"),
+        ):
+            with self.subTest(one):
+                self.assertEqual(differences(one, two), [])
 
 
 if __name__ == "__main__":

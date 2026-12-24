@@ -126,6 +126,50 @@ class Offers(Case):
                         said = f"“{left or right}” only {'here' if left else 'in ' + other}"
                     self.assertIn(f"These words differ: {said}.", twin["why"])
 
+    def test_a_number_is_named_the_way_the_ad_shows_it(self):
+        hours = "Kids get {} hours of pottery this Saturday."
+        price = "Book a class today for {} per person."
+        cotton = "Includes {} 100% cotton aprons for your class."
+        for text, one, two in (
+            (hours, "1½", "2½"),
+            (price, "$19⁹⁹", "$29⁹⁹"),
+            (cotton, "2", "3"),
+            ("Book for ages {}", ">  8", "<  8"),
+        ):
+            with self.subTest(two):
+                self.two(text.format(one), text.format(two))
+                rows = [row for row in self.data()["fresh"] if row["twin"]]
+                self.assertEqual(len(rows), 2)
+                # The newest one comes first.
+                for row, (here, there) in zip(rows, ((two, one), (one, two))):
+                    other = next(r["id"] for r in rows if r is not row)
+                    said = f"“{here}” here and “{there}” in {other}."
+                    self.assertIn(said, row["twin"]["why"])
+
+    def test_a_number_nobody_wrote_is_no_evidence(self):
+        for headline, wrong, right in (
+            ("Includes 3 100% cotton aprons.", "3100%", "3 100% cotton"),
+            ("Kids get 2½ hours of pottery.", "21/2 hours", "2½ hours"),
+            ("Book today for $29⁹⁹ per person.", "$2999", "$29⁹⁹ per person"),
+        ):
+            with self.subTest(headline):
+                name = self.new(headline=headline)["ad"]
+                labels = self.of_gift()
+                labels["evidence"][0]["note"] = f"“{wrong}”"
+                with self.assertRaises(ValueError):
+                    self.reply(labels, name)
+                labels["evidence"][0]["note"] = f"“{right}”"
+                self.assertTrue(self.reply(labels, name)["saved"])
+
+    def test_an_ad_that_ran_is_named_the_way_it_shows_it(self):
+        mug = next(r for r in self.rows("ads.csv") if r["Ad name"] == "Mug")
+        head = "Kids get {} hours of clay."
+        self.correct(head.format("2½"))
+        found = self.new(
+            *self.media("mug.png"), headline=head.format("1½"), text=mug["Post text"]
+        )
+        self.assertIn("These words differ: “1½” here and “2½” in", found["because"])
+
     def test_the_same_words_have_no_difference(self):
         for ident in self.two(*[self.FREE.format("")] * 2):
             why = self.fresh(ident)["twin"]["why"]
