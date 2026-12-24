@@ -79,8 +79,10 @@ class Line(TestCase):
         self.assertIn("3 seconds", found["measure"])
         # How long the new video gets is open, so there is no number for its middle.
         found = line(films, format="video", judge_by="watch")
-        self.assertEqual(
-            found["good"], "More than your other videos of about the same length."
+        self.assertTrue(
+            found["good"].startswith(
+                "More than your other videos of about the same length. This is provisional."
+            )
         )
         self.assertNotIn("weak", found)
 

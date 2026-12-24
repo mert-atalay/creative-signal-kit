@@ -47,6 +47,10 @@ GAP = (
 )
 NO_STATUS = "There is no status yet, because no result counts or none came."
 NO_LABELS = "Label your ads first. The groups come from those labels."
+NEXT = (
+    "This is the average so far. It doesn’t say what the next result costs if you move"
+    " money."
+)
 YOURS = (
     "Stopping an ad is the person’s choice, and they do it in Ads Manager. The kit never"
     " changes anything in Meta."
@@ -479,6 +483,7 @@ def _stop(at):
             YOURS,
             "Don’t suggest to stop all of them at once. Some ads always cost more than"
             " the average. Start with the first one.",
+            NEXT,
             "Before they stop one, name its change_first if it has one. A better page or"
             " picture can be cheaper than a new ad.",
         ],
@@ -527,6 +532,7 @@ def _more(at):
         early_signs=[at.line(name) for name in signs],
         notes=[
             *at.nobody_knows(),
+            NEXT,
             "With more money, the cost can go up. Suggest a small step, and a look at it"
             " again after a week.",
             "early_signs have too little spend for a verdict. Say so.",

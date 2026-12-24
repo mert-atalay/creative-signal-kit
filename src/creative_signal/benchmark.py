@@ -7,10 +7,12 @@ from pathlib import Path
 
 from .contracts import SLUG, DIGEST, read, schemas, vocab
 from .review import check, policy, ts, validate, verify_unit
+from .vision_audit import audit_unit
 
 SPLITS = ("development", "calibration", "test")
 ABSTAIN = {"unclear", "inapplicable"}
 MISSING, MALFORMED = "<missing>", "<malformed>"
+WITHHELD = "<withheld>"  # The model said it, but the kit wouldn't use it.
 FAILURES = {MISSING, MALFORMED}
 
 
@@ -308,15 +310,34 @@ def _prediction(run, key):
     return MISSING
 
 
+def _usable(run, units, floor, predictions):
+    """The same answers, without those that the rest of the kit would hold back."""
+    accepted = {}
+    for rev, vision in run.items():
+        if isinstance(vision, dict):
+            audit = audit_unit({**units[rev], "vision": vision}, floor)
+            accepted[rev, None, None, None] = audit["eligible_axes"]
+            for seg in audit["segments"]:
+                place = rev, seg["part"], seg["start_ms"], seg["end_ms"]
+                accepted[place] = seg["eligible_tags"]
+    found = {}
+    for key, value in predictions.items():
+        rev, field, *place = key
+        fine = field.split(".", 1)[1] in accepted.get((rev, *place), {})
+        found[key] = value if fine or value in ABSTAIN | FAILURES else WITHHELD
+    return found
+
+
 def _rate(n, d):
     return n / d if d else None
 
 
-def _trial(labels, predictions, reviews):
+def _trial(labels, predictions, usable, reviews):
     confusion = defaultdict(Counter)
     counts = Counter(predictions.values())
     answered = correct = answerable = supported = abstained = justified = 0
     unknown = skips = inapplicable = unchecked = unverified = 0
+    accepted = right = 0
     for key, expected in labels.items():
         actual = predictions[key]
         confusion[expected][actual] += 1
@@ -332,8 +353,10 @@ def _trial(labels, predictions, reviews):
         else:
             answerable += 1
             answered += actual not in ABSTAIN | FAILURES
-            if actual == expected:
-                correct += 1
+            correct += actual == expected
+            accepted += usable[key] not in ABSTAIN | FAILURES | {WITHHELD}
+            if usable[key] == expected:
+                right += 1
                 supported += reviews.get(key) is True
                 unchecked += key not in reviews
     return dict(
@@ -347,9 +370,12 @@ def _trial(labels, predictions, reviews):
         coverage=_rate(answered, answerable),
         accuracy=_rate(correct, answered),
         solved=_rate(correct, answerable),
+        usable=accepted,
+        usable_coverage=_rate(accepted, answerable),
+        usable_accuracy=_rate(right, accepted),
         unchecked_matches=unchecked,
         supported=supported,
-        supported_accuracy=None if unchecked else _rate(supported, answered),
+        supported_accuracy=None if unchecked else _rate(supported, accepted),
         unknown_cases=unknown,
         abstention=_rate(abstained, unknown),
         unchecked_reasons=unverified,
@@ -360,24 +386,32 @@ def _trial(labels, predictions, reviews):
     )
 
 
-def _score(labels, runs, reviews, families, gates):
+def _score(labels, runs, reviews, families, gates, units, floor):
     predictions = [{key: _prediction(run, key) for key in labels} for run in runs]
-    trials = [_trial(labels, p, r) for p, r in zip(predictions, reviews)]
-    stable = changed = 0
+    usable = [_usable(run, units, floor, p) for run, p in zip(runs, predictions)]
+    trials = [_trial(labels, *row) for row in zip(predictions, usable, reviews)]
+    stable = changed = steady = 0
     for key in labels:
         decisions = {p[key] for p in predictions}
         if not decisions & FAILURES:
             stable += len(decisions) == 1
             changed += len(decisions) > 1
+            steady += len({p[key] for p in usable} | decisions) == 1
     size = len(labels)
     family_count = len({families[k[0]] for k in labels})
-    rates = dict(stability=stable / size, disagreement=changed / size)
+    rates = dict(
+        stability=stable / size,
+        usable_stability=steady / size,
+        disagreement=changed / size,
+    )
     checks = {}
     for metric, target in gates.items():
         if metric == "min_families":
             checks[metric] = "met" if family_count >= target else "pending"
             continue
-        values = [rates[metric]] if metric in rates else [t[metric] for t in trials]
+        # An answer that the kit holds back covers nothing.
+        name = "usable_coverage" if metric == "coverage" else metric
+        values = [rates[name]] if name in rates else [t[name] for t in trials]
         checks[metric] = (
             "below"
             if any(v is not None and v < target for v in values)
@@ -484,7 +518,13 @@ def benchmark(path: Path) -> dict:
         fields = defaultdict(dict)
         for (field, fmt), group in slices.items():
             fields[field][fmt] = _score(
-                group, runs, reviews, families, criteria["gates"]
+                group,
+                runs,
+                reviews,
+                families,
+                criteria["gates"],
+                units,
+                brand["policy"]["minimum_confidence"],
             )
         cost = method.get("cost")
         if cost is not None:

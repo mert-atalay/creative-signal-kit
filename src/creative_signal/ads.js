@@ -613,8 +613,9 @@ function briefs() {
       h('div', {}, facts([['Question', b.names.question], ['For', b.names.audience], b.names.knows && ['They are', b.names.knows], ['Theme', b.names.theme], ['Reason', b.names.angle], ['Hook', b.names.hook], ['Picture', b.names.picture_type + ', ' + b.names.visual_format.toLowerCase()], ['Format', b.names.format]].filter(Boolean), true),
         b.check.length > 0 && [h('h3', {}, 'Check before you make it'), h('ul', {}, b.check.map(t => h('li', {}, t)))])),
     b.finish && h('div', {class: 'finish'}, h('h3', {}, 'How to judge it'),
-      facts([['Look at', b.finish.measure], ['When', b.finish.after], ['Good', b.finish.good], b.finish.weak && ['Not good', b.finish.weak], b.finish.between && ['In between', b.finish.between], b.finish.cost && ['Also check the cost', b.finish.cost], ['If it fails', b.if_it_fails]].filter(Boolean), true),
-      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + 'This line stays as it is, also when your averages change.')),
+      facts([['Look at', b.finish.measure], ['When', b.finish.after], ['Good', b.finish.good], b.finish.weak && ['Not good', b.finish.weak], b.finish.between && ['In between', b.finish.between], b.finish.cost && ['Also check the cost', b.finish.cost], b.finish.result && (b.judge_by === 'result' || b.finish.cost) && ['A result is', b.finish.result], ['If it fails', b.if_it_fails]].filter(Boolean), true),
+      b.finish.other && h('p', {class: 'note'}, b.finish.other),
+      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + (b.finish.open ? 'This line isn’t final before you know the length of the video.' : 'This line stays as it is, also when your averages change.'))),
     b.status === 'suggested' && h('p', {class: 'muted'}, 'Do you want this one? Tell your assistant: “Choose ' + b.id + '”, or “Drop ' + b.id + '”.'));
   const wait = rows.length === 0;
   return [h('h1', {}, 'Briefs'), h('p', {class: 'sub'}, 'Ideas for new ads, from what your ads already say and what no ad says yet. You choose. Nothing gets made before that. The ones you chose come first, then the ones with the best reason.'),

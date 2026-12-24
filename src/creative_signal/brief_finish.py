@@ -12,6 +12,7 @@ from .ad_groups import axes, sums, total, whole
 from .ad_status import money, of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
 from .ads_data import many, titles
+from .problems import listed
 
 # What speaks for an idea, the best reason first.
 EVIDENCE = {
@@ -64,7 +65,52 @@ def _enough(rule):
     return f"{money(spend, rule)} of spend, about what {count} results cost"
 
 
-def line(brief, ads, rule):
+def _counts(rule, result):
+    """What the cost in this line is about. It has to stay readable next to it."""
+    result = result or {}
+    return dict(
+        name=result.get("name", "leads"),
+        rule=result.get("rule", ""),
+        currency=rule["currency"],
+        amount=f"{_cost(rule)[0]:.2f}",
+    )
+
+
+def _said(counts):
+    return counts["name"] + (f" ({counts['rule']})" if counts["rule"] else "")
+
+
+def now_counts(brief, settings):
+    """The saved line for the page, with a warning if another result counts today."""
+    finish = brief["finish"]
+    if brief["judge_by"] == "watch":  # Also a line from before 1.6.1.
+        finish = finish | dict(open=True)
+    if brief["judge_by"] != "result" and "cost" not in finish:
+        return finish
+    result = settings.get("result") or {}
+    today = dict(
+        name=result.get("name", "leads"),
+        rule=result.get("rule", ""),
+        currency=settings.get("currency", ""),
+    )
+    was = finish.get("counts")
+    if not was:
+        other = (
+            "This brief doesn’t say which result its cost is for, because an older"
+            f" version of the kit wrote it. Today you count {_said(today)}."
+        )
+    elif any(was[key] != today[key] for key in today):
+        both = f"{_said(today)} in {today['currency']}"
+        other = (
+            f"Today you count {both}. This cost is for {_said(was)} in"
+            f" {was['currency']}, so don’t compare the two."
+        )
+    else:
+        return finish
+    return finish | dict(other=other)
+
+
+def line(brief, ads, rule, result=None):
     """When to look at the new ad, and which numbers are good and weak then."""
     step = brief["judge_by"]
     found = dict(
@@ -80,6 +126,11 @@ def line(brief, ads, rule):
         found.update(_rate(brief, ads, step))
         if rule:
             found["cost"] = f"A result for {money(_cost(rule)[0], rule)} or less."
+    if rule:
+        found["counts"] = _counts(rule, result)
+        found["result"] = _said(found["counts"])
+    if step == "watch":
+        found["open"] = True
     if "weak" in found:
         found["between"] = (
             "Wait or test it again. With few results, luck can decide, and also a"
@@ -91,7 +142,11 @@ def line(brief, ads, rule):
 
 def _rate(brief, ads, step):
     if step == "watch":  # How long the new video gets is open.
-        return dict(good="More than your other videos of about the same length.")
+        return dict(
+            good="More than your other videos of about the same length. This is"
+            " provisional. Write down the number once you know how long the video is,"
+            " before it runs."
+        )
     goals = [ad["goal"] for ad in _based_on(brief, ads) if ad["goal"]]
     found = rates(ads, step, brief["format"], goals[0] if goals else "")
     if not found:
@@ -144,6 +199,15 @@ def faults(brief, ads, rule, brand, guide):
         )
     if step == "result" and not rule:
         said.append("No result counts or came yet. Choose judge_by from: click.")
+    if step in ("stop", "click"):
+        based = [(ad["ad"], ad["goal"]) for ad in _based_on(brief, ads) if ad["goal"]]
+        if len({goal for _, goal in based}) > 1:
+            each = listed([f"{name} ({goal})" for name, goal in based])
+            said.append(
+                f"The ads it’s based on have different goals: {each}. Their usual rates"
+                " differ, so there is no one number to compare with. Name ads with one"
+                " goal in based_on, or choose judge_by: result."
+            )
     if brief.get("evidence") == "own_result":
         if _based_on(brief, ads) and not works(brief, ads, rule, brand, guide):
             said.append(_unproven(brief, ads, rule))

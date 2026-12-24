@@ -17,7 +17,7 @@ from .ad_store import _dump
 from .ad_status import of as status
 from .ad_steps import STEPS, steps
 from .ads_data import many
-from .brief_finish import EVIDENCE, faults, line, order, works
+from .brief_finish import EVIDENCE, faults, line, now_counts, order, works
 from .contracts import NOT_SORTED, read, vocab
 from .review import check
 
@@ -342,7 +342,7 @@ def save_briefs(workspace, files, assistant):
                 said = [f"{twin} has the same reason and look. Keep one of them."]
             said += faults(brief, ads, now, brand, guide)
             if not said:
-                brief["finish"] = line(brief, ads, now)
+                brief["finish"] = line(brief, ads, now, settings.get("result"))
                 if proof := works(brief, ads, now, brand, guide):
                     brief["finish"]["works"] = proof
         wrong += [f"Brief {place}: {text}" for text in said]
@@ -414,7 +414,7 @@ def mark(workspace, chosen=(), dropped=()):
     )
 
 
-def shown(workspace, brand, guide):
+def shown(workspace, brand, guide, settings):
     """The briefs for the page, with names in place of ids."""
     rows = []
     for brief in saved(workspace):
@@ -425,5 +425,7 @@ def shown(workspace, brand, guide):
         }
         if "evidence" in brief:  # A brief from before version 1.6.0 has none.
             names["evidence"] = EVIDENCE[brief["evidence"]]
+        if "finish" in brief:
+            brief = brief | dict(finish=now_counts(brief, settings))
         rows.append({**brief, "names": names})
     return sorted(rows, key=order)

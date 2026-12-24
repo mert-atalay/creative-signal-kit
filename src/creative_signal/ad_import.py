@@ -222,7 +222,7 @@ def refresh(workspace, *, advice=None, sheet=None):
         lists=choices(brand, tax),
         left_out=result.left_out,
         command=_command(workspace),
-        briefs=ad_briefs.shown(workspace, brand, guide),
+        briefs=ad_briefs.shown(workspace, brand, guide, state.settings),
         board=(store.root / "board.html").exists(),
         sheet=bool(store.sheet()) if sheet is None else sheet,
     )
