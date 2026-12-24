@@ -7,12 +7,15 @@ connector, or a script. Problems are given by file and row, never by what a cell
 import csv
 import hashlib
 import io
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from .sheet_cells import MARKED, unmark
 
 from .review import check
 
@@ -129,6 +132,11 @@ def _key(text):
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+def _name(text):
+    """A file name as it is. Only the way accents are stored can differ."""
+    return unicodedata.normalize("NFC", text)
+
+
 def _table(path):
     """Rows of a comma, semicolon or tab file. Meta exports UTF-16 with tabs."""
     check(
@@ -187,7 +195,8 @@ def _columns(head, wanted, name, rows=None):
     return found
 
 
-def _records(path, wanted, *, one=False):
+def _records(path, wanted, *, one=False, ours=lambda head, cells: False):
+    """The rows by field. `ours` tells which of them the kit wrote with marks."""
     head, *rows = _table(path)
     where = _columns(head, wanted, path.name, rows if one else None)
     records = []
@@ -198,6 +207,8 @@ def _records(path, wanted, *, one=False):
             k: next((row[i] for i in places if i < len(row) and row[i]), "")
             for k, places in where.items()
         }
+        if ours(head, cells):
+            cells = {k: unmark(cell).strip() for k, cell in cells.items()}
         records.append((line, cells))
     return head, where, records
 
@@ -262,19 +273,22 @@ def _page(text, host):
 
 class _Media:
     def __init__(self, folder):
-        self.found = {}
+        self.exact, self.alike = {}, {}
         if folder.is_dir() and not folder.is_symlink():
             for path in sorted(folder.iterdir()):
                 if path.is_file() and not path.is_symlink():
-                    self.found[_key(path.name)] = path
+                    self.exact[_name(path.name)] = path
+                    self.alike.setdefault(_key(path.name), []).append(path)
 
     def named(self, name):
-        return self.found.get(_key(name))
+        """The file with this name, or the only one with nearly the same name."""
+        alike = self.alike.get(_key(name), [])
+        return self.exact.get(_name(name)) or (alike[0] if len(alike) == 1 else None)
 
     def of(self, ad):
         """Files named after the ad: 123.png, or 123-1.png and so on for its cards."""
         numbered = []
-        for path in self.found.values():
+        for path in self.exact.values():
             match = re.fullmatch(re.escape(ad) + r"(?:[-_]([0-9]{1,3}))?", path.stem)
             if match and path.suffix.lower() in PICTURES:
                 numbered.append((int(match[1] or 0), path))
@@ -341,8 +355,18 @@ def _ad(cells, media, wrong):
     )
 
 
+def _marked(path):
+    """If load-ads wrote this file with marks. Someone can put an own file there."""
+    try:
+        source = json.loads((path.parent / "source.json").read_text(encoding="utf8"))
+        title = source["marked"][path.name]
+    except (OSError, ValueError, KeyError, TypeError):
+        return lambda head, cells: False
+    return lambda head, cells: head == title
+
+
 def _ads(path, media, wrong):
-    _, where, records = _records(path, AD_COLUMNS)
+    _, where, records = _records(path, AD_COLUMNS, ours=_marked(path))
     check("id" in where, f"{path.name} has no column for Ad ID.")
     ads = []
     for line, cells in records:
@@ -361,7 +385,8 @@ def _ads(path, media, wrong):
 
 def _fixes(path, media, wrong):
     """The sheet the kit made. It names ads the kit's way, so no ID can be mangled."""
-    _, where, records = _records(path, AD_COLUMNS)
+    ours = lambda head, cells: cells.get("key", "").startswith(MARKED)
+    _, where, records = _records(path, AD_COLUMNS, ours=ours)
     check(
         {"ad", "version"} <= set(where),
         f"{path.name} needs its Ad and Version columns.",
@@ -387,7 +412,9 @@ def _fixes(path, media, wrong):
 
 
 def _results(path, wrong):
-    head, where, records = _records(path, RESULT_COLUMNS, one=True)
+    head, where, records = _records(
+        path, RESULT_COLUMNS, one=True, ours=_marked(path)
+    )
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:
             wrong.append(f"{path.name} has no column for {titles[0]}.")

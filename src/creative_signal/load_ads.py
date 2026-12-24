@@ -29,6 +29,7 @@ from .contracts import (
 from .learning import write_current
 from .meta_ads import ADS, MAX_DAYS, RULE, Reader, Refused, fetch, kinds, period
 from .review import check, policy
+from .sheet_cells import mark
 
 ROUTES = ("mcp", "api", "files")
 WEEK = 7
@@ -125,7 +126,11 @@ class _Folder:
         if path.exists() and _digest(path) != wrote.get(name):
             self.set_aside(path, today)
         out = io.StringIO(newline="")
-        csv.writer(out, lineterminator="\n").writerows([head, *rows])
+        cells = [[mark(c) if isinstance(c, str) else c for c in row] for row in rows]
+        csv.writer(out, lineterminator="\n").writerows([head, *cells])
+        # Written first, so that no file with marks is ever read without knowing it.
+        marked = {**self.source.get("marked", {}), name: list(head)}
+        self.remember(marked=marked)
         write_current(path, out.getvalue())
         self.remember(wrote={**wrote, name: _digest(path)})
 

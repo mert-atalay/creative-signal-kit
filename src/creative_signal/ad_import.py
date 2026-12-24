@@ -24,6 +24,7 @@ from .assistant_labels import code_of, job, save_labels
 from .contracts import NOT_SORTED, read
 from .learning import write_current
 from .review import check
+from .sheet_cells import mark
 from .workspace import load_workspace, reporting
 
 SHEET = ("Ad", "Version", "What is missing", "Ad name", "Headline", "Post text")
@@ -287,7 +288,8 @@ def _to_fix(folder, store, state, brand):
         write_current(store.root / "sheet.json", _dump(wrote))
         return 0
     out = io.StringIO(newline="")
-    csv.writer(out).writerows([SHEET, *rows])
+    cells = [[mark(c) if isinstance(c, str) else c for c in row] for row in rows]
+    csv.writer(out).writerows([SHEET, *cells])
     # The mark at the start makes a spreadsheet read accents correctly.
     write_current(target, "\ufeff" + out.getvalue())
     write_current(store.root / "sheet.json", _dump(wrote))

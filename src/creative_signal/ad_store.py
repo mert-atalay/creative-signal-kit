@@ -30,6 +30,7 @@ from .contracts import NOT_SORTED, read
 from .intake import mp4, now
 from .learning import write_current
 from .shapes import same_picture
+from .sheet_cells import MARKED
 from .metrics import COLUMNS, GROUP_FIELDS
 from .problems import listed
 from .review import check, clean, fingerprint
@@ -82,7 +83,7 @@ class Plan(State):
     def key(self, name):
         """Ties a row of the sheet to one ad, without showing Meta's ID."""
         ident = next((i for i, n in self.ids["ads"].items() if n == name), "")
-        return "k-" + hashlib.sha256(ident.encode()).hexdigest()[:10]
+        return MARKED + hashlib.sha256(ident.encode()).hexdigest()[:10]
 
 
 @dataclass
@@ -454,12 +455,26 @@ class _Planner:
     def _match(self, versions, row, parts):
         return next((v for v in versions if self.same(v, row, parts)), None)
 
+    def _leads(self, version, page):
+        """Take the page of the ads file. A corrected one stays until that one changes.
+
+        Another page of the same site is no new version. The newest one counts.
+        """
+        version.setdefault("page", "")
+        if not page:
+            return
+        seen = version["source"].setdefault("pages", [])
+        if not version.get("linked") or page not in seen:
+            version["page"] = page
+            version.pop("linked", None)
+        if page not in seen:
+            seen.append(page)
+
     def _take(self, version, row, parts, problems):
         for key in WORDS:
             version[key] = version[key] or row[key]
             version["source"][key] = row[key] or version["source"][key]
-        # Another page of the same site is no new version. The newest one counts.
-        version["page"] = row["page"] or version.get("page", "")
+        self._leads(version, row["page"])
         for key in ("names", "format"):
             version["source"][key] = row[key] or version["source"].get(key, row[key])
         version["cards"] = version["cards"] or row["cards"]
@@ -565,7 +580,8 @@ class _Planner:
             (v for v in record["versions"] if v["n"] == row["version"]), None
         )
         key = row["raw"].get("key")
-        if key and key != self.plan.key(row["ad"]):
+        # Older sheets have another start, because their cells have no marks.
+        if key and key[1:] != self.plan.key(row["ad"])[1:]:
             self.wrong.append(
                 where + "This sheet belongs to another workspace. Delete it, or use its"
                 " own workspace."
@@ -591,6 +607,11 @@ class _Planner:
         self.about(record, row)
         self.status(record, [row], self.today, person=True)
         before = [version[key] for key in WORDS] + [version["parts"]]
+        if row["page"]:
+            seen = version["source"].setdefault("pages", [])
+            if not seen and version.get("page"):  # From before the kit kept them.
+                seen.append(version["page"])
+            version["linked"] = True
         for name in (*WORDS, "page"):
             version[name] = row[name] or version.get(name, "")
         parts, problems = self.parts(row)
