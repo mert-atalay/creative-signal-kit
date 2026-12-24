@@ -141,8 +141,12 @@ def _table(path):
     return rows
 
 
-def _columns(head, wanted, name):
-    """Where each field is. The kit's own column comes before Meta's."""
+def _columns(head, wanted, name, rows=None):
+    """Where each field is. The kit's own column comes before Meta's.
+
+    With `rows`, each field gets the one column that has values. Two of them could be two
+    currencies or two kinds of results, and only the person knows which one counts.
+    """
     plain = [re.sub(r" \([a-z]{3}\)$", "", _key(h)) for h in head]
     if "leads" in wanted:
         plain = ["leads" if NAMED.fullmatch(h) else h for h in plain]
@@ -150,15 +154,31 @@ def _columns(head, wanted, name):
     for key, titles in wanted.items():
         for title in titles:
             places = [i for i, h in enumerate(plain) if h == _key(title)]
-            check(len(places) < 2, f"{name} has two columns for {title}.")
+            if rows is None:
+                check(len(places) < 2, f"{name} has two columns for {title}.")
             if places:
-                found.setdefault(key, []).append(places[0])
+                found.setdefault(key, []).extend(places)
+    if rows is not None and "id" in found:
+        cell = lambda row, i: row[i] if i < len(row) else ""
+        rows = [row for row in rows if any(cell(row, i) for i in found["id"])]
+        for key, places in found.items():
+            values = {i: [cell(row, i) for row in rows] for i in places}
+            used = [i for i in places if any(values[i])]
+            if key == "day" and all(values[i] == values[used[0]] for i in used):
+                used = used[:1]
+            check(
+                len(used) < 2,
+                f"{name} has numbers in {' and '.join(head[i] for i in used)}. Only one"
+                " of them can count. Keep the one that counts and delete the other"
+                " column.",
+            )
+            found[key] = used or places[:1]
     return found
 
 
-def _records(path, wanted):
+def _records(path, wanted, *, one=False):
     head, *rows = _table(path)
-    where = _columns(head, wanted, path.name)
+    where = _columns(head, wanted, path.name, rows if one else None)
     records = []
     for line, row in enumerate(rows, 2):
         if not any(row):
@@ -355,7 +375,7 @@ def _fixes(path, media, wrong):
 
 
 def _results(path, wrong):
-    head, where, records = _records(path, RESULT_COLUMNS)
+    head, where, records = _records(path, RESULT_COLUMNS, one=True)
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:
             wrong.append(f"{path.name} has no column for {titles[0]}.")

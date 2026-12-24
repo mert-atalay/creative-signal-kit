@@ -402,19 +402,31 @@ def _checks(planned, result, needs):
             " looks the same. If the picture itself changed, give the new one its own"
             " row and a Version start date."
         )
-    empty = [
-        ad for ad in result.ads if ad["results"]["empty"] and ad["ad"] in planned.here
-    ]
-    if empty:
-        listed = "; ".join(f"{called(ad)}: {_which(ad)}" for ad in empty[:10])
-        if len(empty) > 10:
-            listed += f"; and {len(empty) - 10} more ads"
+    here = [ad for ad in result.ads if ad["ad"] in planned.here]
+    if found := _gone(here, "clicks"):
         say["empty"] = (
-            f"{many(len(empty), 'ad has', 'ads have')} empty cells ({listed}). Look them"
-            " up in Ads Manager. If the outbound clicks are zero on all of them, add"
+            f"{found[0]} no number for outbound clicks ({found[1]}). Look them up in Ads"
+            " Manager. If the outbound clicks are zero on all of them, add"
             " --zeros-checked."
         )
+    for key in ("spend", "impressions"):
+        if found := _gone(here, key):
+            say[f"no_{key}"] = (
+                f"{found[0]} no number for {key} ({found[1]}). The kit can’t work that"
+                " out. Export these days again, or fill the numbers in from Ads Manager."
+            )
     return say
+
+
+def _gone(ads, key):
+    """How many ads miss one number, and on which days. Nothing if none does."""
+    ads = [ad for ad in ads if key in ad["results"]["gone"]]
+    if not ads:
+        return None
+    listed = "; ".join(f"{called(ad)}: {_which(ad, key)}" for ad in ads[:10])
+    if len(ads) > 10:
+        listed += f"; and {len(ads) - 10} more ads"
+    return many(len(ads), "ad has", "ads have"), listed
 
 
 def called(ad):
@@ -422,9 +434,9 @@ def called(ad):
     return ad["name"] or ad["ad"]
 
 
-def _which(ad):
+def _which(ad, key):
     """The empty days of an ad. Never a part of the list without saying so."""
-    empty, days = ad["results"]["empty"], ad["results"]["days"]
+    empty, days = ad["results"]["gone"][key], ad["results"]["days"]
     if len(empty) == days and days > 1:
         return f"all {days} days"
     more = f" and {len(empty) - 5} more days" if len(empty) > 5 else ""

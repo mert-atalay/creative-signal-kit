@@ -52,6 +52,7 @@ const numbers = (() => {
     count: 0,
     unknown: 0,
     bare: 0,
+    blank: 0,
   };
 
   // What some days add up to, in a form that adds up again.
@@ -60,6 +61,7 @@ const numbers = (() => {
     for (const day of days) {
       row.days += 1;
       row.spend += day.spend ?? 0n;
+      row.blank += day.spend === null;
       row.impressions += day.impressions ?? 0;
       if (day.impressions !== null && day.clicks !== null) {
         row.seen += day.impressions;
@@ -86,6 +88,7 @@ const numbers = (() => {
     return {
       days: all.days,
       spend: fixed(all.spend, MILLION, 2),
+      blank: all.blank, // So many days without a number for spend.
       impressions: all.impressions,
       clicks: all.clicks,
       ctr: all.seen ? all.clicks / all.seen : null,
@@ -167,18 +170,29 @@ const numbers = (() => {
   const between = (ad, [first, last]) =>
     total([sums(ad.days.filter((day) => day.at >= first && day.at <= last))]);
 
-  // How many days the ads cover, if that is a week or less. Too few to pick a winner.
+  // How many days are loaded, if that is a week or less. Too few to pick a winner.
+  const daysOf = (ads) => new Set(ads.flatMap((ad) => ad.days.map((day) => day.at)));
   function quickLook(ads) {
-    let first = Infinity,
-      last = -Infinity;
-    for (const ad of ads) {
-      for (const day of ad.days) {
-        first = Math.min(first, day.at);
-        last = Math.max(last, day.at);
-      }
-    }
-    const count = last - first + 1;
-    return count > 0 && count <= 7 ? count : 0;
+    const count = daysOf(ads).size;
+    return count <= 7 ? count : 0;
+  }
+
+  // Why no ad has a cost although results came. ad_status.py says what is in it.
+  function blocked(ads, data) {
+    const got = ads.filter((ad) => sums(ad.days).count);
+    if (!got.length || ruleOf(ads, data, 0, false)) return null;
+    const bad = (day) => day.unknown || (day.results !== null && day.spend === null);
+    const days = [...daysOf(got.map((ad) => ({ days: ad.days.filter(bad) })))];
+    if (!days.length) return null; // The results were free.
+    days.sort((a, b) => a - b);
+    const all = [...daysOf(ads)].sort((a, b) => a - b);
+    const parts = [[all[0], days[0] - 1], [days.at(-1) + 1, all.at(-1)]].filter((span) => {
+      const some = span[0] <= span[1] ? within(ads, ...span) : [];
+      return ruleOf(some, data, 0, false) && !quickLook(some);
+    });
+    const long = ([first, last]) => last - first;
+    parts.sort((a, b) => long(b) - long(a));
+    return { days, span: parts[0] ?? null };
   }
 
   // What a result costs on average and how much spend is enough, or null.
@@ -235,6 +249,7 @@ const numbers = (() => {
   }
 
   // The status of a group or an ad: one of four names, and why.
+  const OPEN_SPEND = 'The spend of some days is missing.';
   function statusOf(row, rule, names) {
     if (!rule || (row.value ?? '').startsWith('@')) return null;
     const enough = money(rule.minimum, rule.currency);
@@ -242,7 +257,7 @@ const numbers = (() => {
     if (rule.quick === 1) return said('early', 'One day is too short to say.');
     if (rule.quick) return said('early', `${rule.quick} days are too short to say.`);
     if (millionths(row.spend) < millionths(rule.minimum)) {
-      return said('early', `It spent less than ${enough}.`);
+      return said('early', row.blank ? OPEN_SPEND : `It spent less than ${enough}.`);
     }
     if (row.results === null || row.unknown) {
       return said('early', 'Some days have no number of results.');
@@ -251,7 +266,7 @@ const numbers = (() => {
       const some = money(row.paid, rule.currency);
       return said('early', `Only ${some} of its spend is from days with a number of results.`);
     }
-    if (row.results && row.each === null) return said('early', 'Some days have no spend.');
+    if (row.results && row.each === null) return said('early', OPEN_SPEND);
     if (!row.results) return said('costly', 'No result came of it yet.');
     if (rule.ads === 1 && !rule.goal) {
       return said('early', 'There is no other ad with results to compare it with.');
@@ -325,6 +340,7 @@ const numbers = (() => {
         first: iso(start + first * DAY),
         last: iso(start + end * DAY),
         days: end - first + 1,
+        there: new Set(inside.map((day) => day.at)).size,
       });
     }
     return { by: step === 1 ? 'day' : 'week', rows };
@@ -349,9 +365,12 @@ const numbers = (() => {
           0n,
         ),
       );
+      const blank = ad.days.some(
+        (day) => day.spend === null && day.at >= two[1][0] && day.at <= two[0][1],
+      );
       if (ad.running === false) found[ad.ad] = { kind: 'off' };
       else if (now && ad.began !== null && ad.began >= two[0][0]) found[ad.ad] = { kind: 'new' };
-      else if (before) {
+      else if (before && !blank) {
         const up = now * 10n >= before * 12n,
           down = now * 10n <= before * 8n;
         found[ad.ad] = {
@@ -368,7 +387,7 @@ const numbers = (() => {
     const rows = ads
       .map((ad) => ({ ad, ...total([sums(ad.days)]) }))
       .map((row) => ({ ...row, spent: millionths(row.spend) }))
-      .filter((row) => row.spent);
+      .filter((row) => row.spent && !row.blank);
     if (!rows.length || !rule || rule.quick) return [];
     const all = rows.reduce((sum, row) => sum + row.spent, 0n);
     const count = BigInt(rows.length);
@@ -790,6 +809,7 @@ const numbers = (() => {
     const runs = sorted(shown.flatMap((ad) => ad.runs));
     const quick = quickLook(shown);
     const rule = ruleOf(shown, data, quick, fit.length < ready.ads.length);
+    const open = blocked(shown, data);
     const two = periods(span, chosen, ready.missing);
     const found = changes(fit, two);
     const day = (n) => iso(start + n * DAY);
@@ -812,6 +832,7 @@ const numbers = (() => {
       missing: ready.missing.map((gap) => gap.map(day)),
       quick,
       rule,
+      blocked: open && { days: open.days.map(day), span: open.span && open.span.map(day) },
       total: total(shown.map((ad) => sums(ad.days))),
       each: each(shown),
       before: old && {

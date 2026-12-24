@@ -6,7 +6,7 @@ ads ran in different places and at different times, so it is a hint and never pr
 
 from decimal import Decimal
 
-from .ad_days import LESS, MORE, back, between, changes, did_run, length
+from .ad_days import LESS, MORE, back, between, changes, did_run, length, loaded, within
 from .ad_groups import members, sums, together, total
 
 # Without a number from the person, a group has to spend what five results cost.
@@ -34,9 +34,43 @@ COST = (
 
 
 def quick_look(days):
-    """How many days there are, if that is a week or less. Too few to pick a winner."""
-    count = length([min(days), max(days)]) if days else 0
+    """How many days are loaded, if that is a week or less. Too few to pick a winner.
+
+    Days in between that nobody loaded don't count.
+    """
+    count = len(set(days))
     return count if count <= 7 else 0
+
+
+def blocked(ads):
+    """Why no ad has a cost although results came, or None if that isn't so.
+
+    One day without a number takes an ad out of the average. `days` are these days, and
+    `span` is the longest part before or after them that does give an average.
+    """
+    rows = [(ad, sums(ad["daily"].values())) for ad in ads]
+    if not any(row["count"] for _, row in rows) or rule(ads, {}):
+        return None
+    bad = lambda day: (
+        day.get("unknown") or (day["leads"] is not None and day["spend"] is None)
+    )
+    days = sorted(
+        {
+            key
+            for ad, row in rows
+            for key, day in ad["daily"].items()
+            if row["count"] and bad(day)
+        }
+    )
+    if not days:
+        return None  # The results were free.
+    first, last = loaded(ads)
+    parts = []
+    for span in ([first, back(days[0], 1)], [back(days[-1], -1), last]):
+        some = within(ads, *span) if span[0] <= span[1] else []
+        if rule(some, {}) and not quick_look([key for ad in some for key in ad["daily"]]):
+            parts.append(span)
+    return dict(days=days, span=max(parts, key=length, default=None))
 
 
 def money(value, rule):
@@ -128,13 +162,15 @@ def of(row, rule):
             why = "One day is too short to say."
     elif spend < Decimal(rule["minimum"]):
         key, why = "early", f"It spent less than {enough}."
+        if row["blank"]:
+            why = "The spend of some days is missing."
     elif row["results"] is None or row["unknown"]:
         key, why = "early", "Some days have no number of results."
     elif Decimal(row["paid"]) < Decimal(rule["minimum"]):
         key, why = "early", f"Only {money(row['paid'], rule)} of its spend is from days"
         why += " with a number of results."
     elif row["results"] and not row["each"]:
-        key, why = "early", "Some days have no spend."
+        key, why = "early", "The spend of some days is missing."
     elif not row["results"]:
         key, why = "costly", "No result came of it yet."
     elif rule["ads"] == 1 and not rule["goal"]:
@@ -179,7 +215,7 @@ def explain(rule):
 def _uneven(ads, rule):
     """Ads where what they cost and what they got don't go together."""
     rows = [(ad, total([sums(ad["daily"].values())])) for ad in ads]
-    rows = [(ad, row) for ad, row in rows if Decimal(row["spend"])]
+    rows = [(ad, row) for ad, row in rows if Decimal(row["spend"]) and not row["blank"]]
     if not rows or not rule or rule["quick"]:
         return
     usual = sum(Decimal(row["spend"]) for _, row in rows) / len(rows)

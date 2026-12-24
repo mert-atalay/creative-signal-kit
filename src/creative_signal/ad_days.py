@@ -62,17 +62,21 @@ def did_run(day):
 
 
 def began(daily, since, created=""):
-    """The first day of a new ad, or None if it may have run before the loaded days.
+    """The first day with spend of a new ad, or None if it may have started earlier.
 
     `since` is the first day of the files that had this ad. If it ran that day already,
-    only the day it was made can tell that it's new.
+    only the day it was made can tell that it's new. An empty cell proves no start, but
+    before the first day with spend it can hide one.
     """
-    first = next((key for key in sorted(daily) if did_run(daily[key])), None)
+    keys = sorted(daily)
+    first = next((key for key in keys if Decimal(daily[key]["spend"] or 0)), None)
     if not first or (created and created >= since):
         return first
     # An ad made long before it ran was most likely switched on again.
     again = created and back(first, RESTED) > created
-    return first if first > since and not again else None
+    open_ = lambda day: day["spend"] is None and day["impressions"] != 0
+    hidden = any(open_(daily[key]) for key in keys if key < first)
+    return first if first > since and not again and not hidden else None
 
 
 def within(ads, first, last):
@@ -119,7 +123,8 @@ def over_time(ads, span=None):
         inside = [
             day for ad in ads for key, day in ad["daily"].items() if start <= key <= end
         ]
-        row = dict(first=start, last=end, days=length([start, end]))
+        there = {key for ad in ads for key in ad["daily"] if start <= key <= end}
+        row = dict(first=start, last=end, days=length([start, end]), there=len(there))
         rows.append(total([sums(inside)]) | row)
         end = back(start, 1)
     return dict(by="day" if step == 1 else "week", rows=rows[::-1])
@@ -131,10 +136,17 @@ def between(ad, first, last):
 
 
 def changes(ads, two):
-    """How each ad's spend moved from the days before to the chosen ones."""
+    """How each ad's spend moved from the days before to the chosen ones.
+
+    A day without a number for spend leaves that open.
+    """
     found = {}
     for ad in ads if two else ():
         spend = {k: Decimal(d["spend"] or 0) for k, d in ad["daily"].items()}
+        blank = any(
+            d["spend"] is None and two[1][0] <= k <= two[0][1]
+            for k, d in ad["daily"].items()
+        )
         new, old = (
             sum(value for key, value in spend.items() if first <= key <= last)
             for first, last in two
@@ -143,7 +155,7 @@ def changes(ads, two):
             found[ad["ad"]] = dict(kind="off")
         elif new and ad["began"] and ad["began"] >= two[0][0]:
             found[ad["ad"]] = dict(kind="new")
-        elif old:
+        elif old and not blank:
             kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
             change = float((new / old - 1).quantize(Decimal("0.0001")))
             found[ad["ad"]] = dict(kind=kind or "steady", spend=change)

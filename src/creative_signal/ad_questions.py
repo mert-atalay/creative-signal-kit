@@ -12,7 +12,8 @@ from decimal import Decimal
 from . import ad_ideas, ad_steps
 from .ad_days import back, between, fitting, holes, length, loaded, periods, within
 from .ad_groups import PAGES, axes, sums, total, variety
-from .ad_status import explain, money, moved, of, quick_look, rule, started, whose
+from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
+from .ad_status import whose
 from .ads_data import ad_title, many, plain_name
 from .review import check
 
@@ -78,6 +79,12 @@ def _days(first, last):
     return _day(first) if first == last else f"{_day(first)} to {_day(last)}"
 
 
+def _each_day(days, most=3):
+    """Some days by name, and how many more there are."""
+    more = f" and {len(days) - most} more days" if len(days) > most else ""
+    return ", ".join(map(_day, days[:most])) + more
+
+
 class _Answer:
     """The chosen ads and days, and the words and lines every answer uses."""
 
@@ -116,6 +123,11 @@ class _Answer:
             self.rules.append(
                 f"{self.money(without)} of the spend is from days without a number of"
                 " results. The cost per result leaves it out."
+            )
+        if blank := self.all["blank"]:
+            self.rules.append(
+                f"{many(blank, 'ad day has', 'ad days have')} no number for spend. So the"
+                " spend is at least what it says, and a share of it can change."
             )
         self.head = dict(
             looked_at=self._looked_at(ads, choice),
@@ -182,13 +194,20 @@ class _Answer:
     def sums(self, ad):
         return sums(ad["daily"].values())
 
+    def spent(self, row):
+        """What it cost, at least if a day has no number, or None if nobody knows."""
+        if not row["blank"]:
+            return self.money(row["spend"])
+        return f"at least {self.money(row['spend'])}" if Decimal(row["spend"]) else None
+
     def numbers(self, row):
-        return dict(
-            spend=self.money(row["spend"]),
+        found = dict(
+            spend=self.spent(row),
             results=row["results"],
             cost_per_result=self.money(row["each"]),
             click_rate=_percent(row["ctr"], 2),
         )
+        return found | ({"days_without_spend": row["blank"]} if row["blank"] else {})
 
     def share(self, spend):
         everything = Decimal(self.all["spend"])
@@ -226,7 +245,7 @@ class _Answer:
     def unjudged(self):
         """Why no ad can get a verdict yet, or nothing."""
         if not self.rule:
-            return NO_STATUS
+            return self.open_days() or NO_STATUS
         if self.rule["quick"]:
             few = self.rule["quick"]
             days = "One day is" if few == 1 else f"{few} days are"
@@ -234,6 +253,21 @@ class _Answer:
         if self.rule["ads"] == 1 and not self.rule["goal"]:
             return "There is no other ad with results to compare with."
         return ""
+
+    def open_days(self):
+        """The days that take every ad out of the average, and what helps."""
+        if not (found := blocked(self.shown)):
+            return ""
+        said = (
+            "Results came, but no ad has a cost per result. Each of them has a day with no"
+            f" number of results or no spend: {_each_day(found['days'])}."
+        )
+        if not (span := found["span"]):
+            return f"{said} Load these days again."
+        return (
+            f"{said} Load these days again, or look at {_days(*span)}, which has all its"
+            f" numbers: --from {span[0]} --to {span[1]}."
+        )
 
     def aim(self):
         """What a result may cost, in words."""
@@ -275,7 +309,8 @@ def _real(day):
 def _took(at, rows):
     """What some ads took together, so nobody has to add it up."""
     spend = sum(Decimal(row["spend"]) for _, row, _ in rows)
-    return f"{at.money(spend)}, {at.share(spend)} of the spend"
+    least = "at least " if any(row["blank"] for _, row, _ in rows) else ""
+    return f"{least}{at.money(spend)}, {at.share(spend)} of the spend"
 
 
 def _early(rows, more="more "):
@@ -429,7 +464,11 @@ def _changed(at):
     if length(now) == 1:
         then = "on the day before"
     change = was and round((spent / was - 1) * 100)
-    if change:
+    if new["blank"] or old["blank"]:
+        known = [at.spent(row) or "not known" for row in (new, old)]
+        said = f"The spend for {_days(*now)} is {known[0]}, and {then} {known[1]}."
+        said += " Some days have no number for it, so the kit doesn’t compare them."
+    elif change:
         said += f", {abs(change)}% {'more' if change > 0 else 'less'} than {then}"
         said += f" ({at.money(was)})."
     else:
@@ -748,7 +787,9 @@ def _one(at):
         for row in found["steps"]
     ]
     said = f"{line['name']}: {line['status']}. {line['why']}" if line["status"] else ""
-    said = said or f"{line['name']}: {NO_STATUS}"
+    said = said or f"{line['name']}: {at.open_days() or NO_STATUS}"
+    if gone := [day for day, row in at.by[name]["daily"].items() if row.get("unknown")]:
+        said += f" There is no number of results for {_each_day(gone)}."
     if weak:
         what = WEAKEST[found["first"]].format(weak["rate"])
         if found["first"] == "result" and at.counted:

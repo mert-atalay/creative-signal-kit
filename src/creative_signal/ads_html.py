@@ -87,14 +87,19 @@ def _others(version, covers):
     return dict(title=title, said=said, rows=shown)
 
 
+NUMBER_NAMES = dict(spend="spend", impressions="impressions", clicks="outbound clicks")
+
+
 def todo(ad, version):
     rows = [text for _, text in version["gaps"]]
     empty = ad["results"]["empty"]
     if empty:
         more = f" and {len(empty) - 3} more" if len(empty) > 3 else ""
+        names = [NUMBER_NAMES[key] for key in ad["results"]["gone"]]
         rows.append(
-            f"{many(len(empty), 'day has', 'days have')} an empty cell in your results:"
-            f" {', '.join(empty[:3])}{more}. Look {'it' if len(empty) == 1 else 'them'} up in Ads Manager."
+            f"{many(len(empty), 'day has', 'days have')} an empty cell in your results"
+            f" ({', '.join(names)}): {', '.join(empty[:3])}{more}. Look"
+            f" {'it' if len(empty) == 1 else 'them'} up in Ads Manager."
         )
     if ad["results"]["unassigned"]:
         rows.append(

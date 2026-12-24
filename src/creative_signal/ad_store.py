@@ -639,8 +639,9 @@ class _Planner:
                     day.update(clicks=0, zero=True)
             if day["leads"] is None and old.get("said"):
                 day.update(leads=0, said=True)  # A person looked it up.
-            if "leads" in row and day["leads"] is None:
-                day["unknown"] = True  # Someone asked, and got no number.
+            asked = "leads" in row
+            if day["leads"] is None and (asked or old.get("unknown")):
+                day["unknown"] = True  # Someone asked, now or before, and got no number.
             differs = old and any(
                 day[k] != old[k] for k in day if k not in ("zero", "unknown", "said")
             )
@@ -651,14 +652,14 @@ class _Planner:
             if video := watched(row.get("video"), old.get("video")):
                 day["video"] = video
             record["days"][row["day"]] = saved = dict(day, read_on=read_on)
-            if saved.get("unknown"):
+            if saved.get("unknown") and asked:
                 self.uncounted.append(saved)
             if saved["clicks"] is None and saved["impressions"] is not None:
                 self.open.append(saved)
             total, open_ = self.plan.unsure.get(record["ad"], (0, False))
             self.plan.unsure[record["ad"]] = (
                 total + (saved["leads"] or 0),
-                open_ or bool(saved.get("unknown")),
+                open_ or bool(saved.get("unknown") and asked),
             )
         for record in self.plan.records.values():
             record["days"] = dict(sorted(record["days"].items()))
@@ -1147,6 +1148,7 @@ def built(state, brand, today, *, taxonomy=None):
                 version["vision"] = None  # Labels from an earlier list of choices.
         days = record["days"]
         empty = [d for d, v in days.items() if any(v[k] is None for k in NUMBERS)]
+        gone = {k: [d for d, v in days.items() if v[k] is None] for k in NUMBERS}
         owned = {day: owner(record["versions"], day) for day in days}
         versions = []
         for version in record["versions"]:
@@ -1252,6 +1254,7 @@ def built(state, brand, today, *, taxonomy=None):
                     days=len(days),
                     spend=format(_spend(days.values()), "f"),
                     empty=empty,
+                    gone={k: some for k, some in gone.items() if some},
                     outcome=_outcome(days.values()),
                     unassigned=sum(who is None for who in owned.values()),
                     changing=sum(

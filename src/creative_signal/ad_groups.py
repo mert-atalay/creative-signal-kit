@@ -166,11 +166,12 @@ def sums(days):
     row = dict(
         days=0, spend=Decimal(0), seen=0, clicks=0, known=0, paid=Decimal(0), unknown=0
     )
-    row.update(count=0, impressions=0, bare=0)
+    row.update(count=0, impressions=0, bare=0, blank=0)
     for day in days:
         spend = Decimal(day["spend"] or 0)
         row["days"] += 1
         row["spend"] += spend
+        row["blank"] += day["spend"] is None
         row["impressions"] += day["impressions"] or 0
         if day["impressions"] is not None and day["clicks"] is not None:
             row["seen"] += day["impressions"]
@@ -195,6 +196,7 @@ def total(rows):
     return dict(
         days=add("days"),
         spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
+        blank=add("blank"),  # So many days without a number for spend.
         impressions=add("impressions"),
         clicks=add("clicks"),
         ctr=add("clicks") / add("seen") if add("seen") else None,

@@ -76,6 +76,7 @@ def answers(ads, settings, choice):
         missing=missing,
         quick=quick,
         rule=rule,
+        blocked=status.blocked(shown),
         total=groups.total(groups.sums(one["daily"].values()) for one in shown),
         each=each(shown),
         before=before,
@@ -320,6 +321,33 @@ class SameNumbers(Same, TestCase):
                 more = {"goal": goal} if goal else {}
                 cases.append((ads, SETTINGS | more, {}))
         self.both(cases)
+
+    def test_days_that_take_every_average_away(self):
+        """Single days nobody has a number for, in the middle or at an end."""
+        cases = []
+        for seed, lost in enumerate([[27], [0], [9], [3, 20], [12, 13, 14], [0, 27]] * 2):
+            ads, gone = account(300 + seed, count=6, loaded=28), {}
+            for one in ads:
+                for k in lost:
+                    key = (START + timedelta(k)).isoformat()
+                    gone[key] = (
+                        day(None, leads=2)
+                        if seed % 3 == 0
+                        else day("5.00", leads=None, unknown=True)
+                    )
+                one["daily"] = dict(sorted((one["daily"] | gone).items()))
+                known = {k for version in one["versions"] for k in version["on"]}
+                for version in one["versions"]:
+                    if version is one["versions"][-1]:
+                        version["on"] = sorted({*version["on"], *(gone.keys() - known)})
+                    row = groups.sums(one["daily"][k] for k in version["on"])
+                    version.update(days=len(version["on"]), sums=row)
+            cases.append((ads, SETTINGS, {}))
+            chosen = dict(first="2026-09-10", last="2026-10-02")
+            cases.append((ads, SETTINGS, chosen))
+        self.both(cases)
+        found = [answers(*case)["blocked"] for case in cases]
+        self.assertGreater(sum(bool(one and one["span"]) for one in found), 5)
 
     def test_one_ad_alone(self):
         ads = ads_of(("50.00", 5), ("40.00", None))

@@ -711,6 +711,9 @@ def _look(workspace, folder, report, here, strange, given=()):
             notes["earlier"] += f" To load those days again, run {again}."
     if "counted" in notes:  # That already says why the saved days change.
         notes.pop("replaced", None)
+    for key in ("no_spend", "no_impressions"):
+        if key in notes:
+            ask.append(notes[key])
     for key in ("counted", "earlier", "rising", "found", "replaced", "older", "alike"):
         if key in notes:
             check_too.append(notes[key])
