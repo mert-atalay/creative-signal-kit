@@ -1005,10 +1005,10 @@ def _same_idea(records, answer):
     elif first != "no":
         for said in answer:
             key = " ".join(said.split()).casefold()
-            match = [
+            match = [key] if key in records else [
                 name
                 for name, record in records.items()
-                if key in (name, record["name"].casefold(), called[name].casefold())
+                if key in (record["name"].casefold(), called[name].casefold())
             ]
             check(match, f"There is no ad called {said}.")
             check(

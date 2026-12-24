@@ -37,6 +37,7 @@ For any question about how the loaded ads are doing, such as “Which ads should
 
 1. Pick the question that fits best and run `ask-ads`. The questions are `stop`, `more`, `changed`, `new`, `lose`, `works`, `make`, `alike` and `ad`. The last one needs `--ad NAME`. It also shows the ad’s last days next to the days before, so use it for “Is this ad getting tired?”. For an ad they edited, `ad-001-v2` is only that version. Add `--days N`, `--from DATE --to DATE`, `--campaign NAME`, `--kind video` or `--running yes` or `no` if they asked about a part.
 2. Start with `say`. Then name the ads or groups that matter, with their numbers as they are. `all` has the totals. **Don’t add up, average or guess a number yourself.** If you need another one, run the command with another choice. If no question gives it, say that the kit doesn’t work it out.
+   The ads under `ask_if_running` may not run at all. Ask about that first, and don’t name one to stop or to give more money before you know.
 3. Say which days it is about, and pass on what `notes` and `rules` say. The command only reads. It changes nothing in the workspace or in Meta.
 
 If their ads aren’t loaded yet, start with “Load my ads”.

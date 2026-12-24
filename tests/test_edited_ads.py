@@ -89,9 +89,11 @@ class One(Studio):
         self.assertNotIn("version that runs", self.ask("ad", "--ad", "ad-001-v2")["say"])
         self.assertNotIn("version that runs", self.ask("ad", "--ad", "Mug")["say"])
 
-    def test_a_new_version_with_little_spend_is_said(self):
+    def test_a_new_version_with_little_spend_gets_no_more_money_yet(self):
+        """The good days were another version's, so they are no reason for this one."""
         found = self.ask("more", "--to", "2026-10-22")
-        row = next(row for row in found["ads"] if row["ad"] == "ad-001")
+        self.assertNotIn("ad-001", [row["ad"][:6] for row in found["ads"]])
+        row = next(row for row in found["left_out"] if row["ad"] == "ad-001")
         self.assertEqual(row["running_version"]["status"], "Too early to say")
         self.assertIn("too early", found["say"])
 

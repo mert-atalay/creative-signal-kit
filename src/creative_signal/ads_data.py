@@ -55,11 +55,17 @@ def old_status(ads, span):
 
 
 def titles(ads):
-    """What a person calls each ad. Ads that share a name also get the kit's name."""
+    """What a person calls each ad. Ads that share a name also get the kit's name.
+
+    So does one with a name that looks like one of the kit's own.
+    """
     found = {ad["ad"]: ad_title(ad) for ad in ads}
     often = Counter(title.casefold() for title in found.values())
+    clear = lambda title: (
+        often[title.casefold()] == 1 and not re.fullmatch(r"(?i)ad-\d+(-v\d+)?", title)
+    )
     return {
-        name: f"{title} ({name})" if often[title.casefold()] > 1 else title
+        name: title if clear(title) else f"{title} ({name})"
         for name, title in found.items()
     }
 

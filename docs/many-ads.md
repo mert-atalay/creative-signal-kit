@@ -214,7 +214,7 @@ You can add days, a campaign or a kind, such as “in the last 14 days” or “
 
 Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
 
-**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, a good result of the old version doesn’t speak for the new one. The answer names both.
+**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and doesn’t name the ad. If your files don’t say which ads run, the kit asks that first and names none to stop.
 
 <details>
 <summary>The commands behind it</summary>

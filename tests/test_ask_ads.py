@@ -97,13 +97,17 @@ class Money(Ask):
         self.assertTrue(said.startswith("Your only running ad costs at least"), said)
         self.assertEqual(self.ask("more", one)["say"], "No running ad works well yet.")
 
-    def test_files_without_a_status_say_nothing_about_running(self):
+    def test_files_without_a_status_name_no_ad_to_stop(self):
+        """Nobody can stop an ad that may not run. Its cost so far stays visible."""
         ads = [dict(one, running=None) for one in ADS]
         found = self.ask("stop", ads)
-        self.assertEqual(self.names(found["ads"]), ["ad-002", "ad-003"])
-        self.assertIn("2 of 5 ads cost at least", found["say"])
+        self.assertEqual(found["ads"], [])
+        self.assertEqual(self.names(found["ask_if_running"]), ["ad-002", "ad-003"])
+        self.assertIn("don’t say which ads are running", found["say"])
         self.assertIn("don’t say which ads are running", " ".join(found["notes"]))
-        self.assertNotIn("running", self.ask("more", ads)["say"])
+        found = self.ask("more", ads)
+        self.assertEqual((found["ads"], found["early_signs"]), ([], []))
+        self.assertNotIn("running ad", found["say"])
         titles = [row["title"] for row in self.ask("changed", ads)["lists"]]
         self.assertNotIn("Stopped", titles)
 

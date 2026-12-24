@@ -10,8 +10,8 @@ from datetime import date
 from decimal import Decimal
 
 from . import ad_ideas, ad_steps
-from .ad_days import back, between, fitting, holes, length, loaded, named, only
-from .ad_days import periods, unsorted, within
+from .ad_days import back, between, fitting, holes, kit_names, length, loaded, named
+from .ad_days import only, periods, unsorted, within
 from .ad_groups import PAGES, axes, sums, total, variety, whole
 from .ad_status import blocked, explain, money, moved, of, quick_look, rule, started
 from .ad_status import whose
@@ -121,7 +121,7 @@ class _Answer:
         self.counted = (settings.get("result") or {}).get("name")
         self.all = total(self.sums(ad) for ad in self.shown)
         self.by = {ad["ad"]: ad for ad in self.shown}
-        self.instead = {}  # Ads that running() judges by the version that runs now.
+        self.before = {}  # What running() found for a changed ad: all of it, and now.
         self.rules, whole = list(RULES), self.numbers(self.all)
         without = Decimal(self.all["spend"]) - Decimal(self.all["paid"])
         if self.all["results"] is not None and without >= Decimal("0.01"):
@@ -243,23 +243,41 @@ class _Answer:
             why=state.get("why"),
         )
 
-    def running(self):
-        """The ads that may be running, with their status, the most spend first."""
+    def running(self, state=True):
+        """The ads that run, with their status, the most spend first.
+
+        With None, it's the ads where the files don't say it.
+        """
         rows = []
         for ad in self.shown:
-            if ad["running"] is False or self.kind not in (
+            if ad["running"] is not state or self.kind not in (
                 None,
                 whole(ad)[-1]["format"],
             ):
                 continue
             row = self.judged(ad)
-            now = self.now(ad["ad"])
             # What an earlier version did is no reason to stop or to push this one.
-            if now and now[2] not in (None, "early", row[2]):
-                self.instead[ad["ad"]] = row[2], now[2]
-                row = now
+            if now := self.now(ad["ad"]):
+                self.before[ad["ad"]] = row[2], now[2]
+                row = now if now[0] else (ad["ad"], total([]), None)
             rows.append(row)
         return sorted(rows, key=lambda row: -Decimal(row[1]["spend"]))
+
+    def changed(self, key, rows):
+        """Ads that would be in an answer if their earlier versions counted."""
+        mine = {re.sub(r"-v\d+$", "", name) for name, *_ in rows}
+        return [
+            name
+            for name, (was, now) in self.before.items()
+            if name in mine and was == key != now
+        ]
+
+    def with_whole(self, line):
+        """A line about a version also says what the whole ad did."""
+        base = re.sub(r"-v\d+$", "", line["ad"])
+        if base == line["ad"]:
+            return line
+        return line | dict(whole_ad=self.numbers(total([self.sums(self.by[base])])))
 
     def judged(self, ad):
         row = total([self.sums(ad)])
@@ -382,6 +400,8 @@ def _campaign(ads, said):
 
 def _none_runs(at):
     """No ad runs now. Somebody may have asked for exactly these."""
+    if at.unsure():
+        return "No ad is known to run now." + at.known_on()
     if at.stopped:
         return "None of these ads runs now. You chose the ones that don’t."
     return "No ad is running now." + at.known_on()
@@ -410,12 +430,54 @@ def _early(rows, more="more "):
     )
 
 
-def _some(at, found, rows):
+def _some(found, rows):
     """How many of the running ads, in words that also fit a single one."""
-    noun = "ad" if at.unsure() else "running ad"
     if len(rows) == 1:
-        return f"Your only {noun}"
-    return f"{len(found)} of {many(len(rows), noun)}"
+        return "Your only running ad"
+    return f"{len(found)} of {many(len(rows), 'running ad')}"
+
+
+NOW = dict(
+    good="works well",
+    usual="is about average",
+    costly="costs more",
+    early="is too early to judge",
+)
+
+
+def _was(at, names, did, so):
+    """Ads whose earlier version did something, and the one that runs now didn't."""
+    said = ""
+    for name in names:
+        now = NOW.get(at.before[name][1], "has no numbers for these days")
+        said += f" {at.title[name]} {did} before, but the version that runs now {now}."
+        said += f" {so}"
+    return said
+
+
+def _ask_first(at, rows, does):
+    """Ads that may not run at all. Nobody should act on them before that is known."""
+    if not rows:
+        return "", {}
+    names = [at.title[re.sub(r"-v\d+$", "", name)] for name, *_ in rows]
+    some = ", ".join(names[:3]) + f" and {len(names) - 3} more" * (len(names) > 3)
+    one = len(names) == 1
+    said = f" The files don’t say if {some} {'runs' if one else 'run'}."
+    if all(ad["running"] is None for ad in at.shown):
+        said = ""  # The answer already starts with that.
+    said += f" By the numbers so far, {some if not said else 'it' if one else 'they'}"
+    said += f" {does[0] if one else does[1]}."
+    said += " Find out first which ads run now."
+    return said, dict(ask_if_running=[at.line(name, row) for name, row, _ in rows])
+
+
+def _nobody(at, rows):
+    """If no ad is known to run, and the files leave it open."""
+    if rows or not at.unsure():
+        return ""
+    if all(ad["running"] is None for ad in at.shown):
+        return "The files don’t say which ads are running."
+    return _none_runs(at)
 
 
 def _aside(at, first):
@@ -434,24 +496,29 @@ def _aside(at, first):
 
 
 def _stop(at):
-    rows = at.running()
-    if said := "" if rows else _none_runs(at):
+    rows, open_ = at.running(), at.running(None)
+    if said := "" if rows or open_ else _none_runs(at):
         return dict(say=said, ads=[])
     if said := at.unjudged():
         return dict(say=said, ads=[])
     aim = Decimal(at.rule["goal"] or at.rule["average"])
     # What its results cost beyond that. Without a result, it's all of the spend.
     above = lambda row: Decimal(row["paid"]) - row["results"] * aim
-    dear = [row for row in rows if row[2] == "costly"]
-    dear.sort(key=lambda row: -above(row[1]))
+    dear, wait = (
+        sorted(
+            [row for row in some if row[2] == "costly"], key=lambda row: -above(row[1])
+        )
+        for some in (rows, open_)
+    )
     beyond = f"at least 20% more than {at.aim()}"
-    if not dear:
-        noun = "ad" if at.unsure() else "running ad"
-        said = f"No {noun} costs {beyond}.{_early(rows, '')}"
+    if said := _nobody(at, rows):
+        pass
+    elif not dear:
+        said = f"No running ad costs {beyond}.{_early(rows, '')}"
     else:
         one, (name, first, _) = len(dear) == 1, dear[0]
         none = any(not row["results"] for _, row, _ in dear)
-        said = f"{_some(at, dear, rows)} {'costs' if one else 'cost'} {beyond}"
+        said = f"{_some(dear, rows)} {'costs' if one else 'cost'} {beyond}"
         said += f"{', or brought no result' if none else ''}."
         said += f" {'It' if one else 'They'} took {_took(at, dear)}."
         said += f" Look at {at.title[name]} first."
@@ -464,13 +531,19 @@ def _stop(at):
         else:
             said += " It brought no result."
         said += _aside(at, name) + _early(rows)
-    said += at.known_on()
+    said += _was(
+        at,
+        at.changed("costly", rows),
+        "cost more",
+        "So the old numbers are no reason to stop it.",
+    )
+    does = [f"{verb} {beyond}, or brought no result" for verb in ("costs", "cost")]
+    asked, waiting = _ask_first(at, wait, does)
+    said += asked + at.known_on()
     found, beyond = [], f"above_{'goal' if at.rule['goal'] else 'average'}"
     goals = {ad["goal"] for ad in at.shown if ad["goal"]}
     for name, row, _ in dear:
-        line = at.line(name, row) | {beyond: at.money(above(row))}
-        if (base := re.sub(r"-v\d+$", "", name)) != name:
-            line["whole_ad"] = at.numbers(total([at.sums(at.by[base])]))
+        line = at.with_whole(at.line(name, row)) | {beyond: at.money(above(row))}
         if len(goals) > 1:
             line["made_for"] = at.by[name]["goal"] or None
         weak = _weakest(at, name)
@@ -478,6 +551,7 @@ def _stop(at):
     return dict(
         say=said,
         ads=found,
+        **waiting,
         notes=[
             *at.nobody_knows(),
             YOURS,
@@ -491,45 +565,43 @@ def _stop(at):
 
 
 def _more(at):
-    rows = at.running()
-    if said := "" if rows else _none_runs(at):
+    rows, open_ = at.running(), at.running(None)
+    if said := "" if rows or open_ else _none_runs(at):
         return dict(say=said, ads=[])
     if said := at.unjudged():
         return dict(say=said, ads=[])
-    good = [row for row in rows if row[2] == "good"]
-    lists = moved(at.fit, at.rule, None, at.shown)["lists"]
+    good, wait = ([row for row in some if row[2] == "good"] for some in (rows, open_))
+    # A changed ad stands here as the version that runs now.
+    as_now = [at.by[name] for name, row, _ in rows if row["days"]]
+    others = [ad for ad in at.shown if ad["running"] is not True]
+    lists = moved(at.fit, at.rule, None, as_now + others)["lists"]
     cheap = [
         row["ad"] for found in lists for row in found["ads"] if found["key"] == "cheap"
     ]
     named = {name for name, *_ in good}
     signs = [name for name, *_ in rows if name in cheap and name not in named]
-    if good:
-        said = f"{_some(at, good, rows)} {'works' if len(good) == 1 else 'work'} well."
+    if said := _nobody(at, rows):
+        pass
+    elif good:
+        said = f"{_some(good, rows)} {'works' if len(good) == 1 else 'work'} well."
         said += f" {'It' if len(good) == 1 else 'They'} took {_took(at, good)}."
     else:
-        said = f"No {'ad' if at.unsure() else 'running ad'} works well yet."
+        said = "No running ad works well yet."
     if signs:
         said += f" {many(len(signs), 'ad')} with little spend"
         said += f" {'has' if len(signs) == 1 else 'have'} a low cost so far."
-    out = [name for name, (whole_ad, _) in at.instead.items() if whole_ad == "good"]
-    for name in out:
-        verdict = {"costly": "costs more", "usual": "is about average"}
-        said += f" {at.title[name]} did well before, but the version that runs now"
-        said += f" {verdict[at.instead[name][1]]}. So leave it out."
-    ads = []
-    for name, row, _ in good:
-        ads.append(line := at.line(name, row))
-        if now := at.now(name):
-            line["running_version"] = at.line(*now[:2]) if now[0] else None
-            if now[2] in (None, "early"):
-                said += f" {at.title[name]} changed, and the version that runs now is"
-                said += " too early to judge."
-    said += at.known_on()
+    out = at.changed("good", rows)
+    said += _was(at, out, "did well", "So leave it out.")
+    asked, waiting = _ask_first(at, wait, ("works well", "work well"))
+    said += asked + at.known_on()
+    ads = [at.with_whole(at.line(name, row)) for name, row, _ in good]
+    now = lambda name: at.line(found[0]) if (found := at.now(name))[0] else None
     return dict(
         say=said,
         ads=ads,
-        left_out=[at.line(name) | dict(running_version=at.line(at.now(name)[0])) for name in out],
+        left_out=[at.line(name) | dict(running_version=now(name)) for name in out],
         early_signs=[at.line(name) for name in signs],
+        **waiting,
         notes=[
             *at.nobody_knows(),
             NEXT,
@@ -848,16 +920,17 @@ def _find(at):
     check(at.name, 'Say which ad, such as --ad ad-001 or --ad "Its name".')
     said = at.name.strip().casefold()
     alone = {ad["ad"]: ad_title(ad).casefold() for ad in at.every}
-    names = [
-        name
-        for name, title in at.title.items()
-        if name == said
-        or title.casefold() == said
-        or alone[name] in (said, _plain(said))
-    ]
-    ad, version = (None, None) if names else named(at.every, said)
-    if version:
+    # The kit's own name comes first. An ad in Meta can be called the same.
+    if names := [name for name in kit_names(at.every) if name == said]:
+        ad, version = named(at.every, said)
         names = [ad["ad"]]
+    else:
+        names = [
+            name
+            for name, title in at.title.items()
+            if title.casefold() == said or alone[name] in (said, _plain(said))
+        ]
+        ad, version = (None, None) if names else named(at.every, said)
     if not names:
         ads = sorted(at.every, key=lambda ad: -at.sums(ad)["spend"])
         some = [f"{at.title[ad['ad']]} ({ad['ad']})" for ad in ads[:12]]
@@ -876,6 +949,16 @@ def _find(at):
         check(found, "This version didn’t run in these days, or nobody can tell.")
         return found["ad"]
     return names[0]
+
+
+def _namesake(at, name):
+    """Another ad that is called like this one's name in the kit."""
+    said = at.name.strip().casefold()
+    return [
+        f"Another ad has the name {said} in Meta. That one is {ad['ad']} here."
+        for ad in at.every
+        if ad_title(ad).casefold() == said and ad["ad"] != re.sub(r"-v\d+$", "", name)
+    ]
 
 
 def _lately(at, name):
@@ -971,6 +1054,7 @@ def _one(at):
         steps=steps,
         lately=lately,
         notes=[
+            *_namesake(at, name),
             "Change one thing at a time. Otherwise nobody can tell what helped.",
             LUCK,
         ],

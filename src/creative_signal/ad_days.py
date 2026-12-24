@@ -97,6 +97,13 @@ def only(ad, version):
     return dict(_with(ad, daily, [version]), ad=name, whole=[version])
 
 
+def kit_names(ads):
+    """What the kit calls each ad and each of its versions."""
+    for ad in ads:
+        yield ad["ad"]
+        yield from (f"{ad['ad']}-v{version['n']}" for version in whole(ad))
+
+
 def named(ads, name):
     """The ad and the version somebody means with a name such as ad-001-v2.
 
