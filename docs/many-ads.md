@@ -257,7 +257,7 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **The same idea again** | It says the same, and looks alike or is made the same way. |
 | **New look, same message** | You say the same thing in another way. |
 | **The same message** | It says the same. If it also looks new isn’t clear, and the answer says why. For a video that isn’t the same file, it adds **The look wasn’t compared**. |
-| **The same question. The rest isn’t clear** | An ad you have answers the same question. It takes more labels to tell if it’s the same idea. |
+| **The same question. The rest isn’t clear** | An ad you have answers the same question. It takes more labels to tell if it’s the same idea. If that ad also looks alike, the title says that too. |
 | **New message, same look** | You use a look you have for something else. |
 | **New message, some cards reused** | Your new carousel has cards from an ad you have. |
 | **New mix** | You have the look and the message, but in two different ads. |

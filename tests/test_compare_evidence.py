@@ -109,6 +109,18 @@ class Known(Case):
         self.assertEqual(done["answer"], "The same question. The rest isn’t clear")
         self.assertIn("for the same people", done["because"])
 
+    def test_nearly_the_same_picture_is_said_first(self):
+        """An unclear message doesn't hide a picture that the kit did compare."""
+        self.new(self.file("vase-new.png"), headline="Something else here.")
+        labels = json.loads(json.dumps(LOVED["ad-008"]["axes"]["need"]))
+        given = self.of_gift()
+        given["axes"] = {"need": dict(labels, evidence_ids=["look"])}
+        done = self.reply(given)
+        title = "The same look and the same question. The rest isn’t clear"
+        self.assertEqual(done["answer"], title)
+        self.assertIn("picture is nearly the same as in “Vase”", done["because"])
+        self.assertEqual(done["closest"][0]["title"], "Vase")
+
     def test_with_every_part_known_it_is_the_same_idea(self):
         done = self.like("ad-008")
         self.assertEqual(done["answer"], "The same idea again")

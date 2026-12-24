@@ -75,6 +75,12 @@ ANSWERS = {
         "It can be the same idea or a new one. That takes clear labels for who both ads"
         " speak to and why those people should care.",
     ),
+    "question_look": (
+        "The same look and the same question. The rest isn’t clear",
+        "gap",
+        "It can be the same idea. That takes clear labels for who both ads speak to and"
+        " why those people should care.",
+    ),
     "message": (
         "New message, same look",
         "",
@@ -111,6 +117,7 @@ ANSWERS = {
     "unclear": ("Not clear yet", "off", ""),
 }
 UNDECIDED = ("open", "unclear")
+HALF = ("question", "question_look")  # Only a part of the message is known.
 NO_MATCH = ("message", "cards", "unseen", "new", "nomatch")  # No ad says the same.
 NOTE = (
     "This compares your own ads. It isn’t a score from Meta, and nobody can promise how"
@@ -406,7 +413,8 @@ def compare(drafts, store, new, ads, found, known):
         elif any(r["kind"] is None or r["looks"] == "perhaps" for r in says):
             key = "same_open"
     elif asks:
-        key, close = "question", asks
+        near = [row for row in asks if row["looks"] in CLOSE]
+        key, close = ("question_look", near) if near else ("question", asks)
     elif looks:
         some = looks[0]["looks"] == "cards" and len(new["parts"]) > 1
         key, close = "cards" if some else "message", looks
@@ -716,7 +724,7 @@ def because(desk, result):
         message = f"No ad answers this question{whom}{why}."
         if left := _left(desk, result):
             message = f"No ad that could be checked says this. {left}"
-    elif key == "question":
+    elif key in HALF:
         message = _shared(result["closest"], called)
     if key == "another" and not look and result["films"]:
         message += " The labels say that both are made the same way."
@@ -925,7 +933,7 @@ def _then(desk, new, result, twin):
         )
         if twin:
             text += " Start with twin, because it is about another new ad."
-        if result["unchecked"] and result["key"] in (*NO_MATCH, "question"):
+        if result["unchecked"] and result["key"] in (*NO_MATCH, *HALF):
             text += (
                 " Offer to label the ads that couldn’t be checked. "
                 + desk.command("save-labels")
