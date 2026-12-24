@@ -893,6 +893,22 @@ def _lately(at, name):
     return dict(now=now, before=before)
 
 
+def _newest(at, name, status):
+    """What the newest version did, if that isn't what the whole ad did."""
+    line = at.line(newest) if (newest := at.now(name)[0]) else None
+    if not line or not line["status"] or line["status"] == status:
+        return ""
+    verdict = {
+        "Works well": "works well",
+        "About average": "is about average",
+        "Costs more": "costs more",
+        "Too early to say": "is too early to judge",
+    }[line["status"]]
+    stopped = at.by[name]["running"] is False
+    who = "The last version" if stopped else "The version that runs now"
+    return f" {who} {verdict}. {line['why']}"
+
+
 def _one(at):
     name = _find(at)
     line, weak, lately = at.line(name), _weakest(at, name), _lately(at, name)
@@ -923,6 +939,7 @@ def _one(at):
     elif len(whole(at.by[name])) > 1:
         found_ = [at.version(at.by[name], version) for version in whole(at.by[name])]
         versions = [at.line(one["ad"]) for one in found_ if one]
+        said += _newest(at, name, line["status"])
     if weak:
         what = WEAKEST[found["first"]].format(weak["rate"])
         if found["first"] == "result" and at.counted:

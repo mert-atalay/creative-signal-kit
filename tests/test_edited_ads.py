@@ -81,6 +81,14 @@ class One(Studio):
         self.assertEqual((row["ad"], row["spend"]), ("ad-001-v2", "USD 266.85"))
         self.assertEqual(row["whole_ad"]["cost_per_result"], "USD 10.33")
 
+    def test_the_answer_about_the_ad_names_the_version_that_runs(self):
+        said = self.ask("ad", "--ad", "Door")["say"]
+        self.assertIn("Door: Works well.", said)
+        self.assertIn("The version that runs now costs more.", said)
+        self.assertIn("No result came of it yet.", said)
+        self.assertNotIn("version that runs", self.ask("ad", "--ad", "ad-001-v2")["say"])
+        self.assertNotIn("version that runs", self.ask("ad", "--ad", "Mug")["say"])
+
     def test_a_new_version_with_little_spend_is_said(self):
         found = self.ask("more", "--to", "2026-10-22")
         row = next(row for row in found["ads"] if row["ad"] == "ad-001")
