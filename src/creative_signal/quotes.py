@@ -7,6 +7,7 @@ read as something else would be a claim that nobody checked.
 import html
 import re
 import unicodedata
+from difflib import SequenceMatcher
 
 # Thai, Lao, Burmese, Khmer, Japanese and Chinese put no spaces between words. There,
 # each sign counts as one.
@@ -14,7 +15,13 @@ _JOINED = (
     "\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff"
     "\U00020000-\U0003ffff"
 )
-_LETTER = rf"[^\W{_JOINED}]"  # Of a script that has spaces between its words.
+# Vowel signs and accents belong to the letter before them, and so does a Persian joiner.
+_SIGNS = (
+    "\u0300-\u036f\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u0900-\u0963"
+    "\u0966-\u0dff\u200c\u200d"
+)
+# A letter or digit of a script that has spaces between its words.
+_LETTER = rf"(?:(?![{_JOINED}])[\w{_SIGNS}])"
 _MONEY = "$¢£¤¥֏؋৳฿៛\u20a0-\u20cf"
 # An amount is one word with its sign, its separators and its unit. So $1 isn't a part of
 # $1,000, and 20% isn't $20.
@@ -36,11 +43,28 @@ _ONE_SIGN = str.maketrans({"−": "-", "–": "-", "‐": "-", "‑": "-", "⁄"
 _APOSTROPHE = str.maketrans(dict.fromkeys("’‘´`′ʼ＇", "'"))
 
 
-def words(text):
+def words(text, fold=True):
     """Words only. Marks, case and spaces differ between an ad and a note about it."""
     text = unicodedata.normalize("NFKC", text.translate(_APOSTROPHE))
-    text = text.translate(_ONE_SIGN).casefold()
+    text = text.translate(_ONE_SIGN)
+    if fold:
+        text = text.casefold().replace("i\u0307", "i")  # The Turkish İ.
     return [_amount(hit) if hit["number"] else hit[0] for hit in _WORD.finditer(text)]
+
+
+def differences(one, two):
+    """The words that two texts don't share: what the first has there, and the second."""
+    mine, theirs = words(one), words(two)
+    found = SequenceMatcher(None, mine, theirs, autojunk=False).get_opcodes()
+    written = []
+    for text, folded in ((one, mine), (two, theirs)):
+        plain = words(text, fold=False)
+        written.append(plain if len(plain) == len(folded) else folded)
+    return [
+        (" ".join(written[0][a:b]), " ".join(written[1][c:d]))
+        for kind, a, b, c, d in found
+        if kind != "equal"
+    ]
 
 
 def _amount(hit):

@@ -596,7 +596,7 @@ const SAME = {same: ['Same', 'gap'], new: ['Different', 'good'], unknown: ['Not 
 const LOOKS = {'Another picture': '', 'Not compared': 'off'}, RUNS = {'Running': 'good', 'Not running': 'off'};
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
-    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, LOOKS[row.looks] ?? 'gap'), chip(row.says, row.says === 'The same message' ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, LOOKS[row.looks] ?? 'gap'), chip(row.says, /same (message|words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);

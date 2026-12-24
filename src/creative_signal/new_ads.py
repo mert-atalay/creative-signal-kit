@@ -31,6 +31,7 @@ from .contracts import NOT_SORTED, read
 from .intake import now
 from .learning import write_current
 from .problems import listed
+from .quotes import differences
 from .review import check
 from .shapes import one_shape, opened, other_size, same_design
 
@@ -142,7 +143,9 @@ SAYS = {
     "question": "The same question",
 }
 PARTS = (("need", "Question"), ("intended_audience", "For"), ("angle", "Reason"))
+NEAR = "Nearly the same words"  # Without labels that say the same, that is all.
 NAMED = 5  # So many ads by name, and the rest as a number.
+SHOWN = 3  # So many words that differ.
 
 
 class Drafts(Store):
@@ -312,6 +315,31 @@ def _says(parts, words):
     return "question" if parts[QUESTION] == "same" else None
 
 
+def _differ(new, other):
+    """The words that only one of two ads has. One of them can change the offer."""
+    said = lambda ad: " | ".join(
+        text for text in (ad["headline"], ad["text"]) if not text.startswith("(no ")
+    )
+    return differences(said(new), said(other))
+
+
+def _differing(rows):
+    """The sentence about those words. `rows` holds each other ad with its words."""
+    said = []
+    for name, pairs in rows:
+        for mine, theirs in pairs:
+            both = f"“{mine}” here and “{theirs}” in {name}"
+            only = f"“{mine}” only here" if mine else f"“{theirs}” only in {name}"
+            said.append(both if mine and theirs else only)
+    if not said:
+        return ""
+    more = f"; and {len(said) - SHOWN} more" if len(said) > SHOWN else ""
+    return (
+        f"These words differ: {'; '.join(said[:SHOWN])}{more}. One word can change an"
+        " offer, so check that each is right."
+    )
+
+
 def _kind(new, mine, version, theirs):
     """If they are made the same way. None if a label for that isn't clear on both."""
     if new["format"] != version["format"]:
@@ -362,6 +390,7 @@ def compare(drafts, store, new, ads, found, known):
                     shared=shared,
                     says=_says(parts, alike),
                     words=alike,
+                    differ=_differ(new, version) if alike else [],
                     kind=_kind(new, mine, version, theirs) if found else None,
                     parts=parts,
                     spend=str(version["sums"]["spend"]),
@@ -566,10 +595,10 @@ class _Desk:
             # Each pair on its own. What two of them share says nothing about a third.
             one = self._pair(new, other)
             if one["key"] in ("copy", "another"):
-                close = one["closest"][0]["looks"] in CLOSE
-                result["twins"].append(
-                    dict(ad=other["id"], key=one["key"], close=close)
-                )
+                first = one["closest"][0]
+                twin = dict(ad=other["id"], key=one["key"], words=first["words"])
+                twin["differ"] = _differ(new, other) if first["words"] else []
+                result["twins"].append(dict(twin, close=first["looks"] in CLOSE))
             elif any(row["words"] for row in one["closest"]):
                 result["same_words"].append(other["id"])
         self.remember()
@@ -659,6 +688,17 @@ def _left(desk, result):
     return names and f"{len(names)} couldn’t be checked: {_some(names)}."
 
 
+def _shares(twins):
+    """What new ads share in what they say, and no more than the kit compared."""
+    some = {
+        ("nearly the same words" if twin["differ"] else "the same words")
+        if twin["words"]
+        else "the same question, audience and reason"
+        for twin in twins
+    }
+    return ", or ".join(sorted(some))
+
+
 def twin_of(result):
     """The first line, if another new ad is nearly the same."""
     if not (twins := result["twins"]):
@@ -668,7 +708,8 @@ def twin_of(result):
     says, why = [], []
     if copies:
         says.append(f"Almost the same as {listed(copies)}")
-        why.append("They have nearly the same picture and say the same.")
+        same = _shares([twin for twin in twins if twin["key"] == "copy"])
+        why.append(f"They have nearly the same picture and {same}.")
     if ideas:
         how = "and the same idea as" if copies else "The same idea as"
         says.append(f"{how} {listed([twin['ad'] for twin in ideas])}")
@@ -679,11 +720,14 @@ def twin_of(result):
             if copies
             else "They"
         )
-        why.append(f"{whose} say the same, and {made}.")
+        why.append(f"{whose} have {_shares(ideas)}, and {made}.")
+    why.append("So these new ads count as one idea.")
+    if differ := _differing([(twin["ad"], twin["differ"]) for twin in twins]):
+        why.append(differ)
     return dict(
         ads=[*copies, *(twin["ad"] for twin in ideas)],
         says=", ".join(says),
-        why=" ".join([*why, "So these new ads count as one idea."]),
+        why=" ".join(why),
     )
 
 
@@ -737,6 +781,8 @@ def because(desk, result):
         if says["words"]:
             where = "there too" if same else f"as in {called(says)}"
             message = f"The words are nearly the same {where}."
+            if differ := _differing([(called(says), says["differ"])]):
+                message += f" {differ}"
     elif key in NO_MATCH:
         whom = " for these people" if MESSAGE[1] in result["used"] else ""
         why = " for this reason" if "angle" in result["used"] else ""
@@ -888,7 +934,9 @@ def _close(desk, result):
                 ad=row["ad"],
                 title=desk.titles[row["ad"]],
                 looks=_looks(row, result["cards"]),
-                says=SAYS.get(row["says"], "Not compared"),
+                says=NEAR
+                if row["words"] and {*row["parts"].values()} != {"same"}
+                else SAYS.get(row["says"], "Not compared"),
                 parts={names[a]: state[found] for a, found in row["parts"].items()},
                 running=runs[ad["running"]],
                 **{key: numbers[key] for key in ("spend", "blank")},

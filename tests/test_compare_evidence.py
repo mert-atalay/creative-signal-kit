@@ -70,6 +70,94 @@ class Pairs(Case):
         )
 
 
+class Offers(Case):
+    """Nearly the same words can say something else. One word is enough for that."""
+
+    FREE = "Your first class is {}free to all studio members."
+    PAIRS = (
+        (FREE.format(""), FREE.format("not "), "", "not"),
+        *(
+            (text.format(one), text.format(two), one, two)
+            for text, one, two in (
+                ("Book your pottery session for {} per person.", "USD 20", "USD 200"),
+                ("Save {} on your first class this weekend.", "20%", "USD 20"),
+                ("Pottery workshops are for people aged {} and up.", "8", "18"),
+                ("All materials are {} with your first class.", "included", "excluded"),
+                ("Your first pottery class starts on June {} at noon.", "2", "3"),
+                (
+                    "Reserve a seat for {} in our pottery class.",
+                    "one person",
+                    "two people",
+                ),
+                ("Bring a friend to your pottery class for {}.", "free", "half price"),
+                ("Save {} today", "$20", "20%"),
+            )
+        ),
+    )
+
+    def two(self, one, two):
+        for ident in self.listed():
+            self.run_kit("check-ad", "--remove", ident)
+        return [self.new(headline=words)["ad"] for words in (one, two)]
+
+    def test_the_answer_names_the_words_that_differ_on_both_sides(self):
+        for one, two, mine, theirs in self.PAIRS:
+            with self.subTest(two):
+                first, second = self.two(one, two)
+                for ident, other, here, there in (
+                    (first, second, mine, theirs),
+                    (second, first, theirs, mine),
+                ):
+                    twin = self.fresh(ident)["twin"]
+                    self.assertEqual(twin["says"], f"Almost the same as {other}")
+                    self.assertIn("nearly the same words", twin["why"])
+                    self.assertNotIn("say the same", twin["why"])
+                    # “USD 20” and “USD 200” share a word, so only the rest is named.
+                    same = set(here.split()) & set(there.split())
+                    left, right = (
+                        " ".join(word for word in text.split() if word not in same)
+                        for text in (here, there)
+                    )
+                    said = f"“{left}” here and “{right}” in {other}"
+                    if not left or not right:
+                        said = f"“{left or right}” only {'here' if left else 'in ' + other}"
+                    self.assertIn(f"These words differ: {said}.", twin["why"])
+
+    def test_the_same_words_have_no_difference(self):
+        for ident in self.two(*[self.FREE.format("")] * 2):
+            why = self.fresh(ident)["twin"]["why"]
+            self.assertIn("the same picture and the same words", why)
+            self.assertNotIn("differ", why)
+
+    def test_other_words_with_the_same_picture_are_no_twin(self):
+        for ident in self.two("Make your first bowl.", "Give a class as a gift."):
+            self.assertIsNone(self.fresh(ident)["twin"])
+
+    def test_labels_that_agree_are_called_that(self):
+        """Nobody compared an offer then, only the question, the audience and the reason."""
+        self.gift()
+        self.new(*self.media("mug.png"), headline="A thoughtful gift for a potter.")
+        labels = self.of_gift()
+        labels["evidence"][0]["note"] = "“A thoughtful gift” is for giving."
+        why = self.reply(labels, "new-002")["twin"]["why"]
+        self.assertIn("the same question, audience and reason", why)
+        self.assertNotIn("differ", why)
+
+    def test_an_ad_that_ran_is_compared_the_same_way(self):
+        rows = self.rows("ads.csv")
+        mug = next(row for row in rows if row["Ad name"] == "Mug")
+        text = mug["Post text"]
+        near = self.new(
+            *self.media("mug.png"), headline="Not " + mug["Headline"], text=text
+        )
+        self.assertEqual(near["answer"], "Almost the same ad")
+        self.assertIn("These words differ: “Not” only here.", near["because"])
+        close = near["closest"][0]
+        self.assertEqual(close["says"], "Nearly the same words")
+        same = self.new(*self.media("mug.png"), headline=mug["Headline"], text=text)
+        self.assertNotIn("differ", same["because"])
+
+
 class BothWays(Case):
     """What two new ads have in common doesn't depend on which one came first."""
 

@@ -187,6 +187,20 @@ class Quotes(Reading):
         self.bad(("headline", "“refundable”"), headline="A non-refundable place.")
         self.good(("headline", "“Non-refundable”"), headline="A non‑refundable place.")
 
+    def test_signs_that_belong_to_a_letter_are_no_end_of_a_word(self):
+        """Vowel signs in Hindi, marks in Arabic, and the dot of a Turkish İ."""
+        for word, piece in (
+            ("मिट्टी", "मिट"),
+            ("மண்பாண்டம்", "மண"),
+            ("مَجّاني", "جاني"),
+            ("می‌خواهم", "خواهم"),
+            ("İSTANBUL", "stanbul"),
+            ("Cafe\u0301s", "Cafe"),
+        ):
+            with self.subTest(word):
+                self.good(("headline", f"“{word}”"), headline=f"Clay {word}, now")
+                self.bad(("headline", f"“{piece}”"), headline=f"Clay {word}, now")
+
     def test_a_french_article_is_a_word_of_its_own(self):
         ad = dict(headline="Aimez l’argile, dell'acqua et qu’elle n’est pas d’ici.")
         for piece in ("argile", "l'argile", "Aimez l’argile", "acqua", "ici"):
