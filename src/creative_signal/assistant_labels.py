@@ -16,7 +16,7 @@ from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
 from .intake import now
 from .provider import field_guide
 from .review import check, faults, ts, validate_inventory, verify_unit
-from .vision_audit import ABSTENTIONS, WRITTEN, audit_unit, unquoted
+from .vision_audit import ABSTENTIONS, WRITTEN, audit_unit, unquoted, written
 
 PROMPT_VERSION = "assistant-v2"
 PARTS = ("evidence", "axes", "segments")
@@ -360,9 +360,14 @@ def _bare(unit):
     rows = {}
     for name, why in unquoted(unit["vision"], unit["copy"]).items():
         rows.setdefault(why, []).append(name)
+    none = lambda source: (
+        f" There is no {WRITTEN[source].removeprefix('the ')}."
+        * (not written(source, unit["copy"]))
+    )
     return [
-        f"{', '.join(names)}: “{quote.strip('“”')}” isn’t in {WRITTEN[source]}. Put the"
-        " exact words from there in quotation marks, or name where they are."
+        f"{', '.join(names)}: “{quote.strip('“”')}” isn’t in {WRITTEN[source]}."
+        f"{none(source)} Put the exact words from there in quotation marks, as whole"
+        " words and in their order, or name where they are."
         for (source, quote), names in rows.items()
     ]
 

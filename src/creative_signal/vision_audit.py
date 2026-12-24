@@ -63,37 +63,64 @@ _MARKS = re.compile(r"“([^”]*)”|\"([^\"]*)\"|«([^»]*)»|„([^“”]*)[
 _SINGLE = re.compile(r"(?<!\w)[‘']([^’']+(?:[’'](?=\w)[^’']+)*)[’'](?!\w)")
 
 
-def _plain(text):
+# Thai, Lao, Burmese, Khmer, Japanese and Chinese put no spaces between words. There,
+# each sign counts as one.
+_JOINED = (
+    "\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff"
+    "\U00020000-\U0003ffff"
+)
+_WORD = re.compile(rf"(?=\w)[{_JOINED}]|[^\W{_JOINED}]+")
+# What the kit writes into a field that the ad doesn't have.
+NOTHING = {"(no headline)", "(no post text)", "(no button)"}
+
+
+def _words(text):
     """Words only. Marks, case and spaces differ between an ad and a note about it."""
-    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold()))
+    return _WORD.findall(unicodedata.normalize("NFKC", text).casefold())
 
 
 def _quotes(note):
-    """The quoted pieces of a note, or all of it when it has no quotation marks."""
+    """The quoted pieces of a note. None of them if it has no quotation marks."""
     for marks in (_MARKS, _SINGLE):
         found = ["".join(filter(None, hit.groups())) for hit in marks.finditer(note)]
         if found:
             return found
-    return [note]
+    return []
 
 
-def _invented(anchor, copy):
-    """The first quote of a note that its field doesn't have, or None."""
-    source = anchor["source"]
-    field = _plain(copy["cta" if source == "platform_cta" else source] or "")
-    for quote in _quotes(anchor["note"]):
-        pieces = [_plain(piece) for piece in re.split(r"…|\.\.\.", quote)]
-        pieces = [piece for piece in pieces if piece]
-        if not pieces or not all(piece in field for piece in pieces):
-            return quote
-    return None
+def written(source, copy):
+    """The text of one field, or nothing if the ad has none there."""
+    text = copy["cta" if source == "platform_cta" else source] or ""
+    return "" if text in NOTHING else text
+
+
+def _stands(quote, field):
+    """If the whole words of a quote stand in a field, its pieces in that order."""
+    pieces = [_words(piece) for piece in re.split(r"…|\.\.\.", quote)]
+    pieces, start = [piece for piece in pieces if piece], 0
+    for piece in pieces:
+        size = len(piece)
+        places = range(start, len(field) - size + 1)
+        place = next((n for n in places if field[n : n + size] == piece), None)
+        if place is None:
+            return False
+        start = place + size
+    return bool(pieces)
+
+
+def _invented(quotes, anchor, copy):
+    """The first of these quotes that the field doesn't have, or None."""
+    field = _words(written(anchor["source"], copy))
+    return next((quote for quote in quotes if not _stands(quote, field)), None)
 
 
 def unquoted(vision, copy):
-    """The deciding labels that rest on words alone, without the exact words.
+    """The deciding labels with words that the ad doesn't have, or with none at all.
 
-    Gives the source and the words that aren't there for each one. What a picture, a
-    sound or a word in the picture shows needs no quote, because the kit can't read it.
+    Gives the source and the words that aren't there for each one. Every quote from a
+    field is looked up, also next to a picture or to another quote that is right. What a
+    picture, a sound or a word in the picture shows needs no quote, because the kit can't
+    read it. A label that rests on words alone needs at least one quote.
     """
     anchors, found = {e["id"]: e for e in vision["evidence"]}, {}
     for name in DECIDING:
@@ -101,11 +128,20 @@ def unquoted(vision, copy):
         if not tag or tag["value"] in ABSTENTIONS:
             continue
         cited = [anchors[k] for k in tag.get("evidence_ids", []) if k in anchors]
-        if not cited or any(e["source"] not in WRITTEN for e in cited):
-            continue
-        wrong = [_invented(e, copy) for e in cited]
-        if all(wrong):
-            found[name] = (cited[0]["source"], wrong[0])
+        said, proven = [e for e in cited if e["source"] in WRITTEN], len(cited)
+        proven -= len(said)
+        bare = []
+        for anchor in said:
+            quotes = _quotes(anchor["note"])
+            wrong = _invented(quotes or [anchor["note"]], anchor, copy)
+            if wrong is None:
+                proven += 1
+            elif quotes:
+                found.setdefault(name, (anchor["source"], wrong))
+            else:
+                bare.append((anchor["source"], wrong))
+        if bare and not proven:
+            found.setdefault(name, bare[0])
     return found
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import ads_folder as made
 import pottery
 from src.creative_signal import new_ads
+from src.creative_signal.vision_audit import audit_unit
 
 GIFT = "Give them an afternoon with clay."
 VASE = "Tall vases need grog."
@@ -178,6 +179,38 @@ class Quotes(Case):
     def test_a_note_without_a_quote_is_refused(self):
         said = self.refused("This is an offer")
         self.assertIn("exact words", said)
+
+    def test_what_only_looks_like_a_quote_is_refused(self):
+        for note, source in (
+            ("“no”", "headline"),
+            ("“afternoon…Give”", "headline"),
+            ("“no post text”", "primary"),
+        ):
+            with self.subTest(note):
+                self.new()
+                labels, ident = self.of_gift(), self.asked["ad"]
+                labels["evidence"][0].update(note=note, source=source)
+                with self.assertRaisesRegex(ValueError, "whole words") as caught:
+                    self.reply(labels, ident)
+                self.assertIsNone(self.kept(ident)["vision"])
+                none = "There is no text above the ad" in str(caught.exception)
+                self.assertEqual(none, source == "primary")
+
+    def test_a_paid_reply_is_kept_and_its_false_quote_does_not_count(self):
+        self.gift()
+        brand = json.loads((self.workspace / "brand.json").read_text("utf8"))
+        ad = new_ads.unit(self.kept(), brand)
+        ad["vision"]["prompt_version"] = "evidence-v5"
+        self.assertIn("need", audit_unit(ad, 0.8)["eligible_axes"])
+        ad["vision"]["evidence"][0]["note"] = "“no”"
+        before = copy.deepcopy(ad)
+        found = audit_unit(ad, 0.8)
+        self.assertEqual(found["axis_issues"]["need"], "needs_quote")
+        self.assertNotIn("need", found["eligible_axes"])
+        self.assertEqual(ad, before)
+        # Nobody asked for the exact words in earlier replies, so these stay.
+        ad["vision"]["prompt_version"] = "evidence-v4"
+        self.assertIn("need", audit_unit(ad, 0.8)["eligible_axes"])
 
     def test_words_from_another_field_are_refused(self):
         said = self.refused("“Give them an afternoon” is a present", "primary")
