@@ -24,13 +24,14 @@ _SIGNS = (
 _LETTER = rf"(?:(?![{_JOINED}])[\w{_SIGNS}])"
 _MONEY = "$¢£¤¥֏؋৳฿៛\u20a0-\u20cf"
 # An amount is one word with its sign, its separators and its unit. So $1 isn't a part of
-# $1,000, and 20% isn't $20.
+# $1,000, 20% isn't $20, and 8+ isn't 8.
 _AMOUNT = (
-    r"(?P<sign>(?<!\w)[-+])?"
+    r"(?P<sign>(?<!\w)[-+]|(?:[<>]=?|[≤≥~≈±]) ?)?"
     rf"(?P<before>[{_MONEY}] ?)?"
     r"(?P<number>(?:(?<![\w.])\.)?(?:(?<!\d)\d{1,3}(?: \d{3})+(?!\d)|\d+)"
     rf"(?:[.,:/'\-]\d+)*{_LETTER}*(?:'{_LETTER}+)?)"
     rf"(?P<after> ?[%‰°]| ?[{_MONEY}](?! ?\d)|[万億千百]*[円元圓])?"
+    r"(?P<more>\+(?!\w))?"
 )
 # “Can't” is one word, and so is “non-toxic”: half of it can say the opposite. Only the
 # short words that French and Italian write before a vowel stand alone, as in l'argile.
@@ -72,7 +73,8 @@ def _amount(hit):
     after, before = (hit["after"] or "").strip(), (hit["before"] or "").strip()
     if after and re.fullmatch(f"[{_MONEY}]", after) and not before:
         before, after = after, ""
-    return (hit["sign"] or "") + before + hit["number"].replace(" ", "") + after
+    sign, more = (hit["sign"] or "").strip(), hit["more"] or ""
+    return sign + before + hit["number"].replace(" ", "") + after + more
 
 
 def stand(quote, field):

@@ -201,6 +201,23 @@ class Quotes(Reading):
                 self.good(("headline", f"“{word}”"), headline=f"Clay {word}, now")
                 self.bad(("headline", f"“{piece}”"), headline=f"Clay {word}, now")
 
+    def test_a_sign_for_more_or_less_belongs_to_its_amount(self):
+        """Ages 8+ and ages 8 are two offers, and so are <5 and >5."""
+        for said, other in (
+            ("8+", "8"),
+            ("$20+", "$20"),
+            ("20%+", "20%"),
+            ("<5", ">5"),
+            ("< 5", "5"),
+            ("≥5", "≤5"),
+            ("~90", "90"),
+        ):
+            with self.subTest(said):
+                self.good(("headline", f"“{said}”"), headline=f"Clay {said}, now")
+                self.bad(("headline", f"“{other}”"), headline=f"Clay {said}, now")
+                self.bad(("headline", f"“{said}”"), headline=f"Clay {other}, now")
+        self.good(("headline", "“1+1 free”"), headline="Clay 1+1 free")
+
     def test_a_french_article_is_a_word_of_its_own(self):
         ad = dict(headline="Aimez l’argile, dell'acqua et qu’elle n’est pas d’ici.")
         for piece in ("argile", "l'argile", "Aimez l’argile", "acqua", "ici"):

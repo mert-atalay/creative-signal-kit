@@ -91,6 +91,9 @@ class Offers(Case):
                 ),
                 ("Bring a friend to your pottery class for {}.", "free", "half price"),
                 ("Save {} today", "$20", "20%"),
+                ("Ages {} only", "8+", "8"),
+                ("For groups of {} people", "<5", ">5"),
+                ("Classes take {} minutes", "~90", "90"),
             )
         ),
     )
