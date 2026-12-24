@@ -285,7 +285,7 @@ class Trust(Base):
     def test_labels_for_earlier_words_are_refused(self):
         self.write([made.ad(1)])
         self.confirm()
-        job = self.run_kit("save-labels")
+        job = self.run_kit("save-labels", "--with", "assistant")
         made.table(
             self.ads / "to-fix.csv",
             ["Ad", "Version", "Headline"],

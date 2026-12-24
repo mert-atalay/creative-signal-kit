@@ -14,6 +14,8 @@ python kit.py --workspace private/my-brand tag-batch --model MODEL_ID --share-gl
 
 If the preview is right, repeat it with `--allow-upload --confirm CODE`. The labels go straight to My ads. The two sharing options send Google your customer questions, audiences and themes, so the labels can use them. This route was only tested with simulated replies.
 
+The kit remembers that you label with Gemini. [A new ad you check](many-ads.md#check-a-new-ad) goes first in the next run. To label only that one, add `--revision new-001`. To go back to your assistant, run `save-labels --with assistant`.
+
 ## Rehearse with a fictional ad
 
 Run these commands from the project folder after [installation](commands.md#install-the-cli). Choose fresh output names. The included sample photo permits the local preview.

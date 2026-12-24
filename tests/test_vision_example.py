@@ -163,10 +163,14 @@ class VisionExample(TestCase):
             for row in rows
             if not row.startswith("|---")
         ]
-        self.assertEqual(len(page), 6)
+        self.assertEqual(len(page), 7)
         self.assertEqual(page, readme)
-        self.assertEqual([r[2] for r in page[1:]], ["No, or a Meta token"] + ["No"] * 4)
-        # Both lists lead to the same five places.
+        keys = ["No, or a Meta token", *["No"] * 4, "No, or a Gemini key"]
+        self.assertEqual([r[2] for r in page[1:]], keys)
+        # Both lists lead to the same places, and to the two ways to label.
+        rows = [
+            r.replace("#two-ways-to-label-your-ads", SITE + "#labels") for r in rows
+        ]
         self.assertEqual(
             [
                 u.replace("#", SITE + "#", 1) if u.startswith("#") else u

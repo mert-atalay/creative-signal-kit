@@ -106,15 +106,14 @@ class SaveLabels(TestCase):
     def test_the_job_says_what_to_do_with_what_you_cannot_tell(self):
         steps = job(self.brand, self.tax, self.batch, ART)["next"]
         self.assertIn(
-            "Leave out what you can't tell or what doesn't apply. It is saved as"
-            " unclear.",
+            "Leave out what nothing in the ad points to, and what doesn't apply. It is"
+            " saved as unclear.",
             steps,
         )
-        self.assertNotIn("rights", steps)
-        self.units["field"]["checks"]["rights"] = "unknown"
-        steps = job(self.brand, self.tax, self.batch, ART)["next"]
-        self.assertIn("Ask the person before you open files", steps)
-        self.assertIn("set checks.rights to documented for that ad", steps)
+        # A guess with an honest number reaches a person. An empty label doesn't.
+        self.assertIn("give your best answer with an honest confidence", steps)
+        self.assertIn("Under 80% it waits for a person", steps)
+        self.assertIn("never by how someone looks", steps)
 
     def test_the_job_never_shows_what_could_sway_a_label(self):
         text = json.dumps(job(self.brand, self.tax, self.batch, ART)["to_label"])
@@ -369,8 +368,10 @@ class SaveLabels(TestCase):
         self.units["field"]["format"] = "video"
         with TemporaryDirectory() as folder:
             path = self.clip("field", folder)
-            ads = job(self.brand, self.tax, self.batch, [path])["to_label"]
+            listed = job(self.brand, self.tax, self.batch, [path])
+            ads = listed["to_label"]
             self.assertEqual([ad["duration_ms"] for ad in ads], [4000])
+            self.assertIn("in segments needs start_ms and end_ms", listed["next"])
             labels = {"field": dict(evidence=[], axes={}, segments=[{"tags": {}}])}
             self.assertEqual(
                 self.problem(labels, media=[path]),

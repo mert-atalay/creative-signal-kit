@@ -14,9 +14,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PIL import Image, ImageOps
 
-from . import ad_briefs, board as boards
+from . import ad_briefs, new_ads, board as boards
 from .ad_folder import AD_COLUMNS, read_folder, stop
-from .ad_groups import PAGES, READ, choices, plain_guide, to_check
+from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision
 from .ad_status import explain, quick_look, rule
@@ -49,8 +49,6 @@ def _here(state):
 
 def _covers(store, ads):
     """Small copies of the pictures someone may use, kept so the page builds quickly."""
-    folder = store.root / "small"
-    folder.mkdir(mode=0o700, exist_ok=True)
     covers, parts, cards = {}, [], []
     for ad in ads:
         version = ad["versions"][-1]
@@ -60,22 +58,46 @@ def _covers(store, ads):
         parts += [*own[:1], *(other["part"] for other in version.get("others", []))]
         cards += own[1:]
     for part in parts + cards[: max(0, PICTURES * 2 - len(parts))]:
-        if not part or part["media"] != "image":
-            continue
-        small = folder / f"{part['sha256']}.jpg"
-        if not small.exists():
-            out = io.BytesIO()
-            with Image.open(store.media / part["file"]) as image:
-                image = ImageOps.exif_transpose(image).convert("RGB")
-                image.thumbnail((520, 520))
-                image.info.clear()
-                image.save(out, "JPEG", quality=80)
-            partial = small.with_suffix(".part")
-            partial.write_bytes(out.getvalue())
-            partial.replace(small)
-        text = base64.b64encode(small.read_bytes()).decode()
-        covers[part["sha256"]] = "data:image/jpeg;base64," + text
+        if part and part["media"] == "image":
+            covers[part["sha256"]] = _small(store, part)
     return covers
+
+
+def _small(store, part):
+    """A small copy of one picture, as text that a page can hold."""
+    folder = store.root / "small"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    small = folder / f"{part['sha256']}.jpg"
+    if not small.exists():
+        out = io.BytesIO()
+        with Image.open(store.media / part["file"]) as image:
+            image = ImageOps.exif_transpose(image).convert("RGB")
+            image.thumbnail((520, 520))
+            image.info.clear()
+            image.save(out, "JPEG", quality=80)
+        partial = small.with_suffix(".part")
+        partial.write_bytes(out.getvalue())
+        partial.replace(small)
+    text = base64.b64encode(small.read_bytes()).decode()
+    return "data:image/jpeg;base64," + text
+
+
+def _fresh(workspace, covers):
+    """The new ads for the page. Their pictures join the others in `covers`."""
+    rows, drafts = new_ads.shown(workspace), new_ads.Drafts(workspace)
+    for row in rows:
+        first = row.pop("parts")[0]
+        said = row.pop("permission")
+        if said != "documented":
+            row["art"] = "Hidden until you say you may use it"
+            if said == "restricted":
+                row["art"] = "Hidden, because you may not use it"
+        elif first["media"] != "image":
+            row["art"] = "Video"
+        else:
+            row["pic"] = first["sha256"]
+            covers.setdefault(first["sha256"], _small(drafts, first))
+    return rows
 
 
 def _names(store, ads):
@@ -185,12 +207,13 @@ def refresh(workspace, *, advice=None, sheet=None):
             (store.root / name).unlink(missing_ok=True)
     named, quick = state.settings.get("result"), _quick(state)
     problem = _board(store, result, brand, tax, cfg, brief, advice, named, quick)
-    guide = plain_guide()
+    guide, covers = plain_guide(), _covers(store, result.ads)
     page = render_ads(
         brand,
         result.ads,
-        _covers(store, result.ads),
+        covers,
         state.settings,
+        fresh=_fresh(workspace, covers),
         guide=guide,
         lists=choices(brand, tax),
         left_out=result.left_out,
@@ -551,8 +574,73 @@ def _contents(batch):
     }
 
 
-def label_ads(workspace, labels, assistant, *, locale="en", replace=False, advice=None):
-    """List the imported ads for an assistant, or save what it wrote."""
+LABEL_WAYS = [
+    dict(
+        choose="assistant",
+        name="Easy: the assistant you’re using now",
+        needs="Nothing else. No extra key and nothing to install.",
+        good_for="Getting started, and up to a few dozen ads.",
+        limits="It only works while you’re in the chat. If you change the assistant or"
+        " its model, labels can turn out differently.",
+    ),
+    dict(
+        choose="gemini, or hosted for an agent of your own",
+        name="Advanced: your own vision agent",
+        needs="A Gemini API key, or an agent you host yourself, such as in Google Cloud.",
+        good_for="Many ads, and the same model and instructions each time.",
+        limits="The provider may charge you. The Gemini route first shows what it would"
+        " send. So far it was only tested with simulated replies.",
+    ),
+]
+
+
+def _ask_how(workspace):
+    """One question before the first labels: who makes them."""
+    return dict(
+        network=False,
+        saved=False,
+        step="choose",
+        say="How would you like to label your ads?",
+        options=LABEL_WAYS,
+        then="Ask the person in plain words and wait. Nobody has measured which way is"
+        " more accurate, so don’t promise that. Then run "
+        + _command(workspace)("save-labels --with assistant")
+        + ", or with gemini or hosted in place of assistant. They can change it later"
+        " with the same command.",
+    )
+
+
+def _use_gemini(workspace):
+    """What someone does who chose Gemini. The assistant never sees the key."""
+    return dict(
+        network=False,
+        saved=False,
+        step="agent",
+        say="Your Gemini agent labels the ads, up to 20 at a time. The first run only"
+        " shows what it would send.",
+        then="The person sets their key as GEMINI_API_KEY themselves. Never ask for it in"
+        " the chat. Ask which Gemini model they want to use. Then run "
+        + _command(workspace)(
+            "tag-batch --model MODEL_ID --share-glossary --share-labels"
+        )
+        + ". Tell them what it would send, and add --allow-upload and --confirm with"
+        " the code only after a yes. To label with the assistant after all, run "
+        + _command(workspace)("save-labels --with assistant")
+        + ".",
+    )
+
+
+def label_ads(
+    workspace,
+    labels,
+    assistant,
+    *,
+    locale="en",
+    replace=False,
+    labeller=None,
+    advice=None,
+):
+    """List the imported ads for whoever labels them, or save what they wrote."""
     store = Store(workspace)
     brand, tax, *_ = load_workspace(Path(workspace))
     check(
@@ -575,7 +663,18 @@ def label_ads(workspace, labels, assistant, *, locale="en", replace=False, advic
         for part in version["parts"]
         if part
     ]
+    chosen = labeller or state.settings.get("labeller")
+    made_by = [u["vision"]["model_ref"] for u in batch["units"] if u["vision"]]
+    if not chosen and made_by:  # They began before the kit asked.
+        own = not any(name.startswith("assistant-") for name in made_by)
+        chosen = "gemini" if own else "assistant"
     if not labels and not assistant:
+        if not chosen:
+            return _ask_how(workspace)
+        if _remember(store, state, chosen):
+            refresh(workspace, advice=advice)
+        if chosen == "gemini":
+            return _use_gemini(workspace)
         listed = job(
             brand,
             tax,
@@ -586,7 +685,22 @@ def label_ads(workspace, labels, assistant, *, locale="en", replace=False, advic
             fields={key for key, *_ in PAGES if key not in READ} | {"call_to_action"},
         )
         write_current(store.root / "listed.json", _dump(_contents(batch)))
-        return listed
+        not_ready = _not_ready(state, brand, tax)
+        if not listed["to_label"]:
+            return _all_labelled(workspace, len(batch["units"]), not_ready)
+        if chosen == "hosted":
+            listed["next"] = (
+                "Give this list and the files to the person’s own agent, or save it for"
+                f" them. It does this: {listed['next']} NAME is the name of the agent."
+            )
+        listed["not_ready"] = not_ready
+        listed["next"] += " " + NOT_READY if not_ready else ""
+        from .pages import shown
+
+        path = store.root / "to-label.json"
+        write_current(path, _dump(listed))
+        whole = f"If this reply is cut off, all of it is in {shown(path)}."
+        return dict(whole_list=whole, **listed)
     check(
         labels and assistant, "To save labels, give --labels and --assistant together."
     )
@@ -614,6 +728,7 @@ def label_ads(workspace, labels, assistant, *, locale="en", replace=False, advic
         locale=locale,
         replace=replace,
     )
+    _remember(store, state, chosen or "assistant")
     problem = _keep_labels(workspace, state, batch, advice)
     ask = _to_ask(workspace)
     report["next"] = (
@@ -624,14 +739,97 @@ def label_ads(workspace, labels, assistant, *, locale="en", replace=False, advic
         + "."
     )
     del report["held_back"]
-    return dict(report, ask=ask, see_them=_see(store, problem))
+    alike = _look_alikes(workspace)
+    bare = _no_question(workspace)
+    report["next"] += (" " + ASK_ALIKE if alike else "") + (" " + BARE if bare else "")
+    waits = dict(ask=ask, look_alikes=alike, no_question=bare)
+    return dict(report, **waits, see_them=_see(store, problem))
+
+
+NOT_READY = (
+    "The ads under not_ready can’t take labels yet. Tell the person what each one needs."
+    " What’s missing goes in to-fix.csv in their ads folder. Then run add-ads again."
+)
+
+
+def _not_ready(state, brand, tax):
+    """The ads that can't take labels yet, and what each one needs."""
+    result = built(state, brand, _here(state), taxonomy=tax["version"])
+    ours = {unit["revision_id"] for unit in result.batch["units"]}
+    return [
+        dict(
+            ad=version["name"],
+            needs=WHY.get(version["mixed"]) or " ".join(todo(ad, version)),
+        )
+        for ad in result.ads
+        for version in ad["versions"]
+        if version["name"] not in ours
+    ]
+
+
+BARE = (
+    "The ads under no_question have no customer question, so nothing compares what they"
+    " say. Look at them again, or ask the person which question they answer."
+)
+
+
+def _no_question(workspace):
+    """The labelled ads that show no customer question at all."""
+    _, _, ads, _, _ = load(workspace)
+    return [
+        version["name"]
+        for ad in ads
+        for version in ad["versions"]
+        if version["labels"]
+        and version["labels"].get("need", {}).get("state") in (None, "unclear")
+    ]
+
+
+def _all_labelled(workspace, count, not_ready):
+    """Nothing to list. Say what still waits for an answer instead."""
+    ask, alike = _to_ask(workspace), _look_alikes(workspace)
+    bare = _no_question(workspace)
+    steps = ["All ads that are ready have labels."]
+    steps += [ASK_ONCE] if ask else []
+    steps += [ASK_ALIKE] if alike else []
+    steps += [BARE] if bare else []
+    steps += [NOT_READY] if not_ready else []
+    steps.append("To label ads again, add --replace.")
+    return dict(
+        network=False,
+        saved=False,
+        labelled=count,
+        to_label=[],
+        not_ready=not_ready,
+        ask=ask,
+        look_alikes=alike,
+        no_question=bare,
+        next=" ".join(steps),
+    )
+
+
+def _remember(store, state, labeller):
+    """Save who labels. True if that is news."""
+    if state.settings.get("labeller") == labeller:
+        return False
+    state.settings["labeller"] = labeller
+    write_current(store.root / "settings.json", _dump(state.settings))
+    return True
 
 
 ASK_ONCE = (
-    "You weren’t sure about the labels under ask, so no group uses them yet. Show the"
-    " person the page Labels to check in My ads, and ask once per row, not per ad. If"
-    " a row is right, run its if_yes. If it’s wrong, label those ads again with"
-    " --replace. They can also leave it for later."
+    "You weren’t sure about the labels under ask, so no group uses them yet. Ask the"
+    " person only about the first few, which are the customer questions and audiences."
+    " Show the pictures, and ask once per row, not per ad. If a row is right, run its"
+    " if_yes. If it’s wrong, label those ads again with --replace. The rest can wait on"
+    " the page Labels in My ads."
+)
+
+
+ASK_ALIKE = (
+    "Under look_alikes are ads with nearly the same picture and different labels. Show"
+    " the person that part of the page Labels, and ask once per row. Run the command of"
+    " their answer, or if_they_differ if the ads differ for a reason."
 )
 
 
@@ -683,6 +881,68 @@ def _to_ask(workspace):
         )
         for row in to_check(ads, brand, guide)
     ]
+
+
+def _look_alikes(workspace):
+    """The look-alike ads with different labels, with a command for each answer."""
+    brand, _, ads, guide, _ = load(workspace)
+    run = lambda row, value: _command(workspace)(
+        f"save-labels --same {row['id']}:{row['key']}={value}"
+    )
+    return [
+        dict(
+            label=row["title"],
+            answers=[
+                dict(says=o["name"], ads=o["ads"], run=run(row, o["value"]))
+                for o in row["options"]
+            ],
+            if_they_differ=run(row, "keep"),
+        )
+        for row in unlike(ads, brand, guide)
+    ]
+
+
+def settle(workspace, answers, *, advice=None):
+    """Give look-alike ads the label a person chose, or keep that they differ."""
+    store = Store(workspace)
+    brand, _, ads, guide, _ = load(workspace)
+    rows = {}
+    for row in unlike(ads, brand, guide):
+        for value in [o["value"] for o in row["options"]] + ["keep"]:
+            rows[f"{row['id']}:{row['key']}={value}"] = (row, value)
+    unknown = [text for text in answers if text not in rows]
+    check(
+        not unknown,
+        f"No look-alike ads wait for {', '.join(unknown)}. "
+        + (f"These do: {', '.join(rows)}." if rows else "These do: none."),
+    )
+    labels = {v["name"]: v["labels"] for ad in ads for v in ad["versions"]}
+    state, changed = store.load(), set()
+    for text in answers:
+        row, value = rows[text]
+        for option in row["options"]:
+            for name, record in state.records.items():
+                for version in record["versions"]:
+                    called = revision(record, version)
+                    if called not in option["ads"]:
+                        continue
+                    was = labels[called][row["key"]]
+                    given = was.get("settled", was["value"])
+                    chosen = option["value"] if value == "keep" else value
+                    settled = version.setdefault("settled", {})
+                    settled[row["key"]] = [given, chosen]
+                    if chosen != option["value"]:
+                        changed.add(called)
+    for name, record in state.records.items():
+        write_current(store.root / "records" / f"{name}.json", _dump(record))
+    problem = _again(workspace, advice)
+    return dict(
+        network=False,
+        saved=True,
+        changed=sorted(changed),
+        look_alikes=_look_alikes(workspace),
+        see_them=_see(store, problem),
+    )
 
 
 def agree(workspace, answers, *, advice=None):
@@ -771,6 +1031,8 @@ def tag_loaded(
     state = store.load()
     batch = built(state, brand, _here(state), taxonomy=tax["version"]).batch
     check(batch, "There are no ads to label yet. Load your ads first.")
+    fresh, pictures = new_ads.waiting(workspace, brand)
+    batch["units"] += fresh
     kept = store.root / "to-tag.json"
     if confirm:
         check(kept.exists(), "Run this without --confirm first, to see what it sends.")
@@ -786,7 +1048,7 @@ def tag_loaded(
         for version in record["versions"]
         for part in version["parts"]
         if part
-    }
+    } | pictures
     spent = {v["name"]: v["sums"]["spend"] for ad in ads for v in ad["versions"]}
     fits = [
         unit
@@ -796,7 +1058,11 @@ def tag_loaded(
         and unit["completeness"] == "full"
         and all(files[p["sha256"]].stat().st_size <= 15_000_000 for p in unit["parts"])
     ]
-    fits.sort(key=lambda unit: -spent.get(unit["revision_id"], 0))
+    # Someone waits for the answer about a new ad, so it goes first.
+    ours = {unit["revision_id"] for unit in fresh}
+    fits.sort(
+        key=lambda u: (u["revision_id"] not in ours, -spent.get(u["revision_id"], 0))
+    )
     chosen = revisions or [unit["revision_id"] for unit in fits[:MAX_CALLS]]
     check(
         chosen,
@@ -825,6 +1091,15 @@ def tag_loaded(
     if report["dry_run"]:
         write_current(kept, _dump(batch))
         return report
-    problem = _keep_labels(workspace, state, read(output / "batch.json"), advice)
+    done = read(output / "batch.json")
+    _remember(store, state, "gemini")
+    checked = new_ads.keep(workspace, done)
+    problem = _keep_labels(workspace, state, done, advice)
     kept.unlink(missing_ok=True)
-    return dict(report, ask=_to_ask(workspace), see_them=_see(store, problem))
+    return dict(
+        report,
+        ask=_to_ask(workspace),
+        look_alikes=_look_alikes(workspace),
+        new_ads=checked,
+        see_them=_see(store, problem),
+    )

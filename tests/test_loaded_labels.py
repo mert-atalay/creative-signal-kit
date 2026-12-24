@@ -46,7 +46,7 @@ class Unsure(Loaded):
         self.assertEqual(self.group("Reasons to care", "Comparison")["count"], 2)
 
     def test_the_assistant_gets_one_question_per_label(self):
-        job = self.run_kit("save-labels")
+        job = self.run_kit("save-labels", "--with", "assistant")
         self.assertNotIn("ask", job)
         path = self.home / "labels.json"
         self.tag(sure=0.3)

@@ -2,11 +2,12 @@
 
 See all your ads on one page called **My ads**, with their pictures, words and results. It groups them by what they say and how they look, and helps you choose what to make next. You don’t write code or type commands.
 
-Say these three things to your assistant, in this order:
+Say these four things to your assistant, in this order:
 
 1. “Load my ads”
 2. “Label my ads”
 3. “Suggest my next briefs”
+4. “Check my new ad”, before you publish one
 
 [Open a finished example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html) with 12 ads of a made-up pottery studio.
 
@@ -48,7 +49,7 @@ Seven days are too short to pick a winner, so My ads and the board say that. The
 
 Say “Load my ads” again for newer results. It goes back to the last day you have, up to 90 days through the API. To change how you connect, just say so. Each ad account gets its own page. If neither way fits, [make the folder yourself](#make-the-folder-yourself).
 
-**Want labels?** Say “Label my ads”. Your assistant first suggests customer questions, audiences and themes from your ads, and saves the ones you agree with. Then it [labels each ad](vision.md#let-an-assistant-label-many-ads). [See what you get](#whats-on-the-page).
+**Want labels?** Say “Label my ads”. Your assistant first suggests customer questions, audiences and themes from your ads, and saves the ones you agree with. It also asks once [how you want to label](#two-ways-to-label). [See what you get](#whats-on-the-page).
 
 <details>
 <summary>The commands behind it</summary>
@@ -58,11 +59,12 @@ python kit.py --workspace private/my-brand load-ads
 python kit.py --workspace private/my-brand load-ads --route api
 python kit.py --workspace private/my-brand load-ads --confirm CODE
 python kit.py --workspace private/my-brand save-topics private/topics.json
-python kit.py --workspace private/my-brand save-labels
+python kit.py --workspace private/my-brand save-labels --with assistant
 python kit.py --workspace private/my-brand save-labels --labels private/labels.json --assistant claude
 python kit.py --workspace private/my-brand next-briefs
 python kit.py --workspace private/my-brand next-briefs --briefs private/briefs.json --assistant claude
 python kit.py --workspace private/my-brand next-briefs --choose brief-001 --drop brief-002
+python kit.py --workspace private/my-brand check-ad private/new.png --headline "…" --text "…"
 ```
 
 The answer always says what to do next. The ads are first put in a folder beside the workspace, such as `private/my-brand-ads`, in [the format below](#what-goes-in-the-folder). Your choice of connection and account is in `source.json` there.
@@ -88,7 +90,7 @@ Open **My ads** from your workspace’s start page. The menu on the left has the
 | **What they say** | Themes, Customer questions, Audiences, Reasons to care, Offers, Proof | What are your ads about, and who are they for? |
 | **How they look** | Hooks, Headlines, Picture types, Visual formats, Image or video, Season | What makes someone stop, and how is the ad made? |
 | **More** | What people know, Story, Who speaks, On the screen, Landing pages | How much does the ad expect people to know, who tells it, and where does it lead? |
-| **What’s next** | Variety check, Briefs | Where are your ads too alike, and what could you make next? |
+| **What’s next** | Variety check, Check a new ad, Briefs | Where are your ads too alike, is a new one really different, and what could you make next? |
 | **Set up** | Labels, Needs something, Compare two ads | What still needs your answer? |
 
 Each group shows how many ads it has, its share of your spend, its results and what one cost. Choose a group to see its ads, and an ad to see why it has a label. At the end of a page, **Not tried yet** lists what none of your ads does, with a sentence for each. You don’t have to try them all.
@@ -121,13 +123,24 @@ The second one goes back to the rule. If you set an amount, it also counts for a
 
 With 14 days or more, it compares the last 7 days with the 7 before. It lists ads whose spend grew or dropped by 20% or more, ads that are new, and ads that stopped. It also lists ads with a good cost that got little spend, and ads with a high cost that got a lot. More spend doesn’t mean a better ad. Meta often decides where the money goes.
 
+### Two ways to label
+
+Before the first labels, the kit asks who makes them. You can change it at any time.
+
+| | You need | Good for | Limits |
+|---|---|---|---|
+| **Easy: your AI assistant** | The assistant you already use, such as Claude Code or Codex. No extra key. | Getting started, and up to a few dozen ads | It works while you’re in the chat. If you change the assistant or its model, labels can turn out differently. |
+| **Advanced: your own vision agent** | [A Gemini API key](tag-batch.md#ads-you-loaded), or [an agent you host yourself](vision.md#bring-your-own-vision-agent), such as in Google Cloud | Many ads, with the same model and instructions each time | The provider may charge you. The Gemini way was only tested with simulated replies. To an agent you host, you pass one file, `ads/to-label.json`, with the pictures it names, and bring one back. |
+
+Both get the same lists and the same checks, and neither sees your results. Nobody has measured which one is right more often. To switch, tell your assistant, or run `save-labels --with assistant`, `gemini` or `hosted`. Ads that have labels keep them. Add `--replace` to label them all again with one labeller.
+
 ### Labels you check
 
 There are 42 hooks, 34 visual formats and many more labels to choose from, each with a plain sentence. [See them all](../examples/labels.html). A workspace that `load-ads` made gets this list. An older one keeps its own list, and leaves out the pages its list can’t fill.
 
-Your assistant says how sure it is. Below 80%, the label waits on the **Labels** page with the ads’ pictures, and no group uses it. If it’s right, say so, and it counts for every ad in that box.
+Your assistant says how sure it is. Below 80%, the label waits on the **Labels** page with the ads’ pictures, and no group uses it. If it’s right, say so, and it counts for every ad in that box. If nothing in an ad points to an answer, the label stays empty.
 
-You can label with the assistant you already use, with [Gemini](tag-batch.md#ads-you-loaded), or with [an agent you host yourself](vision.md#bring-your-own-vision-agent). None of them sees your results.
+**Look-alike ads should have the same labels.** An AI can call one picture a photo and its twin a drawing. The **Labels** page shows where nearly the same ads got different labels. You choose once, and it counts for all of them. If the ads differ for a reason, say so, and the kit doesn’t ask again. It compares labels about words only if the words are nearly the same too.
 
 ### Variety check
 
@@ -137,6 +150,45 @@ It checks two things apart.
 - **Do they say something different?** A message is the question an ad answers and who it speaks to. Ten ads can have ten pictures and still say two things.
 
 A table shows your customer questions next to your audiences, with the share of spend, and how much the ads expect people to know already. An empty box means no ad does that yet. This isn’t a score from Meta, and your labels never go to Meta. [What Meta says about it](andromeda.md)
+
+### Check a new ad
+
+Do this before you publish. Say “Check my new ad”, and give your assistant the picture, the headline and the post text. The kit compares it with every ad you loaded, and shows the closest ones with what they cost.
+
+| Answer | What it means |
+|---|---|
+| **Almost the same ad** | One ad you have has nearly the same picture and says the same. |
+| **The same idea again** | It says the same, and looks alike or is made the same way. |
+| **New look, same message** | You say the same thing in another way. |
+| **New message, same look** | You use a look you have for something else. |
+| **New mix** | You have the look and the message, but in two different ads. |
+| **New idea** | No ad of yours looks like it or says this. |
+| **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads do. |
+
+A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. The question matters most. Many ads never say who they’re for. Then the kit compares the rest, and tells you. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
+
+**It’s about your own ads, not a score from Meta.** Meta [advises ads that really differ](https://www.facebook.com/business/news/demystifying-creative-diversification), but it doesn’t publish how it decides that two ads are alike. So nobody can promise that Meta will see yours as different. And different doesn’t mean better. A test shows that.
+
+What it can’t see:
+
+- **Videos.** It only knows if it’s the same file. The labels have to show the rest.
+- **Another shape.** It finds most square and tall versions of one picture. Ads made from the same template can look like another size too, so it says “may” and you look.
+- **Ads you didn’t load.** It only knows the ones in My ads.
+
+<details>
+<summary>The commands behind it</summary>
+
+```sh
+python kit.py --workspace private/my-brand check-ad private/new.png --headline "…" --text "…" --permission yes
+python kit.py --workspace private/my-brand check-ad new-001 --labels private/new-labels.json --assistant claude
+python kit.py --workspace private/my-brand check-ad new-001 private/new-2.png
+python kit.py --workspace private/my-brand check-ad
+python kit.py --workspace private/my-brand check-ad --remove new-001
+```
+
+The first one compares the picture and the words, and lists what to label. The second one saves the labels and gives the answer. The third one checks a changed picture. Without a picture, it lists your new ads. Several pictures are the cards of one carousel. Write `none` if there’s no headline or post text. `--permission yes` means that you may use the picture, so the assistant may look at it and the page may show it.
+
+</details>
 
 ### Briefs
 
@@ -165,10 +217,21 @@ Then open `private/pottery/index.html` and choose **Open My ads**. The example a
 
 ```sh
 python kit.py --workspace private/pottery save-topics examples/many-ads/topics.json
-python kit.py --workspace private/pottery save-labels
+python kit.py --workspace private/pottery save-labels --with assistant
 python kit.py --workspace private/pottery save-labels --labels examples/many-ads/labels.json --assistant example
 python kit.py --workspace private/pottery next-briefs --briefs examples/many-ads/briefs.json --assistant example
 ```
+
+Now check two new ads for the studio. The first command for each compares the picture. The second one adds its labels and gives the answer.
+
+```sh
+python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/vase-new.png --headline "Tall vases need grog." --text none --permission yes
+python kit.py --workspace private/pottery check-ad new-001 --labels examples/many-ads/new-labels.json --assistant example
+python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/gift.png --headline "Give them an afternoon with clay." --text none --permission yes
+python kit.py --workspace private/pottery check-ad new-002 --labels examples/many-ads/new-labels.json --assistant example
+```
+
+The vase is almost the same ad as one that ran. The present is a new idea.
 
 ## With your own folder
 

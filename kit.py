@@ -355,6 +355,12 @@ def parser():
         help="What the assistant wrote",
     )
     a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument(
+        "--with",
+        dest="labeller",
+        choices=("assistant", "gemini", "hosted"),
+        help="Who labels: this assistant, Gemini with your key, or an agent you host",
+    )
     a.add_argument("--locale", default="en")
     a.add_argument(
         "--replace", action="store_true", help="Write over labels an ad already has"
@@ -365,7 +371,41 @@ def parser():
         metavar="LABEL=VALUE",
         help="An unsure label that the person looked at and said is right",
     )
+    a.add_argument(
+        "--same",
+        nargs="+",
+        metavar="AD:LABEL=VALUE",
+        help="The label that look-alike ads should share, or keep if they differ",
+    )
     a.add_argument("--output", type=Path, metavar="FILE", help="A new batch file")
+    a = actions.add_parser(
+        "check-ad",
+        description="Check a new ad against your ads before you publish it",
+    )
+    a.add_argument(
+        "ad",
+        nargs="*",
+        metavar="PICTURE",
+        help="The new ad. Several are the cards of one carousel. Start with its name,"
+        " such as new-001, to go on with one you checked",
+    )
+    a.add_argument("--headline", metavar="TEXT", help="Or none")
+    a.add_argument("--text", metavar="TEXT", help="The words above the ad, or none")
+    a.add_argument("--button", metavar="TEXT")
+    a.add_argument("--name", metavar="TEXT", help="What you call it")
+    a.add_argument(
+        "--permission", choices=("yes", "no"), help="If you may use the picture"
+    )
+    a.add_argument(
+        "--labels",
+        type=Path,
+        nargs="+",
+        metavar="FILE",
+        help="What the assistant wrote",
+    )
+    a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument("--agree", nargs="+", default=[], metavar="LABEL=VALUE")
+    a.add_argument("--remove", nargs="+", default=[], metavar="ID")
     a = actions.add_parser(
         "next-briefs",
         description="Suggest briefs for new ads, and save the chosen ones",
@@ -926,6 +966,24 @@ def execute(args):
             args.amount,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
+    if cmd == "check-ad":
+        from src.creative_signal.new_ads import check_ad
+
+        check(cfg, "Use --workspace FOLDER before check-ad.")
+        return check_ad(
+            args.workspace,
+            args.ad,
+            name=args.name,
+            headline=args.headline,
+            text=args.text,
+            button=args.button,
+            permission=args.permission,
+            labels_file=args.labels,
+            assistant=args.assistant,
+            agree=args.agree,
+            remove=args.remove,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
     if cmd == "next-briefs":
         from src.creative_signal import ad_briefs
 
@@ -946,7 +1004,7 @@ def execute(args):
         files = [read(path) for path in args.briefs]
         return ad_briefs.save_briefs(args.workspace, files, args.assistant)
     if cmd == "save-labels" and not args.batch:
-        from src.creative_signal.ad_import import agree, label_ads
+        from src.creative_signal.ad_import import agree, label_ads, settle
 
         check(cfg, "Use --workspace FOLDER, or give a batch file and --media.")
         check(
@@ -957,12 +1015,16 @@ def execute(args):
         if args.agree:
             check(not args.labels, "Give --agree or --labels, not both.")
             return agree(args.workspace, args.agree, advice=advice)
+        if args.same:
+            check(not args.labels, "Give --same or --labels, not both.")
+            return settle(args.workspace, args.same, advice=advice)
         return label_ads(
             args.workspace,
             args.labels,
             args.assistant,
             locale=args.locale,
             replace=args.replace,
+            labeller=args.labeller,
             advice=advice,
         )
     if cmd == "save-labels":

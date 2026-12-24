@@ -6,6 +6,8 @@ The numbers tell you which ad did better, but not what was in it. The vision age
 
 [![A bike ad with boxes around the bag and the hand on the handlebar, next to the labels the vision agent gave it. Two of the labels are marked Not sure.](vision-agent.png)](https://mert-atalay.github.io/creative-signal-kit/#vision)
 
+**For the ads in My ads, there are two ways.** The easy one is the AI assistant you already use. The advanced one is your own vision agent, with a Gemini key or one you host. The kit [asks you once](many-ads.md#two-ways-to-label). For one or two ads, there are more ways.
+
 ## Four ways to run it
 
 | Way | You need | API key? |
@@ -32,7 +34,9 @@ The form can’t check words the chat says it saw in the picture, so look at tho
 
 ### Let an assistant label many ads
 
-**Ads you brought in with [`add-ads`](many-ads.md)** need no batch file. Say “Label my ads”. Your assistant runs `python kit.py --workspace private/my-brand save-labels`, writes the labels and runs it again with `--labels FILE --assistant NAME`. [My ads](many-ads.md#whats-on-the-page) then shows your ads in groups.
+**Ads you brought in with [`add-ads`](many-ads.md)** need no batch file. Say “Label my ads”. The first time, it asks [how you want to label](many-ads.md#two-ways-to-label). Then your assistant runs `python kit.py --workspace private/my-brand save-labels`, writes the labels and runs it again with `--labels FILE --assistant NAME`. [My ads](many-ads.md#whats-on-the-page) then shows your ads in groups.
+
+If two ads look nearly the same and got different labels, the reply lists them under `look_alikes`, with a command for each answer. You [settle it once](many-ads.md#labels-you-check).
 
 **For other ads**, first put them in one batch. [Add each ad](portfolio.md#add-your-existing-ads) with its pictures and words. Then open the kit’s folder in your assistant and ask:
 
@@ -59,8 +63,8 @@ python kit.py --workspace private/my-brand match private/labelled.json private/d
 The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
 
 - Every label has to point to a spot in the picture or a line of the ad’s words.
-- The assistant leaves out what it can’t tell. The kit saves that as unclear.
-- Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
+- If the assistant isn’t sure, it gives its best answer and says how sure it is. Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
+- It leaves out what nothing in the ad points to. The kit saves that as unclear.
 - Ads that already have labels stay as they are. Add `--replace` to write over them.
 - The board and the portfolio say who labelled each ad.
 
@@ -72,9 +76,11 @@ An assistant can be sure and still be wrong, so look at the spots it points to.
 
 Do you host an agent yourself, for example in Google Cloud? It can label the ads too. The kit doesn’t connect to it. They share one JSON file.
 
-1. Run `save-labels`. It gives each ad’s files, words, choices and the shape of the answer.
+1. Run `save-labels --with hosted`. It writes `ads/to-label.json` in your workspace, with each ad’s files, words, choices and the shape of the answer. The kit remembers your choice.
 2. Let your agent write that JSON.
 3. Save it with `save-labels --labels FILE --assistant NAME`. Use your agent’s name, so the page says who labelled the ads.
+
+[A new ad you check](many-ads.md#check-a-new-ad) works the same way, with `check-ad` in place of `save-labels`.
 
 The same checks apply to every labeller. Everything is saved or nothing is, and a label it isn’t sure about waits for you.
 

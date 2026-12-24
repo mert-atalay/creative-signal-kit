@@ -59,8 +59,10 @@ SHAPE = {
 # What an entry in evidence can point to. The kit doesn't show the assistant where an ad
 # leads, so "destination" isn't here.
 SOURCES = {
-    "pixels": "What you see in a picture or video. Give its part and a box.",
-    "ocr": "Words inside a picture or video. Give their part and a box.",
+    "pixels": "What you see in a picture or video. Give its part and a box. In a video,"
+    " also start_ms and end_ms.",
+    "ocr": "Words inside a picture or video. Give their part and a box. In a video, also"
+    " start_ms and end_ms.",
     "headline": "The headline.",
     "primary": "The text above the ad.",
     "platform_cta": "The button, listed here as cta.",
@@ -143,6 +145,31 @@ def _only(fields, lists, proof, guide):
     return lists, proof, guide
 
 
+def how_sure(brand):
+    """What to do with a doubt. A person sees an honest guess, but not an empty label."""
+    level = f"{brand['policy']['minimum_confidence']:.0%}"
+    return (
+        "If something in the ad points to a choice but you aren't sure, give your best"
+        f" answer with an honest confidence. Under {level} it waits for a person, who can"
+        " say yes. That also goes for a doubt that a rule under guide calls unclear. Judge"
+        " who the ad speaks to by its words and by what people do in it, never by how"
+        " someone looks. Leave out what nothing in the ad points to, and what doesn't"
+        " apply. It is saved as unclear."
+    )
+
+
+def _shape(lists):
+    """The example answer, with labels that are on this list."""
+    shape = deepcopy(SHAPE)
+    (answer,) = shape.values()
+    if not lists["frames"]:
+        del answer["segments"]  # Nothing to say about a single part.
+    elif "subject" not in lists["frames"]:
+        tags = answer["segments"][0]["tags"]
+        tags[next(iter(lists["frames"]))] = tags.pop("subject")
+    return shape
+
+
 def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None):
     """List what to label. Leave out the brief and the results, which could sway it.
 
@@ -193,9 +220,16 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
         )
     steps.append(
         "Look at each ad's files and words. Write its labels to a JSON file in the shape"
-        " under write. Leave out what you can't tell or what doesn't apply. It is saved"
-        " as unclear. Give every label a confidence and the evidence that proof asks for."
-        " Under the brand’s level it waits for a person. Then run this again with --labels FILE --assistant NAME"
+        " under write. Give every label a confidence and the evidence that proof asks"
+        f" for. {how_sure(brand)} The customer question matters most, because the groups"
+        " and the checks compare ads by it."
+        + (
+            " In a video, each entry in segments needs start_ms and end_ms. One entry"
+            " from 0 to its duration_ms is fine."
+            if any(p["media"] == "video" for unit in units for p in unit["parts"])
+            else ""
+        )
+        + " Then run this again with --labels FILE --assistant NAME"
         + ("." if imported else " --output FILE.")
         if ads
         else "There is nothing to label here. See left_out for the reasons."
@@ -216,7 +250,7 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
         sources=SOURCES,
         proof=proof,
         guide=guide,
-        write=SHAPE,
+        write=_shape(lists),
         next=" ".join(steps),
     )
 
@@ -225,7 +259,8 @@ def _short(full):
     """The same contract, where whatever an assistant leaves out has a default."""
     short = deepcopy(full)
     short["properties"] = {key: short["properties"][key] for key in PARTS}
-    short["required"] = list(PARTS)
+    short["required"] = ["evidence", "axes"]
+    short["properties"]["segments"].pop("minItems", None)
     short["properties"]["evidence"]["items"]["required"] = ["id", "source", "note"]
     short["properties"]["segments"]["items"]["required"] = ["tags"]
     for group in (short["properties"]["axes"], short["$defs"]["visual"]):
@@ -233,6 +268,15 @@ def _short(full):
         for tag in group["properties"].values():
             tag["required"] = ["value"]
     return short
+
+
+def _whole(unit):
+    """One empty entry for each picture or clip, when nobody said a thing about them."""
+    return [
+        dict(part=p["part"], tags={})
+        | (dict(start_ms=0, end_ms=p["duration_ms"]) if p["media"] == "video" else {})
+        for p in unit["parts"]
+    ]
 
 
 def _complete(reply, unit, tax):
@@ -259,7 +303,7 @@ def _complete(reply, unit, tax):
         axes=tags(reply["axes"], "axes"),
         segments=[
             dict(part=only, **time) | s | dict(tags=tags(s["tags"], "frames"))
-            for s in reply["segments"]
+            for s in reply.get("segments") or _whole(unit)
         ],
     )
 

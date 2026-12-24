@@ -1145,6 +1145,7 @@ def built(state, brand, today, *, taxonomy=None):
                         unit,
                         brand["policy"]["minimum_confidence"],
                         version.get("agreed"),
+                        version.get("settled"),
                     ),
                 )
             )

@@ -1,7 +1,7 @@
 """Build examples/my-ads.html: My ads for the made-up studio, with labels and briefs.
 
 It runs the same steps as a person: add the ads, agree on topics, save the labels an
-assistant gave and choose a brief. Needs ffprobe, which comes with ffmpeg.
+assistant gave, choose a brief and check two new ads. Needs ffprobe, which comes with ffmpeg.
 """
 
 import json
@@ -16,13 +16,24 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.creative_signal import ad_briefs, ad_import  # noqa: E402
+from src.creative_signal import ad_briefs, ad_import, new_ads  # noqa: E402
 from src.creative_signal.contracts import read  # noqa: E402
 from src.creative_signal.load_ads import save_topics  # noqa: E402
 from src.creative_signal.onboard import onboard  # noqa: E402
 
 READ_ON = "2026-11-03"  # Two days after the last result.
 SHOWN = "private/my-brand"  # The folder in the commands on the page.
+# Two ads that aren't published yet: headline and post text.
+NEW = {
+    "vase-new": (
+        "Tall vases need grog.",
+        "Ground, fired clay helps a tall wall stand up.",
+    ),
+    "gift": (
+        "Give them an afternoon with clay.",
+        "One class, one bowl, wrapped for you.",
+    ),
+}
 
 
 def build(home):
@@ -33,10 +44,15 @@ def build(home):
         look = ad_import.add_ads(home, ads)
         ad_import.add_ads(home, ads, confirm=look["confirmation"])
         save_topics(home, read(HERE / "topics.json"))
-        ad_import.label_ads(home, None, None)
+        ad_import.label_ads(home, None, None, labeller="assistant")
         ad_import.label_ads(home, [HERE / "labels.json"], "example")
         ad_briefs.save_briefs(home, [read(HERE / "briefs.json")], "example")
         ad_briefs.mark(home, chosen=["brief-001"])
+        for name, (headline, text) in NEW.items():
+            words = dict(name=name, headline=headline, text=text, permission="yes")
+            found = new_ads.check_ad(home, [HERE / f"new-ads/{name}.png"], **words)
+            given = dict(labels_file=[HERE / "new-labels.json"], assistant="example")
+            new_ads.check_ad(home, [found["ad"]], **given)
     return home
 
 
@@ -51,6 +67,8 @@ def page():
     data.update(home="index.html", board="", sheet="", example=True)
     for brief in data["briefs"]:
         brief.pop("on", None)
+    for ad in data["fresh"]:
+        ad["on"] = READ_ON
     data = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     data = re.sub(re.escape(str(home)), SHOWN, data)
     for sign in "<>&":

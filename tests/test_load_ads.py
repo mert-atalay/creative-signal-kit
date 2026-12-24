@@ -427,7 +427,8 @@ class QuickStart(Case):
     def test_topics_open_the_way_to_labels(self):
         done = self.kit("save-topics", self.topics())
         self.assertEqual(done["questions"], 1)
-        job = self.kit("save-labels")
+        self.assertIn("save-labels --with assistant", done["next"])
+        job = self.kit("save-labels", "--with", "assistant")
         self.assertEqual(len(job["to_label"]), 12)
         self.assertNotIn("not_sorted", json.dumps(job))
         look = self.load()

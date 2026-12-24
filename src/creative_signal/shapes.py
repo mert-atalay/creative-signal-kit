@@ -65,17 +65,78 @@ def _pattern(one, two):
     return 1 if best is None else best
 
 
+def opened(path):
+    """A picture as the comparisons need it: upright, small, and how much of each color."""
+    with Image.open(path) as image:
+        image.draft("RGB", (800, 800))  # A large photo opens much faster this way.
+        image = ImageOps.exif_transpose(image).convert("RGB")
+    image.thumbnail((400, 400))
+    return image, _colors(image)
+
+
+def _shared(one, two):
+    return sum(min(much, two[1][color]) for color, much in one[1].items())
+
+
+def _found(one, two):
+    return _pattern(one[0].convert("L"), two[0].convert("L"))
+
+
 def same_picture(a, b):
     """If these are one picture in two shapes: True, False, or None if it's unclear."""
-    with Image.open(a) as one, Image.open(b) as two:
-        one, two = (ImageOps.exif_transpose(i).convert("RGB") for i in (one, two))
-    for image in (one, two):
-        image.thumbnail((400, 400))
-    mine, theirs = _colors(one), _colors(two)
-    colors = sum(min(much, theirs[color]) for color, much in mine.items())
+    one, two = opened(a), opened(b)
+    colors = _shared(one, two)
     if colors < DIFFERENT["colors"]:
         return False
-    pattern = _pattern(one.convert("L"), two.convert("L"))
+    pattern = _found(one, two)
     if pattern < DIFFERENT["pattern"]:
         return False
     return True if colors >= SAME["colors"] and pattern >= SAME["pattern"] else None
+
+
+# For two ads that nobody said belong together, the limits are stricter. Measured on real
+# ads made from one template (at least 0.64, 0.60 and 0.76) and on unrelated ones.
+DESIGN = dict(pattern=0.6, tiles=0.55, colors=0.72)
+COPY = 0.8  # A small change leaves at least this many tiles as they were.
+SIZES = dict(colors=0.75, pattern=0.75, perhaps=0.6)
+SHAPE = 0.1  # Two shapes this close count as one.
+TILES, CLOSE = 24, 24
+
+
+def one_shape(a, b):
+    return abs(a / b - 1) <= SHAPE
+
+
+def same_design(one, two, near=False):
+    """Compare two pictures in one shape, place by place: same, alike or other.
+
+    `near` says that their fingerprints match. Those don't see a change of color.
+    """
+    if _shared(one, two) < DESIGN["colors"]:
+        return "other"
+    high = max(4, round(TILES * one[0].height / one[0].width))
+    a, b = (p[0].resize((TILES, high), Image.Resampling.BOX) for p in (one, two))
+    gray = _alike(a.convert("L").tobytes(), b.convert("L").tobytes())
+    if gray is not None and gray < DESIGN["pattern"]:
+        return "other"
+    a, b = a.tobytes(), b.tobytes()
+    kept = sum(
+        max(abs(a[at + n] - b[at + n]) for n in range(3)) <= CLOSE
+        for at in range(0, len(a), 3)
+    ) / (TILES * high)
+    if near and kept >= COPY:
+        return "same"
+    return "alike" if kept >= DESIGN["tiles"] else "other"
+
+
+def other_size(one, two):
+    """If one picture looks like the other in another shape. None for perhaps.
+
+    It can't tell one picture in two sizes from two ads made with one template.
+    """
+    if _shared(one, two) < SIZES["colors"]:
+        return False
+    pattern = _found(one, two)
+    if pattern < SIZES["perhaps"]:
+        return False
+    return True if pattern >= SIZES["pattern"] else None

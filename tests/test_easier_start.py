@@ -67,12 +67,12 @@ class Start(loading.QuickStart):
     test_topics_that_do_not_fit_change_nothing = None
     test_topics_in_use_stay = None
 
-    def test_four_steps_that_open_the_menu(self):
+    def test_five_steps_that_open_the_menu(self):
         page = (self.work / "index.html").read_text("utf8")
         first = page.split("What to do next")[1].split("</section>")[0]
-        for place in ("ads", "labels", "g/messaging_theme", "variety", "briefs"):
+        for place in ("ads", "labels", "g/messaging_theme", "variety", "briefs", "new"):
             self.assertIn(f'href="ads/index.html#{place}"', first)
-        self.assertEqual(first.count("<li>"), 4)
+        self.assertEqual(first.count("<li>"), 5)
         self.assertIn("Labels are next", page)
         self.assertNotIn("two-ad form", first)
 

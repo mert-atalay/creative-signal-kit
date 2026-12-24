@@ -19,7 +19,9 @@ python kit.py --workspace private/my-brand load-ads
 
 Put the questions under `ask` in one short message. Add `--confirm` only after their yes to the numbers, and `--permission yes` only if they may use the pictures. They paste a Meta token in the file the kit names, never in the chat. Never ask for it, and never open, print or copy the token file.
 
-**“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Briefs come first, and the person chooses. Don’t make a picture or a template unless they ask for one after that.
+**“Check my new ad”?** Follow [these steps](../../AGENTS.md#check-my-new-ad) with `check-ad`. It compares an ad they haven’t published yet with the ones they loaded. Don’t promise how Meta will see it.
+
+**“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Ask once how they want to label: with you, or with their own vision agent. Briefs come first, and the person chooses. Don’t make a picture or a template unless they ask for one after that.
 
 **New brand?** Ask this first and wait for the answer.
 

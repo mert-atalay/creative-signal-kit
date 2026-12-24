@@ -989,7 +989,10 @@ def topics_first(workspace):
         " 6 customer questions, 2 to 5 audiences and 2 to 6 themes in one short message."
         " Each id becomes the name of a group in My ads, so keep it short and plain, such"
         " as now_enrolling. Give each audience and theme one plain sentence under"
-        " audience_labels and theme_labels. When the person agrees,"
+        " audience_labels and theme_labels. In the same message, ask how they want to"
+        " label the ads: with you, which is easy and needs no extra key, or with a vision"
+        " agent of their own, which needs a Gemini key or an agent they host, such as in"
+        " Google Cloud. When the person agrees to the topics,"
         f" save them as JSON in this shape: {json.dumps(SHAPE)}. Then run"
         f" {_kit(workspace, 'save-topics FILE')}."
     )
@@ -1066,5 +1069,8 @@ def save_topics(workspace, topics):
         network=False,
         saved=True,
         questions=len(topics["needs"]),
-        next="Label the ads now. Run " + _kit(workspace, "save-labels") + ".",
+        next="Label the ads now. Run "
+        + _kit(workspace, "save-labels --with assistant")
+        + ", or put gemini or hosted in place of assistant if they chose their own agent."
+        " If they haven’t chosen yet, run it without --with. It gives you the question.",
     )

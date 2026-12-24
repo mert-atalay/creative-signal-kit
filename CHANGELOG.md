@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 · 2026-12-23
+
+- **Check a new ad before you publish it.** Say “Check my new ad” and give your assistant the picture and the words. My ads shows [the closest ads you already have](docs/many-ads.md#check-a-new-ad) and says if the new one is almost the same ad, a new look, a new message or a new idea. `check-ad` is the command. It compares your own ads. It isn’t a score from Meta, and it can’t promise how Meta will see the ad. [Open the example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new).
+- **Two ways to label, and the kit asks once.** The easy way is the assistant you already use. The advanced way is [your own vision agent](docs/many-ads.md#two-ways-to-label), with a Gemini key or one you host. You can change it with `save-labels --with`. A workspace that already has labels keeps the way it used.
+- **Look-alike ads get the same labels.** The Labels page shows where nearly the same ads were labelled differently. [You choose once](docs/many-ads.md#labels-you-check), or say that they differ for a reason.
+- A new ad you check goes first when your Gemini agent labels ads.
+- **Clearer instructions for whoever labels.** An unsure label now goes to you with a number, and isn’t left out. `save-labels` names the ads that aren’t ready and the ones without a clear customer question. It also writes the whole list to `ads/to-label.json`.
+
 ## 1.4.0 · 2026-12-23
 
 - **My ads has a menu.** After you load your ads, the page puts them in groups: [themes, customer questions, audiences, hooks, headlines, formats and more](docs/many-ads.md#whats-on-the-page). Each group shows its spend, its results and what one cost. [Open the example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html).

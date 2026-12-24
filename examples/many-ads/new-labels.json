@@ -1,0 +1,158 @@
+{
+ "new-001": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Tall vases need grog” explains a material"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "One tall vase"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "choose_clay",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "returning_makers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "material_choices",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "how_it_works",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "result_first",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {}
+   }
+  ]
+ },
+ "new-002": {
+  "evidence": [
+   {
+    "id": "words",
+    "source": "headline",
+    "note": "“Give them” speaks to someone who looks for a present"
+   },
+   {
+    "id": "look",
+    "source": "pixels",
+    "part": 1,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "A wrapped box with a ribbon"
+   }
+  ],
+  "axes": {
+   "need": {
+    "value": "good_present",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "intended_audience": {
+    "value": "gift_givers",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "messaging_theme": {
+    "value": "first_pot",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "angle": {
+    "value": "benefit",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "hook_tactic": {
+    "value": "direct_address",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "words"
+    ]
+   },
+   "asset_type": {
+    "value": "graphic",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   },
+   "visual_format": {
+    "value": "still_scene",
+    "confidence": 0.9,
+    "evidence_ids": [
+     "look"
+    ]
+   }
+  },
+  "segments": [
+   {
+    "part": 1,
+    "tags": {}
+   }
+  ]
+ }
+}

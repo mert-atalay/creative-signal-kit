@@ -7,6 +7,7 @@ What the kit does with that:
 1. **Label** what each ad says and how it looks, from the ad itself.
 2. **Group** the ads, and show where many ads are really one idea. That’s the [variety check](many-ads.md#variety-check). It keeps pictures and messages apart, because Ads Manager’s own [Creative diversity label](https://www.facebook.com/business/help/2371176336684086) is about pictures and videos only.
 3. **Brief** ads with another reason to care, or a known reason shown in another way. You choose from the [briefs](many-ads.md#briefs).
+4. **Check** a new ad before you publish it. The kit shows [the closest ads you have](many-ads.md#check-a-new-ad), and if the look or the message is new. It can’t tell you how Meta will see it.
 
 The rest of this page has the details and the limits.
 

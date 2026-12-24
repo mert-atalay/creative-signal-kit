@@ -57,7 +57,7 @@ class Journey(TestCase):
         page = case.page()
         self.assertEqual(len(case.data()["ads"]), 12)
         self.assertIn("Three", page)
-        job = case.run_kit("save-labels")
+        job = case.run_kit("save-labels", "--with", "assistant")
         self.assertEqual(len(job["to_label"]), 11)
         done = case.label(job)
         self.assertEqual((done["labelled"], done["ads"]), (11, 11))
@@ -251,7 +251,7 @@ class Command(TestCase):
     def test_labels_are_kept_when_ads_are_added_again(self):
         made.write(self.ads, [made.ad(1)], made.days(1))
         self.confirm()
-        self.label(self.run_kit("save-labels"))
+        self.label(self.run_kit("save-labels", "--with", "assistant"))
         self.confirm()
         unit = read(self.workspace / "ads/batch.json")["units"][0]
         self.assertEqual(unit["vision"]["model_ref"], "assistant-claude")
@@ -264,7 +264,7 @@ class Command(TestCase):
     def test_the_label_job_says_what_to_do_in_this_workspace(self):
         made.write(self.ads, [made.ad(1, Permission="")])
         self.confirm()
-        job = self.run_kit("save-labels")
+        job = self.run_kit("save-labels", "--with", "assistant")
         self.assertNotIn("--output", job["next"])
         self.assertIn("--permission yes", job["next"])
         self.assertTrue(Path(job["to_label"][0]["files"][0]).is_file())

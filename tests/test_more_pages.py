@@ -35,7 +35,7 @@ class Loaded(loading.Case):
         sure = lambda value, *seen: dict(
             value=value, confidence=0.9, evidence_ids=list(seen)
         )
-        job = self.kit("save-labels")
+        job = self.kit("save-labels", "--with", "assistant")
         name = next(a["ad"] for a in job["to_label"] if a["format"] == "static")
         words = dict(id="words", source="headline", note="It speaks to beginners")
         box = [0.1, 0.1, 0.9, 0.9]
@@ -70,7 +70,7 @@ class LongerList(Loaded):
         self.assertEqual(read(self.work / "taxonomy.json"), longer_list()[0])
 
     def test_the_labeller_gets_only_what_my_ads_shows(self):
-        job = self.kit("save-labels")
+        job = self.kit("save-labels", "--with", "assistant")
         shown = {key for key, *_ in PAGES} - {"format", "page"} | {"call_to_action"}
         fields = job["choices"]["axes"].keys() | job["choices"]["frames"].keys()
         self.assertEqual(fields, shown)

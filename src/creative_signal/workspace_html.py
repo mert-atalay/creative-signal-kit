@@ -98,7 +98,8 @@ def _ads_steps(page, command, ads):
         (
             "Label what each ad shows",
             f'<span class="chip">{ads["labelled"]} of {ads["ads"]} ads have labels</span>'
-            "<p>Say “Label my ads” to your assistant, or use your own vision agent. "
+            "<p>Say “Label my ads” to your assistant. It asks once who labels them: your"
+            " assistant, which is easy, or a vision agent of your own. "
             f"{my_ads('labels', 'See both ways, and the labels to check')}.</p>"
             + command("save-labels"),
         ),
@@ -115,6 +116,12 @@ def _ads_steps(page, command, ads):
             "<p>Say “Suggest my next briefs” to your assistant. It writes creative"
             f" briefs from your groups. {my_ads('briefs', 'You choose which ones')} to"
             " make.</p>" + command("next-briefs"),
+        ),
+        (
+            "Check a new ad before you publish it",
+            "<p>Say “Check my new ad” to your assistant, with the picture and the words."
+            f" {my_ads('new', 'See if it’s really different')} from the ads you have."
+            "</p>",
         ),
     ]
     return (

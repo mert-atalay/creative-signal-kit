@@ -136,7 +136,8 @@ const {pathToFileURL,fileURLToPath}=require("node:url"), fs=require('node:fs');
    }
    await p.click('.actions a[href="#start"]');
    assert.ok(await p.locator('#bring').evaluate(n=>n.getBoundingClientRect().top<innerHeight/2));
-   assert.equal(await p.locator('.need tbody tr').count(),5);
+   assert.equal(await p.locator('.need table').first().locator('tbody tr').count(),6);
+   assert.match(await p.innerText('.need .ways'),/Easy: your AI assistant[^]*Advanced: your own vision agent/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
    // The public example of My ads opens on its own and leads back here.
    await p.click('.mine .primary');

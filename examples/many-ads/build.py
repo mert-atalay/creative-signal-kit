@@ -1,4 +1,7 @@
-"""Draw the twelve made-up pottery ads and their results. Needs Pillow and ffmpeg."""
+"""Draw the twelve made-up pottery ads, their results and two new ads.
+
+Needs Pillow and ffmpeg.
+"""
 
 import csv
 import random
@@ -132,6 +135,8 @@ ADS = [
     ),
 ]
 MISSING = "pots-3"
+# Not published yet. The first looks like the vase, the second like nothing before.
+NEW = ("vase-new", "gift")
 PAGES = {
     "classes": ("Door", "Wheel video", "Mug", "Bowl"),
     "classes/first-visit": ("Apron", "First hour"),
@@ -211,7 +216,13 @@ def draw_one(name, turn=0):
                     fill=(SAND, CREAM, ROSE)[(n + row) % 3],
                 )
     else:
-        wall = {"mug": ROSE, "vase": SAGE, "bowl": SKY, "two-clays": GREEN}
+        wall = {
+            "mug": ROSE,
+            "vase": SAGE,
+            "vase-new": SAGE,
+            "bowl": SKY,
+            "two-clays": GREEN,
+        }
         image, draw = scene(wall.get(name, CREAM))
         if name == "two-clays":
             pot(draw, 165, 570, 170, 230, CLAY)
@@ -219,8 +230,16 @@ def draw_one(name, turn=0):
         elif name == "mug":
             draw.arc((320, 380, 440, 520), -100, 100, fill=CLAY, width=24)
             pot(draw, 250, 560, 220, 230, CLAY, neck=0.95)
-        elif name == "vase":
-            pot(draw, 270, 570, 190, 420, CLAY, neck=0.35)
+        elif name.startswith("vase"):
+            colour = CLAY if name == "vase" else GREEN
+            pot(draw, 270, 570, 190, 420, colour, neck=0.35)
+        elif name == "gift":
+            draw.rectangle((0, 0, 540, 675), fill=CLAY)
+            draw.rounded_rectangle((70, 190, 470, 600), 14, fill=CREAM)
+            draw.rectangle((245, 190, 295, 600), fill=ROSE)
+            draw.rectangle((70, 330, 470, 372), fill=ROSE)
+            draw.ellipse((150, 110, 270, 196), outline=ROSE, width=20)
+            draw.ellipse((270, 110, 390, 196), outline=ROSE, width=20)
         elif name == "bowl":
             pot(draw, 270, 560, 340, 150, CREAM, neck=1)
         else:
@@ -276,6 +295,10 @@ def main():
     names = [f for ad in ADS for f in ad[5] if "." not in f and f != MISSING]
     for name in [*names, "door-new"]:
         draw_one(name).quantize(16).save(media / f"{name}.png", optimize=True)
+    fresh = HERE.parent / "new-ads"
+    fresh.mkdir(exist_ok=True)
+    for name in NEW:
+        draw_one(name).quantize(16).save(fresh / f"{name}.png", optimize=True)
     video(media / "wheel.mp4")
     results_head = ("Ad ID", "Day", "Amount spent (USD)", "Impressions")
     tables = {

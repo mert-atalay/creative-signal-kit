@@ -45,7 +45,7 @@ class Briefs(TestCase):
         self.confirm()
 
     def tag(self, sure=0.9, **changes):
-        job = self.run_kit("save-labels")
+        job = self.run_kit("save-labels", "--with", "assistant")
         axes = {**OLD, "intended_audience": self.audience, **changes}
         labels = {
             ad["ad"]: dict(

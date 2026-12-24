@@ -1,5 +1,7 @@
 # Tag media or draft copy with Gemini
 
+**Want labels for the ads in My ads?** Choose “your own vision agent” when the kit [asks how to label](many-ads.md#two-ways-to-label), and follow [these two commands](tag-batch.md#ads-you-loaded). This page is about how the Gemini route works.
+
 ## What powers the vision agent
 
 The [adapter](../src/creative_signal/provider.py) reads the [evidence-tagging skill](../skills/evidence-tagging/SKILL.md) for each observation. It combines the instructions with the workspace vocabulary and [Gemini response contract](../src/creative_signal/gemini.py). The built-in Strategy taxonomy also includes its [field guide](../config/strategy-guide.json). The model gets one ad at a time, without its intended labels or performance. The host checks the response, evidence IDs, vocabulary and media coverage. Review the actual words and images to judge accuracy.

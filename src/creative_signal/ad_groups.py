@@ -4,9 +4,11 @@ Every ad is in one group of a page, so nothing goes missing. Only labels that pa
 the evidence checks count. A total never calls an ad or a group a winner.
 """
 
+import re
 from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
+from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
 from .vision_audit import ABSTENTIONS, audit_unit
@@ -41,6 +43,8 @@ PAGES = SAY + LOOK + MORE
 READ = ("format", "page")
 # A field that each part of an ad has for itself. The first part that shows one counts.
 PARTS = ("visual_device",)
+# Labels that only depend on the picture. The others also depend on the words.
+SEEN = ("asset_type", "visual_format", "visual_device")
 # Answers that aren't an idea someone could still try.
 NO_IDEA = {"none", "mixed", "other", *ABSTENTIONS, NOT_SORTED}
 PAIRS = ("hook_tactic", "visual_format", "messaging_theme", "intended_audience")
@@ -64,6 +68,9 @@ LOOSE = {
 # The same photo with another place name on it differs by about 5 of 64 steps, and
 # another photo in the same template by 11 or more.
 NEAR = 8
+# In a real account, the same text for another place shared over 80% of its words and
+# other texts less. Very short texts are only the same if every word is.
+SAME_WORDS, FEW = 0.8, 6
 WHY = {
     "low_confidence": "The labeller wasn’t sure enough.",
     "missing_evidence": "Nothing in the ad was named as proof.",
@@ -106,10 +113,11 @@ def words(value):
     return value.replace("_", " ").capitalize()
 
 
-def labels(unit, minimum, agreed=None):
+def labels(unit, minimum, agreed=None, settled=None):
     """Each label of an ad, whether it counts, and what in the ad it came from.
 
-    `agreed` holds the unsure labels that a person said are right.
+    `agreed` holds the unsure labels that a person said are right. `settled` holds what
+    a person chose for look-alike ads, next to the label that was there at the time.
     """
     vision = unit["vision"]
     if not vision:
@@ -144,7 +152,13 @@ def labels(unit, minimum, agreed=None):
         )
         if yes:
             found[axis]["agreed"] = True
-        elif state == "check":
+        given, chosen = (settled or {}).get(axis, (None, None))
+        if given == tag["value"] and found[axis]["state"] == "sure":
+            found[axis]["settled"] = given
+            if chosen != given:
+                changed = dict(value=chosen, seen=[], agreed=True, chosen=True)
+                found[axis].update(changed)
+        elif state == "check" and not yes:
             found[axis]["why"] = WHY.get(issue, "What it points to can’t prove it.")
     return found
 
@@ -356,6 +370,15 @@ def _look(version):
     return part and (part.get("dhash64") or part["sha256"])
 
 
+def near(one, other):
+    """If two fingerprints belong to nearly the same picture, or to the same file."""
+    if one == other:
+        return True
+    if not len(one) == len(other) == 16:  # A video only has the one of its file.
+        return False
+    return (int(one, 16) ^ int(other, 16)).bit_count() <= NEAR
+
+
 def _alike(rows):
     """Ads with nearly the same first picture, each next to the biggest one like it."""
     families = []
@@ -364,11 +387,7 @@ def _alike(rows):
         if not look:
             continue
         for family in families:
-            first = family["look"]
-            if look == first or (
-                len(look) == len(first) == 16
-                and (int(look, 16) ^ int(first, 16)).bit_count() <= NEAR
-            ):
+            if near(look, family["look"]):
                 family["rows"].append(row)
                 break
         else:
@@ -397,7 +416,69 @@ def to_check(ads, brand, guide):
                         ),
                     )
                     row["ads"].append(version["name"])
-    return sorted(rows.values(), key=lambda row: -len(row["ads"]))
+    # Everything that compares messages needs the question, and then who it's for.
+    first = lambda key: MESSAGE.index(key) if key in MESSAGE else len(MESSAGE)
+    return sorted(rows.values(), key=lambda r: (first(r["key"]), -len(r["ads"])))
+
+
+def tokens(*texts):
+    """The words of an ad. A note that there is no headline isn't one."""
+    said = [text for text in texts if not text.startswith("(no ")]
+    return re.findall(r"\w+", " ".join(said).casefold())
+
+
+def same_words(one, two):
+    """If two lists of words say nearly the same, such as for two towns."""
+    if not one or not two:
+        return False
+    if min(len(one), len(two)) < FEW:
+        return one == two
+    return SequenceMatcher(None, one, two, autojunk=False).ratio() >= SAME_WORDS
+
+
+def _by_words(rows, key):
+    """Split ads with one picture by what they say. A headline label needs only that."""
+    said = lambda v: tokens(
+        v["headline"], "" if key == "headline_tactic" else v["text"]
+    )
+    sets = []
+    for row in rows:
+        mine = said(row[1])
+        for found in sets:
+            if mine == found[0] or same_words(mine, found[0]):
+                found[1].append(row)
+                break
+        else:
+            sets.append((mine, [row]))
+    return [found for _, found in sets]
+
+
+def unlike(ads, brand, guide):
+    """Look-alike ads whose labels differ, one row for each label.
+
+    Only labels that should be the same are compared: those about the picture, and for
+    ads that also say nearly the same, those about the words.
+    """
+    rows = []
+    for family in _alike([(ad, ad["versions"][-1]) for ad in ads]):
+        for key, title, _ in PAGES if len(family) > 1 else ():
+            for found in [family] if key in SEEN else _by_words(family, key):
+                options, open_ = {}, False
+                for _, version in found:
+                    label = (version["labels"] or {}).get(key)
+                    if label and label["state"] == "sure":
+                        options.setdefault(label["value"], []).append(version["name"])
+                        open_ = open_ or "settled" not in label
+                if len(options) < 2 or not open_:
+                    continue
+                named = [
+                    dict(value=v, name=naming(key, v, brand, guide)[0], ads=names)
+                    for v, names in options.items()
+                ]
+                named.sort(key=lambda option: -len(option["ads"]))
+                first = min(name for names in options.values() for name in names)
+                rows.append(dict(id=first, key=key, title=title, options=named))
+    return sorted(rows, key=lambda row: -sum(len(o["ads"]) for o in row["options"]))
 
 
 def _knows(rows, spent):

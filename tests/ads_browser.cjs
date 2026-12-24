@@ -25,13 +25,20 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     const run = (...words) => kit("--workspace", brand, ...words);
     // Without ffprobe the kit can’t read the video, so that ad waits and has no labels.
     run("save-topics", example("topics.json"));
-    const names = run("save-labels").to_label.map(ad => ad.ad);
+    const names = run("save-labels", "--with", "assistant").to_label.map(ad => ad.ad);
     const labels = JSON.parse(await readFile(example("labels.json"), "utf8"));
     const given = join(home, "labels.json");
     await writeFile(given, JSON.stringify(Object.fromEntries(names.map(name => [name, labels[name]]))));
     run("save-labels", "--labels", given, "--assistant", "example");
     run("next-briefs", "--briefs", example("briefs.json"), "--assistant", "example");
     run("next-briefs", "--choose", "brief-001", "--drop", "brief-003");
+    // Two new ads: one like an ad that ran, and one like none.
+    for (const [name, headline] of [["vase-new", "Tall vases need grog."], ["gift", "Give them an afternoon with clay."]]) {
+      const picture = join(root, "examples/many-ads/new-ads", name + ".png");
+      const found = run("check-ad", picture, "--headline", headline, "--text", "none", "--permission", "yes");
+      assert.equal(found.answer, "One step left");
+      run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
+    }
 
     for (const width of [1366, 390]) {
       const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
@@ -164,6 +171,17 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       const table = main.getByRole("region", {name: "Who gets which answer"});
       assert.deepEqual(await table.locator("thead th").allInnerTexts(), ["Question", "First time visitors", "Returning makers", "Gift givers"]);
       assert.match(await table.locator("tbody tr").nth(1).innerText(), /Problem aware[^]*Solution aware 17%[^]*No ad/);
+      await go("Labels");
+      const text = await main.innerText();
+      assert.match(text, /Easy: your AI assistant\s+You use this[^]*Advanced: your own vision agent[^]*save-labels --with hosted/);
+      assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
+      await go("Check a new ad");
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["New idea", "Almost the same ad"]);
+      assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It also says the same[^]*The closest ads[^]*Vase[^]*USD/);
+      assert.match(await main.innerText(), /It isn’t a score from Meta/);
+      assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
+      await main.locator("article .card").first().click();
+      await heading("Vase");
       await go("Briefs");
       assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["Two hands, one bowl", "Ask the teacher anything", "Your first mug, both ways"]);
       assert.match(await main.innerText(), /Chosen[^]*Choose brief-002[^]*Dropped[^]*In development/);

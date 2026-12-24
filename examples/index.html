@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-o+rsHIgdOk0JHLGjseVuhCvxs5lzQf7FMVAp4ZkZs8I='; script-src 'sha256-+n9NT2YgJeO0Zz6YQ2bL1TWP9g6YX7HK42Do5AiZxbk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; style-src 'sha256-R0ofbvVVzm1e0nNqYvsOMh16k/PLjGIZzkD3gScI9u8='; script-src 'sha256-+n9NT2YgJeO0Zz6YQ2bL1TWP9g6YX7HK42Do5AiZxbk='">
 <title>See what your Meta ads say, and what to make next · Creative Signal Kit</title>
 <meta name="description" content="Your Meta ads in groups by theme, hook and audience, with briefs for new ones. Or type in two ads and see if the winner is real or just lucky. Free.">
 <meta property="og:type" content="website">
@@ -136,6 +136,8 @@ textarea{display:block;width:100%;margin-top:10px;padding:12px;border:1px solid 
 .need tbody th{width:31%;font-size:16px}
 .need thead th{color:var(--muted);font-size:14px}
 .need td:last-child,.need th:last-child{padding-right:0;white-space:nowrap}
+.need .ways td:last-child{white-space:normal}
+.need h3{margin-top:34px;font-size:22px}
 [hidden]{display:none!important}
 table{width:100%;border-collapse:collapse;text-align:right;font-size:18px}
 th,td{border-bottom:1px solid #427066;padding:10px 8px}
@@ -235,8 +237,9 @@ footer{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var
         <li><strong>How they look</strong>: hooks, headlines and formats</li>
         <li><strong>What works</strong>: what a result costs in each group, and what you haven’t tried</li>
         <li><strong>What’s next</strong>: where your ads are too alike, and briefs you choose from</li>
+        <li><strong>Before you publish</strong>: if a new ad is really different from the ones you have</li>
       </ul>
-      <p class="found"><strong>In the example, 10 labelled ads say only 4 different things</strong>, and 2 ads share nearly the same picture. <a href="my-ads.html#variety">See the variety check</a></p>
+      <p class="found"><strong>In the example, 10 labelled ads say only 4 different things</strong>, and 2 ads share nearly the same picture. <a href="my-ads.html#variety">See the variety check</a>, or <a href="my-ads.html#new">two new ads it checked</a></p>
       <div class="actions"><a class="primary" href="my-ads.html">Open the example →</a><a href="#start">What do I need?</a></div>
     </div>
     <a class="page" href="my-ads.html#g/messaging_theme"><img src="my-ads.webp" width="1475" height="1075" alt="My ads, open on Themes. A menu on the left, and cards for Material choices, Studio orientation and First pot with their spend, bookings and cost."></a>
@@ -431,13 +434,24 @@ Button:
       <thead><tr><th scope="col">You want to</th><th scope="col">You need</th><th scope="col">API key?</th></tr></thead>
       <tbody>
         <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/many-ads.md">See all your Meta ads in groups</a></th><td>A Meta ad account, the kit on your computer, and a coding assistant such as Claude Code or Codex</td><td>No, or a Meta token</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/many-ads.md#check-a-new-ad">Check a new ad before you publish it</a></th><td>The ad’s picture and words, and your loaded ads with labels</td><td>No</td></tr>
         <tr><th scope="row"><a href="#check">Check if a winner is real</a></th><td>Spend and leads for two ads</td><td>No</td></tr>
         <tr><th scope="row"><a href="#own-ad">See what’s in an ad</a></th><td>The ad’s picture, and an AI chat that takes pictures, such as Claude or ChatGPT</td><td>No</td></tr>
         <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/first-campaign.md">Compare your ads side by side</a></th><td>Your ads’ pictures and words, a CSV of their daily results, and the kit on your computer</td><td>No</td></tr>
-        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/vision.md#four-ways-to-run-it">Label many ads</a></th><td>Your ads’ pictures and words, the kit on your computer, and a coding assistant such as Claude Code or Codex</td><td>No</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/vision.md#four-ways-to-run-it">Label many ads</a></th><td>Your ads’ pictures and words, the kit on your computer, and a coding assistant or <a href="#labels">your own vision agent</a></td><td>No, or a Gemini key</td></tr>
       </tbody>
     </table>
-    <p>For the first one and the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant to do it. You can also label ads with your own Gemini API key. That route hasn’t been tried with a real Gemini account yet, only with simulated replies.</p>
+    <p>For the first two and the last two, <a href="https://github.com/mert-atalay/creative-signal-kit">get the kit from GitHub</a>. It runs on Python, and you type a few commands or ask a coding assistant to do it.</p>
+    <h3 id="labels">Two ways to label your ads</h3>
+    <p>Labels put your ads in groups. The kit asks you once who makes them, and you can change it later.</p>
+    <table class="ways">
+      <thead><tr><th scope="col">Way</th><th scope="col">You need</th><th scope="col">Good for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><strong>Easy:</strong> your AI assistant</th><td>Claude Code, Codex or another assistant that can open your pictures. No extra key.</td><td>Getting started, and up to a few dozen ads</td></tr>
+        <tr><th scope="row"><strong>Advanced:</strong> your own vision agent</th><td>A Gemini API key, or an agent you host yourself, such as in Google Cloud</td><td>Many ads, with the same model and instructions each time</td></tr>
+      </tbody>
+    </table>
+    <p>Both use the same lists and the same checks, and neither sees your results. The Gemini way hasn’t been tried with a real Gemini account yet, only with simulated replies. To an agent you host, you pass one file and bring one back. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/many-ads.md#two-ways-to-label">How to choose</a>.</p>
     <p><strong>Want your ads straight from Meta?</strong> With the kit on your computer, tell your coding assistant “Load my ads”. In Claude Code you can take a quick look with Meta’s official connector (MCP): the 20 ads that spent the most, for 7 days. Your own Meta developer access loads every ad for 30 days. That way was only tested with simulated replies so far. For the connector, your AI plan has to allow custom connectors, and not every ad account has it yet. <a href="https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/meta.md">See each way and its limits</a>.</p>
   </section>
   <section class="learning" aria-labelledby="brief">

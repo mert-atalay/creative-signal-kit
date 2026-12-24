@@ -4,6 +4,8 @@ A close-up of a zipper appears twice in the fictional campaign. In one ad it is 
 
 A designer should be able to keep that useful photograph and still ask a harder question. **Are we offering another reason to buy, showing a familiar promise in a different way, or just adjusting the wording?**
 
+**Have an ad you haven’t published yet?** Say “Check my new ad” to your assistant. It shows [which of your ads come closest](many-ads.md#check-a-new-ad), and if the look or the message is new.
+
 [Inspect the portfolio](portfolio.md) · [Check a threshold](calibration.md) · [Audit labels](vision-audit.md) · [Write a test brief](strategy-workflows.md)
 
 ## The decision before the score

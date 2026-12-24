@@ -302,7 +302,7 @@ function onePage(name) {
   const pics = (ad.pics || []).filter(pic => data.pics[pic]);
   const why = l => l.state === 'check' ? h('p', {class: 'muted'}, 'Not used yet. ' + l.why) : null;
   const label = l => h('div', {}, h('dt', {}, l.state === 'sure' ? link('g/' + l.key, l.title) : l.title), h('dd', {}, h('b', {}, l.name), ' ',
-    l.state === 'check' && chip('Needs your check', 'gap'), l.agreed && chip('Confirmed by you', 'good'), why(l), l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
+    l.state === 'check' && chip('Needs your check', 'gap'), l.chosen ? chip('Chosen by you', 'good') : l.agreed && chip('Confirmed by you', 'good'), why(l), l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
   return [h('p', {class: 'crumb'}, link('ads', '← All ads')), h('h1', {dir: 'auto'}, ad.title),
     h('p', {class: 'sub', dir: 'auto'}, [ad.ad, ad.kind, ad.campaign].filter(Boolean).join(' · ')),
     h('p', {}, chip(ad.state, ad.state === 'Ready' ? 'good' : ad.state === 'Not compared' ? 'off' : 'gap'), moves(ad)),
@@ -350,7 +350,37 @@ function variety() {
     h('div', {class: 'box'}, h('h2', {}, 'Why this matters'),
       h('p', {}, 'Meta first picks which ads could fit a person, and then ranks them. Ads that are really different give it more to pick from. Small edits of one ad give people the same thing to see.'),
       h('p', {class: 'muted'}, 'This isn’t a score from Meta. Your labels never go to Meta. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
+    h('p', {}, link('new', 'Check a new ad before you publish it →')),
     h('p', {}, link('briefs', 'Turn this into briefs →'))];
+}
+// One new ad with its answer, next to the ads that come closest.
+const SAME = {same: ['Same', 'gap'], new: ['Different', 'good']};
+function freshAd(ad) {
+  const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, row.looks === 'Another picture' ? '' : 'gap'), chip(row.says, row.says === 'The same message' ? 'gap' : '')),
+    facts([['Spend', money(row.spend)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
+    row.status && h('p', {}, standing(row)))));
+  const open = Object.entries(ad.open);
+  return h('article', {class: 'box'}, h('div', {class: 'fresh'},
+    h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
+    h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), h('h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
+      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits),
+      ad.facts.length > 0 && facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true),
+      ad.notes.map(text => h('p', {class: 'note'}, text)))),
+    near.length > 0 && [h('h3', {}, near.length === 1 ? 'The closest ad' : 'The closest ads'), h('div', {class: 'cards'}, near), ad.more > 0 && h('p', {class: 'muted'}, 'And ' + many(ad.more, 'more ad') + ' like these.')],
+    open.length > 0 && [h('h3', {}, 'For a new idea, no ad of yours has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
+    h('p', {class: 'muted'}, 'Checked on ' + day(ad.on) + ' against ' + many(ad.ads, 'ad') + '. New ads since then? Tell your assistant: “Check ' + ad.id + ' again”.'));
+}
+function fresh() {
+  const rows = data.fresh;
+  return [h('h1', {}, 'Check a new ad'), h('p', {class: 'sub'}, 'Before you publish: is it really different from the ads you already have? The kit compares the picture, the words and what the ad says.'),
+    !rows.length && h('div', {class: 'box'}, h('h2', {}, 'No new ad yet'), h('p', {}, 'Say “Check my new ad” to your assistant, and give it the picture, the headline and the post text. It starts with this command:'), h('code', {}, data.commands.check)),
+    rows.map(freshAd),
+    h('div', {class: 'box'}, h('h2', {}, 'What the answers mean'),
+      facts([['Almost the same ad', 'The picture and the message are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['New message, same look', 'You use a look you have for something else.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'No ad of yours looks like it or says this.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads do.']], true),
+      h('p', {}, 'A message is the question an ad answers, who it speaks to and the reason to care. If an ad doesn’t show one of the last two, the kit compares the rest.'),
+      h('p', {class: 'muted'}, 'This compares your own ads. It isn’t a score from Meta. Meta says that ads should really differ, but not how it decides that two ads are alike. So nobody can promise how Meta will see yours. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
+    rows.length > 0 && h('p', {}, 'To check another one, say “Check my new ad” to your assistant.')];
 }
 function briefs() {
   const rows = data.briefs, STATE = {chosen: ['Chosen', 'good'], suggested: ['Suggested', ''], dropped: ['Dropped', 'off']};
@@ -370,18 +400,24 @@ function briefs() {
       h('p', {}, chip('In development', 'gap'), 'Making the picture with AI. It isn’t part of the normal steps yet.'))];
 }
 function labels() {
-  const check = data.check;
+  const check = data.check, unlike = data.unlike, way = data.labeller;
+  const now = name => name.includes(way) && way && chip('You use this', 'good');
   const have = data.ads.filter(ad => ad.labels.length).length;
   return [h('h1', {}, 'Labels'), h('p', {class: 'sub'}, 'Labels say what an ad talks about and how it looks. They put your ads in the groups in the menu. Your results are never shown to the labeller.'),
-    h('dl', {class: 'stats'}, [['With labels', whole(have)], ['Ready for labels', whole(data.count.unlabelled)], ['Labels to check', whole(check.length)]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
-    h('h2', {}, 'Two ways to add them'),
+    h('dl', {class: 'stats'}, [['With labels', whole(have)], ['Ready for labels', whole(data.count.unlabelled)], ['Labels to check', whole(check.length + unlike.length)]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
+    h('h2', {}, 'Two ways to label'),
     h('div', {class: 'grid2'},
-      h('div', {class: 'box'}, h('h3', {}, '1. Your AI assistant'), h('p', {}, 'Claude Code, Codex or another assistant that can open your pictures. No extra key.'), h('p', {}, 'Say “Label my ads”. It starts with this command:'), h('code', {}, data.commands.labels)),
-      h('div', {class: 'box'}, h('h3', {}, '2. Your own vision agent'), h('p', {}, 'Gemini with your own API key. It first shows what it would send. Google may charge you.'), h('code', {}, data.commands.agent),
-        h('p', {}, 'Do you host your own agent, such as in Google Cloud? Let it write the same JSON file, and save that:'), h('code', {}, data.commands.own))),
+      h('div', {class: 'box'}, h('h3', {}, 'Easy: your AI assistant ', now(['assistant'])), h('p', {}, 'Claude Code, Codex or another assistant that can open your pictures. No extra key.'), h('p', {}, 'Say “Label my ads”. It starts with this command:'), h('code', {}, data.commands.easy)),
+      h('div', {class: 'box'}, h('h3', {}, 'Advanced: your own vision agent ', now(['gemini', 'hosted'])), h('p', {}, 'The same model and instructions for every ad. Good for many ads. With your Gemini API key, the kit first shows what it would send. Google may charge you.'), h('code', {}, data.commands.agent),
+        h('p', {}, 'Do you host your own agent, such as in Google Cloud? It gets the same list and writes the same JSON file:'), h('code', {}, data.commands.hosted))),
+    h('p', {class: 'muted'}, 'You can change it at any time. Both use the same lists and the same checks. To use one for all ads, label them again with --replace.'),
     check.length > 0 && [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Your assistant wasn’t sure, so no group uses these yet. Look at the pictures. One answer counts for all ads in a box.'),
       check.map(row => h('div', {class: 'box'}, h('h3', {}, row.title + ': ' + row.name), h('p', {class: 'muted'}, many(row.ads.length, 'ad') + ' · ' + row.why), strip(row.ads),
         h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.key + '=' + row.value)))],
+    unlike.length > 0 && [h('h2', {}, 'Look-alike ads with different labels'), h('p', {class: 'sub'}, 'These ads look nearly the same, so this label should be the same too. For labels about words, the words are nearly the same as well. One answer settles it.'),
+      unlike.map(row => h('div', {class: 'box'}, h('h3', {}, row.title), h('div', {class: 'grid2'}, row.options.map(option => h('div', {}, h('p', {}, h('b', {}, option.name), ' · ' + many(option.ads.length, 'ad')), strip(option.ads)))),
+        h('p', {}, 'Which one is right? Tell your assistant, such as “' + row.options[0].name + ' is right for these”. It then runs:'), h('code', {}, data.commands.same + ' ' + row.id + ':' + row.key + '=' + row.options[0].value),
+        h('p', {class: 'muted'}, 'Do they differ for a reason? Say “Keep both”.')))],
     h('h2', {}, 'What the labels answer'), h('div', {class: 'box'}, facts(data.pages.filter(p => !['format', 'page'].includes(p.key)).map(p => [p.title, p.question]), true)),
     h('p', {}, h('a', {href: data.docs + 'vision.md'}, 'Read the guide to labels'))];
 }
@@ -406,10 +442,10 @@ const MENU = [
   ['', [['home', 'Overview']]],
   ['Your ads', [['top', 'Top ads'], ['moved', 'What moved'], ['ads', 'All ads', data.ads.length], ['campaigns', 'Campaigns'], ['time', data.time.by === 'week' ? 'Week by week' : 'Day by day']]],
   ['What they say', side('say')], ['How they look', side('look')], ['More', side('more'), true],
-  ['What’s next', [['variety', 'Variety check'], ['briefs', 'Briefs', data.briefs.filter(b => b.status !== 'dropped').length]]],
+  ['What’s next', [['variety', 'Variety check'], ['new', 'Check a new ad', data.fresh.length || undefined], ['briefs', 'Briefs', data.briefs.filter(b => b.status !== 'dropped').length]]],
   ['Set up', [['labels', 'Labels'], ...(notes ? [['todo', 'Needs something', toDo]] : []), ...(data.board ? [['board', 'Compare two ads']] : [])]],
 ];
-const VIEWS = {home, top: topAds, moved, ads: all, campaigns, time, variety, briefs, labels, todo: waiting};
+const VIEWS = {home, top: topAds, moved, ads: all, campaigns, time, variety, new: fresh, briefs, labels, todo: waiting};
 const button = document.getElementById('menu-button');
 function drawMenu() {
   const entry = ([to, name, n]) => h('a', {href: to === 'board' ? 'board.html' : '#' + to, 'data-to': to}, name, n !== undefined && h('span', {}, n));

@@ -21,8 +21,9 @@ More that you may need early:
 - `save-topics` adds customer questions, audiences and themes from a JSON file. Use it when a workspace made by `load-ads` needs labels.
 - `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
 - `next-briefs` lists what your ads say and what no ad says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose.
+- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it.
 - `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
-- `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads).
+- `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads). Choose who labels with `--with assistant`, `gemini` or `hosted`. `--same` gives look-alike ads [the same label](many-ads.md#labels-you-check).
 - `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.
 
 **Advanced / optional commands** appear alphabetically below the seven core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
