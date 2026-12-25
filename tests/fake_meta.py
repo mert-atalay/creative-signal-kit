@@ -133,6 +133,7 @@ class FakeMeta:
         self.quiet = set(quiet)  # (ad, day number) where Meta leaves clicks out
         self.silent = set()  # Ads where Meta never says anything about clicks
         self.extra, self.most = 0, 50  # Unlisted spend, and ads Meta answers at once.
+        self.unpriced = set()  # Ads whose rows have no spend.
         self.actions = {}  # A type of result, and how many an ad had on a day.
         self.views, self.unlisted = set(), {}  # Only seen, and of ads not listed.
         self.names = {}  # Custom conversions by their number.
@@ -226,6 +227,8 @@ class FakeMeta:
                     "impressions": str(1000 * len(group)),
                     "account_currency": "USD",
                 }
+                if ident in self.unpriced:
+                    row.pop("spend")
                 if clicks and ident not in self.silent:
                     row["outbound_clicks"] = [
                         {"action_type": "outbound_click", "value": str(clicks)}

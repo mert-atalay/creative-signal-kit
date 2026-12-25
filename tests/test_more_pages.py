@@ -37,7 +37,8 @@ class Loaded(loading.Case):
             value=value, confidence=0.9, evidence_ids=list(seen)
         )
         job = self.kit("save-labels", "--with", "assistant")
-        name = next(a["ad"] for a in job["to_label"] if a["format"] == "static")
+        ad = next(a for a in job["to_label"] if a["format"] == "static")
+        name = ad["ad"]
         words = dict(id="words", source="headline", note="It speaks to beginners")
         box = [0.1, 0.1, 0.9, 0.9]
         look = dict(id="look", source="pixels", part=1, box=box, note="An arrow")
@@ -49,6 +50,7 @@ class Loaded(loading.Case):
         )
         device = changes.pop("device", sure("annotation", "look"))
         labels = dict(
+            code=ad["code"],
             evidence=[words, look, text],
             axes=axes | changes,
             segments=[dict(part=1, tags=dict(visual_device=device))],

@@ -13,7 +13,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import kit
-from src.creative_signal.assistant_labels import job, save_labels
+from src.creative_signal.assistant_labels import code_of, job, save_labels
 from src.creative_signal.board import snapshot
 from src.creative_signal.contracts import ROOT, read, schemas, vocab
 from src.creative_signal.provider import instructions
@@ -29,9 +29,11 @@ def said(tags):
     return {k: t for k, t in tags.items() if t["value"] != "unclear"}
 
 
-def written(vision):
+def written(unit):
     """The short form of one ad's labels, as the kit asks for them."""
+    vision = unit["vision"]
     return dict(
+        code=code_of(unit),
         evidence=[
             {k: v for k, v in e.items() if v is not None} for e in vision["evidence"]
         ],
@@ -49,7 +51,7 @@ class SaveLabels(TestCase):
         self.batch = read(ROOT / "examples/board/batch.json")
         self.units = {u["revision_id"]: u for u in self.batch["units"]}
         self.seen = {name: u["vision"] for name, u in self.units.items()}
-        self.labels = {name: written(v) for name, v in self.seen.items()}
+        self.labels = {name: written(u) for name, u in self.units.items()}
         for unit in self.units.values():
             unit["vision"] = None
 
@@ -161,7 +163,7 @@ class SaveLabels(TestCase):
             vision, seen = unit["vision"], self.seen[unit["revision_id"]]
             self.assertEqual(vision["source"], "model")
             self.assertEqual(vision["model_ref"], "assistant-claude")
-            self.assertEqual(vision["prompt_version"], "assistant-v1")
+            self.assertEqual(vision["prompt_version"], "assistant-v2")
             self.assertEqual(vision["taxonomy_version"], self.tax["version"])
             for part in ("evidence", "axes", "segments"):
                 self.assertEqual(vision[part], seen[part])
@@ -239,8 +241,10 @@ class SaveLabels(TestCase):
     def test_a_problem_is_told_once(self):
         """A missing field fails the schema once for each name. Copies hid the rest."""
         said = [{"source": "headline"}, {"source": "pixels"}, {"id": "x"}]
+        code = code_of(self.units["field"])
+        labels = dict(code=code, evidence=said, axes={}, segments=[{}])
         self.assertEqual(
-            self.problem({"field": dict(evidence=said, axes={}, segments=[{}])}),
+            self.problem({"field": labels}),
             [
                 "- field: evidence 1: id and note are missing.",
                 "- field: evidence 2: id and note are missing.",
@@ -354,7 +358,8 @@ class SaveLabels(TestCase):
                 ],
             )
             self.assertEqual(len(pull["parts"]), len(pull["files"]))
-            labels = {"pull": dict(evidence=[], axes={}, segments=[{"tags": {}}])}
+            nothing = dict(evidence=[], axes={}, segments=[{"tags": {}}])
+            labels = {"pull": dict(nothing, code=code_of(self.units["pull"]))}
             for part, text in (
                 ({}, "segments 1 needs a part number."),
                 ({"part": 9}, "segments 1: this ad has no part 9."),
@@ -372,7 +377,8 @@ class SaveLabels(TestCase):
             ads = listed["to_label"]
             self.assertEqual([ad["duration_ms"] for ad in ads], [4000])
             self.assertIn("in segments needs start_ms and end_ms", listed["next"])
-            labels = {"field": dict(evidence=[], axes={}, segments=[{"tags": {}}])}
+            nothing = dict(evidence=[], axes={}, segments=[{"tags": {}}])
+            labels = {"field": dict(nothing, code=code_of(self.units["field"]))}
             self.assertEqual(
                 self.problem(labels, media=[path]),
                 ["- field: segments 1: a video needs start_ms and end_ms."],
@@ -403,7 +409,7 @@ class CommandLine(TestCase):
         batch = read(ROOT / "examples/board/batch.json")
         self.labels = {}
         for unit in batch["units"]:
-            self.labels[unit["revision_id"]] = written(unit["vision"])
+            self.labels[unit["revision_id"]] = written(unit)
             unit["vision"] = None
         self.batch = self.write("batch.json", batch)
         self.media = ["--media", *map(str, ART)]

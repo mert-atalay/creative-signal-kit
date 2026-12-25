@@ -4,7 +4,10 @@ These checks cannot establish that a model inspected a frame, read a word
 correctly or saw a complete audio track. They constrain how labels are reused.
 """
 
+import re
 from collections import Counter, defaultdict
+
+from .quotes import quotes, stand, words
 
 VISUAL = {"pixels", "ocr"}
 AUDIO = {"sound", "speech"}
@@ -47,6 +50,61 @@ PIXELS_REQUIRED = {
     "visual_device",
 }
 ABSTENTIONS = {"unclear", "inapplicable"}
+# These three say what an ad is about, and every comparison of two ads starts there. If
+# one comes from the words alone, its note has to hold the exact words of that field.
+DECIDING = ("need", "intended_audience", "angle")
+WRITTEN = {
+    "headline": "the headline",
+    "primary": "the text above the ad",
+    "platform_cta": "the button",
+}
+# Labellers were asked for exact words from these versions on. Older labels stay.
+_ASKED = re.compile(r"(assistant-v([2-9]|\d\d)|evidence-v([5-9]|\d\d))(-|$)")
+# What the kit writes into a field that the ad doesn't have.
+NOTHING = {"(no headline)", "(no post text)", "(no button)"}
+
+
+def written(source, copy):
+    """The text of one field, or nothing if the ad has none there."""
+    text = copy["cta" if source == "platform_cta" else source] or ""
+    return "" if text in NOTHING else text
+
+
+def _invented(pieces, anchor, copy):
+    """The first of these quotes that the field doesn't have, or None."""
+    field = words(written(anchor["source"], copy))
+    return next((piece for piece in pieces if not stand(piece, field)), None)
+
+
+def unquoted(vision, copy):
+    """The deciding labels with words that the ad doesn't have, or with none at all.
+
+    Gives the source and the words that aren't there for each one. Every quote from a
+    field is looked up, also next to a picture or to another quote that is right. What a
+    picture, a sound or a word in the picture shows needs no quote, because the kit can't
+    read it. A label that rests on words alone needs at least one quote.
+    """
+    anchors, found = {e["id"]: e for e in vision["evidence"]}, {}
+    for name in DECIDING:
+        tag = vision["axes"].get(name)
+        if not tag or tag["value"] in ABSTENTIONS:
+            continue
+        cited = [anchors[k] for k in tag.get("evidence_ids", []) if k in anchors]
+        said, proven = [e for e in cited if e["source"] in WRITTEN], len(cited)
+        proven -= len(said)
+        bare = []
+        for anchor in said:
+            pieces = quotes(anchor["note"])
+            wrong = _invented(pieces or [anchor["note"]], anchor, copy)
+            if wrong is None:
+                proven += 1
+            elif pieces:
+                found.setdefault(name, (anchor["source"], wrong))
+            else:
+                bare.append((anchor["source"], wrong))
+        if bare and not proven:
+            found.setdefault(name, bare[0])
+    return found
 
 
 def _coverage(part, intervals):
@@ -269,8 +327,12 @@ def audit_unit(unit, minimum):
         )
 
     eligible, issues, segments = {}, {}, []
+    asked = vision and _ASKED.match(vision.get("prompt_version") or "")
+    bare = unquoted(vision, unit["copy"]) if asked else {}
     for name, tag in vision.get("axes", {}).items():
         problem = _tag_issue(tag, anchors, minimum)
+        if not problem and name in bare:
+            problem = "needs_quote"
         if not problem and unit["completeness"] != "full":
             problem = "partial_creative"
         if not problem:

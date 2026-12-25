@@ -4,6 +4,7 @@ import json
 from unittest import TestCase
 
 import ads_folder as made
+import codes
 import test_many_ads as many
 from src.creative_signal.load_ads import topics_first
 
@@ -97,7 +98,7 @@ class Asking(Ways):
         labels = json.loads(path.read_text("utf8"))
         labels["ad-002"]["axes"] = {}
         path.write_text(json.dumps(labels), encoding="utf8")
-        words = ("--labels", path, "--assistant", "claude", "--replace")
+        words = ("--labels", codes.add(self.workspace, path), "--assistant", "claude", "--replace")
         done = self.run_kit("save-labels", *words)
         self.assertEqual(done["no_question"], ["ad-002"])
         self.assertIn("under no_question", done["next"])
@@ -109,7 +110,8 @@ class Asking(Ways):
         sure = lambda value, level: dict(
             value=value, confidence=level, evidence_ids=["words"]
         )
-        seen = [dict(id="words", source="headline", note="The headline")]
+        box = [0, 0, 1, 1]
+        seen = [dict(id="words", source="ocr", part=1, box=box, note="Two clays")]
         hook = {"hook_tactic": sure("question", 0.5)}
         both = hook | {"need": sure("choose_clay", 0.5)}
         labels = {
@@ -118,7 +120,7 @@ class Asking(Ways):
         }
         path = self.home / "labels.json"
         path.write_text(json.dumps(labels), encoding="utf8")
-        words = ("--labels", path, "--assistant", "claude")
+        words = ("--labels", codes.add(self.workspace, path), "--assistant", "claude")
         done = self.run_kit("save-labels", *words)
         self.assertEqual(
             [row["label"] for row in done["ask"]], ["Customer questions", "Hooks"]

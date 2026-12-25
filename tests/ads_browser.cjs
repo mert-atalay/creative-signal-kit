@@ -33,9 +33,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     run("next-briefs", "--briefs", example("briefs.json"), "--assistant", "example");
     run("next-briefs", "--choose", "brief-001", "--drop", "brief-003");
     // Two new ads: one like an ad that ran, and one like none.
-    for (const [name, headline] of [["vase-new", "Tall vases need grog."], ["gift", "Give them an afternoon with clay."]]) {
+    for (const [name, headline, text] of [["vase-new", "Tall vases need grog.", "Ground, fired clay helps a tall wall stand up."], ["gift", "Give them an afternoon with clay.", "One class, one bowl, wrapped for you."]]) {
       const picture = join(root, "examples/many-ads/new-ads", name + ".png");
-      const found = run("check-ad", picture, "--headline", headline, "--text", "none", "--permission", "yes");
+      const found = run("check-ad", picture, "--headline", headline, "--text", text, "--permission", "yes");
       assert.equal(found.answer, "One step left");
       run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
     }
@@ -367,7 +367,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(text, /Easy: your AI assistant\s+You use this[^]*Advanced: your own vision agent[^]*save-labels --with hosted/);
       assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
       await go("Check a new ad");
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["New idea", "Almost the same ad"]);
+      const checked = new Set(names.filter(name => labels[name].axes.need).map(name => name.slice(0, 6))).size;
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Almost the same ad"]);
+      assert.match(await main.locator("article").first().innerText(), /couldn’t be checked: [^]*Shelf[^]*next to your 12 uploaded ads/);
       assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It also says the same[^]*The closest ads[^]*Vase[^]*USD/);
       assert.match(await main.innerText(), /It isn’t a score from Meta/);
       assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
@@ -379,7 +381,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       const lines = await main.locator(".finish").allInnerTexts();
       assert.equal(lines.length, 3);
       assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
-      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result/);
+      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*A result is\s+Class bookings \(7-day click\)/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
 
       // A link to a page that isn’t there, then the board and the way back.
@@ -510,6 +512,36 @@ change("results.csv", results)
       await page.close();
     }
 
+    // Four weeks, but only the last three days have a number of results.
+    {
+      const shop = join(home, "shop-few");
+      execFileSync(python, [join(root, "tests/results_folder.py"), shop + "-ads", "28"], {cwd: root});
+      const sheet = join(shop + "-ads", "results.csv");
+      const [head, ...rows] = (await readFile(sheet, "utf8")).trim().split(/\r?\n/);
+      const day = row => row.match(/\d{4}-\d\d-\d\d/)[0], last = [...new Set(rows.map(day))].sort().slice(-3);
+      const first = rows[0].split(",")[0];
+      await writeFile(sheet, [head, ...rows.filter(row => last.includes(day(row)) || row.startsWith(first + ","))
+        .map(row => last.includes(day(row)) ? row : row.replace(/,[^,]*$/, ","))].join("\n") + "\n");
+      const load = (...words) => kit("--workspace", shop, "load-ads", ...words);
+      load("--confirm", load("--route", "files").confirmation);
+      const page = await browser.newPage({viewport: {width: 1366, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      await page.goto(pathToFileURL(join(shop, "ads/index.html")).href);
+      assert.match(await page.innerText("main"), /Only 3 of 28 days have a number of results\. That’s too short to pick a winner\./);
+      await page.goto(pathToFileURL(join(shop, "ads/board.html")).href);
+      await page.locator(".card").first().waitFor();
+      assert.equal(await page.inputValue("#sort"), "spend");
+      await page.selectOption("#range", "28");
+      await page.selectOption("#sort", "cpl");
+      assert.match(await page.innerText("#quick"), /look at 3 days with a number of results\. That’s too short/);
+      assert.equal(await page.locator(".stamp").count(), 0);
+      // The clicks are there for all four weeks.
+      await page.selectOption("#sort", "ctr");
+      assert.equal(await page.locator("#quick").isVisible(), false);
+      assert.equal(await page.locator(".stamp").count(), 3);
+      await page.close();
+    }
+
     // Two ads left out for their story picture, until a person says it's one idea.
     const ideas = join(home, "ideas");
     execFileSync(python, [join(root, "tests/results_folder.py"), ideas + "-ads", "14", "2"], {cwd: root});
@@ -536,6 +568,76 @@ change("results.csv", results)
       await page.locator(".card").first().waitFor();
       assert.equal(await page.locator("#notice").isVisible(), !answered);
       if (!answered) assert.equal(await page.innerText("#notice"), "2 ads aren’t compared here. They spent USD 1,260.00.");
+      await page.close();
+    }
+    // Mug has rows without any number, and Door has a day without spend. That's never 0.
+    const holes = join(home, "holes"), empty = join(home, "holes-ads"), file = join(empty, "results.csv");
+    await cp(example("my-ads"), empty, {recursive: true});
+    const lines = (await readFile(file, "utf8")).split("\n").map(line => {
+      const cells = line.split(",");
+      if (line.startsWith("99000000000007,")) return cells.map((cell, n) => n < 2 ? cell : "").join(",");
+      if (line.startsWith("99000000000001,2026-10-31,")) return cells.map((cell, n) => n === 2 ? "" : cell).join(",");
+      return line;
+    });
+    await writeFile(file, lines.join("\n"));
+    execFileSync(python, [join(root, "kit.py"), "onboard", holes, "--answers", example("studio.json")], {cwd: root});
+    const partly = (...words) => kit("--workspace", holes, ...words);
+    partly("add-ads", empty, "--confirm", partly("add-ads", empty).confirmation);
+    partly("save-topics", example("topics.json"));
+    partly("save-labels", "--with", "assistant");
+    partly("save-labels", "--labels", given, "--assistant", "example");
+    for (const width of [1366, 390]) {
+      const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      const at = pathToFileURL(join(holes, "ads/index.html")).href, main = page.locator("main");
+      const read = async to => {
+        await page.goto(at + "#" + to);
+        await page.locator("h1").waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), to);
+        return (await main.innerText()).replace(/\s+/g, " ");
+      };
+      await read("");
+      const all = await page.locator("#menu a[data-to]").evaluateAll(links => links.map(a => a.dataset.to).filter(to => to !== "board"));
+      for (const to of all) assert.doesNotMatch(await read(to), /\d% of spend|\b0% of|Share of spend \d|null|NaN|undefined/, to);
+      assert.match(await read(""), /Spend At least USD [\d,]+ .* Class bookings At least \d+ .* Click rate [\d.]+% At least [\d,]+ clicks/);
+      assert.match(await read(""), /29 ad days have no number for spend\. So the spend is at least what you see\./);
+      const mug = await page.evaluate(() => data.ads.find(ad => ad.title === "Mug").ad);
+      const door = await page.evaluate(() => data.ads.find(ad => ad.title === "Door").ad);
+      assert.match(await read("ad/" + mug), /Spend Not known Class bookings Not known Cost per result – Click rate – Impressions Not known/);
+      assert.match(await read("ad/" + door), /Spend At least USD [\d.,]+ Class bookings \d+ /);
+      assert.match(await read("g/format"), /Share of the known spend/);
+      assert.match(await read("g/format"), /\d+% of the known spend/);
+      if (process.env.SHOTS) for (const [name, to] of [["home", ""], ["mug", "ad/" + mug], ["formats", "g/format"], ["variety", "variety"], ["campaigns", "campaigns"], ["time", "time"]]) {
+        await read(to);
+        await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `holes-${name}-${width}.png`)});
+      }
+      await page.close();
+    }
+
+    // Three offers in one row of shared headlines. The row names what differs.
+    const offers = join(home, "offers"), three = join(home, "offers-ads"), sheet = join(three, "ads.csv");
+    await cp(example("my-ads"), three, {recursive: true});
+    const priced = ["Save $20 on your first class", "Save 20% on your first class", "Save $200 on your first class"];
+    const heads = (await readFile(sheet, "utf8")).split("\n").map((line, n) => {
+      if (n < 2 || n > 4) return line; // The first two rows are one ad.
+      const cells = line.split(",");
+      return [...cells.slice(0, 5), priced[n - 2], ...cells.slice(6)].join(",");
+    });
+    await writeFile(sheet, heads.join("\n"));
+    execFileSync(python, [join(root, "kit.py"), "onboard", offers, "--answers", example("studio.json")], {cwd: root});
+    const load = (...words) => kit("--workspace", offers, "add-ads", three, ...words);
+    load("--confirm", load().confirmation);
+    for (const width of [1366, 390]) {
+      const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
+      page.setDefaultTimeout(5000);
+      await page.goto(pathToFileURL(join(offers, "ads/index.html")).href + "#g/headline_tactic");
+      const row = page.getByRole("region", {name: "Same headline"}).locator("tbody tr");
+      await row.first().waitFor();
+      const said = (await row.first().innerText()).replace(/\s+/g, " ");
+      assert.match(said, /^Save \S+ on your first class Not the same in each ad: “\S+” instead of “\S+” in “[^”]+”; “\S+” instead of “\S+” in “[^”]+”\./);
+      for (const amount of ["$20", "20%", "$200"]) assert.ok(said.includes(`“${amount}”`) || said.startsWith(`Save ${amount} on`), amount);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `offers-${width}.png`)});
       await page.close();
     }
     const html = await readFile(join(brand, "ads/index.html"), "utf8");

@@ -2,9 +2,7 @@
 
 import base64
 import csv
-import hashlib
 import io
-import json
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -15,17 +13,18 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from PIL import Image, ImageOps
 
 from . import ad_briefs, new_ads, board as boards
-from .ad_folder import AD_COLUMNS, read_folder, stop
-from .ad_groups import PAGES, READ, choices, plain_guide, to_check, unlike
+from .ad_folder import AD_COLUMNS, read_folder
+from .ad_groups import PAGES, READ, choices, known, plain_guide, to_check, unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
-from .ad_store import revision
-from .ad_status import explain, quick_look, rule
-from .ads_data import plain_name
+from .ad_store import revision, status_day
+from .ad_status import WEEK, explain, no_status, quick_look, rule
+from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
-from .assistant_labels import job, save_labels
+from .assistant_labels import code_of, job, save_labels
 from .contracts import NOT_SORTED, read
 from .learning import write_current
 from .review import check
+from .sheet_cells import mark
 from .workspace import load_workspace, reporting
 
 SHEET = ("Ad", "Version", "What is missing", "Ad name", "Headline", "Post text")
@@ -108,13 +107,15 @@ def _names(store, ads):
     for key, slug in ids["adsets"].items():
         campaign, name = key.split("|", 1)
         adsets[campaign, slug] = plain_name(name)
+    now, called_ = campaigns(ads), titles(ads)
     return dict(
-        campaigns={slug: plain_name(name) for name, slug in ids["campaigns"].items()},
+        campaigns={
+            slug: now.get(name) or plain_name(name)
+            for name, slug in ids["campaigns"].items()
+        },
         adsets=adsets,
         axes={key: title for key, title, _ in PAGES},
-        titles={
-            v["name"]: plain_name(ad["name"]) for ad in ads for v in ad["versions"]
-        },
+        titles={v["name"]: called_[ad["ad"]] for ad in ads for v in ad["versions"]},
         agreed={
             v["name"]: {
                 axis: label["value"]
@@ -127,8 +128,13 @@ def _names(store, ads):
     )
 
 
-def _board(store, result, brand, tax, cfg, brief, advice, named=None, quick=None):
-    """The board, or a sentence that says why there is none."""
+def _board(
+    store, result, brand, tax, cfg, brief, advice, named=None, quick=None, early=False
+):
+    """The board, or a sentence that says why there is none.
+
+    `early` is if too few days have results, so it doesn't open with what one costs.
+    """
     page, delivery = store.root / "board.html", store.root / "delivery.csv"
     ran = {u["revision_id"]: u for u in (result.batch or {}).get("units", [])}
     spent = {}
@@ -158,6 +164,7 @@ def _board(store, result, brand, tax, cfg, brief, advice, named=None, quick=None
             preferences=reporting(cfg, brief),
             result=named,
             quick=quick,
+            early=early,
             loaded=_names(store, result.ads),
             # Only an existing test history has advice. Don't start one here: that
             # would lock the customer questions before anyone wrote them.
@@ -182,8 +189,13 @@ def _command(workspace):
 
 
 def _quick(state):
-    """The board looks at its own days too."""
-    return quick_look([day for r in state.records.values() for day in r["days"]])
+    return quick_look([dict(daily=r["days"]) for r in state.records.values()])
+
+
+def _on_board(state):
+    """All the days, also without results. The board counts those by itself for a cost."""
+    days = {day for r in state.records.values() for day in r["days"]}
+    return len(days) if len(days) <= WEEK else 0
 
 
 def load(workspace):
@@ -208,8 +220,10 @@ def refresh(workspace, *, advice=None, sheet=None):
             write_current(store.root / name, text)
         else:
             (store.root / name).unlink(missing_ok=True)
-    named, quick = state.settings.get("result"), _quick(state)
-    problem = _board(store, result, brand, tax, cfg, brief, advice, named, quick)
+    named, quick, early = state.settings.get("result"), _on_board(state), _quick(state)
+    problem = _board(
+        store, result, brand, tax, cfg, brief, advice, named, quick, bool(early)
+    )
     guide, covers = plain_guide(), _covers(store, result.ads)
     page = render_ads(
         brand,
@@ -221,7 +235,7 @@ def refresh(workspace, *, advice=None, sheet=None):
         lists=choices(brand, tax),
         left_out=result.left_out,
         command=_command(workspace),
-        briefs=ad_briefs.shown(workspace, brand, guide),
+        briefs=ad_briefs.shown(workspace, brand, guide, state.settings),
         board=(store.root / "board.html").exists(),
         sheet=bool(store.sheet()) if sheet is None else sheet,
     )
@@ -287,7 +301,8 @@ def _to_fix(folder, store, state, brand):
         write_current(store.root / "sheet.json", _dump(wrote))
         return 0
     out = io.StringIO(newline="")
-    csv.writer(out).writerows([SHEET, *rows])
+    cells = [[mark(c) if isinstance(c, str) else c for c in row] for row in rows]
+    csv.writer(out).writerows([SHEET, *cells])
     # The mark at the start makes a spreadsheet read accents correctly.
     write_current(target, "\ufeff" + out.getvalue())
     write_current(store.root / "sheet.json", _dump(wrote))
@@ -309,6 +324,20 @@ def _checks(planned, result, needs):
             f"This is the same ads.csv as on {planned.words_from}, so its words count as"
             " read then. If you exported it again and nothing had changed, add"
             f" --read-on {planned.read_on}."
+        )
+    if planned.asked:
+        some = [ad for ad in result.ads if ad["ad"] in planned.asked]
+        why = [f"{called(ad)} ({planned.asked[ad['ad']]})" for ad in some[:10]]
+        more = f"; and {len(some) - 10} more" if len(some) > 10 else ""
+        say["status"] = (
+            f"Nobody can tell if these ads run now: {'; '.join(why)}{more}. Look in Ads"
+            " Manager, and write Active or Paused under Status in ads.csv."
+        )
+    if planned.status_from:
+        say["status_from"] = (
+            f"This is the same ads.csv as on {planned.status_from}. So the kit knows"
+            " which ads ran then, and not which ones run now. To know that, export"
+            " ads.csv again."
         )
     if planned.new:
         say["edits"] = (
@@ -402,19 +431,31 @@ def _checks(planned, result, needs):
             " looks the same. If the picture itself changed, give the new one its own"
             " row and a Version start date."
         )
-    empty = [
-        ad for ad in result.ads if ad["results"]["empty"] and ad["ad"] in planned.here
-    ]
-    if empty:
-        listed = "; ".join(f"{called(ad)}: {_which(ad)}" for ad in empty[:10])
-        if len(empty) > 10:
-            listed += f"; and {len(empty) - 10} more ads"
+    here = [ad for ad in result.ads if ad["ad"] in planned.here]
+    if found := _gone(here, "clicks"):
         say["empty"] = (
-            f"{many(len(empty), 'ad has', 'ads have')} empty cells ({listed}). Look them"
-            " up in Ads Manager. If the outbound clicks are zero on all of them, add"
+            f"{found[0]} no number for outbound clicks ({found[1]}). Look them up in Ads"
+            " Manager. If the outbound clicks are zero on all of them, add"
             " --zeros-checked."
         )
+    for key in ("spend", "impressions"):
+        if found := _gone(here, key):
+            say[f"no_{key}"] = (
+                f"{found[0]} no number for {key} ({found[1]}). The kit can’t work that"
+                " out. Export these days again, or fill the numbers in from Ads Manager."
+            )
     return say
+
+
+def _gone(ads, key):
+    """How many ads miss one number, and on which days. Nothing if none does."""
+    ads = [ad for ad in ads if key in ad["results"]["gone"]]
+    if not ads:
+        return None
+    listed = "; ".join(f"{called(ad)}: {_which(ad, key)}" for ad in ads[:10])
+    if len(ads) > 10:
+        listed += f"; and {len(ads) - 10} more ads"
+    return many(len(ads), "ad has", "ads have"), listed
 
 
 def called(ad):
@@ -422,9 +463,9 @@ def called(ad):
     return ad["name"] or ad["ad"]
 
 
-def _which(ad):
+def _which(ad, key):
     """The empty days of an ad. Never a part of the list without saying so."""
-    empty, days = ad["results"]["empty"], ad["results"]["days"]
+    empty, days = ad["results"]["gone"][key], ad["results"]["days"]
     if len(empty) == days and days > 1:
         return f"all {days} days"
     more = f" and {len(empty) - 5} more days" if len(empty) > 5 else ""
@@ -446,7 +487,12 @@ def add_ads(
     named=False,
     none=False,
     same=None,
+    looked=False,
 ):
+    """`looked` keeps the days of these files at once if they say nothing new.
+
+    An older file could undo what they confirm otherwise.
+    """
     brand, tax, *_ = load_workspace(Path(workspace))
     store = Store(workspace)
     today = _today(timezone) if timezone else _here(store.load())
@@ -480,7 +526,7 @@ def add_ads(
         edited=planned.edited,
         ready=sum(ad["compare"] for ad in result.ads),
         missing=dict(needs),
-        waiting_spend=format(result.left_out, "f"),
+        **_waiting(**result.left_out),
         needs=[
             dict(ad=called(ad), needs=" ".join(todo(ad, ad["versions"][-1])))
             for ad in result.ads
@@ -488,7 +534,11 @@ def add_ads(
         ][:20],
     )
     if not confirm:
-        report["nothing_new"] = _content(store.load()) == _content(state)
+        before = store.load()
+        report["nothing_new"] = _content(before) == _content(state)
+        if looked and report["nothing_new"] and before.records != state.records:
+            store.commit(planned)
+            _again(workspace, advice)
         notes = _checks(planned, result, needs)
         if "apart" in notes and not named:
             notes["apart"] += (
@@ -525,12 +575,14 @@ def add_ads(
         costs=[
             dict(
                 ad=called(ad),
-                spend=ad["results"]["spend"],
-                results=ad["results"]["outcome"]["count"],
+                **_known(ad["results"]),
                 each=ad["results"]["outcome"]["each"],
             )
             for ad in by_spend
-            if named and ad["results"]["outcome"]["known"]
+            if named
+            and (
+                ad["results"]["outcome"]["known"] or ad["results"]["outcome"]["unknown"]
+            )
         ][:20],
         not_compared=[
             dict(ad=called(ad), why=WHY[ad["mixed"]])
@@ -557,27 +609,51 @@ def add_ads(
     return report
 
 
+def _known(results):
+    """What an ad cost and got, as far as it's known. No number at all isn't 0."""
+    outcome, empty = results["outcome"], len(results["gone"].get("spend", ()))
+    row = dict(spend=results["spend"], blank=empty, unknown=outcome["unknown"])
+    row["results"] = outcome["count"] if outcome["known"] else None
+    found = known(row)
+    there = [key for key in ("spend", "results") if found[key] is not None]
+    return found | {key: row[key] for key in there}
+
+
+def _waiting(spend, blank):
+    """What the ads that wait have cost, or the least it can be."""
+    said = None if blank and not spend else format(spend, "f")
+    days = {"waiting_days_without_spend": blank} if blank else {}
+    return dict(waiting_spend=said) | days
+
+
 def _content(state):
     """What is saved, without the days on which the files were read."""
-    settings = {k: v for k, v in state.settings.items() if k != "read"}
+    files = ("read", "listed", "marks")
+    settings = {k: v for k, v in state.settings.items() if k not in files}
     records = deepcopy(state.records)
+    newest = max((day for r in records.values() for day in r["days"]), default="")
     for record in records.values():
+        # A newer status only matters if the numbers were newer than the old one.
+        record["status_on"] = status_day(record) < newest
+        record["unsure"] = record.get("unsure", False)
+        for name in ("status_by", "said_on"):
+            record.pop(name, None)
         for version in record["versions"]:
             version["last_seen"] = None
+            for name in ("page_on", "said_on", "looks"):
+                version.pop(name, None)
             version["source"].pop("names", None)
+            if not version.get("linked"):  # It says how long a corrected page holds.
+                version["source"].pop("page_on", None)
         for day in record["days"].values():
             day["read_on"] = None
+            day.pop("looks", None)
     return settings, records
 
 
 def _contents(batch):
-    """What each ad says and shows, to notice a change between listing and saving."""
-    return {
-        unit["revision_id"]: hashlib.sha256(
-            json.dumps([unit["copy"], [p["sha256"] for p in unit["parts"]]]).encode()
-        ).hexdigest()[:16]
-        for unit in batch["units"]
-    }
+    """What each ad says and shows, to notice a change between listing and sending."""
+    return {unit["revision_id"]: code_of(unit) for unit in batch["units"]}
 
 
 LABEL_WAYS = [
@@ -690,7 +766,7 @@ def label_ads(
             imported=True,
             fields={key for key, *_ in PAGES if key not in READ} | {"call_to_action"},
         )
-        write_current(store.root / "listed.json", _dump(_contents(batch)))
+
         not_ready = _not_ready(state, brand, tax)
         if not listed["to_label"]:
             return _all_labelled(workspace, len(batch["units"]), not_ready)
@@ -710,20 +786,7 @@ def label_ads(
     check(
         labels and assistant, "To save labels, give --labels and --assistant together."
     )
-    files, now = [read(path) for path in labels], _contents(batch)
-    try:
-        before = read(store.root / "listed.json")
-    except (OSError, ValueError):
-        before = {}
-    names = {name for file in files if isinstance(file, dict) for name in file}
-    changed = sorted(n for n in names & now.keys() if before.get(n) != now[n])
-    stop(
-        [
-            f"{name}: Its words or pictures changed after you listed the ads. Run"
-            " save-labels without --labels, and label it again."
-            for name in changed
-        ]
-    )
+    files = [read(path) for path in labels]
     batch, report = save_labels(
         brand,
         tax,
@@ -1013,8 +1076,7 @@ def own_amount(workspace, key, amount, *, advice=None):
         minimum=now and now["minimum"],
         goal=state.settings.get("goal"),
         currency=state.settings.get("currency"),
-        rule=explain(now)
-        or "There is no status yet, because no result counts or none came.",
+        rule=explain(now) or no_status(ads),
         see_them=_see(store, problem),
     )
 

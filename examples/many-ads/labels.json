@@ -1,5 +1,6 @@
 {
  "ad-001": {
+  "code": "d1654b33",
   "evidence": [
    {
     "id": "words",
@@ -155,6 +156,7 @@
   ]
  },
  "ad-001-v2": {
+  "code": "71cf5971",
   "evidence": [
    {
     "id": "words",
@@ -310,6 +312,7 @@
   ]
  },
  "ad-002": {
+  "code": "9ca27ad7",
   "evidence": [
    {
     "id": "words",
@@ -465,6 +468,7 @@
   ]
  },
  "ad-003": {
+  "code": "61384ce2",
   "evidence": [
    {
     "id": "words",
@@ -628,6 +632,7 @@
   ]
  },
  "ad-004": {
+  "code": "4ebcad1c",
   "evidence": [
    {
     "id": "words",
@@ -787,16 +792,17 @@
   ]
  },
  "ad-005": {
+  "code": "10ac6f78",
   "evidence": [
    {
     "id": "words",
     "source": "headline",
-    "note": "“Eight wheels, eight seats” and “small enough for the teacher to reach your wheel”"
+    "note": "“Eight wheels, eight seats” counts the places"
    },
    {
     "id": "text",
     "source": "primary",
-    "note": "The words above the ad, written by the studio"
+    "note": "“small enough for the teacher to reach your wheel” promises help"
    },
    {
     "id": "look",
@@ -821,14 +827,14 @@
     "value": "teacher_time",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "text"
     ]
    },
    "intended_audience": {
     "value": "first_time_visitors",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "text"
     ]
    },
    "messaging_theme": {
@@ -842,7 +848,7 @@
     "value": "benefit",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "text"
     ]
    },
    "hook_tactic": {
@@ -942,6 +948,7 @@
   ]
  },
  "ad-006": {
+  "code": "d9d83f36",
   "evidence": [
    {
     "id": "words",
@@ -1097,16 +1104,17 @@
   ]
  },
  "ad-007": {
+  "code": "4d695faf",
   "evidence": [
    {
     "id": "words",
     "source": "headline",
-    "note": "“while you learn to pull a handle” speaks to beginners"
+    "note": "“A mug wants stoneware” names a material"
    },
    {
     "id": "text",
     "source": "primary",
-    "note": "The words above the ad, written by the studio"
+    "note": "“while you learn to pull a handle” speaks to beginners"
    },
    {
     "id": "look",
@@ -1138,7 +1146,7 @@
     "value": "first_time_visitors",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "text"
     ]
    },
    "messaging_theme": {
@@ -1152,7 +1160,7 @@
     "value": "benefit",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "text"
     ]
    },
    "hook_tactic": {
@@ -1252,6 +1260,7 @@
   ]
  },
  "ad-008": {
+  "code": "1a9fc8b7",
   "evidence": [
    {
     "id": "words",
@@ -1407,6 +1416,7 @@
   ]
  },
  "ad-009": {
+  "code": "f0c61201",
   "evidence": [
    {
     "id": "words",
@@ -1562,6 +1572,7 @@
   ]
  },
  "ad-010": {
+  "code": "afe77db9",
   "evidence": [
    {
     "id": "words",

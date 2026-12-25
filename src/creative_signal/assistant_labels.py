@@ -4,10 +4,11 @@ The assistant looks at the files itself. First the kit lists them with the words
 the allowed choices. Then it checks the answer and binds it to those exact files.
 """
 
+import json
 import re
 from copy import deepcopy
 from datetime import datetime, timezone
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from pathlib import Path
 
 from .chat_labels import unclear
@@ -15,16 +16,21 @@ from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
 from .intake import now
 from .provider import field_guide
 from .review import check, faults, ts, validate_inventory, verify_unit
-from .vision_audit import ABSTENTIONS, audit_unit
+from .vision_audit import ABSTENTIONS, WRITTEN, audit_unit, unquoted, written
 
-PROMPT_VERSION = "assistant-v1"
+PROMPT_VERSION = "assistant-v2"
 PARTS = ("evidence", "axes", "segments")
 # Enough to fix a repeated mistake everywhere, without pages of the same line.
 SHOWN = 5
 SHAPE = {
     "name of the ad": {
+        "code": "the code listed with this ad",
         "evidence": [
-            {"id": "words", "source": "headline", "note": "The words you go by"},
+            {
+                "id": "words",
+                "source": "headline",
+                "note": "“The exact words you go by”, and what they tell you",
+            },
             {
                 "id": "look",
                 "source": "pixels",
@@ -104,6 +110,13 @@ PROOF = {
 }
 
 
+def code_of(unit):
+    """A short code for the words and pictures of an ad. Labels for others don't fit."""
+    said = [unit["copy"][key] for key in ("headline", "primary", "cta")]
+    said.append([part["sha256"] for part in unit["parts"]])
+    return sha256(json.dumps(said).encode()).hexdigest()[:8]
+
+
 def _by_content(media):
     """A batch knows its files by digest, never by name."""
     found = {}
@@ -158,6 +171,13 @@ def how_sure(brand):
     )
 
 
+EXACT = (
+    "Copy the code of each ad into its labels. The customer question, the audience and"
+    " the reason need the exact words of the ad in their note, in quotation marks, if"
+    " they come from the headline or the text. What the picture shows needs no quote."
+)
+
+
 def _shape(lists):
     """The example answer, with labels that are on this list."""
     shape = deepcopy(SHAPE)
@@ -191,6 +211,7 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
         ads.append(
             dict(
                 ad=name,
+                code=code_of(unit),
                 files=[str(files[p["sha256"]]) for p in unit["parts"]],
                 format=unit["format"],
                 completeness=unit["completeness"],
@@ -221,7 +242,7 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
     steps.append(
         "Look at each ad's files and words. Write its labels to a JSON file in the shape"
         " under write. Give every label a confidence and the evidence that proof asks"
-        f" for. {how_sure(brand)} The customer question matters most, because the groups"
+        f" for. {EXACT} {how_sure(brand)} The customer question matters most, because the groups"
         " and the checks compare ads by it."
         + (
             " In a video, each entry in segments needs start_ms and end_ms. One entry"
@@ -324,6 +345,33 @@ def _held_back(unit, minimum):
     }
 
 
+def _stale(code, unit):
+    """Why these labels aren't about the ad as it is now, or None."""
+    if code and code != code_of(unit):
+        return (
+            "Its words or pictures changed after these labels were made. List it again,"
+            " and label it as it is now."
+        )
+    return None
+
+
+def _bare(unit):
+    """The deciding labels that don't give the exact words, in one sentence each."""
+    rows = {}
+    for name, why in unquoted(unit["vision"], unit["copy"]).items():
+        rows.setdefault(why, []).append(name)
+    none = lambda source: (
+        f" There is no {WRITTEN[source].removeprefix('the ')}."
+        * (not written(source, unit["copy"]))
+    )
+    return [
+        f"{', '.join(names)}: “{quote.strip('“”')}” isn’t in {WRITTEN[source]}."
+        f"{none(source)} Put the exact words from there in quotation marks, as whole"
+        " words and in their order, or name where they are."
+        for (source, quote), names in rows.items()
+    ]
+
+
 def _merge(files, units):
     """One reply per ad. Give unknown names by their place, since they can be private."""
     replies, wrong = {}, []
@@ -361,12 +409,16 @@ def save_labels(
     for name, unit in units.items():
         if name not in replies:
             continue
-        reason = _barrier(unit, found, replace)
+        reply = deepcopy(replies[name])
+        code = reply.pop("code", None) if isinstance(reply, dict) else None
+        reason = _barrier(unit, found, replace) or _stale(code, unit)
         # Three missing fields are three faults with the same sentence.
-        said = [reason] if reason else [*dict.fromkeys(faults(replies[name], schema))]
+        said = [reason] if reason else [*dict.fromkeys(faults(reply, schema))]
+        if not code and not reason:
+            said.append("Add the code that is listed with this ad.")
         if not said:
             unit["vision"] = dict(
-                _complete(replies[name], unit, tax),
+                _complete(reply, unit, tax),
                 taxonomy_version=tax["version"],
                 source="model",
                 model_ref="assistant-" + who,
@@ -379,6 +431,7 @@ def save_labels(
             except ValueError as exc:
                 said = [str(exc)]
             else:
+                said = _bare(unit)
                 kept = _held_back(unit, brand["policy"]["minimum_confidence"])
                 held_back |= {name: kept} if kept else {}
         wrong += [f"{name}: {text}" for text in said[:SHOWN]]

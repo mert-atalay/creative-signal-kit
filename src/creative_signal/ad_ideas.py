@@ -11,10 +11,12 @@ from decimal import Decimal
 from .ad_groups import NO_IDEA, SAME_WORDS, _group_of, _sorted, _versions, naming
 from .ad_groups import same_words, tokens, total
 from .ad_status import of
+from .quotes import differences
 
 THEME, LOOK = "messaging_theme", "visual_format"
 MOST = 5  # More ideas than this are a list, not a choice.
 WORDS = ("headline", "text")
+SHOWN = 3  # So many differences of one ad.
 
 
 def by_look(ads, rule, brand, guide):
@@ -158,9 +160,41 @@ def _near(mine, family):
     return most >= SAME_WORDS and same_words(mine, family["words"])
 
 
+def _instead(text, other):
+    """What an ad says instead of the words that its row shows. A town, or a price."""
+    said = [
+        f"“{theirs}” instead of “{mine}”"
+        if mine and theirs
+        else f"“{theirs}” added"
+        if theirs
+        else f"“{mine}” left out"
+        for mine, theirs in differences(text, other)
+    ]
+    more = f"; and {len(said) - SHOWN} more" if len(said) > SHOWN else ""
+    return "; ".join(said[:SHOWN]) + more
+
+
+def reworded(ads, families):
+    """For each ad in such a row, the words that aren't the same as the ones shown."""
+    said = {version["name"]: version for _, version in _versions(ads)}
+    found = {}
+    for field, sets in families.items():
+        found[field] = {}
+        for text, names in sets:
+            known = {text: ""}
+            for name in names:
+                other = said[name][field] if name in said else text
+                if other not in known:
+                    known[other] = _instead(text, other)
+                if known[other]:
+                    found[field][name] = known[other]
+    return found
+
+
 def repeated(ads, families, rule):
     """What the ads with the same words did together, if two or more of them ran."""
     here = {version["name"]: (ad, version) for ad, version in _versions(ads)}
+    others = reworded(ads, families)
     found = {}
     for field, sets in families.items():
         rows = []
@@ -169,6 +203,12 @@ def repeated(ads, families, rule):
             if len({ad["ad"] for ad, _ in inside}) > 1:
                 row = total(version["sums"] for _, version in inside)
                 mine = [version["name"] for _, version in inside]
-                rows.append(dict(row, text=text, ads=mine, status=of(row, rule)))
+                differ = {}
+                for name in mine:
+                    if name in others[field]:
+                        differ.setdefault(others[field][name], []).append(name)
+                more = dict(differ=[list(pair) for pair in differ.items()])
+                more.update(text=text, ads=mine, status=of(row, rule))
+                rows.append(row | more)
         found[field] = sorted(rows, key=lambda row: -Decimal(row["spend"]))
     return found

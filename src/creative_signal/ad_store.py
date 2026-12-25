@@ -23,13 +23,14 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps
 
-from .ad_days import began
+from .ad_days import back, began
 from .ad_folder import PICTURES, stop
 from .ad_groups import labels, sums
 from .contracts import NOT_SORTED, read
 from .intake import mp4, now
 from .learning import write_current
 from .shapes import same_picture
+from .sheet_cells import MARKED
 from .metrics import COLUMNS, GROUP_FIELDS
 from .problems import listed
 from .review import check, clean, fingerprint
@@ -75,12 +76,14 @@ class Plan(State):
     earlier: str = ""  # The first of such days before this file starts.
     apart: list = field(default_factory=list)  # Ads to ask about: is it one idea?
     words_from: str = ""  # When an ads.csv that was here before was read first.
+    status_from: str = ""  # The same for who runs, if --read-on says something else.
+    asked: dict = field(default_factory=dict)  # Ads nobody can say it for, with why.
     code: str = ""
 
     def key(self, name):
         """Ties a row of the sheet to one ad, without showing Meta's ID."""
         ident = next((i for i, n in self.ids["ads"].items() if n == name), "")
-        return "k-" + hashlib.sha256(ident.encode()).hexdigest()[:10]
+        return MARKED + hashlib.sha256(ident.encode()).hexdigest()[:10]
 
 
 @dataclass
@@ -88,7 +91,7 @@ class Built:
     ads: list
     batch: dict | None
     delivery: str | None
-    left_out: Decimal  # Spend of ads that need something first.
+    left_out: dict  # Spend of ads that need something first, and its empty days.
 
 
 def _dump(value):
@@ -210,6 +213,21 @@ def _new_version(n, today):
     )
 
 
+def _looks(version):
+    """The days on which a file showed this version. Older workspaces have two at most."""
+    ends = {version["first_seen"], version["last_seen"]} if version["last_seen"] else ()
+    return version.get("looks") or sorted(ends)
+
+
+def _began(versions):
+    """The latest day on which each version can have started."""
+    days, after = [], "9999"
+    for version in reversed(versions):
+        after = min(version["changed"] or version["first_seen"], after)
+        days.insert(0, after)
+    return days
+
+
 def _same_words(a, b):
     return _plain(a) == _plain(b)
 
@@ -256,7 +274,11 @@ class _Planner:
         self.sheet = store.sheet()
         self.seen, self.wrong, self.open, self.now = {}, [], [], None
         self.uncounted = []  # Days where Meta gave no number of results.
+        self.read = []  # Each row of the results, as the kit understands it.
         self.again = False  # If this ads.csv was read before.
+        self.status_on, self.day_only = today, False  # When it says who runs.
+        self.corrected_on = today  # When a person filled in to-fix.csv.
+        self.relinked = set()  # The versions whose link that sheet corrects now.
 
     def parts(self, row):
         """The row's pictures. A missing or unreadable one keeps its place."""
@@ -363,12 +385,57 @@ class _Planner:
             known[key] = short
         return known[key]
 
-    def about(self, record, row):
-        for key in ("name", "campaign", "adset"):
-            record[key] = row[key] or record[key]
-        record["created"] = row["created"] or record.get("created", "")
-        if row["running"] is not None:
-            record["running"] = row["running"]
+    def newer(self, record, owner, key, day, have):
+        """If a file may say this. One from before the last file that did undoes nothing.
+
+        `owner` is the ad or one of its versions, and `have` is what it says now. An older
+        file fills what is empty, with its own day. So a file from after that one can
+        still replace it. Older workspaces have no such days. There the last file that
+        had the ad counts.
+        """
+        said = owner.setdefault("said_on", {})
+        if have and day < said.get(key, _last_look(record)):
+            return False
+        said[key] = day
+        return True
+
+    def about(self, record, row, day, person=False):
+        for key in ("name", "campaign", "adset", "created"):
+            have = record.get(key)
+            if not row[key]:
+                continue
+            if person:
+                # The files until that day are from before the person said it.
+                said = record.setdefault("said_on", {})
+                said[key] = max(back(day, -1), said.get(key, _last_look(record)))
+            elif not self.newer(record, record, key, day, have):
+                continue
+            record[key] = row[key]
+        record.setdefault("created", "")
+
+    def status(self, record, rows, day, person=False):
+        """Who runs now, as of one day. An older file never replaces a newer one."""
+        said = {row["running"]: row["status"] for row in rows if row["status"]}
+        was = status_day(record)
+        if not said or was and day < was:
+            return
+        same = day == was and not person
+        if same and record.get("status_by") == "person":
+            return
+        why, (found, *others) = "", said
+        if others:
+            why = f"its rows say {listed([f'“{word}”' for word in said.values()])}"
+        elif found is None:
+            why = f"“{said[None]}” is no status the kit knows"
+        elif same and self.day_only:
+            # Two files of one day. Without a time, nobody knows which came last.
+            if record.get("unsure") or record["running"] not in (None, found):
+                why = f"two files from {day} don’t agree"
+        if why:
+            self.plan.asked[record["ad"]] = why
+        record.update(running=None if why else found, status_on=day)
+        record["unsure"] = bool(why) and found is not None
+        record["status_by"] = "person" if person else ""
 
     def answer(self, row, file):
         """Take a question, market or layout the way a person writes it."""
@@ -401,13 +468,14 @@ class _Planner:
         found["goal"] = row["goal"] if row["goal"] in GOALS else ""
         return {**row, **found}
 
-    def describe(self, version, row, *, fix=False):
+    def describe(self, record, version, row, day, *, fix=False):
         """Take the answers a row gives. What a person fixed by hand stays."""
         for key in ABOUT:
             if not row[key] or (fix and row[key] == version[key]):
                 continue
             no = key == "permission" and row[key] == "restricted"
-            if fix or no or key not in version["fixed"]:
+            may = self.newer(record, version, key, day, version[key])
+            if fix or no or may and key not in version["fixed"]:
                 version[key] = row[key]
             if fix and key not in version["fixed"]:
                 version["fixed"].append(key)
@@ -429,12 +497,101 @@ class _Planner:
     def _match(self, versions, row, parts):
         return next((v for v in versions if self.same(v, row, parts)), None)
 
-    def _take(self, version, row, parts, problems):
+    def _leads(self, version, page, seen_on, beside=False):
+        """Take the page of the ads file. The newest one counts.
+
+        Another page of the same site is no new version. A page that a person corrected
+        holds against every page that files show until that day, whenever they come in,
+        and against the file `beside` the correction. One that shows up later counts,
+        unless a newer file has already been here without it.
+        """
+        version.setdefault("page", "")
+        if not page:
+            return
+        source, on = version["source"], version.get("page_on") or ""
+        # Workspaces from before have no day for the last look at the page itself.
+        looked = source.get("page_on") or max(on, version["last_seen"] or "")
+        if not version["page"]:
+            looked = ""  # No file had one. A look without a link is none.
+        pages, linked = source.setdefault("pages", []), version.get("linked")
+        newest = seen_on >= max(looked, on) and not beside
+        if linked and (seen_on <= on or page in pages):
+            newest = False
+        if not version["page"] or newest:
+            version.update(page=page, page_on=seen_on)
+            version.pop("linked", None)
+            linked = False
+        source["page_on"] = max(looked, seen_on)
+        if page not in pages and (beside or not linked or seen_on <= on):
+            pages.append(page)
+
+    def _find(self, versions, row, parts, seen):
+        """The version that a file from that day shows, and the place of a new one.
+
+        A file fits between the looks right before and right after it. If it shows
+        something else, that ran in between, also if the same words ran at another time.
+        """
+        began = _began(versions)
+        place = sum(day <= seen for day in began)
+        last = versions[-1]
+        if place == len(versions) and seen >= (last["last_seen"] or ""):
+            return self._match([last], row, parts), place
+        now = versions[place - 1] if place else None
+        near = [v for v in versions if seen in _looks(v)] + [now] * bool(now)
+        if not now or max(_looks(now), default="") < seen:
+            near += versions[place : place + 1]
+        found = self._match(near, row, parts)
+        if not found and now and now["changed"] and min(_looks(now), default="") > seen:
+            # Someone typed the day this one started. It says more than an older file.
+            found = self._match(versions[::-1], row, parts)
+        return found, place
+
+    def _look(self, record, version, seen):
+        """Remember that a file showed this version, and what was there after it."""
+        versions = record["versions"]
+        place = versions.index(version)
+        before = next(
+            (v for v in versions[:place] if max(_looks(v), default="") > seen), None
+        )
+        if before:
+            # It ran, then this one did, and then it came back.
+            looks = _looks(before)
+            again = deepcopy(before)
+            again["n"] = max(v["n"] for v in versions) + 1
+            self._seen_on(again, [day for day in looks if day > seen])
+            self._seen_on(before, [day for day in looks if day <= seen])
+            # What a person said or approved was about the first time.
+            again.update(changed=None, vision=None)
+            again["fixed"] = [k for k in again["fixed"] if k in ("page", *ABOUT[1:-1])]
+            if again["permission"] != "restricted":
+                again["permission"] = ""
+                again.get("said_on", {}).pop("permission", None)
+            for said in ("agreed", "settled"):
+                again.pop(said, None)
+            for other in again.get("others", []):
+                other.pop("told", None)
+            versions.insert(place + 1, again)
+        later = versions[place + 1 :]
+        if not later or seen <= min(_began(later)):
+            self._seen_on(version, sorted({*_looks(version), seen}))
+
+    def _seen_on(self, version, looks):
+        version.update(looks=looks, last_seen=looks[-1] if looks else None)
+        version["first_seen"] = looks[0] if looks else version["first_seen"]
+
+    def _correct(self, version, page, day):
+        """A person says where the ad leads."""
+        pages = version["source"].setdefault("pages", [])
+        if not pages and version.get("page"):  # From before the kit kept them.
+            pages.append(version["page"])
+        version.update(page=page, linked=True, page_on=day)
+
+    def _take(self, record, version, row, parts, problems, seen):
         for key in WORDS:
             version[key] = version[key] or row[key]
             version["source"][key] = row[key] or version["source"][key]
-        # Another page of the same site is no new version. The newest one counts.
-        version["page"] = row["page"] or version.get("page", "")
+        beside = (record["ad"], version["n"]) in self.relinked
+        self._leads(version, row["page"], seen, beside)
         for key in ("names", "format"):
             version["source"][key] = row[key] or version["source"].get(key, row[key])
         version["cards"] = version["cards"] or row["cards"]
@@ -448,10 +605,13 @@ class _Planner:
                     for have, problem in zip(version["parts"], problems)
                 ]
             version["source"]["parts"] = [p and p["sha256"] for p in parts]
-        if row["single"]:
-            version.pop("others", None)
-        self._place(version, row["others"])
-        self.describe(version, row)
+        placed = row["single"] or row["others"]
+        told = "others" in version or "others" in version.get("said_on", {})
+        if placed and self.newer(record, version, "others", seen, told):
+            if row["single"]:
+                version.pop("others", None)
+            self._place(version, row["others"])
+        self.describe(record, version, row, seen)
 
     def _place(self, version, others):
         """The pictures of other placements, and if each is the same one reshaped."""
@@ -502,34 +662,31 @@ class _Planner:
             )
             return
         place = 0
+        self.status(record, rows, self.status_on)
         for row in rows:
-            self.about(record, row)
+            self.about(record, row, seen)
             parts, problems = self.parts(row)
             if last and row["names"] == before and self.same(last, row, parts):
                 row = {**row, "changed": ""}  # The same row twice.
                 version = last
             elif len(rows) == 1:
-                stale = versions and seen < versions[-1]["first_seen"]
-                look = versions[::-1] if stale else versions[-1:]
-                version = self._match(look, row, parts)
-                place = len(versions)
+                version = None
+                if versions:
+                    version, place = self._find(versions, row, parts, seen)
                 if self.again and versions and not version:
                     # The file is the same, so the picture beside it is what's new.
-                    seen, stale = self.today, False
-                if stale and not version:  # An older export of words that are gone.
-                    later = (v["first_seen"] > seen for v in versions)
-                    place = list(later).index(True)
+                    seen, place = self.today, len(versions)
             else:
                 version = self._match(versions[place:], row, parts)
                 if not version and row is rows[-1]:
-                    place = len(versions)
+                    place = max(place, sum(day <= seen for day in _began(versions)))
             version = version or self._add(record, place, seen)
             place = versions.index(version) + 1
             sure = _still_shown(version, row, parts)
-            self._take(version, row, parts, problems)
+            self._take(record, version, row, parts, problems, seen)
             last, before = version, row["names"]
-        if sure and (last is versions[-1] or last["last_seen"] is None):
-            last["last_seen"] = max(last["last_seen"] or seen, seen)
+        if sure:
+            self._look(record, last, seen)
 
     def fix(self, row):
         """A row of to-fix.csv corrects the version it names."""
@@ -539,7 +696,8 @@ class _Planner:
             (v for v in record["versions"] if v["n"] == row["version"]), None
         )
         key = row["raw"].get("key")
-        if key and key != self.plan.key(row["ad"]):
+        # Older sheets have another start, because their cells have no marks.
+        if key and key[1:] != self.plan.key(row["ad"])[1:]:
             self.wrong.append(
                 where + "This sheet belongs to another workspace. Delete it, or use its"
                 " own workspace."
@@ -557,14 +715,19 @@ class _Planner:
             row[name] = empty.get(name, "")
         if "link" in same:
             row["host"] = row["page"] = ""
+
         if "status" in same:
-            row["running"] = None
+            row["status"] = ""
         row = self.answer(row, "to-fix.csv")
         self.plan.here.add(row["ad"])
-        self.about(record, row)
+        self.about(record, row, self.corrected_on, person=True)
+        self.status(record, [row], self.today, person=True)
         before = [version[key] for key in WORDS] + [version["parts"]]
-        for name in (*WORDS, "page"):
-            version[name] = row[name] or version.get(name, "")
+        if row["page"]:
+            self._correct(version, row["page"], self.corrected_on)
+            self.relinked.add((record["ad"], version["n"]))
+        for name in WORDS:
+            version[name] = row[name] or version[name]
         parts, problems = self.parts(row)
         have = {p["sha256"] for p in version["parts"] if p}
         holes = [i for i, part in enumerate(version["parts"]) if not part]
@@ -583,7 +746,9 @@ class _Planner:
             )
         if before != [version[key] for key in WORDS] + [version["parts"]]:
             version["vision"] = None  # The labels were for other words or pictures.
-        self.describe(version, row, fix=True)
+            for said in ("agreed", "settled"):  # So was what a person said of them.
+                version.pop(said, None)
+        self.describe(record, version, row, self.corrected_on, fix=True)
 
     def recount(self, result, read_on, none=False):
         """Another result or another counting rule replaces the first. Never mix them."""
@@ -612,7 +777,7 @@ class _Planner:
                 if day["leads"] is not None or before:
                     self.plan.counted = counted_as(before)
                 day.update(leads=None, qualified=None)
-                for mark in ("unknown", "said"):
+                for mark in ("unknown", "said", "looks"):
                     day.pop(mark, None)
 
     def results(self, rows, read_on):
@@ -633,32 +798,55 @@ class _Planner:
             if not record["versions"]:
                 record["versions"].append(_new_version(1, read_on))
             old = record["days"].get(row["day"], {})
+            # Each number has the day of the last file with its column. An older file
+            # still counts for a column that the newer ones don't have.
+            newer = {
+                k for k in COUNTED if k in row and (not old or _said(old, k) <= read_on)
+            }
             day = {k: row.get(k, old.get(k)) for k in (*NUMBERS, "leads", "qualified")}
             if day["clicks"] is None and day["impressions"] is not None:
                 if old.get("clicks") == 0:  # A zero that was proven before stays.
                     day.update(clicks=0, zero=True)
             if day["leads"] is None and old.get("said"):
                 day.update(leads=0, said=True)  # A person looked it up.
-            if "leads" in row and day["leads"] is None:
-                day["unknown"] = True  # Someone asked, and got no number.
-            differs = old and any(
-                day[k] != old[k] for k in day if k not in ("zero", "unknown", "said")
-            )
-            if old and old["read_on"] > read_on:
-                self.plan.older += bool(differs)
+            asked = "leads" in row
+            if day["leads"] is None and (asked or old.get("unknown")):
+                day["unknown"] = (
+                    True  # Someone asked, now or before, and got no number.
+                )
+            self.read.append(day)
+            differs = {
+                k
+                for k in old and day
+                if k not in ("zero", "unknown", "said") and day[k] != old[k]
+            }
+            self.plan.older += bool(differs - newer)
+            if not newer:
                 continue
-            self.plan.replaced += bool(differs)
-            if video := watched(row.get("video"), old.get("video")):
-                day["video"] = video
-            record["days"][row["day"]] = saved = dict(day, read_on=read_on)
-            if saved.get("unknown"):
+            self.plan.replaced += bool(differs & newer)
+            whole = not old or old["read_on"] <= read_on
+            saved = dict(day) if whole else _only(newer, day, old)
+            asked = asked and "leads" in newer
+            video = old.get("video")
+            if "video" in newer:
+                video = watched(row["video"], video)
+            if video:
+                saved["video"] = video
+            looks = {k: read_on if k in newer else _said(old, k) for k in COUNTED}
+            saved["read_on"] = max(looks.values())
+            if looks := {k: on for k, on in looks.items() if on != _said(saved, k)}:
+                saved["looks"] = looks
+            record["days"][row["day"]] = saved
+            if whole:
+                self.read[-1] = saved
+            if saved.get("unknown") and asked:
                 self.uncounted.append(saved)
             if saved["clicks"] is None and saved["impressions"] is not None:
                 self.open.append(saved)
             total, open_ = self.plan.unsure.get(record["ad"], (0, False))
             self.plan.unsure[record["ad"]] = (
                 total + (saved["leads"] or 0),
-                open_ or bool(saved.get("unknown")),
+                open_ or bool(saved.get("unknown") and asked),
             )
         for record in self.plan.records.values():
             record["days"] = dict(sorted(record["days"].items()))
@@ -680,6 +868,30 @@ class _Planner:
                     f"{record['ad']}: Put its versions oldest first, and give each a"
                     " later start date than the one before it."
                 )
+
+
+COUNTED = (*NUMBERS, "leads", "qualified", "video")
+
+
+def _said(day, key):
+    """From which day a number is. Empty if no file had it yet."""
+    if key in day.get("looks", {}):
+        return day["looks"][key]
+    none = key not in NUMBERS and day.get(key) is None
+    return (
+        "" if none and not (key == "leads" and day.get("unknown")) else day["read_on"]
+    )
+
+
+def _only(newer, day, old):
+    """An older file for a day. Only what no newer file had is from it."""
+    saved = {k: v for k, v in old.items() if k not in ("looks", "video")}
+    if "leads" in newer:
+        for mark in ("unknown", "said"):
+            saved.pop(mark, None)
+            if mark in day:
+                saved[mark] = day[mark]
+    return saved | {k: day[k] for k in newer if k != "video"}
 
 
 def watched(new, old):
@@ -757,13 +969,27 @@ def plan(
         good = False
     check(good, "The day in --read-on should look like 2026-10-31.")
     check(not read_on or read_on <= today, "The day in --read-on is later than today.")
+    work.corrected_on = read_on or today
     # A file that was here before is as old as it was then, however often it's used.
     known, seen = settings.setdefault("read", {}), {}
+    marks = settings.pop("marks", {})
     for name in ("ads", "results"):
         digest = folder.digests.get(name)
         seen[name] = read_on or each.get(name) or known.get(digest, today)
+        if name in each and marks.get(digest) == folder.marks.get(name, ""):
+            # Nobody touched it since it came in, so load-ads knows no newer day.
+            seen[name] = min(seen[name], known[digest])
         if name == "ads" and digest in known and not read_on and not each:
             work.again = True
+        if name == "ads" and digest:
+            # --read-on is about the numbers too. The same file knows no newer status.
+            first = settings.setdefault("listed", {})
+            if digest not in first or each:
+                first[digest] = seen[name] if each else known.get(digest, seen[name])
+            work.status_on = min(first[digest], seen[name])
+            work.day_only = bool(read_on)
+            if work.status_on < seen[name]:
+                planned.status_from = work.status_on
         if digest:
             known[digest] = seen[name]
     planned.read_on = seen["results"]
@@ -818,10 +1044,12 @@ def plan(
         f"A workspace holds up to {LIMIT} ad versions. Split these ads over more"
         " workspaces.",
     )
-    planned.totals = _file_totals(folder.results, folder.leads)
     text = _dump([planned.ids, planned.settings, planned.records])
     # The code stands for what the person looked at. Their two answers come after it.
     planned.code = hashlib.sha256(text.encode()).hexdigest()[:16]
+    settings["marks"] = marks | {
+        digest: folder.marks[name] for name, digest in folder.digests.items()
+    }
     for name in planned.here if permission else ():
         for version in planned.records[name]["versions"]:
             version["permission"] = version["permission"] or "documented"
@@ -831,47 +1059,75 @@ def plan(
         day.update(leads=0, said=True)
         day.pop("unknown")
         planned.unsure = {}
+    days = [row["day"] for row in folder.results]
+    planned.totals = _file_totals(days, work.read, folder.leads)
     planned.apart = _same_idea(planned.records, same)
     return planned
 
 
-def _file_totals(rows, leads=False):
+SUMMED = dict(clicks="outbound_clicks", leads="results")
+
+
+def _file_totals(days, rows, leads=False):
+    """What the file adds up to, with the zeros a person confirmed.
+
+    A sum of nothing but empty cells is unknown, not 0. So is one of zeros next to empty
+    cells, because those can hide some. That holds for every column.
+    """
     if not rows:
         return {}
+    keys, found, empty = (*NUMBERS, *(["leads"] if leads else [])), {}, {}
+    for key in keys:
+        there = [Decimal(row[key]) for row in rows if row[key] is not None]
+        whole, name = sum(there), SUMMED.get(key, key)
+        empty[name] = len(rows) - len(there)
+        if empty[name] and not whole:
+            found[name] = None
+        else:
+            found[name] = format(whole, "f") if key == "spend" else int(whole)
     return dict(
-        first_day=min(r["day"] for r in rows),
-        last_day=max(r["day"] for r in rows),
+        first_day=min(days),
+        last_day=max(days),
         rows=len(rows),
-        spend=format(sum(Decimal(r["spend"] or 0) for r in rows), "f"),
-        impressions=sum(r["impressions"] or 0 for r in rows),
-        outbound_clicks=sum(r["clicks"] or 0 for r in rows),
-        empty_cells=sum(r[k] is None for r in rows for k in NUMBERS),
-        **({"results": sum(r["leads"] or 0 for r in rows)} if leads else {}),
+        **found,
+        empty_cells=sum(empty.values()),
+        **{f"unknown_{name}": count for name, count in empty.items() if count},
     )
 
 
 # Building what the kit's other pages read
 
 
+def could_run(versions, day):
+    """The versions that may have run that day: one if it's sure, more around a change.
+
+    None of them stands for a day before the first one the kit knows.
+    """
+    if versions[0]["changed"] and day <= versions[0]["changed"]:
+        return []
+    found = [versions[0]]
+    for before, after in zip(versions, versions[1:]):
+        # Without a date, it changed on one of the days between two looks at it.
+        first, last = after["changed"], after["changed"]
+        if not last:
+            first = before["last_seen"] or before["changed"] or ""
+            last = after["first_seen"]
+            if first > last:
+                # Before 1.6.1, an older file could end up behind a newer one. Then
+                # nobody knows which one ran, until a file shows this one again.
+                now = after["last_seen"] or ""
+                first, last = last, now if now > first else "9999"
+        if day < first:
+            break
+        sure = day > last and (len(found) == 1 or not after["changed"])
+        found = [after] if sure else [*found, after]
+    return found
+
+
 def owner(versions, day):
     """Which version ran that day. None for the day of a change, or if nobody knows."""
-    current = versions[0]
-    if current["changed"] and day <= current["changed"]:
-        return None
-    for before, after in zip(versions, versions[1:]):
-        if after["changed"]:
-            if day == after["changed"]:
-                return None
-            if day < after["changed"]:
-                return current
-        else:
-            seen = before["last_seen"] or ""
-            if day < seen:
-                return current
-            if day <= after["first_seen"]:
-                return None
-        current = after
-    return current
+    found = could_run(versions, day)
+    return found[0] if len(found) == 1 else None
 
 
 # Meta gives one total for these, and nobody can tell what people saw.
@@ -940,11 +1196,15 @@ def _same_idea(records, answer):
     elif first != "no":
         for said in answer:
             key = " ".join(said.split()).casefold()
-            match = [
-                name
-                for name, record in records.items()
-                if key in (name, record["name"].casefold(), called[name].casefold())
-            ]
+            match = (
+                [key]
+                if key in records
+                else [
+                    name
+                    for name, record in records.items()
+                    if key in (record["name"].casefold(), called[name].casefold())
+                ]
+            )
             check(match, f"There is no ad called {said}.")
             check(
                 len(match) == 1,
@@ -1056,6 +1316,12 @@ def revision(record, version):
     return record["ad"] + (f"-v{version['n']}" if version["n"] > 1 else "")
 
 
+def _ms(version):
+    """How long the video is. Nothing for a picture, or a video that isn't here."""
+    film = version["parts"] and _format(version) == "video" and version["parts"][0]
+    return film["duration_ms"] if film else None
+
+
 def _unit(record, version, brand, status, last):
     market = version["market"]
     return dict(
@@ -1104,6 +1370,20 @@ def _unit(record, version, brand, status, last):
     )
 
 
+def _last_look(record):
+    """The last day of a file with this ad's words, or nothing if there was none."""
+    return max(
+        (version["last_seen"] or "" for version in record["versions"]), default=""
+    )
+
+
+def status_day(record):
+    """The day the kit learned if an ad runs. 1.6.0 didn't save it."""
+    if "status_on" in record:
+        return record["status_on"]
+    return _last_look(record) if record["running"] is not None else ""
+
+
 def _status(record, version, days, today, brand):
     if not days:
         return "draft"
@@ -1130,7 +1410,7 @@ def _outcome(days):
 
 def built(state, brand, today, *, taxonomy=None):
     """Everything the gallery, the labels and the board need, from the saved ads."""
-    ads, units, rows, left_out = [], [], [], Decimal(0)
+    ads, units, rows, left_out = [], [], [], dict(spend=Decimal(0), blank=0)
     records = filled(state.records, brand)
     earliest = first_loaded(records)
     cutoff = max(
@@ -1147,7 +1427,11 @@ def built(state, brand, today, *, taxonomy=None):
                 version["vision"] = None  # Labels from an earlier list of choices.
         days = record["days"]
         empty = [d for d, v in days.items() if any(v[k] is None for k in NUMBERS)]
-        owned = {day: owner(record["versions"], day) for day in days}
+        gone = {k: [d for d, v in days.items() if v[k] is None] for k in NUMBERS}
+        could = {day: could_run(record["versions"], day) for day in days}
+        owned = {
+            day: some[0] if len(some) == 1 else None for day, some in could.items()
+        }
         versions = []
         for version in record["versions"]:
             mine = [day for day, who in owned.items() if who is version]
@@ -1169,6 +1453,13 @@ def built(state, brand, today, *, taxonomy=None):
                     mixed=mixed,
                     ready=ready,
                     on=mine,
+                    # The days when this one or another one ran.
+                    maybe=[
+                        day
+                        for day, some in could.items()
+                        if some[1:] and any(one is version for one in some)
+                    ],
+                    ms=_ms(version),
                     days=len(mine),
                     sums=sums(days[day] for day in mine),
                     labels=unit
@@ -1221,21 +1512,18 @@ def built(state, brand, today, *, taxonomy=None):
             latest["goal"] in GOALS if latest["mixed"] else latest["ready"]
         )
         if lacking:
-            left_out += _spend(days.values())
-        film = (
-            latest["parts"][0]
-            if latest["format"] == "video" and latest["parts"]
-            else None
-        )
+            left_out["spend"] += _spend(days.values())
+            left_out["blank"] += sum(day["spend"] is None for day in days.values())
         ads.append(
             dict(
                 ad=record["ad"],
                 name=record["name"],
                 campaign=record["campaign"],
                 running=record["running"],
+                status_on=status_day(record),
                 kind=latest["format"],
                 goal=latest["goal"] if latest["goal"] in GOALS else "",
-                ms=film and film["duration_ms"],
+                ms=latest["ms"],
                 daily=days,
                 began=began(
                     days, record.get("since") or earliest, record.get("created", "")
@@ -1252,6 +1540,7 @@ def built(state, brand, today, *, taxonomy=None):
                     days=len(days),
                     spend=format(_spend(days.values()), "f"),
                     empty=empty,
+                    gone={k: some for k, some in gone.items() if some},
                     outcome=_outcome(days.values()),
                     unassigned=sum(who is None for who in owned.values()),
                     changing=sum(

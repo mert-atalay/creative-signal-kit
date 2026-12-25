@@ -95,11 +95,14 @@ A decision row for this observation would have `revision_id` set to `spotlight`,
 | --- | --- |
 | `coverage` | Substantive predictions divided by answerable cases. |
 | `accuracy` | Matching labels divided by substantive answers on answerable cases. |
+| `usable`, `usable_coverage` | Answers the kit would really use, which means sure enough and with the evidence it asks for, divided by answerable cases. The `coverage` gate uses this one. |
+| `usable_accuracy` | Matching labels among the usable answers. It stays empty if there are none. |
 | `solved` | Matching labels divided by all answerable cases, including missed ones. |
-| `supported_accuracy` | Matching answers with accepted evidence divided by substantive answers. Pending while any matching answer lacks review. |
+| `supported_accuracy` | Matching answers with accepted evidence divided by usable answers. Pending while any matching answer lacks review. |
 | `abstention`, `justified_abstention` | Explicit `unclear` predictions on unknown cases, then the fraction of all unknown cases with a verified abstention. |
 | `correct_skip` | Correct `inapplicable` decisions divided by all inapplicable cases. |
 | `stability`, `disagreement` | All three valid decisions agree or diverge, respectively, divided by all reference locations. Incomplete triples receive neither credit. |
+| `usable_stability` | All three decisions agree and the kit would use each of them. The same answer can be sure enough in one run and not in the next. |
 | `confusion` | Reference label first, then predicted label and count. Missing and malformed predictions have separate columns. |
 
 Rates are fractions. A zero denominator yields null. Each gate compares the point estimate in **every** run with the configured minimum, except stability and the family minimum which apply to the whole field and format. A miss gives `below`. An unevaluable rate or too few independent families leaves that check `pending`. Missing results earn no credit. Repeated runs and video segments never add families.

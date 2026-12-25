@@ -29,6 +29,7 @@ from .contracts import (
 from .learning import write_current
 from .meta_ads import ADS, MAX_DAYS, RULE, Reader, Refused, fetch, kinds, period
 from .review import check, policy
+from .sheet_cells import known, mark
 
 ROUTES = ("mcp", "api", "files")
 WEEK = 7
@@ -125,7 +126,16 @@ class _Folder:
         if path.exists() and _digest(path) != wrote.get(name):
             self.set_aside(path, today)
         out = io.StringIO(newline="")
-        csv.writer(out, lineterminator="\n").writerows([head, *rows])
+        cells = [[mark(c) if isinstance(c, str) else c for c in row] for row in rows]
+        csv.writer(out, lineterminator="\n").writerows([head, *cells])
+        # Written first, so that no file with marks is ever read without knowing it.
+        ours = [
+            known(row[0], title, cell)
+            for row, old in zip(cells, rows)
+            for title, cell, text in zip(head, row, old)
+            if cell != text
+        ]
+        self.remember(marked={**self.source.get("marked", {}), name: ours})
         write_current(path, out.getvalue())
         self.remember(wrote={**wrote, name: _digest(path)})
 
@@ -612,7 +622,17 @@ def _starter(workspace, folder, ads):
 
 
 def _money(results):
-    return f"{results['currency']} {float(results['spend']):,.2f}"
+    if results["spend"] is None:
+        return "spend unknown"
+    least = "at least " * bool(results.get("unknown_spend"))
+    return f"{least}{results['currency']} {float(results['spend']):,.2f} spent"
+
+
+def _count(results, key, name):
+    if results[key] is None:
+        return f"{name} unknown"
+    least = "at least " * bool(results.get(f"unknown_{key}"))
+    return f"{least}{results[key]:,} {name}"
 
 
 def _names(names, most=10):
@@ -644,12 +664,12 @@ def _look(workspace, folder, report, here, strange, given=()):
     if results:
         say += (
             f" with results from {results['first_day']} to {results['last_day']}"
-            f" ({results['timezone']} time): {_money(results)} spent,"
-            f" {results['impressions']:,} impressions and"
-            f" {results['outbound_clicks']:,} outbound clicks"
+            f" ({results['timezone']} time): {_money(results)},"
+            f" {_count(results, 'impressions', 'impressions')} and"
+            f" {_count(results, 'outbound_clicks', 'outbound clicks')}"
         )
         if "results" in results:
-            say += f", with {results['results']:,} {results['result']}"
+            say += f", with {_count(results, 'results', results['result'])}"
         first, last = source.get("asked") or ("", "9999")
         if source["route"] == "mcp" and (
             results["first_day"] < first or results["last_day"] > last
@@ -711,7 +731,19 @@ def _look(workspace, folder, report, here, strange, given=()):
             notes["earlier"] += f" To load those days again, run {again}."
     if "counted" in notes:  # That already says why the saved days change.
         notes.pop("replaced", None)
-    for key in ("counted", "earlier", "rising", "found", "replaced", "older", "alike"):
+    for key in ("no_spend", "no_impressions", "status"):
+        if key in notes:
+            ask.append(notes[key])
+    for key in (
+        "status_from",
+        "counted",
+        "earlier",
+        "rising",
+        "found",
+        "replaced",
+        "older",
+        "alike",
+    ):
         if key in notes:
             check_too.append(notes[key])
     if source["route"] == "mcp":
@@ -836,6 +868,8 @@ def _done(workspace, report):
         then.append(
             f"Tell them what one of the {report['counted']} cost for the ads at the top"
             " of costs. each is empty if there were none, or if a day has no number."
+            " Never say 0 for an empty spend or empty results. With days_without_spend"
+            " or days_without_results, it is at least that much."
         )
         if report["quick"]:
             then.append("These days are too few to call any ad better or worse.")
@@ -963,7 +997,9 @@ def load_ads(
         folder.remember(home=home or folder.source.get("account"))
         return dict(_done(workspace, report), route=route)
     if workspace.exists():
-        report = add_ads(workspace, folder.path, named=True, **options)
+        report = add_ads(
+            workspace, folder.path, named=True, looked=True, advice=advice, **options
+        )
         if report["nothing_new"]:
             folder.use(route)
             return dict(

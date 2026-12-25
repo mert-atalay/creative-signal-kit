@@ -97,13 +97,17 @@ class Money(Ask):
         self.assertTrue(said.startswith("Your only running ad costs at least"), said)
         self.assertEqual(self.ask("more", one)["say"], "No running ad works well yet.")
 
-    def test_files_without_a_status_say_nothing_about_running(self):
+    def test_files_without_a_status_name_no_ad_to_stop(self):
+        """Nobody can stop an ad that may not run. Its cost so far stays visible."""
         ads = [dict(one, running=None) for one in ADS]
         found = self.ask("stop", ads)
-        self.assertEqual(self.names(found["ads"]), ["ad-002", "ad-003"])
-        self.assertIn("2 of 5 ads cost at least", found["say"])
+        self.assertEqual(found["ads"], [])
+        self.assertEqual(self.names(found["ask_if_running"]), ["ad-002", "ad-003"])
+        self.assertIn("don’t say which ads are running", found["say"])
         self.assertIn("don’t say which ads are running", " ".join(found["notes"]))
-        self.assertNotIn("running", self.ask("more", ads)["say"])
+        found = self.ask("more", ads)
+        self.assertEqual((found["ads"], found["early_signs"]), ([], []))
+        self.assertNotIn("running ad", found["say"])
         titles = [row["title"] for row in self.ask("changed", ads)["lists"]]
         self.assertNotIn("Stopped", titles)
 
@@ -240,11 +244,13 @@ class Choice(Ask):
         for name, wanted in (
             ("Mug-v2", "ad-001"),
             ("mug", "ad-002"),
-            ("ad-002-v3", "ad-002"),
+            ("ad-002-v1", "ad-002"),
             ("Vase 120000000000001", "ad-003"),
             ("Vase …", "ad-003"),
         ):
             self.assertEqual(self.ask("ad", ads, ad=name)["ad"]["ad"], wanted)
+        with self.assertRaisesRegex(ValueError, "There is no ad-002-v3"):
+            self.ask("ad", ads, ad="ad-002-v3")
 
     def test_ads_without_results_can_still_be_compared(self):
         ads = [ad(1, [], look=0b1, name="Pot"), ad(2, [], look=0b1, name="Mug")]
@@ -456,6 +462,20 @@ class Words(Ask):
         )
         self.assertEqual(found["same_picture"][0]["share_of_spend"], "67%")
         self.assertEqual(found["same_headline"][0]["words"], "A mug")
+        self.assertEqual(found["same_headline"][0]["differ"], [])
+        for one, words in zip(ads, ("Save $20 today", "Save 20% today", "A bowl")):
+            one["versions"][0].update(headline=words)
+        (row,) = self.ask("alike", ads)["same_headline"]
+        self.assertEqual(row["words"], "Save $20 today")
+        self.assertEqual(
+            row["differ"],
+            [
+                dict(
+                    words="“20%” instead of “$20”",
+                    ads=[dict(ad="ad-002", name="Two")],
+                )
+            ],
+        )
         self.assertIn("3 ads have 2 different pictures.", found["say"])
         ads.append(running(4, "20.00", 1, name="Four"))
         found = self.ask("alike", ads)
@@ -489,7 +509,7 @@ class OneAd(Ask):
             found["say"],
         )
         # Its name and the name of a version lead to the same ad.
-        for name in ("number 1", "ad-001-v2"):
+        for name in ("number 1", "ad-001-v1"):
             self.assertEqual(self.ask("ad", ads, ad=name)["ad"]["ad"], "ad-001")
         self.assertIn("No step", self.ask("ad", ads, ad="ad-002")["say"])
 

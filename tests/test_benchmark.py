@@ -52,6 +52,37 @@ class BenchmarkTests(TestCase):
         self.assertEqual(b["runs"][0]["abstention"], 1)
         self.assertIsNone(b["runs"][0]["justified_abstention"])
 
+    def test_answers_the_kit_would_not_use_do_not_meet_coverage(self):
+        """Raw labels can be there and still be too unsure for every page of the kit."""
+        gates = "criteria.json"
+        criteria = read(self.folder / gates)
+        criteria["gates"]["coverage"] = 0.5
+        self.save(gates, criteria)
+        for n in (1, 2, 3):
+            data = read(self.folder / f"toy-a-{n}.json")
+            for unit in data["units"][:2]:
+                unit["vision"]["axes"]["angle"]["confidence"] = 0.1
+            self.save(f"toy-a-{n}.json", data)
+        report = self.score()["methods"]["toy-a"]["fields"]["axes.angle"]["static"]
+        for run in report["runs"]:
+            self.assertEqual((run["coverage"], run["usable_coverage"]), (1, 0))
+            self.assertEqual((run["answerable"], run["usable"]), (2, 0))
+            self.assertIsNone(run["usable_accuracy"])
+            self.assertIsNone(run["supported_accuracy"])
+        self.assertEqual(report["gates"]["coverage"], "below")
+
+    def test_the_same_answer_can_be_usable_only_sometimes(self):
+        data = read(self.folder / "toy-a-2.json")
+        for unit in data["units"][:2]:
+            unit["vision"]["axes"]["angle"]["confidence"] = 0.1
+        before = self.score()["methods"]["toy-a"]["fields"]["axes.angle"]["static"]
+        self.save("toy-a-2.json", data)
+        report = self.score()["methods"]["toy-a"]["fields"]["axes.angle"]["static"]
+        self.assertEqual(report["stability"], before["stability"])
+        self.assertEqual(before["usable_stability"], before["stability"])
+        self.assertLess(report["usable_stability"], report["stability"])
+        self.assertEqual([r["usable"] for r in report["runs"]], [2, 0, 2])
+
     def test_missing_malformed_and_failed_trials(self):
         (self.folder / "toy-a-1.json").unlink()
         (self.folder / "toy-a-2.json").write_text("{broken")

@@ -272,6 +272,7 @@ def board(
     advice=None,
     result=None,
     quick=None,
+    early=False,
     editor=False,
     loaded=None,
 ):
@@ -286,7 +287,7 @@ def board(
         value["result"] = result
         if preferences and preferences["sort"] == "ctr":
             # They chose what to count, so that comes first. Not after a week only.
-            preferences = {**preferences, "sort": "spend" if quick else "cpl"}
+            preferences = {**preferences, "sort": "spend" if quick or early else "cpl"}
     if quick is not None:  # How many days there are, or 0 if that's over a week.
         value["quick"] = quick
     from .design import editor_config, editor_template, shown_labels

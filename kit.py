@@ -3,7 +3,7 @@
 import argparse, json, os
 from pathlib import Path
 from src.creative_signal import __version__
-from src.creative_signal.ad_questions import KINDS, QUESTIONS
+from src.creative_signal.ad_questions import KINDS, QUESTIONS, RUNNING
 from src.creative_signal.contracts import ROOT, read, schemas, export
 from src.creative_signal.review import review, policy, validate, fingerprint, check
 from src.creative_signal.intake import prepare, bound_media, now, save
@@ -344,6 +344,9 @@ def parser():
     a.add_argument("--to", dest="last", metavar="DATE")
     a.add_argument("--campaign", metavar="NAME")
     a.add_argument("--kind", choices=KINDS)
+    a.add_argument(
+        "--running", choices=RUNNING, help="yes for the ads that run now, no for others"
+    )
     a.add_argument("--ad", metavar="NAME", help="For the question ad, such as ad-001")
     a = actions.add_parser(
         "save-topics",
@@ -648,6 +651,7 @@ def _load_ads(args):
 
     check(args.workspace, "Use --workspace FOLDER before load-ads.")
     advice = None
+    ws.own_name(args.workspace)
     if args.workspace.exists():
         brand, tax, cfg, brief, _ = ws.load_workspace(args.workspace)
 
@@ -1014,7 +1018,7 @@ def execute(args):
         from src.creative_signal.ad_questions import ask
 
         check(cfg, "Use --workspace FOLDER before ask-ads.")
-        chosen = ("days", "first", "last", "campaign", "kind", "ad")
+        chosen = ("days", "first", "last", "campaign", "kind", "running", "ad")
         given = {key: getattr(args, key) for key in chosen}
         return ask(args.workspace, args.question, **given)
     if cmd == "next-briefs":

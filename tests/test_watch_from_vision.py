@@ -22,6 +22,9 @@ def mock_tag():
     observation = read(ROOT / "examples/board/batch.json")["units"][0]["vision"]
     for e in observation["evidence"]:
         e["note"] = "Private evidence note"
+        if e["source"] in ("headline", "primary"):  # They need the exact words.
+            words = {"headline": "Private headline", "primary": "Private post"}
+            e["note"] += f": “{words[e['source']]}”"
     observation["axes"]["hook_tactic"]["confidence"] = 0.2
 
     def named(tags):

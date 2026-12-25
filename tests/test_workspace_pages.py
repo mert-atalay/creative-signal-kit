@@ -18,6 +18,7 @@ from PIL import Image
 import ads_folder
 import kit
 from src.creative_signal import campaign, ledger
+from src.creative_signal.assistant_labels import code_of
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.onboard import onboard
 from src.creative_signal.pages import workspace_pages
@@ -349,9 +350,11 @@ class WorkspacePages(Case):
 
     def label(self, batch, *names):
         """What an assistant saves for these ads, and the reply it gets."""
+        units = {u["revision_id"]: u for u in read(batch)["units"]}
         nothing = {"evidence": [], "axes": {}, "segments": [{"tags": {}}]}
+        labels = {n: dict(nothing, code=code_of(units[n])) for n in names}
         saved, answer = self.tmp / "labelled.json", self.tmp / "labels.json"
-        answer.write_text(json.dumps(dict.fromkeys(names, nothing)), encoding="utf8")
+        answer.write_text(json.dumps(labels), encoding="utf8")
         return self.call(
             *("save-labels", batch, "--media", *ART, "--labels", answer),
             *("--assistant", "claude", "--output", saved),

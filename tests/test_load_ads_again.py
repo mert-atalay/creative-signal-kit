@@ -148,6 +148,13 @@ class Days(Again):
         self.meta.extra = 40
         self.assertIn("USD 40.00", self.words(self.on("2026-10-10", save=False)))
 
+    def test_no_gap_is_claimed_when_an_ad_has_no_spend(self):
+        """Its missing amount is part of the gap, and nobody knows how much."""
+        self.meta.extra, self.meta.unpriced = 40, set(self.meta.ads)
+        said = self.words(self.on("2026-10-10", save=False))
+        self.assertIn("spend unknown", said)
+        self.assertNotIn("higher", said)
+
 
 class OddReplies(Again):
     def test_one_unusual_ad_does_not_stop_the_others(self):

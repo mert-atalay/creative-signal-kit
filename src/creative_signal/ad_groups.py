@@ -5,7 +5,7 @@ the evidence checks count. A total never calls an ad or a group a winner.
 """
 
 import re
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
@@ -72,6 +72,7 @@ SAME_WORDS, FEW = 0.8, 6
 WHY = {
     "low_confidence": "The labeller wasn’t sure enough.",
     "missing_evidence": "Nothing in the ad was named as proof.",
+    "needs_quote": "It doesn’t give the exact words from the ad.",
     "needs_headline": "This has to come from the headline.",
     "needs_visual": "This has to come from the picture.",
     "needs_opening": "This has to come from the start of the ad.",
@@ -164,17 +165,21 @@ def labels(unit, minimum, agreed=None, settled=None):
 def sums(days):
     """What some days add up to, in a form that adds up again without mistakes."""
     row = dict(
-        days=0, spend=Decimal(0), seen=0, clicks=0, known=0, paid=Decimal(0), unknown=0
+        days=0, spend=Decimal(0), seen=0, drawn=0, known=0, paid=Decimal(0), unknown=0
     )
-    row.update(count=0, impressions=0, bare=0)
+    row.update(count=0, impressions=0, clicks=0, bare=0, blank=0, unseen=0, unclicked=0)
     for day in days:
         spend = Decimal(day["spend"] or 0)
         row["days"] += 1
         row["spend"] += spend
+        row["blank"] += day["spend"] is None
         row["impressions"] += day["impressions"] or 0
+        row["unseen"] += day["impressions"] is None
+        row["clicks"] += day["clicks"] or 0
+        row["unclicked"] += day["clicks"] is None
         if day["impressions"] is not None and day["clicks"] is not None:
-            row["seen"] += day["impressions"]
-            row["clicks"] += day["clicks"]
+            row["seen"] += day["impressions"]  # The click rate needs both.
+            row["drawn"] += day["clicks"]
         row["unknown"] += bool(day.get("unknown"))
         if day["leads"] is not None:
             row["known"] += 1
@@ -182,6 +187,71 @@ def sums(days):
             row["paid"] += spend
             row["bare"] += day["spend"] is None
     return row
+
+
+def least(value, gone, say=lambda value: value):
+    """A number as far as it's known: all of it, at least a part, or None.
+
+    `gone` is how many days have no number. They can hide some, so it's never just 0.
+    """
+    if not gone or value is None:
+        return None if value is None else say(value)
+    return f"at least {say(value)}" if Decimal(value) else None
+
+
+def known(row, money=lambda value: value):
+    """The spend and the results of a row for an answer, and what is missing in them."""
+    gone = dict(days_without_spend=row["blank"], days_without_results=row["unknown"])
+    return dict(
+        spend=least(row["spend"], row["blank"], money),
+        results=least(row["results"], row["unknown"]),
+        **{key: days for key, days in gone.items() if days},
+    )
+
+
+def share_said(part, blank):
+    """A share for an answer. It says if it's only a share of the spend that is known."""
+    if part is None or not blank:
+        return dict(share_of_spend=percent(part))
+    return dict(share_of_spend=None, share_of_known_spend=percent(part))
+
+
+def percent(value, places=0):
+    """A part of 1 in percent. A half goes up, as it does on the page."""
+    if value and not places and value < 0.01:
+        return "under 1%"  # A little isn't nothing.
+    if value is None:
+        return None
+    said = Decimal(value * 100).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+    return f"{said}%"
+
+
+def spent(ads):
+    """All that the ads spent, for `share`.
+
+    Also on days that belong to no version and on earlier versions. So a share fits the
+    total that people see, and the page, an answer and the briefs say the same one.
+    """
+    return [sums(ad["daily"].values()) for ad in ads]
+
+
+def share(some, everything):
+    """Which part of the spend some rows have, or None if nobody can tell.
+
+    A day without a number for spend leaves the part of its ad open. That's never 0%.
+    If only other ads miss a number, this is the part of the spend that is known.
+    """
+    some, everything = list(some), list(everything)
+    whole = sum(Decimal(row["spend"]) for row in everything)
+    if not whole or any(row["blank"] for row in some):
+        return None
+    return float(sum(Decimal(row["spend"]) for row in some) / whole)
+
+
+def open_days(days):
+    """The days that are in no group, with their spend as far as it's known."""
+    row = sums(days)
+    return dict(days=row["days"], spend=format(row["spend"], ".2f"), blank=row["blank"])
 
 
 def total(rows):
@@ -195,10 +265,15 @@ def total(rows):
     return dict(
         days=add("days"),
         spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
+        blank=add("blank"),  # So many days without a number for spend.
         impressions=add("impressions"),
+        unseen=add("unseen"),  # The same for impressions, and for clicks.
         clicks=add("clicks"),
-        ctr=add("clicks") / add("seen") if add("seen") else None,
+        unclicked=add("unclicked"),
+        ctr=add("drawn") / add("seen") if add("seen") else None,
         known=add("known"),
+        # The most days with results that one of these ads has.
+        longest=max((row["known"] for row in rows), default=0),
         results=add("count") if add("known") else None,
         unknown=add("unknown"),
         # Spend on days without a number of results isn't what a result cost.
@@ -292,6 +367,45 @@ def together(ads, axis, value, brand, guide):
     return found
 
 
+def whole(ad):
+    """Every version of an ad, also if only some of its days were chosen."""
+    return ad.get("whole", ad["versions"])
+
+
+def candidates(ad):
+    """For each day, the versions that may have run. Only one of them is sure."""
+    found = {key: [] for key in ad["daily"]}
+    for version in whole(ad):
+        for key in (*version["on"], *version.get("maybe", ())):
+            if key in found:
+                found[key].append(version)
+    return found
+
+
+def _open(axis, ads):
+    """The days around a change, when nobody knows which version ran.
+
+    If all versions that may have run lead to the same page, or are all images, the day
+    still counts there. The others belong to no group, so their spend is named.
+    """
+    rows, rest = [], []
+    for ad in ads:
+        mine = {}
+        for key, some in candidates(ad).items():
+            values = {_group_of(axis, version) for version in some}
+            if len(some) == 1:
+                continue
+            if len(values) == 1:
+                mine.setdefault(values.pop(), (some[-1], []))[1].append(
+                    ad["daily"][key]
+                )
+            else:
+                rest.append(ad["daily"][key])
+        for value, (version, days) in mine.items():
+            rows.append((value, ad, dict(version, sums=sums(days))))
+    return rows, rest
+
+
 def _left(axis, ads, lists, brand, guide):
     """What no ad has tried yet. Empty as long as no ad has a label for it."""
     if axis == "format":
@@ -328,7 +442,7 @@ def axes(ads, brand, guide, lists=None, every=None):
     yet, and how a page is called, doesn't depend on that choice.
     """
     every = ads if every is None else every
-    pages, everything = [], sum((v["sums"]["spend"] for _, v in _versions(ads)), 0)
+    pages, everything = [], spent(ads)
     for key, title, question in PAGES:
         if lists is not None and key not in lists and key not in READ:
             continue
@@ -336,20 +450,22 @@ def axes(ads, brand, guide, lists=None, every=None):
         for ad, version in _sorted(_versions(ads)):
             if value := _group_of(key, version):
                 groups.setdefault(value, []).append((ad, version))
+        more, rest = _open(key, ads) if key in READ else ([], [])
+        for value, ad, version in more:
+            groups.setdefault(value, []).append((ad, version))
         rows = []
         for value, found in groups.items():
             name, about = naming(key, value, brand, guide)
-            spend = sum(v["sums"]["spend"] for _, v in found)
             rows.append(
                 dict(
                     total(v["sums"] for _, v in found),
                     value=value,
                     name=name,
                     about=about,
-                    ads=[v["name"] for _, v in found],
+                    ads=list(dict.fromkeys(v["name"] for _, v in found)),
                     count=len({ad["ad"] for ad, _ in found}),
                     running=len({ad["ad"] for ad, _ in found if ad["running"]}),
-                    share=float(spend / everything) if everything else 0,
+                    share=share((v["sums"] for _, v in found), everything),
                 )
             )
         if key == "page":
@@ -370,14 +486,14 @@ def axes(ads, brand, guide, lists=None, every=None):
                 side=next(s for s, p in SIDES.items() if (key, title, question) in p),
                 groups=rows,
                 left=_left(key, every, lists or {}, brand, guide),
+                open=open_days(rest),
             )
         )
     return pages
 
 
 def _share(rows, everything):
-    spend = sum(version["sums"]["spend"] for _, version in rows)
-    return float(spend / everything) if everything else 0
+    return share([version["sums"] for _, version in rows], everything)
 
 
 def fingerprint(version):
@@ -444,12 +560,18 @@ def tokens(*texts):
 
 
 def same_words(one, two):
-    """If two lists of words say nearly the same, such as for two towns."""
+    """If two lists of words say nearly the same, such as for two towns.
+
+    The matcher can find less in one direction than in the other, so both count.
+    """
     if not one or not two:
         return False
     if min(len(one), len(two)) < FEW:
         return one == two
-    return SequenceMatcher(None, one, two, autojunk=False).ratio() >= SAME_WORDS
+    return any(
+        SequenceMatcher(None, *pair, autojunk=False).ratio() >= SAME_WORDS
+        for pair in ((one, two), (two, one))
+    )
 
 
 def _by_words(rows, key):
@@ -497,7 +619,7 @@ def unlike(ads, brand, guide):
     return sorted(rows, key=lambda row: -sum(len(o["ads"]) for o in row["options"]))
 
 
-def _knows(rows, spent):
+def _knows(rows, all_):
     """How much of the spend expects people to know nothing, a little or a lot."""
     parts = {}
     for row in rows:
@@ -505,10 +627,10 @@ def _knows(rows, spent):
         name = KNOWN_AS.get(value, "Not clear")
         parts.setdefault(name, []).append(row)
     order = [*KNOWN_AS.values(), "Not clear"]
-    return [[name, _share(parts[name], spent)] for name in order if name in parts]
+    return [[name, _share(parts[name], all_)] for name in order if name in parts]
 
 
-def _grid(rows, messages, spent, brand, guide):
+def _grid(rows, everything, messages, brand, guide):
     """Each question next to each audience, with what the ads in between got."""
     lists = [
         [key for key in keys if key != NOT_SORTED]
@@ -519,12 +641,14 @@ def _grid(rows, messages, spent, brand, guide):
     told = [_group_of(KNOWS, version) or "@none" for _, version in rows]
     told = any(not value.startswith("@") for value in told)
     here = [row for found in messages.values() for row in found]
+    names = {version["name"] for _, version in here}
+    apart = [row for row in rows if row[1]["name"] not in names]
     cell = lambda found: (
         found
         and dict(
             count=len(found),
-            share=_share(found, spent),
-            knows=_knows(found, spent) if told else [],
+            share=_share(found, everything),
+            knows=_knows(found, everything) if told else [],
             ads=[version["name"] for _, version in found],
         )
     )
@@ -537,8 +661,8 @@ def _grid(rows, messages, spent, brand, guide):
             )
             for need in lists[0]
         ],
-        missing=len(rows) - len(here),
-        apart=_share(rows, spent) - _share(here, spent),
+        missing=len(apart),
+        apart=_share(apart, everything),
     )
 
 
@@ -549,8 +673,7 @@ def variety(ads, brand, guide):
 
     It looks at the newest version of each ad. This isn't a score from Meta.
     """
-    rows = _sorted([(ad, ad["versions"][-1]) for ad in ads])
-    spent = sum(version["sums"]["spend"] for _, version in rows)
+    rows, everything = _sorted([(ad, ad["versions"][-1]) for ad in ads]), spent(ads)
     families = _alike(rows)
     messages, unknown = {}, 0
     for row in rows:
@@ -560,7 +683,7 @@ def variety(ads, brand, guide):
         else:
             messages.setdefault(values, []).append(row)
     family = lambda found, **more: dict(
-        more, ads=[v["name"] for _, v in found], share=_share(found, spent)
+        more, ads=[v["name"] for _, v in found], share=_share(found, everything)
     )
     labelled = any(version["labels"] for _, version in rows)
     lists = dict(
@@ -594,5 +717,5 @@ def variety(ads, brand, guide):
             if len(found) > 1
         ],
         open=open_,
-        grid=_grid(rows, messages, spent, brand, guide),
+        grid=_grid(rows, everything, messages, brand, guide),
     )

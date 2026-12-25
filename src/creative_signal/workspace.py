@@ -157,8 +157,35 @@ def validate_profile(cfg, brand, tax, brief):
     )
 
 
+def own_name(directory):
+    """Stop if a folder holds the files of the ads. The workspace has another name."""
+    from pathlib import Path
+
+    directory = Path(directory)
+    here = directory.resolve()
+    if (here / "workspace.json").exists():
+        return  # The name doesn't matter. A workspace can be called summer-ads.
+    name = here.name.removesuffix("-ads")
+    other = directory.with_name(name) if name and name != here.name else None
+    files = [n for n in ("ads.csv", "results.csv", "source.json") if (here / n).exists()]
+    if files:
+        use = f"Use --workspace {other}." if other else "Use another name for it."
+        check(
+            False,
+            f"This folder holds the files of your ads, such as {files[0]}. It isn’t the"
+            f" workspace. {use}",
+        )
+    check(
+        here.exists() or not other or not (other / "workspace.json").exists(),
+        f"{other} is a workspace already, and the kit keeps the files of its ads in"
+        f" {directory}. Use --workspace {other}. For another brand, use another name.",
+    )
+
+
 def load_workspace(directory):
     from .benchmark import validate_criteria
+
+    own_name(directory)
 
     brand, tax, cfg, brief, criteria = [
         read(directory / name)

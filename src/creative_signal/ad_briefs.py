@@ -11,13 +11,13 @@ from pathlib import Path
 
 from .ad_days import holes, loaded, over_time, periods
 from .ad_ideas import by_look
-from .ad_groups import FORMATS, axes, choices, naming, variety
+from .ad_groups import FORMATS, axes, choices, known, naming, share_said, variety
 from .ad_status import explain, moved, quick_look, rule
 from .ad_store import _dump
 from .ad_status import of as status
 from .ad_steps import STEPS, steps
 from .ads_data import many
-from .brief_finish import EVIDENCE, faults, line, order, works
+from .brief_finish import EVIDENCE, faults, line, now_counts, order, works
 from .contracts import NOT_SORTED, read, vocab
 from .review import check
 
@@ -80,6 +80,8 @@ RULES = (
     " that yourself.",
     "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
     " try every hook or format.",
+    "Name in based_on the version that the numbers come from, if an ad changed while it"
+    " ran: ad-001-v1 or ad-001-v2. ad-001 means all of its days.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
     " different places and at different times.",
     "Don’t make up facts, prices, dates, reviews or results. What has to be true goes"
@@ -125,10 +127,12 @@ def _loaded(workspace):
 def listed(workspace):
     """What an assistant needs to suggest briefs. No Meta IDs and no pictures."""
     brand, tax, ads, guide, settings = _loaded(workspace)
+    # The first version of an edited ad has the name of the ad. Here they’re apart.
+    first = {ad["ad"]: ad["ad"] + "-v1" for ad in ads if len(ad["versions"]) > 1}
     rows = over_time(ads)["rows"]
-    quick = quick_look([day for ad in ads for day in ad["daily"]])
-    groups, now = {}, rule(ads, settings, quick)
+    groups, now = {}, rule(ads, settings, quick_look(ads))
     pages = axes(ads, brand, guide, choices(brand, tax))
+    blank = sum(day["spend"] is None for ad in ads for day in ad["daily"].values())
     for page in pages:
         groups[page["title"]] = [
             dict(
@@ -136,12 +140,11 @@ def listed(workspace):
                 id=None if group["value"].startswith("@") else group["value"],
                 name=group["name"],
                 ads=group["count"],
-                spend=group["spend"],
-                share_of_spend=round(group["share"], 3),
-                results=group["results"],
+                **known(group),
+                **share_said(group["share"], blank),
                 cost_per_result=group["each"],
                 click_rate=group["ctr"] and round(group["ctr"], 5),
-                which=group["ads"][:10],
+                which=[first.get(name, name) for name in group["ads"][:10]],
                 status=(status(group, now) or {}).get("name"),
             )
             for group in page["groups"]
@@ -156,7 +159,13 @@ def listed(workspace):
     from .pages import shown as where
 
     path = Path(workspace) / "ads/to-brief.json"
-    unlabelled = _unlabelled(ads)
+    notes = [_unlabelled(ads)]
+    if blank:
+        notes.append(
+            f"{many(blank, 'ad day has', 'ad days have')} no number for spend. So the"
+            " spend is at least what it says, and each share here is one of the known"
+            " spend. A share of null means that nobody knows it."
+        )
     # What to do comes first. A long reply can get cut off at the end.
     job = dict(
         whole_list=f"If this reply is cut off, all of it is in {where(path)}.",
@@ -166,7 +175,7 @@ def listed(workspace):
         write=shape,
         rules=list(RULES),
         choices=allowed,
-        **(dict(notes=[unlabelled]) if unlabelled else {}),
+        **(dict(notes=[*filter(None, notes)]) if any(notes) else {}),
         network=False,
         saved=False,
         period=period,
@@ -184,7 +193,10 @@ def listed(workspace):
             ads=found["ads"],
             different_pictures=found["pictures"],
             different_messages=found["messages"],
-            pictures=[dict(ads=f["ads"], share=f["share"]) for f in found["alike"]],
+            pictures=[
+                dict(ads=f["ads"], **share_said(f["share"], blank))
+                for f in found["alike"]
+            ],
             messages=[
                 dict(ads=f["ads"], says=f["says"]) for f in found["same_message"]
             ],
@@ -302,7 +314,7 @@ def save_briefs(workspace, files, assistant):
     who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
     check(who, "Give the assistant’s name in plain letters, such as claude.")
     brand, tax, ads, guide, settings = _loaded(workspace)
-    now = rule(ads, settings, quick_look([day for ad in ads for day in ad["daily"]]))
+    now = rule(ads, settings, quick_look(ads))
     new = []
     for file in files:
         check(
@@ -314,7 +326,8 @@ def save_briefs(workspace, files, assistant):
         new += file["briefs"]
     check(0 < len(new) <= MOST, f"Give 1 to {MOST} briefs at a time.")
     choices, before = _choices(brand, tax), saved(workspace)
-    names = {version["name"] for ad in ads for version in ad["versions"]}
+    names = {ad["ad"] for ad in ads}
+    names |= {f"{ad['ad']}-v{v['n']}" for ad in ads for v in ad["versions"]}
     ran, wrong, ideas = _ideas(ads), [], {}
     idea = lambda brief: tuple(brief[field] for field in (*REASON, *LOOK))
     for brief in before:
@@ -337,7 +350,7 @@ def save_briefs(workspace, files, assistant):
                 said = [f"{twin} has the same reason and look. Keep one of them."]
             said += faults(brief, ads, now, brand, guide)
             if not said:
-                brief["finish"] = line(brief, ads, now)
+                brief["finish"] = line(brief, ads, now, settings.get("result"))
                 if proof := works(brief, ads, now, brand, guide):
                     brief["finish"]["works"] = proof
         wrong += [f"Brief {place}: {text}" for text in said]
@@ -409,7 +422,7 @@ def mark(workspace, chosen=(), dropped=()):
     )
 
 
-def shown(workspace, brand, guide):
+def shown(workspace, brand, guide, settings):
     """The briefs for the page, with names in place of ids."""
     rows = []
     for brief in saved(workspace):
@@ -420,5 +433,7 @@ def shown(workspace, brand, guide):
         }
         if "evidence" in brief:  # A brief from before version 1.6.0 has none.
             names["evidence"] = EVIDENCE[brief["evidence"]]
+        if "finish" in brief:
+            brief = brief | dict(finish=now_counts(brief, settings))
         rows.append({**brief, "names": names})
     return sorted(rows, key=order)

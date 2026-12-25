@@ -7,6 +7,8 @@ odd about a number, and every answer has to be the same.
 
 import random
 from datetime import date, timedelta
+from decimal import Decimal
+from itertools import product
 from unittest import TestCase
 
 from src.creative_signal import ad_days as days
@@ -30,6 +32,15 @@ def each(ads):
     return {ad["ad"]: groups.total([groups.sums(ad["daily"].values())]) for ad in ads}
 
 
+def part(some, every):
+    """The share of the known spend. An ad with an empty day has none, and never 0."""
+    cells = lambda ads: [day["spend"] for a in ads for day in a["daily"].values()]
+    whole = sum(Decimal(cell) for cell in cells(every) if cell is not None)
+    if None in cells(some) or not whole:
+        return None
+    return float(sum(map(Decimal, cells(some))) / whole)
+
+
 def campaigns(ads):
     """Each campaign with what its ads did, the biggest first."""
     rows = {}
@@ -41,7 +52,7 @@ def campaigns(ads):
             groups.total(groups.sums(a["daily"].values()) for a in some),
             name=name,
             ads=[a["ad"] for a in some],
-            share=float(spent(some) / spent(ads)) if spent(ads) else 0,
+            share=part(some, ads),
         )
         for name, some in sorted(rows.items(), key=lambda row: -spent(row[1]))
     ]
@@ -52,15 +63,20 @@ def answers(ads, settings, choice):
     span = days.loaded(ads)
     chosen = dict(choice)
     first, last = chosen.pop("first", None), chosen.pop("last", None)
-    fit = days.fitting(ads, **chosen)
+    kind = chosen.pop("kind", None)
+    near = days.fitting(ads, **chosen)
+    fit = days.fitting(near, kind=kind)
     shown = days.within(fit, first, last) if first else fit
     chosen_days = [first, last] if first else span
-    quick = status.quick_look([key for one in shown for key in one["daily"]])
+    quick = status.quick_look(shown)
     rule = status.rule(shown, settings, quick, some=len(fit) < len(ads))
     missing = days.holes(ads)
     two = days.periods(span, first, last, missing=missing)
     pages = {}
+    open_ = {}
     for page in groups.axes(shown, BRAND, GUIDE, LISTS, every=ads):
+        if page["key"] in groups.READ:
+            open_[page["key"]] = page["open"]
         rows = [dict(row, status=status.of(row, rule)) for row in page["groups"]]
         pages[page["key"]] = rows
     look = groups.variety(shown, BRAND, GUIDE)
@@ -76,6 +92,8 @@ def answers(ads, settings, choice):
         missing=missing,
         quick=quick,
         rule=rule,
+        blocked=status.blocked(shown),
+        none=None if rule or status.blocked(shown) else status.no_average(shown),
         total=groups.total(groups.sums(one["daily"].values()) for one in shown),
         each=each(shown),
         before=before,
@@ -89,6 +107,8 @@ def answers(ads, settings, choice):
             for pair in PAIRS
         ],
         pages=pages,
+        open=open_,
+        unsorted=kind and days.unsorted(near, kind, *(chosen_days or ())),
         steps={one["ad"]: steps.steps(shown, one["ad"]) for one in shown},
         variety=look,
         looks=ideas.by_look(shown, rule, BRAND, GUIDE),
@@ -178,12 +198,14 @@ def account(seed, count=14, loaded=40):
         first.update(format=luck.choice(["static", "static", "carousel", "video"]))
         far = random.Random(seed * 100 + n)
         for version in one["versions"]:
-            version["headline"] = far.choice(["Come and see", "Come in!", "", "A pot"])
+            heads = ["Come and see", "Come in!", "", "A pot", "Ages 8+", "Ages 8"]
+            version["headline"] = far.choice(heads)
             words = "Come in hang up your coat and pick an apron. See you in {}."
             place = far.choice(["Harbour", "Hillside", "spring or in summer or later"])
             version["text"] = far.choice([words.format(place), "", "Nothing like it"])
         one.update(goal=far.choice(["consideration"] * 4 + ["conversion", "", ""]))
         one.update(ms=far.choice([None, 4000, 9000, 12000, 15000, 15001, 40000]))
+        first.update(ms=one["ms"])  # The kit writes it down for each version.
         for row in daily.values() if first["format"] == "video" else ():
             left = int((row["impressions"] or 700) * (0.3 + n * 5 % 9 / 10))
             row["video"] = []
@@ -209,6 +231,18 @@ def account(seed, count=14, loaded=40):
             newer = dict(first, name=first["name"] + "-v2", n=2, on=keys[cut + 1 :])
             first["on"] = keys[:cut]
             one["versions"].append(newer)
+            if (
+                first["mixed"] is None and far.random() < 0.7
+            ):  # Now it's something else.
+                newer.update(format=far.choice(["static", "carousel", "video"]))
+                newer.update(page=far.choice(["kiln.example/a", "kiln.example/b"]))
+                newer.update(ms=far.choice([None, 9000, 12000, 40000]))
+                if len(newer["on"]) > 6:  # Nobody knows on which of these days.
+                    cut, newer["on"] = cut + 3, newer["on"][3:]
+                open_ = keys[len(first["on"]) : cut + 1]
+                if far.random() < 0.8:
+                    first["maybe"] = newer["maybe"] = open_
+                one.update(kind=newer["format"])
         for version in one["versions"]:
             version["days"] = len(version["on"])
             version["sums"] = groups.sums(daily[key] for key in version["on"])
@@ -271,6 +305,30 @@ class SameNumbers(Same, TestCase):
             cases += [(account(80 + seed), SETTINGS | goal, choice)]
         self.both(cases)
 
+    def test_days_without_the_column_for_results(self):
+        """Only some days, of all ads or of a few, have the result that counts."""
+        cases = []
+        for seed in range(500, 516):
+            luck, ads = random.Random(seed), account(seed)
+            days = [(START + timedelta(k)).isoformat() for k in range(40)]
+            kept = luck.sample(days, luck.choice([1, 4, 7, 8, 12]))
+            for one in ads[:: luck.choice([1, 2])]:
+                for key, row in one["daily"].items():
+                    if key not in kept:
+                        row.update(leads=None)
+                        row.pop("unknown", None)
+                for version in one["versions"]:
+                    mine = (one["daily"][key] for key in version["on"])
+                    version["sums"] = groups.sums(mine)
+            settings = SETTINGS | luck.choice(
+                [{}, {}, {"goal": "25"}, {"minimum": "9"}]
+            )
+            cases.append((ads, settings, {}))
+            cases.append((ads, settings, dict(first=days[10], last=days[30])))
+        found = [answers(*case) for case in cases]
+        self.assertTrue(any((one["rule"] or {}).get("loaded") for one in found))
+        self.both(cases)
+
     def test_chosen_ads(self):
         late = dict(first="2026-10-03", last="2026-10-16")
         self.both(
@@ -283,6 +341,21 @@ class SameNumbers(Same, TestCase):
                 (account(65), SETTINGS, dict(campaign="Nobody has this one")),
             ]
         )
+
+    def test_ads_that_became_something_else(self):
+        """From a picture to a video, to another page, or to a video of another length."""
+        cases = []
+        for seed in range(400, 406):
+            ads = account(seed, count=18)
+            for kind in ("static", "carousel", "video"):
+                cases.append((ads, SETTINGS, dict(kind=kind)))
+                late = dict(kind=kind, first="2026-09-20", last="2026-10-05")
+                cases.append((ads, SETTINGS, late))
+            cases.append((ads, SETTINGS, {}))
+        self.both(cases)
+        found = [answers(*case) for case in cases]
+        self.assertGreater(sum(bool(one["unsorted"]) for one in found), 10)
+        self.assertGreater(sum(one["open"]["page"]["days"] > 0 for one in found), 5)
 
     def test_days_that_nobody_loaded(self):
         """A gap between two loads, at every place next to the days someone chose."""
@@ -320,6 +393,35 @@ class SameNumbers(Same, TestCase):
                 more = {"goal": goal} if goal else {}
                 cases.append((ads, SETTINGS | more, {}))
         self.both(cases)
+
+    def test_days_that_take_every_average_away(self):
+        """Single days nobody has a number for, in the middle or at an end."""
+        cases = []
+        for seed, lost in enumerate(
+            [[27], [0], [9], [3, 20], [12, 13, 14], [0, 27]] * 2
+        ):
+            ads, gone = account(300 + seed, count=6, loaded=28), {}
+            for one in ads:
+                for k in lost:
+                    key = (START + timedelta(k)).isoformat()
+                    gone[key] = (
+                        day(None, leads=2)
+                        if seed % 3 == 0
+                        else day("5.00", leads=None, unknown=True)
+                    )
+                one["daily"] = dict(sorted((one["daily"] | gone).items()))
+                known = {k for version in one["versions"] for k in version["on"]}
+                for version in one["versions"]:
+                    if version is one["versions"][-1]:
+                        version["on"] = sorted({*version["on"], *(gone.keys() - known)})
+                    row = groups.sums(one["daily"][k] for k in version["on"])
+                    version.update(days=len(version["on"]), sums=row)
+            cases.append((ads, SETTINGS, {}))
+            chosen = dict(first="2026-09-10", last="2026-10-02")
+            cases.append((ads, SETTINGS, chosen))
+        self.both(cases)
+        found = [answers(*case)["blocked"] for case in cases]
+        self.assertGreater(sum(bool(one and one["span"]) for one in found), 5)
 
     def test_one_ad_alone(self):
         ads = ads_of(("50.00", 5), ("40.00", None))
@@ -492,6 +594,47 @@ class SameNumbers(Same, TestCase):
         kinds = {(True, True), (True, False), (False, True)}
         self.assertLessEqual(kinds | {5, "against"}, reasons)
         self.both(cases)
+
+    def test_every_mix_of_known_and_empty_cells(self):
+        """Three ads, each with one kind of cells, in one group or in different ones."""
+        cell = dict(known="30.00", zero="0.00", gone=None)
+        kinds = [(one, two) for one, two in product(cell, repeat=2)]
+        cases = []
+        for number in ("spend", "impressions", "clicks", "leads"):
+            for some in product(kinds, repeat=2):
+                ads = []
+                for n, two in enumerate((*some, ("known", "zero")), 1):
+                    rows = []
+                    for kind in two:
+                        value = cell[kind]
+                        if number != "spend" and value:
+                            value = int(float(value))
+                        elif number != "spend" and value is not None:
+                            value = 0
+                        row = day("20.00", 900, 40, leads=2) | {number: value}
+                        gone = number == "leads" and value is None
+                        rows.append(row | ({"unknown": True} if gone else {}))
+                    labels = dict(
+                        need="first_visit",
+                        intended_audience="first_timers" if n < 3 else "regulars",
+                        messaging_theme="orientation" if n < 3 else "glazes",
+                    )
+                    more = dict(
+                        campaign=f"Campaign {n}", look=7 if n < 3 else 0xFFFF0000
+                    )
+                    ads.append(ad(n, rows, labels=labels, **more))
+                cases.append((ads, SETTINGS, {}))
+        self.both(cases)
+        # The page says the same as this rule, for every ad.
+        for ads, settings, choice in cases:
+            for row in answers(ads, settings, choice)["campaigns"]:
+                gone = any(
+                    one["spend"] is None
+                    for made_ in ads
+                    if made_["campaign"] == row["name"]
+                    for one in made_["daily"].values()
+                )
+                self.assertEqual(row["share"] is None, gone)
 
     def test_odd_accounts(self):
         late = dict(first="2026-10-08", last="2026-10-14")

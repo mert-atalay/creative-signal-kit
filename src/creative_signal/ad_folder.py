@@ -7,12 +7,15 @@ connector, or a script. Problems are given by file and row, never by what a cell
 import csv
 import hashlib
 import io
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from .sheet_cells import MARKED, known, unmark
 
 from .review import check
 
@@ -105,6 +108,7 @@ class Folder:
     result: dict | None = None  # The name of the leads column, and its counting rule.
     leads: bool = False
     digests: dict = field(default_factory=dict)
+    marks: dict = field(default_factory=dict)  # When each file was written.
 
 
 def stop(wrong):
@@ -114,8 +118,24 @@ def stop(wrong):
     check(not wrong, "\n- ".join([STOPPED, *lines]))
 
 
+# What Meta's API and Ads Manager say. Any other word means that nobody knows.
+RUNS = {"active", "learning", "learning limited", "on"}
+NOT_RUNNING = {
+    *("paused", "inactive", "off", "archived", "deleted", "disapproved", "rejected"),
+    *("campaign paused", "adset paused", "ad set paused", "not delivering", "error"),
+    *("campaign off", "adset off", "ad set off", "completed", "recently completed"),
+    *("in process", "processing", "in review", "pending review", "preapproved"),
+    *("pending billing info", "with issues", "scheduled", "not running"),
+}
+
+
 def _key(text):
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def _name(text):
+    """A file name as it is. Only the way accents are stored can differ."""
+    return unicodedata.normalize("NFC", text)
 
 
 def _table(path):
@@ -141,8 +161,12 @@ def _table(path):
     return rows
 
 
-def _columns(head, wanted, name):
-    """Where each field is. The kit's own column comes before Meta's."""
+def _columns(head, wanted, name, rows=None):
+    """Where each field is. The kit's own column comes before Meta's.
+
+    With `rows`, each field gets the one column that has values. Two of them could be two
+    currencies or two kinds of results, and only the person knows which one counts.
+    """
     plain = [re.sub(r" \([a-z]{3}\)$", "", _key(h)) for h in head]
     if "leads" in wanted:
         plain = ["leads" if NAMED.fullmatch(h) else h for h in plain]
@@ -150,19 +174,37 @@ def _columns(head, wanted, name):
     for key, titles in wanted.items():
         for title in titles:
             places = [i for i, h in enumerate(plain) if h == _key(title)]
-            check(len(places) < 2, f"{name} has two columns for {title}.")
+            if rows is None:
+                check(len(places) < 2, f"{name} has two columns for {title}.")
             if places:
-                found.setdefault(key, []).append(places[0])
+                found.setdefault(key, []).extend(places)
+    if rows is not None and "id" in found:
+        cell = lambda row, i: row[i] if i < len(row) else ""
+        rows = [row for row in rows if any(cell(row, i) for i in found["id"])]
+        for key, places in found.items():
+            values = {i: [cell(row, i) for row in rows] for i in places}
+            used = [i for i in places if any(values[i])]
+            if key == "day" and all(values[i] == values[used[0]] for i in used):
+                used = used[:1]
+            check(
+                len(used) < 2,
+                f"{name} has numbers in {' and '.join(head[i] for i in used)}. Only one"
+                " of them can count. Keep the one that counts and delete the other"
+                " column.",
+            )
+            found[key] = used or places[:1]
     return found
 
 
-def _records(path, wanted):
+def _records(path, wanted, *, one=False, clean=lambda head, where, row: row):
+    """The rows by field. `clean` takes off the marks that the kit put on a row."""
     head, *rows = _table(path)
-    where = _columns(head, wanted, path.name)
+    where = _columns(head, wanted, path.name, rows if one else None)
     records = []
     for line, row in enumerate(rows, 2):
         if not any(row):
             continue
+        row = clean(head, where, row)
         cells = {
             k: next((row[i] for i in places if i < len(row) and row[i]), "")
             for k, places in where.items()
@@ -231,19 +273,22 @@ def _page(text, host):
 
 class _Media:
     def __init__(self, folder):
-        self.found = {}
+        self.exact, self.alike = {}, {}
         if folder.is_dir() and not folder.is_symlink():
             for path in sorted(folder.iterdir()):
                 if path.is_file() and not path.is_symlink():
-                    self.found[_key(path.name)] = path
+                    self.exact[_name(path.name)] = path
+                    self.alike.setdefault(_key(path.name), []).append(path)
 
     def named(self, name):
-        return self.found.get(_key(name))
+        """The file with this name, or the only one with nearly the same name."""
+        alike = self.alike.get(_key(name), [])
+        return self.exact.get(_name(name)) or (alike[0] if len(alike) == 1 else None)
 
     def of(self, ad):
         """Files named after the ad: 123.png, or 123-1.png and so on for its cards."""
         numbered = []
-        for path in self.found.values():
+        for path in self.exact.values():
             match = re.fullmatch(re.escape(ad) + r"(?:[-_]([0-9]{1,3}))?", path.stem)
             if match and path.suffix.lower() in PICTURES:
                 numbered.append((int(match[1] or 0), path))
@@ -277,11 +322,12 @@ def _ad(cells, media, wrong):
     host = _host(get("link"))
     if host is None:
         wrong("Link should be a web address, or none.")
-    status = _key(get("status"))
+    status = _key(get("status").replace("_", " "))
     goal = _key(get("goal").replace("_", " ")).removeprefix("outcome ")
     return dict(
         name=" ".join(get("name").split()),
-        running=status == "active" if status else None,
+        running=True if status in RUNS else False if status in NOT_RUNNING else None,
+        status=get("status"),
         campaign=" ".join(get("campaign").split()),
         adset=" ".join(get("adset").split()),
         **{
@@ -309,8 +355,30 @@ def _ad(cells, media, wrong):
     )
 
 
+def _marked(path):
+    """Takes the marks off the cells that load-ads marked, and off no others.
+
+    Someone can put an own file there, with the same columns. So each marked cell is
+    known by its ad, its column and its text.
+    """
+    try:
+        source = json.loads((path.parent / "source.json").read_text(encoding="utf8"))
+        marked = set(source["marked"][path.name])
+    except (OSError, ValueError, KeyError, TypeError):
+        marked = set()
+
+    def clean(head, where, row):
+        ident = next((row[i] for i in where.get("id", []) if i < len(row)), "")
+        return [
+            unmark(cell).strip() if known(ident, title, cell) in marked else cell
+            for title, cell in zip(head, row)
+        ]
+
+    return clean if marked else lambda head, where, row: row
+
+
 def _ads(path, media, wrong):
-    _, where, records = _records(path, AD_COLUMNS)
+    _, where, records = _records(path, AD_COLUMNS, clean=_marked(path))
     check("id" in where, f"{path.name} has no column for Ad ID.")
     ads = []
     for line, cells in records:
@@ -329,7 +397,14 @@ def _ads(path, media, wrong):
 
 def _fixes(path, media, wrong):
     """The sheet the kit made. It names ads the kit's way, so no ID can be mangled."""
-    _, where, records = _records(path, AD_COLUMNS)
+
+    def clean(head, where, row):
+        keys = [row[i] for i in where.get("key", []) if i < len(row)]
+        if not any(key.startswith(MARKED) for key in keys):
+            return row
+        return [unmark(cell).strip() for cell in row]
+
+    _, where, records = _records(path, AD_COLUMNS, clean=clean)
     check(
         {"ad", "version"} <= set(where),
         f"{path.name} needs its Ad and Version columns.",
@@ -355,7 +430,7 @@ def _fixes(path, media, wrong):
 
 
 def _results(path, wrong):
-    head, where, records = _records(path, RESULT_COLUMNS)
+    head, where, records = _records(path, RESULT_COLUMNS, one=True, clean=_marked(path))
     for key, titles in RESULT_COLUMNS.items():
         if key not in where and key not in OPTIONAL:
             wrong.append(f"{path.name} has no column for {titles[0]}.")
@@ -444,6 +519,7 @@ def read_folder(folder):
         if tables[name].exists():
             digest = hashlib.sha256(tables[name].read_bytes()).hexdigest()
             found.digests[name] = digest[:16]
+            found.marks[name] = tables[name].stat().st_mtime_ns
     if any(
         _rounded([row["id"] for row in rows]) for rows in (found.ads, found.results)
     ):

@@ -6,7 +6,7 @@ The model receives the supplied copy, CTA, allowed tag values and original files
 
 ## Ads you loaded
 
-Ads from [`load-ads` or `add-ads`](many-ads.md) need no batch file. This previews one request per ad and sends nothing.
+Ads from [`load-ads` or `add-ads`](many-ads.md) need no batch file. This previews one request per ad and sends nothing. If an ad changes while the agent works, its labels aren’t saved, because they’re about the earlier one.
 
 ```sh
 python kit.py --workspace private/my-brand tag-batch --model MODEL_ID --share-glossary --share-labels

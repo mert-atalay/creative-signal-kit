@@ -3,10 +3,12 @@
 ads_numbers.js does the same for the page. tests/test_same_numbers.py compares the two.
 """
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .ad_groups import sums, total
+from .ad_groups import candidates, open_days, sums, total, whole
+from .review import check
 
 LESS, MORE = Decimal("0.8"), Decimal("1.2")  # 20% is a difference worth a word.
 HOLE = 3  # So many days without a row from any ad. A weekend off is shorter.
@@ -44,14 +46,95 @@ def back(day, count):
 
 
 def fitting(ads, *, campaign=None, kind=None, running=None):
-    """The ads that fit every answer. An answer nobody gave leaves nothing out."""
-    return [
+    """The ads that fit every answer. An answer nobody gave leaves nothing out.
+
+    An ad can change from a picture to a video. Then only the days of that kind stay.
+    """
+    ads = [
         ad
         for ad in ads
-        if campaign in (None, ad["campaign"])
-        and kind in (None, ad["versions"][-1]["format"])
-        and running in (None, ad["running"])
+        if campaign in (None, ad["campaign"]) and running in (None, ad["running"])
     ]
+    return ads if kind is None else list(filter(None, (_of(ad, kind) for ad in ads)))
+
+
+def _of(ad, kind):
+    """An ad with only its days as one kind, or None if it never was that."""
+    fits = lambda version: version["format"] == kind
+    versions, daily = list(filter(fits, ad["versions"])), part(ad, fits)
+    now = versions and versions[-1] is ad["versions"][-1]
+    return _with(ad, daily, versions) if daily or now else None
+
+
+def _with(ad, daily, versions):
+    """The same ad with fewer days. What it was then can differ from what it is now."""
+    last = versions[-1] if versions else ad["versions"][-1]
+    more = dict(kind=last["format"], ms=last.get("ms", ad.get("ms")))
+    return dict(ad, daily=daily, versions=versions or [last], whole=whole(ad), **more)
+
+
+def running_as(ad):
+    """The version that runs now, if the ad does."""
+    return whole(ad)[-1]
+
+
+def part(ad, fits):
+    """The days when every version that may have run fits."""
+    ran = candidates(ad)
+    return {
+        key: day
+        for key, day in ad["daily"].items()
+        if ran[key] and all(map(fits, ran[key]))
+    }
+
+
+def only(ad, version):
+    """One version of an ad with its own days, under a name of its own."""
+    daily = {key: ad["daily"][key] for key in version["on"] if key in ad["daily"]}
+    name = f"{ad['ad']}-v{version['n']}"
+    return dict(_with(ad, daily, [version]), ad=name, whole=[version])
+
+
+def kit_names(ads):
+    """What the kit calls each ad and each of its versions."""
+    for ad in ads:
+        yield ad["ad"]
+        yield from (f"{ad['ad']}-v{version['n']}" for version in whole(ad))
+
+
+def named(ads, name):
+    """The ad and the version somebody means with a name such as ad-001-v2.
+
+    The kit calls a whole ad ad-001, and that isn't only its first version.
+    """
+    found = re.fullmatch(r"(ad-\d+)(?:-v(\d+))?", name.strip().casefold())
+    ad = found and next((ad for ad in ads if ad["ad"] == found[1]), None)
+    if not ad or not found[2]:
+        return ad, None
+    versions = {str(version["n"]): version for version in whole(ad)}
+    there = ", ".join(f"{ad['ad']}-v{n}" for n in versions)
+    check(
+        found[2] in versions,
+        f"There is no {name.strip()}. The versions of this ad are: {there}.",
+    )
+    return ad, versions[found[2]]
+
+
+def unsorted(ads, kind, first=None, last=None):
+    """Days of these ads that may belong to one kind or to another, or None."""
+    days = []
+    for ad in ads:
+        fits = lambda version: version["format"] == kind
+        if any(map(fits, whole(ad))):
+            sure, other = part(ad, fits), part(ad, lambda version: not fits(version))
+            days += [
+                day
+                for key, day in ad["daily"].items()
+                if key not in sure
+                and key not in other
+                and (first is None or first <= key <= last)
+            ]
+    return open_days(days) if days else None
 
 
 def did_run(day):
@@ -62,17 +145,21 @@ def did_run(day):
 
 
 def began(daily, since, created=""):
-    """The first day of a new ad, or None if it may have run before the loaded days.
+    """The first day with spend of a new ad, or None if it may have started earlier.
 
     `since` is the first day of the files that had this ad. If it ran that day already,
-    only the day it was made can tell that it's new.
+    only the day it was made can tell that it's new. An empty cell proves no start, but
+    before the first day with spend it can hide one.
     """
-    first = next((key for key in sorted(daily) if did_run(daily[key])), None)
+    keys = sorted(daily)
+    first = next((key for key in keys if Decimal(daily[key]["spend"] or 0)), None)
     if not first or (created and created >= since):
         return first
     # An ad made long before it ran was most likely switched on again.
     again = created and back(first, RESTED) > created
-    return first if first > since and not again else None
+    open_ = lambda day: day["spend"] is None and day["impressions"] != 0
+    hidden = any(open_(daily[key]) for key in keys if key < first)
+    return first if first > since and not again and not hidden else None
 
 
 def within(ads, first, last):
@@ -89,7 +176,7 @@ def within(ads, first, last):
             versions.append(row)
         # On the day of a change nobody knows which one ran. Then the newest stands in.
         ran = [v for v in versions if any(did_run(daily[key]) for key in v["on"])]
-        found.append(dict(ad, daily=daily, versions=ran or versions[-1:]))
+        found.append(_with(ad, daily, ran or versions[-1:]))
     return found
 
 
@@ -119,7 +206,8 @@ def over_time(ads, span=None):
         inside = [
             day for ad in ads for key, day in ad["daily"].items() if start <= key <= end
         ]
-        row = dict(first=start, last=end, days=length([start, end]))
+        there = {key for ad in ads for key in ad["daily"] if start <= key <= end}
+        row = dict(first=start, last=end, days=length([start, end]), there=len(there))
         rows.append(total([sums(inside)]) | row)
         end = back(start, 1)
     return dict(by="day" if step == 1 else "week", rows=rows[::-1])
@@ -131,10 +219,17 @@ def between(ad, first, last):
 
 
 def changes(ads, two):
-    """How each ad's spend moved from the days before to the chosen ones."""
+    """How each ad's spend moved from the days before to the chosen ones.
+
+    A day without a number for spend leaves that open.
+    """
     found = {}
     for ad in ads if two else ():
         spend = {k: Decimal(d["spend"] or 0) for k, d in ad["daily"].items()}
+        blank = any(
+            d["spend"] is None and two[1][0] <= k <= two[0][1]
+            for k, d in ad["daily"].items()
+        )
         new, old = (
             sum(value for key, value in spend.items() if first <= key <= last)
             for first, last in two
@@ -143,7 +238,7 @@ def changes(ads, two):
             found[ad["ad"]] = dict(kind="off")
         elif new and ad["began"] and ad["began"] >= two[0][0]:
             found[ad["ad"]] = dict(kind="new")
-        elif old:
+        elif old and not blank:
             kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
             change = float((new / old - 1).quantize(Decimal("0.0001")))
             found[ad["ad"]] = dict(kind=kind or "steady", spend=change)
