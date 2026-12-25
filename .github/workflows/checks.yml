@@ -10,6 +10,44 @@ permissions:
   contents: read
 
 jobs:
+  # The kit reads videos with ffprobe, and some tests make one with ffmpeg. People have
+  # both, only one or neither.
+  video-tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        tools: [both, ffmpeg-only, neither]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TOOLS: ${{ matrix.tools }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Keep only these video tools
+        run: |
+          set -euo pipefail
+          if [ "$TOOLS" != neither ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          for tool in ffmpeg ffprobe; do
+            want=yes
+            if [ "$TOOLS" = neither ]; then want=no; fi
+            if [ "$TOOLS$tool" = ffmpeg-onlyffprobe ]; then want=no; fi
+            while [ "$want" = no ] && found=$(command -v "$tool"); do sudo rm "$found"; hash -r; done
+            if [ "$want" = yes ]; then command -v "$tool"; fi
+          done
+      - name: Install the hashed runtime and design dependencies
+        run: python -m pip install --require-hashes -r requirements-design.txt
+      - run: python -m unittest discover -s tests -v
   offline:
     strategy:
       fail-fast: false

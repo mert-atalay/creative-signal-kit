@@ -11,7 +11,7 @@ from decimal import Decimal
 from .ad_groups import NO_IDEA, SAME_WORDS, _group_of, _sorted, _versions, naming
 from .ad_groups import same_words, tokens, total
 from .ad_status import of
-from .quotes import differences
+from .quotes import differences, given
 
 THEME, LOOK = "messaging_theme", "visual_format"
 MOST = 5  # More ideas than this are a list, not a choice.
@@ -137,7 +137,7 @@ def wordings(ads):
 def _families(rows, field):
     found, exact = [], {}
     for ad, version in rows:
-        mine = tokens(version.get(field) or "")
+        mine = tokens(given(field, version.get(field)))
         if not mine:
             continue
         family = exact.get(tuple(mine)) or next(

@@ -279,6 +279,12 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(await main.getByText("How far people watched").count(), 0, "A picture has no plays");
       await main.getByText("How the kit compares").click();
       await check("what to change first");
+      // An ad that changed: its results are of all days, and the advice is about now.
+      await page.evaluate(() => { location.hash = "#ad/ad-001"; });
+      await heading("Door");
+      assert.match(await main.innerText(), /Results of all versions/);
+      assert.match(await main.locator(".first").innerText(), /This is about version 2, the newest one\./);
+      await check("changed ad");
       await page.evaluate(() => { location.hash = "#ad/ad-004"; });
       await heading("Wheel video");
       const film = "99000000000004";
@@ -368,9 +374,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
       await go("Check a new ad");
       const checked = new Set(names.filter(name => labels[name].axes.need).map(name => name.slice(0, 6))).size;
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Almost the same ad"]);
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Same picture, other words. The labels match"]);
       assert.match(await main.locator("article").first().innerText(), /couldn’t be checked: [^]*Shelf[^]*next to your 12 uploaded ads/);
-      assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It also says the same[^]*The closest ads[^]*Vase[^]*USD/);
+      assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It has the same question, audience and reason too\.[^]*didn’t check if both promise the same[^]*The closest ads[^]*Vase[^]*USD/);
       assert.match(await main.innerText(), /It isn’t a score from Meta/);
       assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
       await main.locator("article .card").first().click();

@@ -83,7 +83,7 @@ class One(Studio):
 
     def test_the_answer_about_the_ad_names_the_version_that_runs(self):
         said = self.ask("ad", "--ad", "Door")["say"]
-        self.assertIn("Door: Works well.", said)
+        self.assertIn("Door, all versions together: Works well.", said)
         self.assertIn("The version that runs now costs more.", said)
         self.assertIn("No result came of it yet.", said)
         self.assertNotIn(

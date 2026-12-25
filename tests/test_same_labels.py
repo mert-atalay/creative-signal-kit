@@ -68,6 +68,20 @@ class Unlike(Case):
         kinds = {o["value"]: o["ads"] for o in rows["asset_type"]["options"]}
         self.assertEqual(kinds, {"photo": ["ad-001", "ad-002"], "graphic": ["ad-003"]})
 
+    def test_the_words_that_differ_are_named_before_someone_chooses(self):
+        """Labels about words can differ because the words do. Here it is the town."""
+        rows = self.rows()
+        self.assertEqual(
+            rows["hook_tactic"]["differ"][0], "“Alder” in ad-001 and “Birch” in ad-002"
+        )
+        self.assertEqual(rows["asset_type"]["differ"], [])
+        path = self.file({"ad-002": self.axes(hook_tactic="demonstration")})
+        done = self.run_kit(
+            "save-labels", "--replace", "--labels", path, "--assistant", "claude"
+        )
+        row = next(r for r in done["look_alikes"] if r["label"] == "Hooks")
+        self.assertIn("“Birch” in ad-002", row["words_that_differ"][0])
+
     def test_one_answer_settles_it_for_all_of_them(self):
         done = self.run_kit("save-labels", "--same", "ad-001:hook_tactic=question")
         self.assertEqual(done["changed"], ["ad-002"])

@@ -15,7 +15,7 @@ from .ad_groups import FORMATS, axes, choices, known, naming, share_said, variet
 from .ad_status import explain, moved, quick_look, rule
 from .ad_store import _dump
 from .ad_status import of as status
-from .ad_steps import STEPS, steps
+from .ad_steps import STEPS, advice
 from .ads_data import many
 from .brief_finish import EVIDENCE, faults, line, now_counts, order, works
 from .contracts import NOT_SORTED, read, vocab
@@ -81,7 +81,7 @@ RULES = (
     "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
     " try every hook or format.",
     "Name in based_on the version that the numbers come from, if an ad changed while it"
-    " ran: ad-001-v1 or ad-001-v2. ad-001 means all of its days.",
+    " ran: ad-001-v1 or ad-001-v2. ad-001 alone means the newest version.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
     " different places and at different times.",
     "Don’t make up facts, prices, dates, reviews or results. What has to be true goes"
@@ -228,8 +228,15 @@ def _unlabelled(ads):
 
 
 def _weak(ads):
-    """Ads with a step that is clearly weaker than usual, so a brief can mend it."""
-    found = [dict(ad=ad["ad"], step=steps(ads, ad["ad"])["first"]) for ad in ads]
+    """Ads with a step that is clearly weaker than usual, so a brief can mend it.
+
+    For an ad that changed, it's the step of its newest version, under that name.
+    """
+    found = []
+    for ad in ads:
+        now = advice(ads, ad["ad"])
+        name = ad["ad"] + (f"-v{now['version']}" if now["version"] else "")
+        found.append(dict(ad=name, step=now["first"]))
     return [row for row in found if row["step"]]
 
 

@@ -16,7 +16,7 @@ from .contracts import obj
 from .provider import compact_choices
 from .review import check, validate
 
-PROMPT_VERSION = "evidence-v5"
+PROMPT_VERSION = "evidence-v6"
 _MAX_REQUEST = 20_000_000
 _MAX_RESPONSE = 2 * 1024 * 1024
 _HOST = "generativelanguage.googleapis.com"
@@ -118,7 +118,8 @@ When completeness is not full, abstain on every axis.
 Use unique short evidence IDs like e1. Limit each note to 220 characters.
 When need, intended_audience or angle rests on headline, primary or
 platform_cta, put the exact words from that field in the note, in double
-quotation marks.
+quotation marks. If a word such as no, not or without changes what they mean,
+quote that word too.
 For pixels, ocr, speech and sound, use the one-based part number. Otherwise
 part is null. Use a null box except for known pixel or OCR bounds [left,top,
 right,bottom] from 0 to 1. Use null times except on video parts, where both

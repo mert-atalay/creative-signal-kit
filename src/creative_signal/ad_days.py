@@ -148,18 +148,21 @@ def began(daily, since, created=""):
     """The first day with spend of a new ad, or None if it may have started earlier.
 
     `since` is the first day of the files that had this ad. If it ran that day already,
-    only the day it was made can tell that it's new. An empty cell proves no start, but
-    before the first day with spend it can hide one.
+    only the day it was made can tell that it's new. An empty cell proves no start. Before
+    the first day with spend it can hide one, unless the ad wasn't made yet or nobody saw
+    it that day.
     """
     keys = sorted(daily)
     first = next((key for key in keys if Decimal(daily[key]["spend"] or 0)), None)
-    if not first or (created and created >= since):
+    open_ = lambda day: day["spend"] is None and day["impressions"] != 0
+    hidden = any(open_(daily[key]) for key in keys if created <= key < (first or ""))
+    if not first or hidden:
+        return None
+    if created and created >= since:
         return first
     # An ad made long before it ran was most likely switched on again.
     again = created and back(first, RESTED) > created
-    open_ = lambda day: day["spend"] is None and day["impressions"] != 0
-    hidden = any(open_(daily[key]) for key in keys if key < first)
-    return first if first > since and not again and not hidden else None
+    return first if first > since and not again else None
 
 
 def within(ads, first, last):
@@ -240,6 +243,6 @@ def changes(ads, two):
             found[ad["ad"]] = dict(kind="new")
         elif old and not blank:
             kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
-            change = float((new / old - 1).quantize(Decimal("0.0001")))
+            change = float((new / old - 1).quantize(Decimal("1e-12")))
             found[ad["ad"]] = dict(kind=kind or "steady", spend=change)
     return found

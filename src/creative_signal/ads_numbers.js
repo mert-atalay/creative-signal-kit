@@ -30,6 +30,17 @@ const numbers = (() => {
     return places ? `${text.slice(0, -places)}.${text.slice(-places)}` : text;
   }
 
+  // Less than a cent keeps its places, because it isn't nothing.
+  const amount = (all) => fixed(all, MILLION, all > 0n && all < CENT ? 6 : 2);
+
+  // A part of 1 in percent. A half goes up. The digits move as text, because 0.145 * 100
+  // is a little less than 14.5 here. The same as `percent` in ad_groups.py.
+  function percent(part, places = 0) {
+    const [digits, power = 0] = String(part).split('e');
+    const moved = Math.round(Number(`${digits}e${Number(power) + 2 + places}`));
+    return `${fixed(BigInt(moved), 10n ** BigInt(places), places)}%`;
+  }
+
   function money(text, currency) {
     const all = millionths(text);
     let plain = fixed(all, MILLION, 2);
@@ -105,7 +116,8 @@ const numbers = (() => {
     const small = all.paid && all.paid * 100n < results; // Less than a cent isn't nothing.
     return {
       days: all.days,
-      spend: fixed(all.spend, MILLION, 2),
+      spend: amount(all.spend),
+      exact: fixed(all.spend, MILLION, 6), // For shares and sums. Nobody reads this one.
       blank: all.blank, // So many days without a number for spend.
       impressions: all.impressions,
       unseen: all.unseen, // The same for impressions, and for clicks.
@@ -189,7 +201,7 @@ const numbers = (() => {
   }
   function left(days) {
     const { spend, blank } = sums(days);
-    return { days: days.length, spend: fixed(spend, MILLION, 2), blank };
+    return { days: days.length, spend: amount(spend), blank };
   }
 
   // Days in between that nobody loaded, as first and last day of each gap.
@@ -455,7 +467,7 @@ const numbers = (() => {
           down = now * 10n <= before * 8n;
         found[ad.ad] = {
           kind: up ? 'up' : down ? 'down' : 'steady',
-          spend: Number(fixed(now - before, before, 4)),
+          spend: Number(fixed(now - before, before, 12)),
         };
       }
     }
@@ -612,6 +624,24 @@ const numbers = (() => {
     const first = weak.reduce((a, b) => (a && far(a) <= far(b) ? a : b), null);
     const page_works = first?.key === 'result' && works(ad, alike);
     return { steps: rows, first: first && first.key, page_works, watched: watched(ad) };
+  }
+
+  // The steps of the version that advice about an ad can be for: the newest one, or in a
+  // look back the last one that may have run then. The same as `advice` in ad_steps.py.
+  function advice(ads, name, kind, over) {
+    const ad = ads.find((one) => one.ad === name);
+    if (!ad) return null;
+    if (ad.whole.length < 2) return { ...steps(ads, name), version: null, past: false };
+    const some = ad.whole.filter((run) => kind === null || run.kind === kind);
+    const fits = some.length ? some : ad.whole;
+    let version = fits.at(-1);
+    if (over) {
+      const there = new Set(ad.days.flatMap((day) => day.could));
+      version = [...fits].reverse().find((run) => there.has(run.n)) ?? version;
+    }
+    const mine = withDays(ad, ad.days.filter((day) => day.run === version.n), [version]);
+    const found = steps(ads.map((one) => (one === ad ? mine : one)), name);
+    return { ...found, version: version.n + 1, past: version !== ad.whole.at(-1) };
   }
 
   // If people do go on from this ad's page after two other ads or more.
@@ -970,6 +1000,7 @@ const numbers = (() => {
       changes: found,
       moved: moved(fit, shown, rule, two, found, data.said, start),
       steps: (name) => steps(shown, name),
+      advice: (name) => advice(shown, name, kind, Boolean(chosen) && chosen[1] < span[1]),
       started: started(shown, rule, chosen ?? span, data.said, start),
       campaigns: campaigns(shown),
       pages: groupsOf(data, ready, shown, runs, rule),
@@ -982,5 +1013,5 @@ const numbers = (() => {
     };
   }
 
-  return { look, whose };
+  return { look, whose, percent };
 })();

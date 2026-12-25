@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.2 · 2026-12-24
+
+This version fixes wrong or unclear answers. It adds no new page.
+
+- **[A different offer is in the first line](docs/many-ads.md#check-a-new-ad).** Two ads can share a picture and almost every word, and still promise something else. The answer now starts with the words that differ, such as “20%” and “$20”, or “free” and “not free”. If the words are nearly the same and the labels aren’t, it shows both and doesn’t choose. Labels that match only say that the question, the audience and the reason are the same.
+- **[A quote needs the word that turns it](docs/many-ads.md#labels-you-check).** “Free trial” out of “No free trial available” no longer counts as proof. The label waits for you with the whole sentence. This also covers labels you saved before, so some can come back to the **Labels** page. The check knows English words such as “no”, “not” and “without”. It doesn’t understand the ad.
+- **Advice is about the version that runs now.** If you edited an ad, its earlier numbers no longer make its new version look weak. If the new one has too few numbers, the answer says so. Briefs name the version too.
+- **Numbers are rounded once, at the end.** 29 of 200 is 15% on the page and in every answer. Amounts under a cent keep their share, and a brief keeps a target such as USD 0.0032.
+- **A missing spend can hide the first day.** If people saw an ad on a day without a number for spend, the kit no longer says that it started the day after.
+- **Tests run without video tools.** They cover ffmpeg with ffprobe, ffmpeg alone and neither.
+
 ## 1.6.1 · 2026-12-24
 
 This version is about numbers and answers you can trust. It adds no new page.

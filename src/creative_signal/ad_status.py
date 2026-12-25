@@ -356,7 +356,7 @@ def moved(ads, rule, two, shown=None):
 def started(shown, rule, span):
     """The new ads week by week, and how far each one got in the chosen days.
 
-    `unsure` holds the ads that may have run before the loaded days.
+    `unsure` holds the ads whose first day the loaded files leave open.
     """
     found, unsure = [], []
     for ad in shown:

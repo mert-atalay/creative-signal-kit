@@ -14,6 +14,8 @@ GIFT = "Give them an afternoon with clay."
 VASE = "Tall vases need grog."
 MADE = json.loads((pottery.EXAMPLE / "new-labels.json").read_text("utf8"))
 OF_VASE, OF_GIFT = MADE["new-001"], MADE["new-002"]
+# One picture and the same labels. Nobody compared what both ads promise.
+LABELS = "Same picture, other words. The labels match"
 FIRST_HOUR = (
     "Your first hour at the wheel.",
     "Centre the clay, open it, then pull up the wall. One step at a time.",
@@ -144,7 +146,7 @@ class Replies(Case):
         with self.assertRaisesRegex(ValueError, "changed after"):
             self.reply(OF_GIFT, code=old)
         self.assertIsNone(self.kept()["vision"])
-        self.assertEqual(self.reply(OF_VASE)["answer"], "Almost the same ad")
+        self.assertEqual(self.reply(OF_VASE)["answer"], LABELS)
 
     def test_labels_without_a_code_say_where_it_is(self):
         self.new()
@@ -281,7 +283,7 @@ class Coverage(Case):
     def test_a_match_counts_also_if_many_are_unknown(self):
         self.new(self.file("vase-new.png"), headline=VASE)
         done = self.reply(OF_VASE)
-        self.assertEqual(done["answer"], "Almost the same ad")
+        self.assertEqual(done["answer"], LABELS)
         self.assertEqual(done["closest"][0]["title"], "Vase")
 
     def test_unknown_never_looks_different(self):

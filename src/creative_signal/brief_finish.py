@@ -8,7 +8,7 @@ from decimal import Decimal
 from statistics import median
 
 from .ad_days import LESS, MORE, loaded, named, only
-from .ad_groups import axes, sums, total, whole
+from .ad_groups import axes, percent, sums, total, whole
 from .ad_status import few, money, of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
 from .ads_data import many, titles
@@ -43,7 +43,7 @@ SHARED = dict(
 
 
 def _percent(rate):
-    return f"{rate * 100:.2f}%"
+    return percent(rate, 2)
 
 
 def _cost(rule):
@@ -72,7 +72,8 @@ def _counts(rule, result):
         name=result.get("name", "leads"),
         rule=result.get("rule", ""),
         currency=rule["currency"],
-        amount=f"{_cost(rule)[0]:.2f}",
+        # The same digits as in the sentence, also if it's less than a cent.
+        amount=money(_cost(rule)[0], dict(currency="")).replace(",", ""),
     )
 
 

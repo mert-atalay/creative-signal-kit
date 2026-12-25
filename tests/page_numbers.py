@@ -20,9 +20,10 @@ def looks(calls, groups=()):
     program = f"""{SCRIPT.read_text(encoding="utf8")}
 const calls = {json.dumps(calls)}, groups = {json.dumps(groups)};
 console.log(JSON.stringify(calls.map(([data, choice]) => {{
-  const {{ads, detail, steps, ...view}} = numbers.look(data, choice);
-  const read = Object.fromEntries(ads.map(({{ad}}) => [ad, steps(ad)]));
-  return {{...view, detail: groups.map(group => detail(...group)), steps: read}};
+  const {{ads, detail, steps, advice, ...view}} = numbers.look(data, choice);
+  const read = say => Object.fromEntries(ads.map(({{ad}}) => [ad, say(ad)]));
+  const more = {{steps: read(steps), advice: read(advice)}};
+  return {{...view, detail: groups.map(group => detail(...group)), ...more}};
 }})));"""
     done = run(
         ["node", "-"], input=program, check=True, capture_output=True, encoding="utf8"

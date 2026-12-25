@@ -41,6 +41,9 @@ _COUNTED = (
     rf"|{_GROUPS}(?!{_GAP}?[%‰])"
 )
 _MATHS = "<>=≤≥≦≧≠≈±×÷+"
+# What the kit writes into a field that the ad doesn't have. Only exactly this counts: a
+# headline can start with “(no deposit)”.
+EMPTY = dict(headline="(no headline)", text="(no post text)", button="(no button)")
 
 
 def _pattern(groups):
@@ -71,36 +74,51 @@ _WORD, _JOINT = (
     )
     for groups in (_COUNTED, _GROUPS)
 )
+# These say something without a word: ✅ and ❌, an arrow, or a star that leads to a
+# condition. A party popper doesn't.
+_MEANS = "✓✗👍👎🚫⛔🆓🔞➕➖➡⬅-⬇\u2190-\u21ff\U0001f53a-\U0001f53d"
+_ONE_MARK = str.maketrans(dict.fromkeys("✅✔☑", "✓") | dict.fromkeys("❌✖✘☒❎", "✗"))
+_SEEN = re.compile(rf"{_WORD.pattern}|[{_MEANS}]|(?<=[\w%])[*†‡+]")
 # A letter with its accents, or all the space between two words.
 _SIGN = re.compile("\\s+|.[\u0300-\u036f\uff9e\uff9f]*", re.S)
 _ONE_SIGN = str.maketrans({"−": "-", "–": "-", "‐": "-", "‑": "-", "⁄": "/"})
 _APOSTROPHE = str.maketrans(dict.fromkeys("’‘´`′ʼ＇", "'"))
 
 
+def given(field, text):
+    """What an ad says in one field, or nothing if it has none there."""
+    return "" if not text or text == EMPTY[field] else text
+
+
 def words(text):
     """Words only. Marks, case and spaces differ between an ad and a note about it."""
-    return [word for word, _ in _read(text)]
+    return [word for word, *_ in _read(text)]
 
 
 def _read(text, pattern=_WORD):
-    """Each word in one spelling to compare, and the way it stands in the text.
+    """Each word in one spelling to compare, and where it starts and ends in the text.
 
     Only the first one is for looking up. Nobody ever sees it, because it can put an
     amount together in a way that the ad doesn't.
     """
-    text = unicodedata.normalize("NFC", text)
     plain, places = [], []
-    for sign in _SIGN.finditer(text):
+    for sign in _SIGN.finditer(_composed(text)):
         new = _one_spelling(sign[0])
         plain.append(new)
         places += [sign.span()] * len(new)
     return [
         (
             _amount(hit) if hit["number"] else hit[0],
-            text[places[hit.start()][0] : places[hit.end() - 1][1]],
+            places[hit.start()][0],
+            places[hit.end() - 1][1],
         )
         for hit in pattern.finditer("".join(plain))
     ]
+
+
+def _composed(text):
+    """A letter with its accents as one sign. Places in a text count these."""
+    return unicodedata.normalize("NFC", text)
 
 
 def _one_spelling(sign):
@@ -123,13 +141,21 @@ def _is_number(sign):
 
 
 def differences(one, two):
-    """The words that two texts don't share, the way each of them shows them."""
-    mine, theirs = _read(one), _read(two)
-    look = [[word for word, _ in text] for text in (mine, theirs)]
+    """The words that two texts don't share, the way each of them shows them.
+
+    A sign that says something counts as a word here.
+
+    It says the same in both directions, so it always looks from the same side.
+    """
+    one, two = _composed(one), _composed(two)
+    if one > two:
+        return [(mine, theirs) for theirs, mine in differences(two, one)]
+    mine, theirs = (_read(text.translate(_ONE_MARK), _SEEN) for text in (one, two))
+    look = [[word for word, *_ in text] for text in (mine, theirs)]
     found = SequenceMatcher(None, *look, autojunk=False).get_opcodes()
-    shown = lambda some: " ".join(there for _, there in some)
+    shown = lambda text, some: text[some[0][1] : some[-1][2]] if some else ""
     return [
-        (shown(mine[a:b]), shown(theirs[c:d]))
+        (shown(one, mine[a:b]), shown(two, theirs[c:d]))
         for kind, a, b, c, d in found
         if kind != "equal"
     ]
@@ -152,7 +178,7 @@ def stand(quote, field):
     A person or a chat types a plain space where the ad has a firm one.
     """
     return any(
-        _stand([[word for word, _ in _read(piece, pattern)] for piece in pieces], field)
+        _stand([[word for word, *_ in _read(p, pattern)] for p in pieces], field)
         for pieces in [re.split(r"…|\.\.\.", quote)]
         for pattern in (_WORD, _JOINT)
     )
@@ -168,6 +194,167 @@ def _stand(pieces, field):
             return False
         start = place + size
     return bool(pieces)
+
+
+# English words that turn what comes after them. The first ones turn the next thing only,
+# as in “no deposit”, and the others the rest of the clause, as in “we don't offer”.
+_NO = {"no", "without", "zero", "except", "excluding", "excludes", "exclude", "nor"}
+_NOT = {"not", "never", "cannot", "neither", "dont", "doesnt", "isnt", "cant", "wont"}
+# “No obligation free trial” is still a free trial: people put these before an offer to
+# say what it doesn't come with. So “no deposit refunds” is read wrong.
+_ASKS = set(
+    "obligation obligations risk deposit contract contracts commitment commitments"
+    " hassle stress pressure fuss strings mess catch waitlist waitlists waiting worries"
+    " experience".split()
+)
+_BEST = {"better", "easier", "greater", "finer", "safer", "quicker", "faster", "nicer"}
+# “You don't pay more for a class” isn't about the class.
+_PAYS = {"need", "require", "pay"}
+# After these, “not” and “never” say something else: don't miss it, not only, no matter.
+_IDIOM = set(
+    "miss wait forget worry hesitate settle skip delay beat only just merely simply"
+    " matter wonder one other regret".split()
+)
+_ENDS = {"and", "but", "so", "because", "while", "plus", "if", "when", "until", "then"}
+# “No experience needed for your first class” isn't about the class. “No need for” is.
+_ENDS_NO = set(
+    "for on in at with by to from before after during than is are was were can will do"
+    " does has have may get gets".split()
+)
+_FOR = {"need", "reason", "room", "chance"}
+# Between a thing and the word that takes it back: “is currently not”.
+_HELPS = set(
+    "is are was were be been being has have can do does did will may to any yet also"
+    " still now always longer".split()
+)
+_GONE = {"unavailable", "excluded", "expired"}
+_OFFERED = set(
+    "available included offered valid possible provided guaranteed applicable covered"
+    " allowed accepted required needed necessary given free part apply applies include"
+    " exist".split()
+)
+_BREAK = re.compile(r"[.!?;:…|•()\[\]\n—–]|\s-\s")
+
+
+_STOPS = re.compile(r"[.!?;…|•\n]")  # Of these ends, the ones that end a sentence.
+
+
+def _negates(word):
+    return word in _NO or word in _NOT or word.endswith("n't")
+
+
+def _reaches(look, no, at, listed):
+    """If the word at `no` turns what starts at `at`, some words later."""
+    after, then = look[no + 1 : at], look[no + 1 : no + 3]
+    if {*then[:1]} & _IDIOM or then == ["go", "wrong"]:
+        return False
+    if look[no] in _NO:
+        if {*then[:1]} & _BEST:
+            return False
+        if {*after[:1]} & _ASKS and not listed and not {"or", "nor"} & {*after}:
+            return False
+    if no and look[no - 1] == "why" or _ENDS & {*after}:
+        return False
+    only = look[no] in _NO and after[:1] != ["longer"]
+    for n, word in enumerate(after):
+        if only and word in _ENDS_NO and not (word == "for" and after[n - 1] in _FOR):
+            return False
+        # “You don't have to pay” is about paying. In “you don't need experience to
+        # book”, the second part stands.
+        if not only and n > 1:
+            if word == "to" or word == "for" and after[0] in _PAYS:
+                return False
+    return True
+
+
+def _taken_back(look):
+    """Which of the words after a quote takes it back, as in “is currently not included”.
+
+    Only if they say that there is no such thing. “Parents don't have time” takes no
+    parents back.
+    """
+    turn = None
+    for n, word in enumerate(look[:7]):
+        if word in _GONE:
+            return n if turn is None else None  # “Hasn't expired” is good news.
+        if word in _OFFERED:
+            return turn
+        if word in _NOT or word.endswith("n't") or look[n : n + 2] == ["no", "longer"]:
+            turn = n
+        elif word not in _HELPS and not word.endswith("ly"):
+            return None
+    return None
+
+
+def turned(quoted, text):
+    """The clause of the ad that turns the meaning of a quote, or None.
+
+    A quote can stand in the ad word for word and still say the opposite: “free trial” out
+    of “No free trial available”. This looks for a few English words around it, up to the
+    end of the clause. It doesn't understand the sentence, so a person decides. A quote
+    that holds the turning word itself is honest, and so is another one that does.
+    """
+    text = _composed(text)
+    read = _read(text)
+    look = [word for word, *_ in read]
+    gap = lambda n: text[read[n - 1][2] : read[n][1]]
+    ends = {n for n in range(1, len(read)) if _BREAK.search(gap(n))}
+    commas = {n for n in range(1, len(read)) if "," in gap(n)} - ends
+    # “We don't, sadly, offer” is one clause.
+    for n in sorted(commas):
+        close = {n + 1, n + 2} & commas
+        if (
+            n in commas
+            and close
+            and (look[n - 1] in _NOT or look[n - 1].endswith("n't"))
+        ):
+            commas -= {n, min(close)}
+    places, covered = [], set()
+    for piece in (p for q in quoted for p in re.split(r"…|\.\.\.", q)):
+        for pattern in (_WORD, _JOINT):
+            mine = [word for word, *_ in _read(piece, pattern)]
+            found = [
+                (n, n + len(mine))
+                for n in range(len(look) - len(mine) + 1 if mine else 0)
+                if look[n : n + len(mine)] == mine
+            ]
+            if found:
+                places += found
+                for start, end in found:
+                    covered.update(range(start, end))
+                break
+    for start, end in sorted(places):
+        first = max((n for n in ends | commas if n <= start), default=0)
+        last = min((n for n in ends | commas if n >= end), default=len(read))
+        # “No deposit, refund or exchange” is one list, so its commas end nothing.
+        sentence = max((n for n in ends if n <= start), default=0)
+        close = min((n for n in ends if n >= end), default=len(read))
+        listed = False
+        if {"or", "nor"} & {*look[first:close]} and any(
+            look[n] in _NO for n in range(sentence, first)
+        ):
+            short = sorted({sentence, *(c for c in commas if sentence < c < close)})
+            parts = zip(short, [*short[1:], close])
+            if all(b - a <= 4 for a, b in parts):
+                first, last, listed = sentence, close, True
+        before = [
+            n
+            for n in range(first, start)
+            if _negates(look[n])
+            and n not in covered
+            and _reaches(look, n, start, listed)
+        ]
+        back = _taken_back(look[end:last])
+        if back is None and last == end < len(look) and not _STOPS.search(gap(end)):
+            # “Free trial (not available)” and “Free trial: not available”.
+            after = min((n for n in ends | commas if n > end), default=len(read))
+            back = _taken_back(look[end:after])
+            last = last if back is None else after
+        if before or back is not None and end + back not in covered:
+            stop = read[last - 1][2]
+            shown = text[read[first][1] : stop]
+            return shown + ")" * ("(" in shown and text[stop : stop + 1] == ")")
+    return None
 
 
 # The marks people and chats put around words. Each kind counts in every note, so a true

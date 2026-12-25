@@ -9,7 +9,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
-from .vision_audit import ABSTENTIONS, audit_unit
+from .quotes import differences, given
+from .vision_audit import ABSTENTIONS, audit_unit, half_quoted
 
 # The label, its page in the menu and the question that page answers.
 SAY = (
@@ -112,6 +113,11 @@ def words(value):
     return value.replace("_", " ").capitalize()
 
 
+def context(quote, clause):
+    """Why a quote needs a person who reads the whole sentence."""
+    return f"It only quotes “{quote.strip()}”, and the ad says “{clause}”."
+
+
 def labels(unit, minimum, agreed=None, settled=None):
     """Each label of an ad, whether it counts, and what in the ad it came from.
 
@@ -122,6 +128,7 @@ def labels(unit, minimum, agreed=None, settled=None):
     if not vision:
         return None
     audit, found = audit_unit(unit, minimum), {}
+    half = half_quoted(vision, unit["copy"])
     notes = {e["id"]: e for e in vision["evidence"]}
     rows = [
         (axis, tag, audit["axis_issues"].get(axis))
@@ -159,6 +166,8 @@ def labels(unit, minimum, agreed=None, settled=None):
                 found[axis].update(changed)
         elif state == "check" and not yes:
             found[axis]["why"] = WHY.get(issue, "What it points to can’t prove it.")
+            if issue == "needs_context":
+                found[axis]["why"] = context(*half[axis])
     return found
 
 
@@ -222,7 +231,9 @@ def percent(value, places=0):
         return "under 1%"  # A little isn't nothing.
     if value is None:
         return None
-    said = Decimal(value * 100).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+    # str gives 0.145 for 29 of 200. The number itself is a little less than that.
+    exact = Decimal(str(value)) * 100
+    said = exact.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
     return f"{said}%"
 
 
@@ -242,16 +253,23 @@ def share(some, everything):
     If only other ads miss a number, this is the part of the spend that is known.
     """
     some, everything = list(some), list(everything)
-    whole = sum(Decimal(row["spend"]) for row in everything)
+    # The line for a page has rounded its spend, and keeps the exact one next to it.
+    exact = lambda row: Decimal(row.get("exact", row["spend"]))
+    whole = sum(map(exact, everything))
     if not whole or any(row["blank"] for row in some):
         return None
-    return float(sum(Decimal(row["spend"]) for row in some) / whole)
+    return float(sum(map(exact, some)) / whole)
+
+
+def amount(value):
+    """An amount as text. Less than a cent keeps its places, because it isn't nothing."""
+    return format(value, ".6f" if 0 < value < Decimal("0.01") else ".2f")
 
 
 def open_days(days):
     """The days that are in no group, with their spend as far as it's known."""
     row = sums(days)
-    return dict(days=row["days"], spend=format(row["spend"], ".2f"), blank=row["blank"])
+    return dict(days=row["days"], spend=amount(row["spend"]), blank=row["blank"])
 
 
 def total(rows):
@@ -260,11 +278,12 @@ def total(rows):
     add = lambda key: sum(row[key] for row in rows)
     fair = add("count") and not add("unknown") and not add("bare")
     paid = sum((row["paid"] for row in rows), Decimal(0))
+    spend = sum((row["spend"] for row in rows), Decimal(0))
     each = paid / add("count") if fair else None
-    small = each and each < Decimal("0.01")  # A click can cost less than a cent.
     return dict(
         days=add("days"),
-        spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
+        spend=amount(spend),
+        exact=format(spend, ".6f"),  # For shares and sums. Nobody reads this one.
         blank=add("blank"),  # So many days without a number for spend.
         impressions=add("impressions"),
         unseen=add("unseen"),  # The same for impressions, and for clicks.
@@ -278,7 +297,7 @@ def total(rows):
         unknown=add("unknown"),
         # Spend on days without a number of results isn't what a result cost.
         paid=format(paid, ".6f"),
-        each=format(each, ".6f" if small else ".2f") if fair else None,
+        each=amount(each) if fair else None,  # A click can cost less than a cent.
     )
 
 
@@ -554,9 +573,12 @@ def to_check(ads, brand, guide):
 
 
 def tokens(*texts):
-    """The words of an ad. A note that there is no headline isn't one."""
-    said = [text for text in texts if not text.startswith("(no ")]
-    return re.findall(r"\w+", " ".join(said).casefold())
+    """The words of what an ad says. `given` in quotes.py leaves out a missing field.
+
+    This only finds texts that are nearly the same. It leaves out every sign, so 20% and
+    $20 look alike here. `differences` in quotes.py tells what isn't the same.
+    """
+    return re.findall(r"\w+", " ".join(texts).casefold())
 
 
 def same_words(one, two):
@@ -574,11 +596,28 @@ def same_words(one, two):
     )
 
 
+def _texts(version, key):
+    """What an ad says, as far as this label is about it."""
+    fields = ("headline",) if key == "headline_tactic" else ("headline", "text")
+    return [given(field, version[field]) for field in fields]
+
+
+def _apart(rows, key):
+    """The words that look-alike ads don't share. They can be why the labels differ."""
+    said = lambda v: " … ".join(filter(None, _texts(v, key)))
+    (_, first), *others = sorted(rows, key=lambda row: row[1]["name"])
+    found = []
+    for _, other in others:
+        for mine, theirs in differences(said(first), said(other)):
+            pair = ((mine, first["name"]), (theirs, other["name"]))
+            some = [f"“{text}” in {name}" for text, name in pair if text]
+            found.append(" and ".join(some) if len(some) == 2 else "only " + some[0])
+    return found
+
+
 def _by_words(rows, key):
     """Split ads with one picture by what they say. A headline label needs only that."""
-    said = lambda v: tokens(
-        v["headline"], "" if key == "headline_tactic" else v["text"]
-    )
+    said = lambda v: tokens(*_texts(v, key))
     sets = []
     for row in rows:
         mine = said(row[1])
@@ -615,7 +654,9 @@ def unlike(ads, brand, guide):
                 ]
                 named.sort(key=lambda option: -len(option["ads"]))
                 first = min(name for names in options.values() for name in names)
-                rows.append(dict(id=first, key=key, title=title, options=named))
+                row = dict(id=first, key=key, title=title, options=named)
+                row["differ"] = [] if key in SEEN else _apart(found, key)
+                rows.append(row)
     return sorted(rows, key=lambda row: -sum(len(o["ads"]) for o in row["options"]))
 
 

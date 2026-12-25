@@ -110,6 +110,12 @@ def answers(ads, settings, choice):
         open=open_,
         unsorted=kind and days.unsorted(near, kind, *(chosen_days or ())),
         steps={one["ad"]: steps.steps(shown, one["ad"]) for one in shown},
+        advice={
+            one["ad"]: steps.advice(
+                shown, one["ad"], kind, bool(first) and last < span[1]
+            )
+            for one in shown
+        },
         variety=look,
         looks=ideas.by_look(shown, rule, BRAND, GUIDE),
         words=ideas.repeated(shown, ideas.wordings(ads), rule),

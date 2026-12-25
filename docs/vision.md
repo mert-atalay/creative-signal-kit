@@ -26,11 +26,11 @@ The [campaign form](first-campaign.md#2--prepare-the-two-ads) takes two ads. For
 - The answer is on that question’s list.
 - The chat was at least 80% sure, or the level set in your `brand.json`.
 - It says where in the ad it saw that. For a label about the picture, that means a spot in the picture.
-- Its quotes are in your headline, post copy or button, or the chat says they’re in the picture.
+- Its quotes are in your headline, post copy or button, or the chat says they’re in the picture. They also have the word that turns them, such as “no” in “No free trial available”.
 
 The kit doesn’t use the other labels until you look at the ad and pick. The record keeps your pick and what the chat said. The form asks before it uses an answer that names the other ad, has several quotes this ad doesn’t, or never quotes this ad’s headline or post copy.
 
-The form can’t check words the chat says it saw in the picture, so look at those yourself. A label can pass every check and still be wrong.
+The kit looks for English words such as “no”, “not” and “without” around a quote. It doesn’t understand the sentence. The form can’t check words the chat says it saw in the picture, so look at those yourself. A label can pass every check and still be wrong.
 
 ### Let an assistant label many ads
 
@@ -63,7 +63,7 @@ python kit.py --workspace private/my-brand match private/labelled.json private/d
 The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
 
 - Every label has to point to a spot in the picture or a line of the ad’s words.
-- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order. An amount is one word with its sign, so “20%” isn’t “$20”, and “$1” isn’t “$1,000”.
+- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order. An amount is one word with its sign, so “20%” isn’t “$20”, and “$1” isn’t “$1,000”. If a word such as “no” or “without” turns the quote around and isn’t in it, the label waits for a person.
 - Each ad has a `code` for its words and pictures. The labels bring it back, so labels for an earlier version of the ad are refused.
 - If the assistant isn’t sure, it gives its best answer and says how sure it is. Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
 - It leaves out what nothing in the ad points to. The kit saves that as unclear.

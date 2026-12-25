@@ -185,6 +185,154 @@ const chatLabels = (() => {
     return { from: SOURCES.filter((s) => from.has(s)), wrong, own };
   }
 
+  // A quote can stand in the ad word for word and still say the opposite. This finds the
+  // clause that turns it, or null. The same rules as `turned` in quotes.py, and
+  // tests/cases/quote_context.json holds the answers for both.
+  const list = (words) => new Set(words.split(' '));
+  const NO = list('no without zero except excluding excludes exclude nor');
+  const NOT = list('not never cannot neither dont doesnt isnt cant wont');
+  const ASKS = list(
+    'obligation obligations risk deposit contract contracts commitment commitments hassle stress pressure fuss strings mess catch waitlist waitlists waiting worries experience',
+  );
+  const BEST = list('better easier greater finer safer quicker faster nicer');
+  const PAYS = list('need require pay');
+  const IDIOM = list(
+    'miss wait forget worry hesitate settle skip delay beat only just merely simply matter wonder one other regret',
+  );
+  const ENDS = list('and but so because while plus if when until then');
+  const ENDS_NO = list(
+    'for on in at with by to from before after during than is are was were can will do does has have may get gets',
+  );
+  const FOR = list('need reason room chance');
+  const HELPS = list(
+    'is are was were be been being has have can do does did will may to any yet also still now always longer',
+  );
+  const GONE = list('unavailable excluded expired');
+  const OFFERED = list(
+    'available included offered valid possible provided guaranteed applicable covered allowed accepted required needed necessary given free part apply applies include exist',
+  );
+  const BREAK = /[.!?;:…|•()[\]\n—–]|\s-\s/;
+  const STOPS = /[.!?;…|•\n]/;
+  // An amount is one word with its signs, so its dot ends no sentence.
+  const TOKEN =
+    /(?:\p{Sc}\s?)?\d+(?:[.,:/×+\-'’‘ʼ`´′＇]\d+)*[\p{L}\p{M}\p{N}]*(?:\s?[%‰°])?(?:[+×](?![\p{L}\p{N}]))?|(?:non[-‐‑])?[\p{L}\p{M}\p{N}]+(?:['’‘ʼ`´′＇][\p{L}\p{M}\p{N}]+)*/giu;
+  function tokens(text) {
+    const found = text.matchAll(TOKEN);
+    return [...found].map((hit) => ({
+      word: hit[0].normalize('NFKC').toLowerCase().replace(/[’‘ʼ`´′＇]/g, "'").replace(/\s/g, ''),
+      start: hit.index,
+      end: hit.index + hit[0].length,
+    }));
+  }
+  function reaches(look, no, at, listed) {
+    const after = look.slice(no + 1, at),
+      next = look[no + 1];
+    if (IDIOM.has(next) || look[no - 1] === 'why') return false;
+    if (next === 'go' && look[no + 2] === 'wrong') return false;
+    if (NO.has(look[no])) {
+      if (BEST.has(next)) return false;
+      const lists = listed || after.includes('or') || after.includes('nor');
+      if (ASKS.has(after[0]) && !lists) return false;
+    }
+    if (after.some((word) => ENDS.has(word))) return false;
+    const only = NO.has(look[no]) && after[0] !== 'longer';
+    return !after.some(
+      (word, n) =>
+        (only && ENDS_NO.has(word) && !(word === 'for' && FOR.has(after[n - 1]))) ||
+        (!only && n > 1 && (word === 'to' || (word === 'for' && PAYS.has(after[0])))),
+    );
+  }
+  function takenBack(look) {
+    let turn = null;
+    for (const [n, word] of look.slice(0, 7).entries()) {
+      if (GONE.has(word)) return turn === null ? n : null;
+      if (OFFERED.has(word)) return turn;
+      if (NOT.has(word) || word.endsWith("n't") || (word === 'no' && look[n + 1] === 'longer'))
+        turn = n;
+      else if (!HELPS.has(word) && !word.endsWith('ly')) return null;
+    }
+    return null;
+  }
+  function turned(quoted, text) {
+    text = text.replace(HIDDEN, '').normalize('NFC');
+    const read = tokens(text),
+      look = read.map(({ word }) => word),
+      spots = look.map((_, n) => n).slice(1),
+      gap = (n) => text.slice(read[n - 1].end, read[n].start),
+      ends = spots.filter((n) => BREAK.test(gap(n))),
+      split = new Set(spots.filter((n) => gap(n).includes(',') && !ends.includes(n))),
+      places = [],
+      covered = new Set();
+    // “We don't, sadly, offer” is one clause.
+    for (const n of [...split]) {
+      const close = [n + 1, n + 2].find((k) => split.has(k));
+      if (split.has(n) && close && (NOT.has(look[n - 1]) || look[n - 1].endsWith("n't")))
+        [n, close].forEach((k) => split.delete(k));
+    }
+    const commas = [...split];
+    for (const piece of quoted.flatMap((words) => words.split(/…|\.{3}/))) {
+      const mine = tokens(piece).map(({ word }) => word);
+      for (let n = 0; mine.length && n + mine.length <= look.length; n++) {
+        if (!mine.every((word, k) => look[n + k] === word)) continue;
+        places.push([n, n + mine.length]);
+        mine.forEach((_, k) => covered.add(n + k));
+      }
+    }
+    places.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const before = (spots, n) => Math.max(0, ...spots.filter((k) => k <= n));
+    const after = (spots, n) => Math.min(look.length, ...spots.filter((k) => k >= n));
+    for (const [start, end] of places) {
+      let first = before([...ends, ...commas], start),
+        last = after([...ends, ...commas], end),
+        listed = false;
+      // “No deposit, refund or exchange” is one list, so its commas end nothing.
+      const sentence = before(ends, start),
+        close = after(ends, end);
+      if (
+        look.slice(first, close).some((word) => word === 'or' || word === 'nor') &&
+        look.slice(sentence, first).some((word) => NO.has(word))
+      ) {
+        const short = [sentence, ...commas.filter((c) => c > sentence && c < close), close];
+        if (short.slice(1).every((n, k) => n - short[k] <= 4))
+          [first, last, listed] = [sentence, close, true];
+      }
+      const turns = (n) =>
+        (NO.has(look[n]) || NOT.has(look[n]) || look[n].endsWith("n't")) &&
+        !covered.has(n) &&
+        reaches(look, n, start, listed);
+      const within = spots.concat(0).filter((n) => n >= first && n < start);
+      let back = takenBack(look.slice(end, last));
+      if (back === null && last === end && end < look.length && !STOPS.test(gap(end))) {
+        // “Free trial (not available)” and “Free trial: not available”.
+        const next = after([...ends, ...commas], end + 1);
+        back = takenBack(look.slice(end, next));
+        if (back !== null) last = next;
+      }
+      if (within.some(turns) || (back !== null && !covered.has(end + back))) {
+        const stop = read[last - 1].end,
+          shown = text.slice(read[first].start, stop);
+        return shown + (shown.includes('(') && text[stop] === ')' ? ')' : '');
+      }
+    }
+    return null;
+  }
+
+  // The labels that say what an ad means. The same list as vision_audit.py.
+  const MEANING = list(
+    'need messaging_theme intended_audience angle objection benefit proof_type seasonality offer_type use_case mechanism awareness_cue',
+  );
+  const FIELD = { headline: 'Headline', primary: 'Text', platform_cta: 'Button' };
+  function halfQuoted(q, where, raw, from) {
+    if (!MEANING.has(q.field)) return null;
+    const { quotes } = unquote(where);
+    // Only the fields that the answer rests on. Another one can say no to something else.
+    for (const source of Object.keys(FIELD).filter((name) => from.includes(name))) {
+      const clause = turned(quotes, raw[source]);
+      if (clause) return { source, clause };
+    }
+    return null;
+  }
+
   // The same rules as vision_audit.py. A test compares them for every choice.
   function enough(q, value, from) {
     if (q.field === 'headline_tactic') return from.includes('headline');
@@ -201,6 +349,7 @@ const chatLabels = (() => {
     if (!row.value) return 'unlisted';
     if (row.wrong.length) return 'misquoted';
     if (!enough(row, row.value, row.from)) return 'unsourced';
+    if (row.turned) return 'turned';
     if (row.sure == null) return 'unrated';
     return row.sure / 100 >= floor ? 'ready' : 'unsure';
   }
@@ -231,6 +380,7 @@ const chatLabels = (() => {
     if (twice.size)
       return { ...result, status: 'twice', twice: [...twice].sort((a, b) => a - b) };
 
+    const raw = { headline: setup.headline, primary: setup.primary, platform_cta: setup.cta };
     const typed = {
       headline: plain(setup.headline),
       primary: plain(setup.primary),
@@ -254,6 +404,7 @@ const chatLabels = (() => {
           where: where.slice(0, 400),
           ...evidence(where, q, typed, shown),
         };
+      row.turned = halfQuoted(q, where, raw, row.from);
       return { ...row, state: judge(row, setup.floor) };
     });
     const name = NAME.exec(text),
@@ -276,7 +427,9 @@ const chatLabels = (() => {
         value = picked ? picks[row.field] : own;
       if (!value) continue;
       const from = row.wrong.length ? [] : [...row.from],
-        where = row.wrong.length ? '' : row.where;
+        whole = row.turned && `${FIELD[row.turned.source]}: “${row.turned.clause}”`,
+        // Whoever picked it has read the whole clause, so that is the evidence.
+        where = row.wrong.length ? '' : whole || row.where;
       // Only a person who looked at the ad can stand in for missing evidence.
       if (picked && !enough(row, value, from))
         from.push(row.field === 'headline_tactic' ? 'headline' : 'pixels');
@@ -285,5 +438,5 @@ const chatLabels = (() => {
     return { checked: Object.keys(picks).length > 0, labels: kept };
   }
 
-  return { read, labels };
+  return { read, labels, turned };
 })();

@@ -7,8 +7,8 @@ ads_numbers.js does the same for the page. tests/test_same_numbers.py compares t
 
 from statistics import median
 
-from .ad_days import part
-from .ad_groups import page_of
+from .ad_days import only, part
+from .ad_groups import candidates, page_of, whole
 
 STEPS = ("stop", "watch", "click", "result")
 PEERS = 3  # So many other ads have to be there before anything is usual.
@@ -193,6 +193,30 @@ def steps(ads, name):
         page_works=bool(first) and first["key"] == "result" and _works(ad, alike, kind),
         watched=_watched(ad),
     )
+
+
+def advice(ads, name, kind=None, over=False):
+    """The steps of the version that advice about an ad can be for.
+
+    Nobody can change a version that is gone. So the numbers of an ad that changed are
+    the ones of its newest version, also if they are too few to say anything. Only a look
+    back has an earlier version: days that end before the newest one ran, which `over`
+    allows, or a `kind` that the ad had before. `past` says so.
+    """
+    ad = next((one for one in ads if one["ad"] == name), None)
+    if not ad:
+        return None
+    if len(whole(ad)) < 2:
+        return steps(ads, name) | dict(version=None, past=False)
+    fits = [v for v in whole(ad) if kind in (None, v["format"])] or whole(ad)
+    version = fits[-1]
+    if over:
+        there = [v["n"] for some in candidates(ad).values() for v in some]
+        version = next((v for v in fits[::-1] if v["n"] in there), version)
+    mine = only(ad, version)
+    found = steps([mine if one is ad else one for one in ads], mine["ad"])
+    past = version["n"] != whole(ad)[-1]["n"]
+    return found | dict(version=version["n"], past=past)
 
 
 def _works(ad, alike, kind):

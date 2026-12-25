@@ -7,7 +7,7 @@ correctly or saw a complete audio track. They constrain how labels are reused.
 import re
 from collections import Counter, defaultdict
 
-from .quotes import quotes, stand, words
+from .quotes import given, quotes, stand, turned, words
 
 VISUAL = {"pixels", "ocr"}
 AUDIO = {"sound", "speech"}
@@ -60,14 +60,18 @@ WRITTEN = {
 }
 # Labellers were asked for exact words from these versions on. Older labels stay.
 _ASKED = re.compile(r"(assistant-v([2-9]|\d\d)|evidence-v([5-9]|\d\d))(-|$)")
-# What the kit writes into a field that the ad doesn't have.
-NOTHING = {"(no headline)", "(no post text)", "(no button)"}
+# What a unit and an ad call the field that a source stands for.
+FIELD = dict(
+    headline=("headline", "headline"),
+    primary=("primary", "text"),
+    platform_cta=("cta", "button"),
+)
 
 
 def written(source, copy):
     """The text of one field, or nothing if the ad has none there."""
-    text = copy["cta" if source == "platform_cta" else source] or ""
-    return "" if text in NOTHING else text
+    key, field = FIELD[source]
+    return given(field, copy[key])
 
 
 def _invented(pieces, anchor, copy):
@@ -104,6 +108,36 @@ def unquoted(vision, copy):
                 bare.append((anchor["source"], wrong))
         if bare and not proven:
             found.setdefault(name, bare[0])
+    return found
+
+
+def half_quoted(vision, copy):
+    """The labels whose quote leaves out the words that turn it.
+
+    Gives the quote and the clause it is from for each one. It holds for older labels too,
+    because the ad says the same now. A person who wrote the label has read the ad.
+    """
+    if not vision or vision.get("source") == "human":
+        return {}
+    anchors, found = {e["id"]: e for e in vision.get("evidence", ())}, {}
+    for name in sorted(CONTENT_AXES - {"hook_tactic"}):
+        tag = vision["axes"].get(name)
+        if not tag or tag["value"] in ABSTENTIONS:
+            continue
+        cited = [anchors[k] for k in tag.get("evidence_ids", []) if k in anchors]
+        for source in WRITTEN:
+            text = written(source, copy)
+            said = [
+                piece
+                for e in cited
+                if e["source"] == source
+                for piece in quotes(e["note"]) or [e["note"]]
+            ]
+            if text and (clause := turned(said, text)):
+                alone = (piece for piece in said if turned([piece], text) == clause)
+                quote = next(alone, said[0])
+                found[name] = (quote, clause)
+                break
     return found
 
 
@@ -329,10 +363,13 @@ def audit_unit(unit, minimum):
     eligible, issues, segments = {}, {}, []
     asked = vision and _ASKED.match(vision.get("prompt_version") or "")
     bare = unquoted(vision, unit["copy"]) if asked else {}
+    half = half_quoted(vision, unit["copy"])
     for name, tag in vision.get("axes", {}).items():
         problem = _tag_issue(tag, anchors, minimum)
         if not problem and name in bare:
             problem = "needs_quote"
+        if not problem and name in half:
+            problem = "needs_context"
         if not problem and unit["completeness"] != "full":
             problem = "partial_creative"
         if not problem:

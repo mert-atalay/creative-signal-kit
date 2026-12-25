@@ -16,9 +16,18 @@ from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
 from .intake import now
 from .provider import field_guide
 from .review import check, faults, ts, validate_inventory, verify_unit
-from .vision_audit import ABSTENTIONS, WRITTEN, audit_unit, unquoted, written
+from .ad_groups import context
+from .vision_audit import (
+    ABSTENTIONS,
+    WRITTEN,
+    audit_unit,
+    half_quoted,
+    unquoted,
+    written,
+)
 
-PROMPT_VERSION = "assistant-v2"
+PROMPT_VERSION = "assistant-v3"
+NEEDS = "needs_context"  # A quote without the word that turns it.
 PARTS = ("evidence", "axes", "segments")
 # Enough to fix a repeated mistake everywhere, without pages of the same line.
 SHOWN = 5
@@ -174,7 +183,8 @@ def how_sure(brand):
 EXACT = (
     "Copy the code of each ad into its labels. The customer question, the audience and"
     " the reason need the exact words of the ad in their note, in quotation marks, if"
-    " they come from the headline or the text. What the picture shows needs no quote."
+    " they come from the headline or the text. If a word such as no, not or without"
+    " changes what they mean, quote that word too. What the picture shows needs no quote."
 )
 
 
@@ -333,13 +343,15 @@ def _held_back(unit, minimum):
     """Labels that are saved, but that no page uses until a person has looked."""
     audit = audit_unit(unit, minimum)
     rows = dict(audit["axis_issues"])
+    half = half_quoted(unit["vision"], unit["copy"])
+    said = {name: context(*half[name]) for name in rows if rows[name] == NEEDS}
     for part in audit["segments"]:
         rows |= {
             f"part {part['part']}, {name}": issue
             for name, issue in part["tag_issues"].items()
         }
     return {
-        name: issue.replace("_", " ")
+        name: said.get(name, issue.replace("_", " "))
         for name, issue in rows.items()
         if issue not in ABSTENTIONS
     }

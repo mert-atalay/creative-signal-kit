@@ -10,7 +10,7 @@ from PIL import Image
 import test_new_ad_answer as answer
 from pottery import EXAMPLE, SAVED_AGAIN
 from src.creative_signal.ad_groups import same_words, tokens
-from test_new_ad_answer import OF_GIFT, OF_VASE, VASE
+from test_new_ad_answer import LABELS, OF_GIFT, OF_VASE, VASE
 
 Case = answer.Twins.__base__  # The studio with its labels, ready for a new ad.
 LOVED = json.loads((EXAMPLE / "labels.json").read_text("utf8"))
@@ -112,7 +112,10 @@ class Offers(Case):
                     (second, first, theirs, mine),
                 ):
                     twin = self.fresh(ident)["twin"]
-                    self.assertEqual(twin["says"], f"Almost the same as {other}")
+                    self.assertIn(
+                        f"Same picture and nearly the same words as {other}",
+                        twin["says"],
+                    )
                     self.assertIn("nearly the same words", twin["why"])
                     self.assertNotIn("say the same", twin["why"])
                     # “USD 20” and “USD 200” share a word, so only the rest is named.
@@ -197,7 +200,8 @@ class Offers(Case):
         near = self.new(
             *self.media("mug.png"), headline="Not " + mug["Headline"], text=text
         )
-        self.assertEqual(near["answer"], "Almost the same ad")
+        said = "Same picture and nearly the same words. But check “Not” only here"
+        self.assertEqual(near["answer"], said)
         self.assertIn("These words differ: “Not” only here.", near["because"])
         close = near["closest"][0]
         self.assertEqual(close["says"], "Nearly the same words")
@@ -232,7 +236,9 @@ class BothWays(Case):
             found = self.said()
             self.assertEqual(found[first][0], [second])
             self.assertEqual(found[second][0], [first])
-            seen.append(self.fresh(first)["twin"]["says"].replace(second, "the other"))
+            # Always from the side of the same headline, whichever came first.
+            mine, other = (first, second) if one == self.FRIENDS else (second, first)
+            seen.append(self.fresh(mine)["twin"]["says"].replace(other, "the other"))
         self.assertEqual(*seen)
 
     def test_shared_words_are_said_on_both_sides_or_on_neither(self):
@@ -370,9 +376,15 @@ class Known(Case):
         given["axes"]["visual_format"]["value"] = "montage"
         self.assertEqual(self.reply(given)["answer"], "New look, same message")
 
-    def test_the_same_words_and_picture_need_no_labels(self):
+    def test_the_same_labels_and_picture_are_called_that(self):
         self.new(self.file("vase-new.png"), headline=VASE)
-        self.assertEqual(self.reply(OF_VASE)["answer"], "Almost the same ad")
+        self.assertEqual(self.reply(OF_VASE)["answer"], LABELS)
+
+    def test_the_same_words_and_picture_need_no_labels(self):
+        vase = next(r for r in self.rows("ads.csv") if r["Ad name"] == "Vase")
+        words = dict(headline=vase["Headline"], text=vase["Post text"])
+        done = self.new(self.file("vase-new.png"), **words)
+        self.assertEqual(done["answer"], "Almost the same ad")
 
 
 class Unseen(Case):

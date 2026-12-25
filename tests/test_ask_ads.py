@@ -339,7 +339,7 @@ class Movement(Ask):
             "2 ads started in these days. 1 of them has enough spend to judge, and 1"
             " costs your average or less per result.",
         )
-        self.assertEqual(found["may_have_run_before"], 5)
+        self.assertEqual(found["start_not_known"], 5)
         self.assertEqual(
             self.ask("new")["say"],
             "The kit can’t be sure that any ad started in these days.",

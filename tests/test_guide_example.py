@@ -43,5 +43,5 @@ class Example(TestCase):
             answers.append(json.loads(done.stdout))
             code = answers[-1].get("confirmation", code)
         found = [a["answer"] for a in answers if "answer" in a]
-        self.assertEqual(found[1], "Almost the same ad")
+        self.assertEqual(found[1], "Same picture, other words. The labels match")
         self.assertEqual(found[3], "No match in 10 of 12 ads")

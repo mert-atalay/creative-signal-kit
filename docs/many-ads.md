@@ -199,7 +199,9 @@ If you said yes to a label, the ad’s page shows the labeller’s reason next t
 
 Your assistant says how sure it is. Below 80%, the label waits on the **Labels** page with the ads’ pictures, and no group uses it. If it’s right, say so, and it counts for every ad in that box. If nothing in an ad points to an answer, the label stays empty.
 
-**Look-alike ads should have the same labels.** An AI can call one picture a photo and its twin a drawing. The **Labels** page shows where nearly the same ads got different labels. You choose once, and it counts for all of them. If the ads differ for a reason, say so, and the kit doesn’t ask again. It compares labels about words only if the words are nearly the same too.
+**A quote needs the word that turns it.** “Free trial” stands in “No free trial available”, but the ad says the opposite. If a label only quotes that part, it waits on the **Labels** page with the whole sentence, and no group uses it until you agree. The kit looks for English words such as “no”, “not” and “without” in the same part of the sentence. It doesn’t understand the ad, so it can miss one, or ask about a label that is right.
+
+**Look-alike ads should have the same labels.** An AI can call one picture a photo and its twin a drawing. The **Labels** page shows where nearly the same ads got different labels. You choose once, and it counts for all of them. The page names the words that differ between them. If that’s the reason for the other label, say so, and the kit doesn’t ask again. It compares labels about words only if the words are nearly the same too.
 
 ### Ask your ads
 
@@ -215,7 +217,7 @@ You can add days, a campaign or a kind, such as “in the last 14 days” or “
 
 Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
 
-**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and leaves the ad out of the list. If your files don’t say which ads run, the kit asks that first and names none to stop.
+**Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and leaves the ad out of the list. **What to change first** is also about the newest version only. A weak step of an earlier one is no advice for now, and the answer says that it was there. If you ask about days before the edit, or about `ad-001-v1`, you see what was weak then. If your files don’t say which ads run, the kit asks that first and names none to stop.
 
 <details>
 <summary>The commands behind it</summary>
@@ -254,7 +256,10 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 
 | Answer | What it means |
 |---|---|
-| **Almost the same ad** | One ad you have has nearly the same picture and says the same. |
+| **Same picture and nearly the same words. But check “20%” here and “$20” in “Mug”** | The words are nearly the same, and these differ. It can be one idea with two offers, or a promise that isn’t right. Read both ads before you combine them or drop one. |
+| **… But the labels disagree** | The words are nearly the same and the labels aren’t, or the other way round. The kit shows both and doesn’t choose. |
+| **Same picture, other words. The labels match** | The question, the audience and the reason are the same. The kit didn’t check if both ads promise the same. |
+| **Almost the same ad** | One ad you have has nearly the same picture and the same words. |
 | **The same idea again** | It says the same, and looks alike or is made the same way. |
 | **New look, same message** | You say the same thing in another way. |
 | **The same message** | It says the same. If it also looks new isn’t clear, and the answer says why. For a video that isn’t the same file, it adds **The look wasn’t compared**. |
@@ -267,9 +272,9 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **New message. The look wasn’t compared** | It’s a video, and the kit can’t see if two video files look alike. |
 | **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked and none of them says or asks the same. |
 
-A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. They count as the same message if all three are clear on both and equal, or if the words are nearly the same. Then the answer names the words that differ, such as “20%” here and “$20” there. One word can change an offer, so check that each is right. One shared question isn’t enough. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
+A message is the question an ad answers, who it speaks to and the reason to care. So your loaded ads need labels first, and the new ad gets them the same way. Two ads say something different if one of the three is clear on both and not the same. They count as the same message if all three are clear on both and equal. Nearly the same words are a second kind of evidence, and the picture is a third. If two of them don’t fit together, the first line says so, and none wins on its own. It names the words that differ, such as “20%” here and “$20” there, because one word can change an offer. If you test two prices on purpose, keep both ads. One shared question isn’t enough. If a part isn’t clear, the page says **Not known** there. If it’s one of the first two and you want a new idea, the page lists customer questions and audiences that no ad of yours covers yet.
 
-**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. Then the two count as one idea. Each pair is compared once, so both ads say the same about each other. If two new ads only share their words, a note says that.
+**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. The two only count as one idea if no word differs and no label disagrees. Each pair is compared once, so both ads say the same about each other. If two new ads only share their words, a note says that.
 
 **The answer is always today’s.** It’s worked out again each time you load ads or labels. If your last check said something else, the page shows that with its date. It compares with all the ads you uploaded, also those that don’t run now, and says for each close one if it runs.
 
@@ -352,7 +357,7 @@ python kit.py --workspace private/pottery check-ad examples/many-ads/new-ads/gif
 python kit.py --workspace private/pottery check-ad new-002 --labels examples/many-ads/new-labels.json --assistant example
 ```
 
-The vase is almost the same ad as one that ran. The present matches none of the 10 ads that could be checked. The other two, Shelf and Three pots, still need something.
+The vase has the same picture as an ad that ran, in other words, and their labels match. The present matches none of the 10 ads that could be checked. The other two, Shelf and Three pots, still need something.
 
 ## With your own folder
 

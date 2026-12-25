@@ -165,6 +165,7 @@ function chatPart(card,title){
    unsure:said+', but was only '+row.sure+'% sure.',
    unlisted:said+'. That isn’t on your list.',
    misquoted:said+', but quotes words that aren’t in the headline, post copy or button. Are they in the picture?',
+   turned:said+', but only quotes a part of “'+row.turned?.clause+'”. Read the whole sentence.',
    unsourced:said+(!row.where?', but not where it saw that.':row.field==='headline_tactic'?', but not about this ad’s headline.'
     :', but what it points to doesn’t show that.'),
    unrated:said+', but gave no clear percentage.',

@@ -163,7 +163,7 @@ class SaveLabels(TestCase):
             vision, seen = unit["vision"], self.seen[unit["revision_id"]]
             self.assertEqual(vision["source"], "model")
             self.assertEqual(vision["model_ref"], "assistant-claude")
-            self.assertEqual(vision["prompt_version"], "assistant-v2")
+            self.assertEqual(vision["prompt_version"], "assistant-v3")
             self.assertEqual(vision["taxonomy_version"], self.tax["version"])
             for part in ("evidence", "axes", "segments"):
                 self.assertEqual(vision[part], seen[part])

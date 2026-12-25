@@ -966,6 +966,7 @@ def _look_alikes(workspace):
                 for o in row["options"]
             ],
             if_they_differ=run(row, "keep"),
+            **(dict(words_that_differ=row["differ"]) if row["differ"] else {}),
         )
         for row in unlike(ads, brand, guide)
     ]

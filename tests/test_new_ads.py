@@ -2,7 +2,8 @@
 
 import json
 import os
-from unittest import TestCase
+from shutil import which
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 import ads_folder as made
@@ -11,6 +12,7 @@ import test_loaded_labels as loaded
 import test_next_briefs as briefs
 from PIL import Image, ImageDraw, ImageOps
 from src.creative_signal import gemini
+from test_new_ad_answer import LABELS
 
 NEW = "Bring a friend and share one wheel for the afternoon."
 LONG = "Stoneware forgives a slow start while porcelain shows every single fingerprint you leave."
@@ -194,7 +196,7 @@ class Answers(Case):
             ("New look, same message", "rings", second | other, ["ad-002"]),
             ("New message, same look", "stripes", fifth, ["ad-002"]),
             ("New mix", "door", second | other, ["ad-001", "ad-002"]),
-            ("Almost the same ad", "stripes", second, ["ad-002"]),
+            (LABELS, "stripes", second, ["ad-002"]),
         ):
             with self.subTest(title):
                 done = self.new(kind)
@@ -213,7 +215,9 @@ class Answers(Case):
     def test_nearly_the_same_words_say_the_same_whatever_the_labels_are(self):
         self.new(headline="Stoneware or porcelain?", text=LONG.replace("slow", "bad"))
         done = self.answer(need="first_visit", visual_format="side_by_side")
-        self.assertEqual(done["answer"], "New look, same message")
+        # Words and labels don't agree here, and neither of them wins.
+        said = "“bad” here and “slow” in “Made-up ad 2”. Their labels disagree too"
+        self.assertIn(said, done["answer"])
         self.assertIn("words are nearly the same", done["because"])
 
     def test_an_unsure_label_makes_nothing_new(self):
@@ -254,7 +258,7 @@ class Answers(Case):
         """Someone who wants a new idea should get a direction, not only a no."""
         self.new("stripes")
         done = self.answer(need="choose_clay", angle="comparison")
-        self.assertEqual(done["answer"], "Almost the same ad")
+        self.assertEqual(done["answer"], LABELS)
         open_ = done["no_ad_covers"]
         self.assertEqual({*open_}, {"Audiences", "Themes", "Image or video"})
         self.assertEqual(open_["Image or video"], ["Carousel", "Video"])
@@ -331,6 +335,7 @@ class Answers(Case):
 
 
 class Video(Case):
+    @skipUnless(which("ffmpeg") and which("ffprobe"), "Needs ffmpeg and ffprobe")
     def test_of_a_video_the_kit_only_knows_the_file(self):
         path = made.clip(self.home / "new.mp4")
         words = ("--headline", NEW, "--text", NEW, "--permission", "yes")
@@ -338,6 +343,17 @@ class Video(Case):
         self.assertIn("No ad uses this video file", done["because"])
         self.assertIn("same video file", " ".join(done["notes"]))
         self.assertEqual(self.fresh()[0]["art"], "Video")
+
+    def test_a5_without_ffprobe_it_says_what_to_install(self):
+        """This runs everywhere, because it takes the program away itself."""
+        path, empty = self.home / "new.mp4", self.home / "no-programs"
+        path.write_bytes(b"made-up clip")
+        empty.mkdir()
+        words = ("--headline", NEW, "--text", NEW, "--permission", "yes")
+        with patch.dict(os.environ, PATH=str(empty)):
+            with self.assertRaisesRegex(ValueError, "that ffprobe is installed"):
+                self.run_kit("check-ad", path, *words)
+        self.assertEqual(self.fresh(), [])
 
 
 class Several(Case):
@@ -393,7 +409,7 @@ class Keeping(Case):
     def test_a_better_picture_and_new_words_take_the_place_of_the_old_ones(self):
         self.new("stripes")
         self.answer()
-        self.assertEqual(self.fresh()[0]["title"], "Almost the same ad")
+        self.assertEqual(self.fresh()[0]["title"], LABELS)
         better = scene(self.home / "better.png", "rings")
         done = self.run_kit(
             "check-ad", "new-001", better, "--headline", "Pull up a stool."

@@ -78,9 +78,9 @@ class VisionExample(TestCase):
         )
         self.assertEqual(checked, self.reply)
         self.assertEqual(self.reply["source"], "model")
-        # The reply is real and stays as it came. Version 5 also asks for exact words.
+        # The reply is real and stays as it came. Later versions ask for exact words.
         self.assertEqual(self.reply["prompt_version"], "evidence-v4")
-        self.assertEqual(gemini.PROMPT_VERSION, "evidence-v5")
+        self.assertEqual(gemini.PROMPT_VERSION, "evidence-v6")
 
     def test_page_shows_the_ad_that_was_read(self):
         ad = self.section.partition('class="ad"')[2].partition('class="rows"')[0]
