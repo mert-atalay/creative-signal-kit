@@ -7,9 +7,10 @@ person's own ads and keeps it with the brief, so nobody moves it after the ad ra
 from decimal import Decimal
 from statistics import median
 
-from .ad_days import LESS, MORE, loaded, named, only
+from .ad_days import LESS, MORE, loaded, named, only, within
 from .ad_groups import axes, percent, sums, total, whole
-from .ad_status import few, money, of
+from .ad_status import few, money, of, quick_look
+from .ad_status import rule as rule_of
 from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
 from .ads_data import many, titles
 from .problems import listed
@@ -17,7 +18,7 @@ from .problems import listed
 # What speaks for an idea, the best reason first.
 EVIDENCE = {
     "own_result": "It builds on what works for you",
-    "own_gap": "None of your ads does this yet",
+    "own_gap": "Not seen in your ads yet",
     "research": "Your customers say so",
     "competitor": "Another brand does it",
 }
@@ -109,6 +110,72 @@ def now_counts(brief, settings):
     else:
         return finish
     return finish | dict(other=other)
+
+
+def rests_on(brief, ads):
+    """The versions behind a line. A name such as ad-001 can mean another one later."""
+    found = []
+    for name in brief["based_on"]:
+        ad, version = named(ads, name)
+        found.append(f"{ad['ad']}-v{(version or whole(ad)[-1])['n']}")
+    return found
+
+
+def _rested_on(brief, ads):
+    """The same for a line from before 1.7.0. The newest version of its days counted."""
+    span, found = brief["finish"].get("from"), []
+    then = within(ads, *span) if span else ads
+    newest = {ad["ad"]: ad["versions"][-1]["n"] for ad in then}
+    for name in brief["based_on"]:
+        whole_ad = name in newest and "-v" not in name
+        found.append(f"{name}-v{newest[name]}" if whole_ad else name)
+    return found
+
+
+# What a person judges an ad by. If one of these differs, the line rests on old numbers.
+SAYS = {"after": "When", "good": "Good", "weak": "Not good", "cost": "Cost"}
+
+
+def _differs(was, now):
+    """What a line would say today, or nothing if that's the same."""
+    return "".join(
+        f" {title}: {now[key]}"
+        for key, title in SAYS.items()
+        if now.get(key) and now[key] != was.get(key)
+    )
+
+
+def since(brief, ads, rule, settings, brand, guide):
+    """What changed since a line was written. The line itself stays as it is."""
+    was, said, result = brief["finish"], [], settings.get("result")
+    rests = was.get("rests_on") or _rested_on(brief, ads)
+    same = brief | dict(based_on=rests)
+    ending = " The brief keeps its first line."
+    if span := was.get("from"):
+        then = within(ads, *span)
+        old = rule_of(then, settings, quick_look(then))
+        if brief["judge_by"] == "result" and not old:
+            return [f"The results of these days are gone from your numbers.{ending}"]
+        if more := _differs(was, line(same, then, old, result)):
+            said.append(
+                "The numbers of these days are different now, or your own limits are."
+                f" For the same days, the kit would say today:{more}{ending}"
+            )
+        if was.get("works") and not works(same, then, old, brand, guide):
+            said.append(
+                "By the numbers of today, what this builds on doesn’t work clearly"
+                " better than usual in those days."
+            )
+    today = loaded(ads)
+    if today and (not span or [*today] != [*span]) and not said:
+        if brief["judge_by"] == "result" and not rule:
+            return said
+        if more := _differs(was, line(same, ads, rule, result)):
+            said.append(
+                f"Your results now go from {today[0]} to {today[1]}. With them, the kit"
+                f" would say:{more}{ending}"
+            )
+    return said
 
 
 def line(brief, ads, rule, result=None):

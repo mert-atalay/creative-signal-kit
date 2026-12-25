@@ -8,8 +8,8 @@ the two.
 import re
 from decimal import Decimal
 
-from .ad_groups import NO_IDEA, SAME_WORDS, _group_of, _sorted, _versions, naming
-from .ad_groups import same_words, tokens, total
+from .ad_groups import NO_IDEA, _group_of, _sorted, _versions, by_words, naming
+from .ad_groups import tokens, total
 from .ad_status import of
 from .quotes import differences, given
 
@@ -135,29 +135,12 @@ def wordings(ads):
 
 
 def _families(rows, field):
-    found, exact = [], {}
-    for ad, version in rows:
-        mine = tokens(given(field, version.get(field)))
-        if not mine:
-            continue
-        family = exact.get(tuple(mine)) or next(
-            (one for one in found if _near(mine, one)), None
-        )
-        if not family:
-            family = dict(words=mine, text=version[field], ads=[], who=set())
-            family["set"] = set(mine)
-            found.append(family)
-        exact[tuple(mine)] = family
-        family["ads"].append(version["name"])
-        family["who"].add(ad["ad"])
-    return [[one["text"], one["ads"]] for one in found if len(one["who"]) > 1]
-
-
-def _near(mine, family):
-    """The careful comparison is slow, so most pairs drop out on their shared words."""
-    shared = sum(word in family["set"] for word in mine)
-    most = 2 * shared / (len(mine) + len(family["words"]))
-    return most >= SAME_WORDS and same_words(mine, family["words"])
+    said = lambda row: tokens(given(field, row[1].get(field)))
+    found = []
+    for some in by_words([row for row in rows if said(row)], said):
+        if len({ad["ad"] for ad, _ in some}) > 1:
+            found.append([some[0][1][field], [version["name"] for _, version in some]])
+    return found
 
 
 def _instead(text, other):

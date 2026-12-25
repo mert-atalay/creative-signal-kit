@@ -32,6 +32,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     run("save-labels", "--labels", given, "--assistant", "example");
     run("next-briefs", "--briefs", example("briefs.json"), "--assistant", "example");
     run("next-briefs", "--choose", "brief-001", "--drop", "brief-003");
+    const approved = join(home, "approved.json");
+    await writeFile(approved, JSON.stringify({"brief-001": {headline: "Give them an afternoon with clay", pictures: ["ad-003"]}}));
+    run("next-briefs", "--approve", approved);
     // Two new ads: one like an ad that ran, and one like none.
     for (const [name, headline, text] of [["vase-new", "Tall vases need grog.", "Ground, fired clay helps a tall wall stand up."], ["gift", "Give them an afternoon with clay.", "One class, one bowl, wrapped for you."]]) {
       const picture = join(root, "examples/many-ads/new-ads", name + ".png");
@@ -377,6 +380,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Same picture, other words. The labels match"]);
       assert.match(await main.locator("article").first().innerText(), /couldn’t be checked: [^]*Shelf[^]*next to your 12 uploaded ads/);
       assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It has the same question, audience and reason too\.[^]*didn’t check if both promise the same[^]*The closest ads[^]*Vase[^]*USD/);
+      assert.match(await main.locator("article").nth(1).innerText(), /Picture\s+Nearly the same picture\.\s+Nearly the same\s+Words\s+The headline and the post text differ\.[^]*Different\s+Proof[^]*Not known\s+As a test[^]*Next: Read both\./);
       assert.match(await main.innerText(), /It isn’t a score from Meta/);
       assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
       await main.locator("article .card").first().click();
@@ -389,6 +393,32 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
       assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*A result is\s+Class bookings \(7-day click\)/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
+
+      // The chosen brief goes out as one file, without anything else from the account.
+      const give = main.locator(".give");
+      assert.equal(await give.count(), 1, "Only a chosen brief can go out");
+      assert.match(await give.innerText(), /Nobody has given these yet: Approved post text[^]*next-briefs --approve FILE/);
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await give.getByRole("button", {name: "Copy as text"}).click();
+      await give.getByText("Copied.").waitFor();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      const [file] = await Promise.all([page.waitForEvent("download"), give.getByRole("button", {name: "Download the brief"}).click()]);
+      assert.equal(file.suggestedFilename(), "two-hands-one-bowl.html");
+      const sent = await readFile(await file.path(), "utf8"), alone = join(home, `alone-${width}.html`);
+      for (const secret of ["USD", "99000000000", "ad-0", "brief-0", "First hour", "Shelf", "Choose your clay", home])
+        for (const [where, words] of [["file", sent], ["clipboard", copied]]) assert.ok(!words.includes(secret), `${secret} in the ${where}`);
+      assert.doesNotMatch(sent, /<script|<!--|https?:|data-/i);
+      await writeFile(alone, sent);
+      const designer = await (await browser.newContext({viewport: {width, height: 860}, offline: true})).newPage();
+      designer.on("request", request => /^https?:/.test(request.url()) && errors.push("The brief asked for something online"));
+      await designer.goto(pathToFileURL(alone).href);
+      assert.equal(await designer.locator("h1").innerText(), "Make this ad: Two hands, one bowl");
+      assert.match(await designer.locator("main").innerText(), /Approved headline\s+Give them an afternoon with clay[^]*Approved post text\s+Missing\. Ask/);
+      assert.equal(await designer.locator("img").evaluateAll(all => all.filter(img => img.naturalWidth > 0).length), 1);
+      assert.ok(await designer.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.SHOTS) await designer.screenshot({fullPage: true, path: join(process.env.SHOTS, `designer-${width}.png`)});
+      await designer.context().close();
+      await check("briefs");
 
       // A link to a page that isn’t there, then the board and the way back.
       await page.evaluate(() => { location.hash = "#g/nothing"; });
@@ -629,10 +659,17 @@ change("results.csv", results)
       const cells = line.split(",");
       return [...cells.slice(0, 5), priced[n - 2], ...cells.slice(6)].join(",");
     });
-    await writeFile(sheet, heads.join("\n"));
+    // Two towns: Door ran in one, and Apron with nearly its picture in the other. Mug has a card of First hour.
+    const placed = heads.map((line, n) => line.trim() && line.trimEnd().replace(",mug.png,", ",mug.png|hour-2.png,") + "," + (n === 0 ? "Market" : n < 3 ? "hillside" : "harbour"));
+    await writeFile(sheet, placed.join("\n"));
     execFileSync(python, [join(root, "kit.py"), "onboard", offers, "--answers", example("studio.json")], {cwd: root});
+    const place = join(offers, "brand.json"), studio = JSON.parse(await readFile(place, "utf8"));
+    studio.locations.hillside = studio.locations.harbour;
+    await writeFile(place, JSON.stringify(studio));
     const load = (...words) => kit("--workspace", offers, "add-ads", three, ...words);
     load("--confirm", load().confirmation);
+    const tested = kit("--workspace", offers, "check-ad", join(three, "media/vase.png"), "--headline", "A short vase wants none.", "--text", "Grog is ground, fired clay. It helps a tall wall stand up.", "--permission", "yes", "--market", "harbour", "--testing", "headline");
+    assert.match(tested.answer, /^A test of the headline, next to “Vase”/);
     for (const width of [1366, 390]) {
       const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
       page.setDefaultTimeout(5000);
@@ -644,6 +681,18 @@ change("results.csv", results)
       for (const amount of ["$20", "20%", "$200"]) assert.ok(said.includes(`“${amount}”`) || said.startsWith(`Save ${amount} on`), amount);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `offers-${width}.png`)});
+      const open = async to => {
+        await page.goto(pathToFileURL(join(offers, "ads/index.html")).href + "#" + to);
+        await page.locator("h1").waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), to);
+        if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `places-${to}-${width}.png`)});
+        return (await page.locator("main").innerText()).replace(/\s+/g, " ");
+      };
+      const variety = await open("variety");
+      assert.match(variety, /Different first pictures 11 in 12 ads 2 ads share nearly the same first picture [^.]*of spend They ran in Harbour and Hillside\. The same ad in two places is no repeat, unless the same people see both\./);
+      assert.match(variety, /2 ads share a picture in their cards They start with different pictures/);
+      const fresh = await open("new");
+      assert.match(fresh, /A test of the headline, next to “Vase”[^]*Picture The same file\. Same Words The headline differs\.[^]*Proof Nobody checked it on both ads\.[^]*As a test You test the headline, and only that differs\.[^]*Next: [^]*next to your 11 uploaded ads in Harbour, and 1 elsewhere/);
       await page.close();
     }
     const html = await readFile(join(brand, "ads/index.html"), "utf8");

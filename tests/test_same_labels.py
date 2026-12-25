@@ -4,7 +4,7 @@ import json
 from unittest import TestCase
 
 import ads_folder as made
-import test_new_ads as fresh
+import new_case as fresh
 
 WORDS = "Come in, hang up your coat and pick an apron before the class in {} begins."
 

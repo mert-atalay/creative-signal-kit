@@ -103,9 +103,13 @@ def prepare(brand, tax, spec, paths, base=None):
         "checks",
         "placement",
     }
+    check(isinstance(spec, dict), "Give the brief as in examples/brief.json.")
+    wrong = [f"{key} is missing" for key in sorted(required - set(spec))]
+    wrong += [f"{key} doesn’t belong there" for key in sorted(set(spec) - required)]
     check(
-        isinstance(spec, dict) and set(spec) == required,
-        "Expected exactly the brief fields in examples/brief.json",
+        not wrong,
+        f"In the brief, {'; '.join(wrong)}. It takes exactly the fields in"
+        " examples/brief.json.",
     )
     check(0 < len(paths) <= 128, "Supply images in card order or one MP4")
     parts = []

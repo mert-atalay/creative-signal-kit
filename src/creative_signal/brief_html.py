@@ -167,7 +167,9 @@ def render_brief(brand, cfg, brief):
         + (
             '\n<section class="next"><h2>Still open</h2>'
             + _list(waiting, "")
-            + "</section>"
+            + "<p>Did you choose a brief in My ads? It isn’t on this page, which is about"
+            " the brand and a first new ad. Open My ads, then Briefs, and choose"
+            " Download the brief.</p>" + "</section>"
             if waiting
             else ""
         )

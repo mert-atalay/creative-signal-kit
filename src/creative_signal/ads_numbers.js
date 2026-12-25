@@ -5,7 +5,6 @@
 const numbers = (() => {
   const RESULTS = 5; // Without an amount from the person, enough is what five results cost.
   const FEW = 3; // An ad with one lucky result isn't cheap yet.
-  const NEAR = 8; // Two pictures with at most so many of 64 steps between them look alike.
   const LOOSE = ['@unclear', '@check', '@none', '@nolink'];
   const UNKNOWN = 1; // A day without its number of results.
   const OPEN = 2; // A day that can still change.
@@ -151,9 +150,11 @@ const numbers = (() => {
         could: open.get(at) ?? (run < 0 ? [] : [run]), // The versions that may have run.
         video: video ?? null,
       }));
-      const runs = ad.runs.map(([name, look, kind, page, length], n) => {
+      const runs = ad.runs.map(([name, look, kind, page, length, more, place], n) => {
         const mine = days.filter((day) => day.run === n);
-        return { ad, name, look, kind, page, length, n, days: mine, sums: sums(mine) };
+        const cards = look ? [look, ...more] : [];
+        const about = { ad, name, look, cards, kind, page, length, place, n };
+        return { ...about, days: mine, sums: sums(mine) };
       });
       return withDays({ ...ad, whole: runs }, days, runs);
     });
@@ -851,25 +852,99 @@ const numbers = (() => {
     for (let rest = number; rest; rest &= rest - 1) count += 1;
     return count;
   };
-  // If two fingerprints belong to nearly the same picture, or to the same file.
-  function near(one, other) {
-    if (one === other) return true;
-    const mine = one.split('-'), theirs = other.split('-');
-    if (mine.length !== 2 || theirs.length !== 2) return false; // A video only has the one of its file.
-    const gap = (half) => bits(parseInt(mine[half], 16) ^ parseInt(theirs[half], 16));
-    return gap(0) + gap(1) <= NEAR;
+  // When two pictures count as one. look_alike.py says why, and works out the same.
+  // A mark is a fingerprint in halves, or the one of a file for a video or plain picture.
+  const halves = (mark) => mark.split('-').map((half) => parseInt(half, 16));
+  const stepsApart = (one, other) => bits(one[0] ^ other[0]) + bits(one[1] ^ other[1]);
+  function closeTo(marks, limit) {
+    const steps = marks.map((mark) => (mark.includes('-') ? halves(mark) : null));
+    return new Map(
+      marks.map((mark, n) => [
+        mark,
+        new Map(
+          marks.flatMap((other, m) => {
+            const gap = n === m ? 0 : steps[n] && steps[m] ? stepsApart(steps[n], steps[m]) : 65;
+            return gap <= limit ? [[other, gap]] : [];
+          }),
+        ),
+      ]),
+    );
+  }
+  const sortedMarks = (marks) => [...new Set(marks)].sort(less);
+  function families(marks, limit) {
+    const all = sortedMarks(marks), close = closeTo(all, limit);
+    const left = new Set(all), first = new Map();
+    while (left.size) {
+      let start;
+      for (const one of left) if (!start || close.get(one).size > close.get(start).size) start = one;
+      const near = [...close.get(start)].sort(([a, m], [b, n]) => m - n || less(a, b));
+      const members = [];
+      for (const [one] of near) {
+        if (members.every((two) => close.get(one).has(two))) members.push(one);
+      }
+      for (const one of members) {
+        first.set(one, start);
+        left.delete(one);
+      }
+      for (const one of left) members.forEach((two) => close.get(one).delete(two));
+    }
+    return first;
+  }
+  // Every two marks that are near each other, but in two families.
+  function edges(marks, first, limit) {
+    const all = sortedMarks(marks), close = closeTo(all, limit);
+    const apart = (one, two) => less(one, two) < 0 && first.get(one) !== first.get(two);
+    return all.flatMap((one) =>
+      [...close.get(one).keys()].filter((two) => apart(one, two)).map((two) => [one, two]),
+    );
   }
 
-  // Ads with nearly the same first picture, each next to the biggest one like it.
-  function alike(runs) {
-    const families = [];
-    for (const run of runs) {
-      if (!run.look) continue;
-      const family = families.find((found) => near(run.look, found[0].look));
-      if (family) family.push(run);
-      else families.push([run]);
+  // Ads with nearly the same first picture. The ads keep their order in a family.
+  function alike(runs, limit) {
+    const seen = runs.filter((run) => run.look);
+    const first = families(seen.map((run) => run.look), limit);
+    return [...split(seen, (run) => first.get(run.look)).values()];
+  }
+
+  // Two ads with pictures near each other that no group names together.
+  function nearly(runs, groups, limit) {
+    const names = new Map();
+    for (const run of [...runs].sort((a, b) => less(a.name, b.name))) {
+      for (const card of run.cards) names.set(card, [...(names.get(card) ?? []), run.name]);
     }
-    return families;
+    const marks = [...names.keys()], pairs = new Set();
+    const together = groups.map((group) => new Set(group));
+    const apart = (one, two) => one !== two && !together.some((some) => some.has(one) && some.has(two));
+    for (const [one, two] of edges(marks, families(marks, limit), limit)) {
+      for (const mine of names.get(one)) {
+        const other = names.get(two).find((name) => apart(mine, name));
+        if (!other) continue;
+        pairs.add([mine, other].sort(less).join('\n'));
+        break;
+      }
+    }
+    return [...pairs].sort(less).map((pair) => pair.split('\n'));
+  }
+
+  // Ads that share a picture which their first pictures don't show, in any order of cards.
+  function reused(runs, groups, limit) {
+    const first = families(runs.flatMap((run) => run.cards), limit);
+    const group = new Map(groups.flatMap((some, n) => some.map((run) => [run.name, n])));
+    const pictures = new Map(), shared = new Map();
+    for (const run of runs) {
+      for (const card of run.cards) {
+        const start = first.get(card);
+        pictures.set(start, (pictures.get(start) ?? new Set()).add(run.name));
+      }
+    }
+    for (const names of pictures.values()) {
+      if (new Set([...names].map((name) => group.get(name))).size < 2) continue;
+      const key = [...names].sort(less).join('\n');
+      shared.set(key, (shared.get(key) ?? 0) + 1);
+    }
+    return [...shared]
+      .map(([key, count]) => ({ ads: key.split('\n'), pictures: count }))
+      .sort((a, b) => less(a.ads.join('\n'), b.ads.join('\n')));
   }
 
   // How many really different pictures and messages there are behind the ads.
@@ -882,7 +957,12 @@ const numbers = (() => {
       const group = ready.groups[axis]?.get(run.name);
       return group && !group.value.startsWith('@') ? group : undefined;
     };
-    const families = alike(runs);
+    const limit = data.alike.near, looks = alike(runs, limit), shared = reused(runs, looks, limit);
+    const places = (some) => {
+      const here = new Set(some.map((run) => run.place));
+      const found = data.places.filter(([place]) => here.has(place)).map(([, name]) => name);
+      return found.length > 1 ? found : [];
+    };
     const labelled = runs.filter((run) => label('need', run) && label('intended_audience', run));
     const message = (run) =>
       `${label('need', run).value}\n${label('intended_audience', run).value}`;
@@ -903,11 +983,13 @@ const numbers = (() => {
 
     return {
       ads: runs.length,
-      pictures: families.length,
+      pictures: looks.length,
       no_picture: runs.filter((run) => !run.look).length,
-      alike: families
-        .filter((family) => family.length > 1)
-        .map((family) => ({ ads: names(family), share: share(family) })),
+      alike: looks
+        .filter((some) => some.length > 1)
+        .map((some) => ({ ads: names(some), share: share(some), places: places(some) })),
+      edges: nearly(runs, [...looks.map(names), ...shared.map((row) => row.ads)], limit),
+      reused: shared,
       messages: messages.size,
       message_unknown: runs.length - labelled.length,
       same_message: [...messages.values()]
@@ -917,6 +999,7 @@ const numbers = (() => {
           says: [label('need', same[0]).name, label('intended_audience', same[0]).name],
           ads: names(same),
           share: share(same),
+          places: places(same),
         })),
       grid: messages.size
         ? {
@@ -1013,5 +1096,5 @@ const numbers = (() => {
     };
   }
 
-  return { look, whose, percent };
+  return { look, whose, percent, families, edges };
 })();

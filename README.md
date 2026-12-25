@@ -15,8 +15,8 @@ Say “Load my ads” to Claude Code or Codex. Creative Signal Kit puts your ads
 | **Hooks, headlines, formats** | What makes someone stop, how the ads look, and what you haven’t tried yet |
 | **What moved, new ads** | What changed in the days you choose, and how many of your new ads did well |
 | **Variety check** | Ads that look or say almost the same, the words that differ between them, and which message works with which look |
-| **Check a new ad** | The closest ads you already have, and if the new one has a new look, a new message, or neither |
-| **Briefs** | Ideas for new ads, the best reason first, each with how to tell later if it worked. You choose what gets made |
+| **Check a new ad** | The closest ads you already have, and if the picture, the words and the proof are new, or if it’s a test of one change |
+| **Briefs** | Ideas for new ads, the best reason first, each with how to tell later if it worked. You choose, and save one brief as a file for your designer |
 
 [Open this example yourself](https://mert-atalay.github.io/creative-signal-kit/my-ads.html), or [read how it works](docs/many-ads.md).
 

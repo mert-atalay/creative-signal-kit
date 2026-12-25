@@ -7,6 +7,7 @@ from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -14,15 +15,17 @@ from PIL import Image, ImageOps
 
 from . import ad_briefs, new_ads, board as boards
 from .ad_folder import AD_COLUMNS, read_folder
-from .ad_groups import PAGES, READ, choices, known, plain_guide, to_check, unlike
+from .ad_groups import PAGES, READ, choices, coverage, known, plain_guide, to_check
+from .ad_groups import unlike
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day
-from .ad_status import WEEK, explain, no_status, quick_look, rule
+from .ad_status import WEEK, cents, explain, no_status, quick_look, rule
 from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
 from .assistant_labels import code_of, job, save_labels
 from .contracts import NOT_SORTED, read
 from .learning import write_current
+from .problems import listed
 from .review import check
 from .sheet_cells import mark
 from .workspace import load_workspace, reporting
@@ -75,11 +78,16 @@ def _small(store, part):
             image.thumbnail((520, 520))
             image.info.clear()
             image.save(out, "JPEG", quality=80)
-        partial = small.with_suffix(".part")
-        partial.write_bytes(out.getvalue())
-        partial.replace(small)
+        part_of = small.with_suffix(".part")
+        part_of.write_bytes(out.getvalue())
+        part_of.replace(small)
     text = base64.b64encode(small.read_bytes()).decode()
     return "data:image/jpeg;base64," + text
+
+
+def small(workspace):
+    """Makes the copy of a picture that can go out: smaller, and only its pixels."""
+    return partial(_small, Store(workspace))
 
 
 def _fresh(workspace, covers):
@@ -235,7 +243,9 @@ def refresh(workspace, *, advice=None, sheet=None):
         lists=choices(brand, tax),
         left_out=result.left_out,
         command=_command(workspace),
-        briefs=ad_briefs.shown(workspace, brand, guide, state.settings),
+        briefs=ad_briefs.shown(
+            workspace, brand, guide, state.settings, result.ads, small(workspace)
+        ),
         board=(store.root / "board.html").exists(),
         sheet=bool(store.sheet()) if sheet is None else sheet,
     )
@@ -423,8 +433,14 @@ def _checks(planned, result, needs):
         verb = "is" if planned.older == 1 else "are"
         say["older"] = (
             f"{many(planned.older, 'day')} in this file {verb} older than what is"
-            " saved, so the saved numbers stay."
+            f" saved, so the saved numbers stay. Those count as read on"
+            f" {planned.older_than}. If that day is wrong, export these days again"
+            " today, and load that file without --read-on."
         )
+    if planned.moved:
+        say["moved"] = _moved(planned.moved)
+    if planned.stays:
+        say["stays"] = _stays(planned.stays)
     if planned.alike:
         say["alike"] = (
             f"The picture file changed for {', '.join(sorted(planned.alike))}, but it"
@@ -445,6 +461,31 @@ def _checks(planned, result, needs):
                 " out. Export these days again, or fill the numbers in from Ads Manager."
             )
     return say
+
+
+def _moved(files):
+    """Which files had a wrong day, and which day counts now."""
+    said = []
+    for was, now in dict.fromkeys(files.values()):
+        names = [name for name, days in files.items() if days == (was, now)]
+        verb = "counts" if len(names) == 1 else "count"
+        said.append(f"{listed(names)} now {verb} as read on {now}, not on {was}.")
+    return " ".join(said)
+
+
+def _stays(files):
+    """Which files keep a later day than the person says, and the way out."""
+    said = []
+    for day in dict.fromkeys(files.values()):
+        names = [name for name, on in files.items() if on == day]
+        verb = "counts" if len(names) == 1 else "count"
+        it = "it" if len(names) == 1 else "them"
+        said.append(
+            f"{listed(names)} still {verb} as read on {day}, because you loaded {it}"
+            f" for that day before. If it’s wrong, export {it} again today, and load"
+            f" {it} without --read-on."
+        )
+    return " ".join(said)
 
 
 def _gone(ads, key):
@@ -472,6 +513,44 @@ def _which(ad, key):
     return ", ".join(empty[:5]) + more
 
 
+def _none_ready(report, planned, brand):
+    """Why no ad can be compared yet, and the shortest way out. Usually one answer."""
+    if report["ready"] or not report["ads"]:
+        return ""
+    said = "No ad is ready to compare yet."
+    lacks = Counter(
+        title
+        for record in filled(planned.records, brand).values()
+        for title, _ in gaps(
+            record["versions"][-1], brand, first=len(record["versions"]) == 1
+        )
+    )
+    every = [title for title in report["missing"] if lacks[title] == report["ads"]]
+    others = [title for title in every if title not in ("Question", "Permission")]
+    if others:  # The question alone wouldn't help.
+        said += f" Every ad lacks {listed(others)}."
+    if "Question" not in every:
+        return f"{said} needs says what each one lacks."
+    named = [record["campaign"] for record in planned.records.values()]
+    campaigns, bare = {*named} - {""}, named.count("")
+    ways = listed([key for key in brand["needs"] if key != NOT_SORTED], "or")
+    once = f"once for each of your {len(campaigns)} campaigns"
+    if len(campaigns) < 2:
+        once = "once" if campaigns else "in each row"
+    alone = ""
+    if bare and campaigns:
+        has = "ad has" if bare == 1 else "ads have"
+        alone = f" {bare} {has} no campaign, so write it in each of those rows."
+    others = " The other ads of that campaign take the same one." if campaigns else ""
+    return (
+        f"{said} Your workspace has {len(brand['needs'])} customer questions, and no ad"
+        f" says which one it answers. Write {ways} under Question {once}.{others}{alone}"
+        " Your results are kept while they wait."
+        " Permission isn’t needed for that. It decides if a page may show the picture"
+        " and if it may go to whoever labels it."
+    )
+
+
 def add_ads(
     workspace,
     folder,
@@ -488,6 +567,7 @@ def add_ads(
     none=False,
     same=None,
     looked=False,
+    said=False,
 ):
     """`looked` keeps the days of these files at once if they say nothing new.
 
@@ -509,6 +589,7 @@ def add_ads(
         attribution=attribution,
         none=none,
         same=same,
+        said=said,
     )
     state = State(planned.ids, planned.settings, planned.records)
     result = built(state, brand, today, taxonomy=tax["version"])
@@ -533,9 +614,16 @@ def add_ads(
             if ad["lacking"]
         ][:20],
     )
+    waits = _none_ready(report, planned, brand)
+    if waits:
+        report["none_ready"] = waits
     if not confirm:
         before = store.load()
-        report["nothing_new"] = _content(before) == _content(state)
+        # An older file that says something else isn't nothing, also if it changes nothing.
+        equal = _content(before) == _content(state)
+        report["nothing_new"] = equal and not (
+            planned.older or planned.moved or planned.stays
+        )
         if looked and report["nothing_new"] and before.records != state.records:
             store.commit(planned)
             _again(workspace, advice)
@@ -576,7 +664,7 @@ def add_ads(
             dict(
                 ad=called(ad),
                 **_known(ad["results"]),
-                each=ad["results"]["outcome"]["each"],
+                each=cents(ad["results"]["outcome"]["each"]),
             )
             for ad in by_spend
             if named
@@ -592,6 +680,8 @@ def add_ads(
     )
     store.commit(planned)
     report["to_fix"] = _to_fix(folder, store, planned, brand)
+    if report["to_fix"]:
+        report["to_fix_file"] = str((Path(folder) / "to-fix.csv").resolve())
     result, problem = refresh(workspace, advice=advice, sheet=bool(report["to_fix"]))
     from .pages import rebuild, shown
 
@@ -602,8 +692,11 @@ def add_ads(
     report["next"] = "Open the page My ads. It shows what each ad has and still needs."
     if report["to_fix"]:
         report["next"] += (
-            " Fill in to-fix.csv in the ads folder and run the command again."
+            f" Fill in {report['to_fix_file']} and run the command again. The kit reads"
+            " it together with your own files and never changes those."
         )
+    if waits:
+        report["next"] += f" {waits}"
     if report["ready"]:
         report["next"] += " To label the ads that are ready, run save-labels."
     return report
@@ -782,7 +875,7 @@ def label_ads(
         path = store.root / "to-label.json"
         write_current(path, _dump(listed))
         whole = f"If this reply is cut off, all of it is in {shown(path)}."
-        return dict(whole_list=whole, **listed)
+        return dict(whole_list=whole, **_counted(workspace), **listed)
     check(
         labels and assistant, "To save labels, give --labels and --assistant together."
     )
@@ -812,7 +905,27 @@ def label_ads(
     bare = _no_question(workspace)
     report["next"] += (" " + ASK_ALIKE if alike else "") + (" " + BARE if bare else "")
     waits = dict(ask=ask, look_alikes=alike, no_question=bare)
-    return dict(report, **waits, see_them=_see(store, problem))
+    # The list is about versions. My ads counts ads, so the report says both.
+    report["versions_ready"] = report.pop("ads")
+    report["versions_labelled"] = report.pop("labelled")
+    counted = _counted(workspace)
+    return dict(counted, **report, **waits, see_them=_see(store, problem))
+
+
+def _counted(workspace):
+    """How many ads have labels, in the same words and numbers as My ads."""
+    _, _, ads, _, _ = load(workspace)
+    n = coverage(ads)
+    said = f"{n['labelled']} of {many(n['ads'], 'ad')} have labels."
+    if n["versions"] > n["ads"]:
+        said += (
+            f" An ad you edited has more than one version, so that is"
+            f" {n['versions_labelled']} of {n['versions']} versions."
+        )
+    if waits := n["ads"] - n["ready"]:
+        what = "it needs" if waits == 1 else "they need"
+        said += f" {waits} can’t take labels before you add what {what}."
+    return dict(say=said, counts=n)
 
 
 NOT_READY = (
@@ -865,9 +978,10 @@ def _all_labelled(workspace, count, not_ready):
     steps += [NOT_READY] if not_ready else []
     steps.append("To label ads again, add --replace.")
     return dict(
+        _counted(workspace),
         network=False,
         saved=False,
-        labelled=count,
+        versions_labelled=count,
         to_label=[],
         not_ready=not_ready,
         ask=ask,

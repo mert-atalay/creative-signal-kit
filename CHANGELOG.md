@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.0 · 2026-12-25
+
+This version is about what you do next: check a new ad, choose a brief and hand it over.
+
+- **[A brief your designer can use](docs/many-ads.md#briefs).** A chosen brief has a button that saves it as one small page, and one that copies it as text. It has the idea, the words you approved, the format and what to check. It has no list of your ads, results or costs, and the kit stops the names, IDs and paths it knows. Read it before you send it. What nobody approved yet is marked as missing.
+- **[Check a new ad](docs/many-ads.md#check-a-new-ad) shows four checks next to the closest ad:** the picture, the words, the proof, and if it can be a test. None decides for the others. Say what you test with `--testing headline`. The kit finds the ad that fits as the other half, and says if only that differs. With `--market`, an ad from another place is named but doesn’t count as a repeat. A new file of the same picture is checked for changes in it, such as another price. Then the answer asks you to look at both.
+- **[Look-alike pictures don’t depend on the order of your ads](docs/many-ads.md#variety-check).** Before, a picture between two others could join either one, by who spent more. Now each picture in a group is near all the others, and close calls are named. Two different flat colors are no longer one picture. Cards that several carousels share are listed. Some groups can change after you update.
+- **A brief says when its numbers changed.** If you load a corrected export, the brief keeps its first line and shows what the new numbers would say. `--renew` takes them for an ad that hasn’t run.
+- **An easier start.** `load-ads --route files` names what goes in each file, and `--read-on` takes the day you exported them, also later if you forgot it. If other files make a day unclear, nothing changes and the kit says why. An older file that says something else is no longer passed over without a word. Your own files no longer stop with an error if two exports both have empty results. If no ad is ready, the answer says why and where to write it. Without a workspace, every command says how to make one.
+- **The same count everywhere.** Ads and versions are counted apart, and the labelling commands start with “10 of 12 ads have labels”. Briefs keep that number, so “not seen in your ads yet” is about the ads that were looked at. For an ad you edited, its newest version counts. In the replies of `save-labels`, `ads` and `labelled` are now `versions_ready` and `versions_labelled`, and `counts` has both.
+- **The menu** has Variety check, Check a new ad, Briefs and Labels near the top.
+
 ## 1.6.2 · 2026-12-24
 
 This version fixes wrong or unclear answers. It adds no new page.

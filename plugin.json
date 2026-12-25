@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "creative-signal-kit",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Load your Meta ads, label and group them by theme, hook and audience, and turn what you see into briefs for new ads.",
   "author": { "name": "Yigit Mert Atalay" },
   "license": "MIT",

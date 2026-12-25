@@ -9,6 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
+from .look_alike import edges, families, mark
 from .quotes import differences, given
 from .vision_audit import ABSTENTIONS, audit_unit, half_quoted
 
@@ -64,9 +65,6 @@ LOOSE = {
     "@none": ("No label yet", "Ask your assistant to label these ads."),
     "@nolink": ("No link", "These ads have no link, or it isn’t loaded."),
 }
-# The same photo with another place name on it differs by about 5 of 64 steps, and
-# another photo in the same template by 11 or more.
-NEAR = 8
 # In a real account, the same text for another place shared over 80% of its words and
 # other texts less. Very short texts are only the same if every word is.
 SAME_WORDS, FEW = 0.8, 6
@@ -518,32 +516,68 @@ def _share(rows, everything):
 def fingerprint(version):
     """What an ad's first picture looks like, or which file it is. None without one."""
     part = next((p for p in version["parts"] if p), None)
-    return part and (part.get("dhash64") or part["sha256"])
+    return part and mark(part)
 
 
-def near(one, other):
-    """If two fingerprints belong to nearly the same picture, or to the same file."""
-    if one == other:
-        return True
-    if not len(one) == len(other) == 16:  # A video only has the one of its file.
-        return False
-    return (int(one, 16) ^ int(other, 16)).bit_count() <= NEAR
+def cards(version):
+    """The marks of all its pictures, in their order."""
+    return [mark(part) for part in version["parts"] if part]
 
 
 def _alike(rows):
-    """Ads with nearly the same first picture, each next to the biggest one like it."""
-    families = []
+    """Ads with nearly the same first picture. The rows keep their order in a family."""
+    first, found = families(filter(None, (fingerprint(v) for _, v in rows))), {}
     for row in rows:
-        look = fingerprint(row[1])
-        if not look:
-            continue
-        for family in families:
-            if near(look, family["look"]):
-                family["rows"].append(row)
-                break
-        else:
-            families.append(dict(look=look, rows=[row]))
-    return [family["rows"] for family in families]
+        if look := fingerprint(row[1]):
+            found.setdefault(first[look], []).append(row)
+    return [*found.values()]
+
+
+def _edges(rows, groups):
+    """Two ads with pictures near each other that no group names together.
+
+    One ad stands for all that have the same picture. `groups` holds the names of each.
+    """
+    names = {}
+    for name, version in sorted((v["name"], v) for _, v in rows):
+        for look in cards(version):
+            names.setdefault(look, []).append(name)
+    together = [{*group} for group in groups]
+    pairs = set()
+    for one, two in edges(names, families(names)):
+        apart = (
+            (mine, other)
+            for mine in names[one]
+            for other in names[two]
+            if mine != other and not any({mine, other} <= some for some in together)
+        )
+        pairs.add(tuple(sorted(next(apart, ()))))
+    return [[*pair] for pair in sorted(pairs - {()})]
+
+
+def _reused(rows, alike):
+    """Ads that share a picture which their first pictures don't show.
+
+    So a carousel with the cards of another ad is named too, in any order of the cards.
+    """
+    first = families(look for _, version in rows for look in cards(version))
+    family = {v["name"]: n for n, found in enumerate(alike) for _, v in found}
+    pictures, shared = {}, {}
+    for _, version in rows:
+        for look in cards(version):
+            pictures.setdefault(first[look], set()).add(version["name"])
+    for names in pictures.values():
+        if len({family[name] for name in names}) > 1:
+            key = tuple(sorted(names))
+            shared[key] = shared.get(key, 0) + 1
+    return [dict(ads=[*names], pictures=n) for names, n in sorted(shared.items())]
+
+
+def _places(found, brand):
+    """The places these ads ran in, if there is more than one."""
+    here = {version.get("market") for _, version in found}
+    places = [place for place in brand["locations"] if place in here]
+    return [words(place) for place in places] if len(places) > 1 else []
 
 
 def to_check(ads, brand, guide):
@@ -596,6 +630,31 @@ def same_words(one, two):
     )
 
 
+def by_words(rows, said):
+    """Rows that say nearly the same, each set in the order of the rows.
+
+    The texts are compared in the order of their letters. So who belongs together never
+    depends on the spend or on which ad came first.
+    """
+    first, sets = {}, {}
+    for mine in sorted({tuple(said(row)) for row in rows}):
+        among = (one for one in sets if _maybe(mine, one) and same_words(mine, one))
+        first[mine] = next(among, mine)
+        sets.setdefault(first[mine], set(mine))
+    found = {}
+    for row in rows:
+        found.setdefault(first[tuple(said(row))], []).append(row)
+    return [*found.values()]
+
+
+def _maybe(one, two):
+    """The careful comparison is slow, so most pairs drop out on their shared words."""
+    if not one or not two:
+        return False
+    there = set(two)
+    return 2 * sum(word in there for word in one) >= SAME_WORDS * (len(one) + len(two))
+
+
 def _texts(version, key):
     """What an ad says, as far as this label is about it."""
     fields = ("headline",) if key == "headline_tactic" else ("headline", "text")
@@ -617,17 +676,7 @@ def _apart(rows, key):
 
 def _by_words(rows, key):
     """Split ads with one picture by what they say. A headline label needs only that."""
-    said = lambda v: tokens(*_texts(v, key))
-    sets = []
-    for row in rows:
-        mine = said(row[1])
-        for found in sets:
-            if mine == found[0] or same_words(mine, found[0]):
-                found[1].append(row)
-                break
-        else:
-            sets.append((mine, [row]))
-    return [found for _, found in sets]
+    return by_words(rows, lambda row: tokens(*_texts(row[1], key)))
 
 
 def unlike(ads, brand, guide):
@@ -707,15 +756,37 @@ def _grid(rows, everything, messages, brand, guide):
     )
 
 
+def coverage(ads):
+    """How many ads and versions there are, and how many of each have labels.
+
+    For an ad, its newest version counts, as in the groups of My ads.
+    An ad that somebody edited is one ad with two versions. An idea is only new next to
+    the ads whose question and audience are clear.
+    """
+    versions = [version for _, version in _versions(ads)]
+    clear = lambda version: all(
+        not (_group_of(axis, version) or "@none").startswith("@") for axis in MESSAGE
+    )
+    return dict(
+        ads=len(ads),
+        ready=sum(bool(ad["versions"][-1]["ready"]) for ad in ads),
+        labelled=sum(bool(ad["versions"][-1]["labels"]) for ad in ads),
+        clear=sum(clear(ad["versions"][-1]) for ad in ads),
+        versions=len(versions),
+        versions_labelled=sum(bool(version["labels"]) for version in versions),
+    )
+
+
 def variety(ads, brand, guide):
     """How many really different pictures and messages there are behind the ads.
 
     A message is the question an ad answers and the audience it speaks to.
 
-    It looks at the newest version of each ad. This isn't a score from Meta.
+    It looks at the newest version of each ad. look_alike.py says when two pictures count
+    as one. This isn't a score from Meta.
     """
     rows, everything = _sorted([(ad, ad["versions"][-1]) for ad in ads]), spent(ads)
-    families = _alike(rows)
+    alike = _alike(rows)
     messages, unknown = {}, 0
     for row in rows:
         values = tuple(_group_of(axis, row[1]) or "@none" for axis in MESSAGE)
@@ -739,16 +810,25 @@ def variety(ads, brand, guide):
         used = {_group_of(axis, version) for _, version in rows}
         if left := [v for v in values if v not in used]:
             open_[axis] = [naming(axis, v, brand, guide)[0] for v in left]
+    shared = _reused(rows, alike)
+    named = [[v["name"] for _, v in found] for found in alike]
     return dict(
         ads=len(rows),
-        pictures=len(families),
-        no_picture=len(rows) - sum(map(len, families)),
-        alike=[family(found) for found in families if len(found) > 1],
+        pictures=len(alike),
+        no_picture=len(rows) - sum(map(len, alike)),
+        alike=[
+            family(found, places=_places(found, brand))
+            for found in alike
+            if len(found) > 1
+        ],
+        edges=_edges(rows, [*named, *(row["ads"] for row in shared)]),
+        reused=shared,
         messages=len(messages),
         message_unknown=unknown,
         same_message=[
             family(
                 found,
+                places=_places(found, brand),
                 says=[naming(a, v, brand, guide)[0] for a, v in zip(MESSAGE, values)],
             )
             for values, found in sorted(

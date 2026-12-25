@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from . import ad_import, meta_token
 from .ad_folder import FILMS, read_folder
@@ -77,7 +78,7 @@ class _Folder:
         self.path = workspace.parent / (workspace.name + "-ads")
         self.file = self.path / "source.json"
         self.source = read(self.file) if self.file.is_file() else {}
-        self.kept = []
+        self.kept, self.said, self.told = [], {}, False
 
     def remember(self, **facts):
         new = {**self.source, **{k: v for k, v in facts.items() if v}}
@@ -101,17 +102,33 @@ class _Folder:
 
     def use(self, route):
         """Remember that these files are in, and which way they came."""
-        self.remember(used=self.state(), by=route)
+        read_on = {n: facts[:2] for n, facts in self.source.get("read", {}).items()}
+        self.remember(used=self.state(), by=route, read=read_on)
 
-    def days(self, today):
-        """The day each file was put here. A new file can hold the same words."""
-        read_on = dict(self.source.get("read", {}))
+    def days(self, today, said=None):
+        """The day each file was put here. A new file can hold the same words.
+
+        `said` is the day someone names, because a file can be older than its place here.
+        """
+        read_on, there = dict(self.source.get("read", {})), []
         for name in ("ads", "results"):
             path = self.path / f"{name}.csv"
-            if path.is_file() and read_on.get(name, [None])[0] != _mark(path):
-                read_on[name] = [_mark(path), today]
-        self.remember(read=read_on)
-        return {name: min(day, today) for name, (_, day) in read_on.items()}
+            if path.is_file():
+                there.append(name)
+                if read_on.get(name, [None])[0] != _mark(path):
+                    read_on[name] = [_mark(path), today]
+        if not said:
+            self.remember(read=read_on)
+        # What someone says counts at once, but the folder keeps it only if it fits.
+        # It stays marked until these files are in, so an answer in between loses nothing.
+        self.said = {n: [read_on[n][0], said, "said"] for n in there} if said else {}
+        read_on |= self.said
+        self.told = bool(there) and all("said" in read_on[name][2:] for name in there)
+        return {name: min(day, today) for name, (_, day, *_) in read_on.items()}
+
+    def keep_days(self):
+        """Remember the day someone said, now that the files went well with it."""
+        self.remember(read={**self.source.get("read", {}), **self.said})
 
     def set_aside(self, path, today):
         stem, n = f"{path.stem}-before-{today}", 1
@@ -313,9 +330,27 @@ def _files(workspace, folder):
         step="connect",
         say="Export your ads from Ads Manager and put the files in one folder.",
         do=f"Make {folder.path} with ads.csv, results.csv and a media folder for the"
-        " pictures. docs/many-ads.md says which columns to export.",
+        " pictures. needs says what goes in each. If something is missing, start anyway:"
+        " the kit says what each ad lacks, and the ads that have everything go on.",
+        needs={
+            "ads.csv": "One row for each ad, with Ad ID. To compare an ad, the kit also"
+            " needs its picture, Headline, Post text, Button, Link and Goal. If an ad has"
+            " no button or no link, write none. Ad name, Campaign and Status help.",
+            "results.csv": "One row for each ad and day: Ad ID, Day, Amount spent (USD)"
+            " with your currency, Impressions, Outbound clicks. For leads or purchases,"
+            f" one column such as Results (Website leads, {RULE}). You can add this file"
+            " later.",
+            "media": "A folder with the pictures and videos. Name each file after its ad"
+            " ID, such as 123.png, or write the file names under Files in ads.csv.",
+        },
         folder=str(folder.path),
-        then=_command(workspace),
+        corrections="Don’t change your own files to fix something. After the first save"
+        f" the kit writes {folder.path / 'to-fix.csv'} with a row for each ad that"
+        " waits. Fill in that one.",
+        then=_command(workspace)
+        + ". If you exported the files on an earlier day, add --read-on with that day,"
+        " such as --read-on 2026-10-31.",
+        more="docs/many-ads.md says how to export each file.",
     )
 
 
@@ -725,16 +760,19 @@ def _look(workspace, folder, report, here, strange, given=()):
         )
     if "earlier" in notes:
         first = re.search(r"from (\d{4}-\d\d-\d\d)", notes["earlier"])[1]
-        back = date.fromisoformat(source["loaded"]) - date.fromisoformat(first)
-        if api and back.days <= MAX_DAYS:
-            again = _command(workspace, f"--days {back.days}")
-            notes["earlier"] += f" To load those days again, run {again}."
+        if api:  # Only then the kit can fetch them again itself.
+            back = date.fromisoformat(source["loaded"]) - date.fromisoformat(first)
+            if back.days <= MAX_DAYS:
+                again = _command(workspace, f"--days {back.days}")
+                notes["earlier"] += f" To load those days again, run {again}."
     if "counted" in notes:  # That already says why the saved days change.
         notes.pop("replaced", None)
     for key in ("no_spend", "no_impressions", "status"):
         if key in notes:
             ask.append(notes[key])
     for key in (
+        "moved",
+        "stays",
         "status_from",
         "counted",
         "earlier",
@@ -893,6 +931,24 @@ def _done(workspace, report):
     )
 
 
+def _is_zone(name):
+    """If there is such a timezone. Some computers have no list of them."""
+    try:
+        return bool(ZoneInfo(name))
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return not available_timezones()
+
+
+def _export_day(text, today):
+    """Refuse a wrong day before the folder remembers it."""
+    try:
+        good = date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        good = False
+    check(good, "The day in --read-on should look like 2026-10-31.")
+    check(text <= today, "The day in --read-on is later than today.")
+
+
 def load_ads(
     workspace,
     *,
@@ -908,6 +964,7 @@ def load_ads(
     as_is=False,
     result=None,
     same=None,
+    read_on=None,
     advice=None,
 ):
     """Do the next step, and say what the person or the assistant does after it."""
@@ -919,6 +976,27 @@ def load_ads(
     route = route or folder.source.get("route")
     if not route:
         return dict(_choose(workspace), network=False)
+    # Check every answer before the folder remembers one of them.
+    zone = timezone or folder.source.get("timezone") or "UTC"
+    check(
+        not timezone or _is_zone(timezone),
+        f"There is no timezone {timezone}. Give it like America/Vancouver.",
+    )
+    check(
+        not currency or re.fullmatch("[A-Z]{3}", currency),
+        "Give the currency as three letters, such as USD.",
+    )
+    check(
+        not result or route != "files",
+        "With your own files, the column in results.csv names the result, such as"
+        f" Results (Website leads, {RULE}).",
+    )
+    if read_on:
+        check(
+            route == "files",
+            "--read-on is for files you exported yourself. The other ways know the day.",
+        )
+        _export_day(read_on, ad_import._today(zone))
     saved, home = _last_day(workspace), folder.source.get("home")
     if route == "mcp" and account:
         if saved and home and not _is({"name": account}, home):
@@ -932,6 +1010,7 @@ def load_ads(
         permission
         or zeros
         or same
+        or read_on
         or any(
             said and said != folder.source.get(key)
             for key, said in (("timezone", timezone), ("currency", currency))
@@ -940,11 +1019,6 @@ def load_ads(
     folder.remember(route=route, timezone=timezone, currency=currency)
     opened = meta_token.show(meta_token.prepare()) if open_token else None
     there = (folder.path / "ads.csv").is_file()
-    check(
-        not result or route != "files",
-        "With your own files, the column in results.csv names the result, such as"
-        f" Results (Website leads, {RULE}).",
-    )
     if not confirm and not (as_is and there):
         waiting = None
         used = folder.source.get("used") == folder.state()
@@ -968,10 +1042,13 @@ def load_ads(
         same=same,
         timezone=folder.source.get("timezone"),
         currency=None if route == "api" else folder.source.get("currency"),
-        read_on=folder.source.get("loaded") if route == "api" else folder.days(today),
+        read_on=folder.source.get("loaded")
+        if route == "api"
+        else folder.days(today, read_on),
         none=route != "files"
         and (folder.source.get("result") or {}).get("name") == "none",
     )
+    options["said"] = folder.told
     workspace = Path(workspace)
     if not workspace.exists():
         from .onboard import onboard
@@ -993,6 +1070,7 @@ def load_ads(
         report = add_ads(
             workspace, folder.path, confirm=confirm, advice=advice, **options
         )
+        folder.keep_days()
         folder.use(route)
         folder.remember(home=home or folder.source.get("account"))
         return dict(_done(workspace, report), route=route)
@@ -1000,6 +1078,8 @@ def load_ads(
         report = add_ads(
             workspace, folder.path, named=True, looked=True, advice=advice, **options
         )
+    folder.keep_days()
+    if workspace.exists():
         if report["nothing_new"]:
             folder.use(route)
             return dict(
@@ -1018,12 +1098,13 @@ def load_ads(
 
 
 CHANGED = "Something changed since you looked. Run load-ads again without --confirm."
+# No example of a real topic here. One from another trade ends up in the workspace.
 SHAPE = {
-    "needs": {"first_visit": "What happens in my first class?"},
-    "audiences": ["first_timers"],
-    "themes": ["orientation"],
-    "audience_labels": {"first_timers": "People who never touched clay"},
-    "theme_labels": {"orientation": "What a first class looks like"},
+    "needs": {"question_id": "A question their customers ask, with a question mark?"},
+    "audiences": ["audience_id"],
+    "themes": ["theme_id"],
+    "audience_labels": {"audience_id": "Who these people are"},
+    "theme_labels": {"theme_id": "What these ads are about"},
 }
 
 
@@ -1031,13 +1112,14 @@ def topics_first(workspace):
     return (
         "Before labels, the workspace needs topics. Read the ads’ words and suggest 2 to"
         " 6 customer questions, 2 to 5 audiences and 2 to 6 themes in one short message."
-        " Each id becomes the name of a group in My ads, so keep it short and plain, such"
-        " as now_enrolling. Give each audience and theme one plain sentence under"
+        " Each id becomes the name of a group in My ads, so keep it short and plain, in"
+        " small letters with _ between words. Give each audience and theme one plain sentence under"
         " audience_labels and theme_labels. In the same message, ask how they want to"
         " label the ads: with you, which is easy and needs no extra key, or with a vision"
         " agent of their own, which needs a Gemini key or an agent they host, such as in"
         " Google Cloud. When the person agrees to the topics,"
-        f" save them as JSON in this shape: {json.dumps(SHAPE)}. Then run"
+        f" save them as JSON in this shape, with your own words in place of every value and"
+        f" id: {json.dumps(SHAPE)}. Then run"
         f" {_kit(workspace, 'save-topics FILE')}."
     )
 

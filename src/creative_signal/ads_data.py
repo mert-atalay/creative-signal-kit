@@ -9,9 +9,9 @@ from collections import Counter
 from datetime import date
 
 from .ad_days import loaded
-from .ad_groups import KNOWN_AS, NO_IDEA, PAIRS, axes, candidates, fingerprint
-from .ad_groups import naming, page_of
-from . import ad_ideas, ad_steps
+from .ad_groups import KNOWN_AS, NO_IDEA, PAIRS, axes, candidates, cards, fingerprint
+from .ad_groups import naming, page_of, words
+from . import ad_ideas, ad_steps, look_alike
 from .ad_status import COST, MOVED, NAMES, NEAR, uneven
 from .ad_store import SETTLED
 from .contracts import NOT_SORTED
@@ -96,7 +96,10 @@ def campaigns(ads):
 
 def _look(version):
     """The fingerprint in halves, so it never reads like a long number from Meta."""
-    look = fingerprint(version)
+    return _halves(fingerprint(version))
+
+
+def _halves(look):
     return f"{look[:8]}-{look[8:]}" if look and len(look) == 16 else look
 
 
@@ -174,6 +177,9 @@ def figures(ads, brand, guide, lists, settings):
                         KINDS[version["format"]],
                         page_of(version),
                         ad_steps.length_group(version.get("ms", ad["ms"])),
+                        # One picture alone is already there.
+                        [_halves(look) for look in cards(version)[1:]],
+                        version.get("market") or "",
                     ]
                     for version in ad["versions"]
                 ],
@@ -186,6 +192,8 @@ def figures(ads, brand, guide, lists, settings):
         needs=names("need", brand["needs"]),
         who=names("intended_audience", brand["audiences"]),
         knows=[list(pair) for pair in KNOWN_AS.items()],
+        places=[[place, words(place)] for place in brand["locations"]],
+        alike=dict(version=look_alike.VERSION, near=look_alike.NEAR),
         pairs=PAIRS,
         no_idea=sorted(NO_IDEA),
         wordings=(rows := ad_ideas.wordings(ads)),

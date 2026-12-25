@@ -17,23 +17,25 @@ from .ad_groups import (
     known,
     labels,
     naming,
-    near,
     same_words,
     sums,
     tokens,
     total,
     variety,
+    words,
 )
 from .ad_status import of as status
-from .ad_status import quick_look, rule
+from .ad_status import cents, quick_look, rule
 from .ad_store import Store, _dump, _format, _inspect, _unit
 from .contracts import NOT_SORTED, read
 from .intake import now
 from .learning import write_current
+from .look_alike import VERSION as LOOK_ALIKE
+from .look_alike import mark, near, plain
 from .problems import listed
-from .quotes import differences, given
+from .quotes import differences, given, spelled
 from .review import check
-from .shapes import one_shape, opened, other_size, same_design
+from .shapes import one_shape, opened, other_size, same_design, unchanged
 
 SCHEMA = "creative-signal/new-ad-v1"
 WHY = "A new ad that someone checked before it went live."
@@ -41,7 +43,8 @@ WHY = "A new ad that someone checked before it went live."
 QUESTION = MESSAGE[0]
 REASON = (*MESSAGE, "angle")
 LOOK = ("asset_type", "visual_format")
-FIELDS = {*REASON, *LOOK, "messaging_theme", "hook_tactic"}
+PROOF = "proof_type"  # It never makes a message new. The answer says it apart.
+FIELDS = {*REASON, *LOOK, "messaging_theme", "hook_tactic", PROOF}
 CLOSEST = 3
 ANSWERS = {
     "copy": (
@@ -94,6 +97,11 @@ ANSWERS = {
         "",
         "People who saw the other ad know these cards. New cards would stand out more.",
     ),
+    "card": (
+        "New message, picture reused",
+        "",
+        "People who saw that carousel know this picture. A new one would stand out more.",
+    ),
     "unseen": (
         "New message. The look wasn’t compared",
         "",
@@ -120,7 +128,14 @@ ANSWERS = {
 }
 UNDECIDED = ("open", "unclear")
 HALF = ("question", "question_look")  # Only a part of the message is known.
-NO_MATCH = ("message", "cards", "unseen", "new", "nomatch")  # No ad says the same.
+NO_MATCH = (
+    "message",
+    "cards",
+    "card",
+    "unseen",
+    "new",
+    "nomatch",
+)  # No ad says the same.
 NOTE = (
     "This compares your own ads. It isn’t a score from Meta, and nobody can promise how"
     " Meta will show an ad."
@@ -142,6 +157,8 @@ SAYS = {
     "new": "Another message",
     "question": "The same question",
 }
+# What someone can test on purpose, and what the kit calls it.
+TESTS = dict(picture="picture", headline="headline", text="post text", button="button")
 PARTS = (("need", "Question"), ("intended_audience", "For"), ("angle", "Reason"))
 NEAR = "Nearly the same words"  # Without labels that say the same, that is all.
 NAMED = 5  # So many ads by name, and the rest as a number.
@@ -238,8 +255,10 @@ class _Pictures:
         if pair not in self.known:
             both = self._opened(self.drafts, mine), self._opened(self.store, part)
             if one_shape(_shape(mine), _shape(part)):
-                close = near(mine["dhash64"], part["dhash64"])
+                close = near(mark(mine), mark(part))
                 kind = same_design(*both, close)
+                if kind == "alike" and self._both_plain(mine, part):
+                    kind = "perhaps"  # Nearly empty, so most of any two is equal.
             else:
                 kind = {True: "size", None: "perhaps", False: "other"}[
                     other_size(*both)
@@ -247,14 +266,16 @@ class _Pictures:
             self.known[pair] = kind
         return self.known[pair]
 
+    def _both_plain(self, *parts):
+        return all(plain(part["dhash64"]) for part in parts)
+
     def _reused(self, cards):
         """How many of the new cards are in this carousel, each one counted once."""
         left, found = list(cards), 0
-        code = lambda part: part.get("dhash64") or part["sha256"]
         for mine in self.mine:
             for part in left:
                 if (
-                    near(code(mine), code(part))
+                    near(mark(mine), mark(part))
                     and CLOSE.get(self._against(mine, part), 0) >= CLOSE["same"]
                 ):
                     left.remove(part)
@@ -285,10 +306,37 @@ class _Pictures:
             return pair
         if not cards:
             return "unseen", 0
+        if 1 in (len(self.mine), len(cards)) and any(
+            self._against(mine, part) == "size" for mine in self.mine for part in cards
+        ):
+            return "perhaps", 0  # In two sizes, one template can look like one picture.
         first = self._against(self.mine[0], cards[0])
         if first in ("alike", "perhaps", "other"):
             return first if whole or first != "other" else "unseen", 0
         return ("cards", 1) if first in CLOSE else (first, 0)
+
+    def steady(self, version):
+        """If the same picture shows no change, also after somebody saved it again.
+
+        Meta saves each picture again, so the file alone would never be enough.
+        """
+        cards = [part for part in version["parts"] if part]
+        pairs = [zip(self.mine, cards)]
+        if len(self.mine) == 1:  # The ad can show it in another shape elsewhere.
+            others = [o["part"] for o in version.get("others", []) if o["part"]]
+            pairs = [[(self.mine[0], part)] for part in cards + others]
+        return any(all(self._equal(*pair) for pair in some) for some in pairs)
+
+    def _equal(self, mine, part):
+        if mine["sha256"] == part["sha256"]:
+            return True
+        if "video" in (mine["media"], part["media"]):
+            return False
+        if not one_shape(_shape(mine), _shape(part)):
+            return False
+        return unchanged(
+            self.drafts.media / mine["file"], self.store.media / part["file"]
+        )
 
     def _one(self, cards, version):
         shown = cards + [o["part"] for o in version.get("others", []) if o["part"]]
@@ -403,17 +451,20 @@ def _clash(mine, theirs):
 def _best(rows):
     """Of the versions of one ad: the closest look and the closest message.
 
-    That is one version if it has both.
+    That is one version if it has both. If two are as close, the one that shows no change
+    counts, then the one that people see now.
     """
     how = lambda row: (CLOSE.get(row["looks"], 0), row["shared"])
-    spend = lambda row: float(row["spend"])
+    last = lambda row: (*row["exact"], row["now"], float(row["spend"]))
     looks = [row for row in rows if row["looks"] in CLOSE]
     says = [row for row in rows if row["says"] == "same"]
     look = max(
-        looks, key=lambda r: (how(r), r["says"] == "same", spend(r)), default=None
+        looks,
+        key=lambda r: (how(r), r["says"] == "same", r["words"], _equal(r), *last(r)),
+        default=None,
     )
     say = max(
-        says, key=lambda r: (r["words"], how(r), _equal(r), spend(r)), default=None
+        says, key=lambda r: (r["words"], how(r), _equal(r), *last(r)), default=None
     )
     if not look or not say or how(look) == how(say):
         return [row for row in (say or look,) if row]
@@ -424,7 +475,7 @@ def _best(rows):
 
 def compare(drafts, store, new, ads, found, known):
     """The answer, what it is based on, and the ads that come closest."""
-    mine, said, rows = _values(found), _tokens(new), []
+    mine, said, rows, every = _values(found), _tokens(new), [], []
     pictures = _Pictures(drafts, store, new, known)
     unchecked, films, maybe, asks = [], [], [], []
     for ad in ads:
@@ -432,12 +483,18 @@ def compare(drafts, store, new, ads, found, known):
         for version in ad["versions"]:
             theirs = _values(version["labels"])
             alike = same_words(said, _tokens(version))
-            alike = alike and not version["mixed"]
+            # Meta can show these words next to another picture, or not at all.
+            swapped = alike and version["mixed"]
+            alike = alike and not swapped
             looks, shared = pictures.look(version)
+            steady = looks == "file" or looks == "same" and pictures.steady(version)
             parts = _parts(mine, theirs)
             ours.append(
                 dict(
                     ad=version["name"],
+                    now=version["name"] == ad.get("newest", ad["versions"][-1]["name"]),
+                    exact=(steady, _same_text("button", new, version) != "new"),
+                    swapped=swapped,
                     looks=looks,
                     shared=shared,
                     says=_says(parts, alike),
@@ -450,6 +507,7 @@ def compare(drafts, store, new, ads, found, known):
                 )
             )
         rows += _best(ours)
+        every += ours
         if all(row["says"] != "same" for row in ours) and any(
             row["says"] != "new" for row in ours
         ):
@@ -462,12 +520,19 @@ def compare(drafts, store, new, ads, found, known):
     look = lambda row: (CLOSE.get(row["looks"], 0), row["shared"])
     same = lambda row: list(row["parts"].values()).count("same")
     looks = [row for row in rows if row["looks"] in CLOSE]
-    looks.sort(key=lambda r: (look(r), r["says"] == "same", spend(r)), reverse=True)
+    last = lambda r: (r["now"], spend(r))
+    looks.sort(
+        key=lambda r: (
+            *(look(r), r["says"] == "same", r["words"], _equal(r)),
+            *(r["exact"], last(r)),
+        ),
+        reverse=True,
+    )
     says = [row for row in rows if row["says"] == "same"]
     says.sort(
         key=lambda r: (
-            *(look(r), r["words"], _equal(r)),
-            *(r["kind"] is True, same(r), spend(r)),
+            *(look(r), r["words"], _equal(r), r["exact"]),
+            *(r["kind"] is True, same(r), last(r)),
         ),
         reverse=True,
     )
@@ -502,8 +567,9 @@ def compare(drafts, store, new, ads, found, known):
         near = [row for row in asks if row["looks"] in CLOSE]
         key, close = ("question_look", near) if near else ("question", asks)
     elif looks:
-        some = looks[0]["looks"] == "cards" and len(new["parts"]) > 1
-        key, close = "cards" if some else "message", looks
+        # A carousel and a single picture of it share the same thing, both ways round.
+        some = "cards" if len(new["parts"]) > 1 else "card"
+        key, close = some if looks[0]["looks"] == "cards" else "message", looks
     elif video and films:
         key, close = "unseen", []
     else:
@@ -523,8 +589,10 @@ def compare(drafts, store, new, ads, found, known):
         checked=checked,
         unchecked=unchecked,
         main=main,
+        rows=every,
         closest=kept[:CLOSEST],
         offers=[r for r in says if r["words"] and r["differ"]][:FIRST],
+        swapped=max((r for r in every if r["swapped"]), key=look, default=None),
         perhaps=next(iter(maybe), None),
         more=max(0, len(kept) - CLOSEST),
         used=[a for a in REASON if a in mine],
@@ -620,6 +688,7 @@ class _Desk:
         self.command = lambda words: _kit(workspace, words)
         days = [day for ad in self.ads for day in ad["daily"]]
         self.newest = max(days, default=None)
+        self.places = list(self.brand["locations"])
         from .ads_data import titles
 
         self.called = titles(self.ads)
@@ -639,19 +708,58 @@ class _Desk:
         )
         self.path = self.drafts.root / "alike.json"
         try:
-            self.known = read(self.path)
+            saved = read(self.path)
         except (OSError, ValueError):
-            self.known = {}
+            saved = {}
+        # An older kit could call two plain pictures alike. So it looks at them again.
+        self.known = saved["pairs"] if saved.get("version") == LOOK_ALIKE else {}
         self.seen = dict(self.known)
+
+    def place(self, new):
+        """Where the new ad runs, if someone said it or if there's only one place."""
+        return new.get("market") or (self.places[0] if len(self.places) == 1 else "")
+
+    def _against(self, new, found):
+        """The answer with the ads of one place. The same ad elsewhere is no repeat."""
+        place, here, apart, away = self.place(new), [], [], 0
+        for ad in self.ads:  # An edit can move an ad, so each version counts apart.
+            ours, theirs = [], []
+            for version in ad["versions"]:
+                where = version.get("market")
+                near_ = not place or not where or where == place
+                (ours if near_ else theirs).append(version)
+            newest = ad["versions"][-1]["name"]
+            here += [dict(ad, versions=ours, newest=newest)] if ours else []
+            apart += [dict(ad, versions=theirs, newest=newest)] if theirs else []
+            away += not ours
+        # With no ad here yet, the others are still worth a look. A note says so.
+        first = not here
+        if first:
+            here, apart, away = apart, [], 0
+        with_ = lambda ads: compare(
+            self.drafts, self.store, new, ads, found, self.known
+        )
+        result = with_(here)
+        result.update(place=place, first=first, apart=away, elsewhere=[], unsure=False)
+        if apart:
+            far = with_(apart)
+            looks = next((r for r in far["closest"] if r["looks"] in CLOSE), None)
+            rows = [row for row in (far["main"], looks) if row]
+            result["elsewhere"] = rows[:1] if rows[:1] == rows[1:] else rows
+            result["unsure"] = bool(far["unchecked"])
+        return result
 
     def today(self, new):
         """The answer with the ads that are here now, and the new ads that are twins."""
         found = _labels(new, self.brand, self.tax)
-        result = compare(self.drafts, self.store, new, self.ads, found, self.known)
+        result = self._against(new, found)
         result["twins"], result["same_words"] = [], []
+        mine = self.place(new)
         for other in self.drafts.saved():
             if other["id"] == new["id"]:
                 continue
+            if mine and (theirs := self.place(other)) and theirs != mine:
+                continue  # Nobody sees both of them in one place.
             # Each pair on its own. What two of them share says nothing about a third.
             one = self._pair(new, other)
             if one["key"] in ("copy", "another"):
@@ -665,6 +773,7 @@ class _Desk:
             elif any(row["words"] for row in one["closest"]):
                 result["same_words"].append((other["id"], _differ(new, other)))
         self.remember()
+        _judge(self, new, result)
         return result
 
     def _pair(self, *two):
@@ -685,7 +794,7 @@ class _Desk:
         used = {p["sha256"] for new in self.drafts.saved() for p in new["parts"]}
         self.known = {k: v for k, v in self.known.items() if k.split()[0] in used}
         self.seen = dict(self.known)
-        write_current(self.path, _dump(self.known))
+        write_current(self.path, _dump(dict(version=LOOK_ALIKE, pairs=self.known)))
 
     def look(self, new):
         """Compare it because someone asked, and keep that answer with its date."""
@@ -722,10 +831,70 @@ class _Desk:
         ]
 
 
+def _here(result):
+    """The place, if ads of another place were left out of the answer."""
+    apart = result["apart"] or result["elsewhere"]
+    return f" in {words(result['place'])}" if apart else ""
+
+
+def _named_there(desk, row):
+    """An ad with the place it ran in."""
+    where = desk.versions[row["ad"]][1].get("market")
+    return f"“{desk.titles[row['ad']]}”" + (f" in {words(where)}" if where else "")
+
+
+def _only_elsewhere(result):
+    """If this is the first ad in a place, and an ad of another place is the same."""
+    main = result["main"]
+    same = main and not main["differ"] and not main["clash"]
+    return result["first"] and same and result["key"] in ("copy", "another")
+
+
+def _swapped(result):
+    """An ad that has these words among the ones Meta swaps, if no other says it."""
+    return result["key"] in NO_MATCH and result["swapped"]
+
+
+def _look_twice(result):
+    """If it's the same ad, but something in the picture seems to have changed."""
+    main, change = result["main"], result.get("change")
+    same = main and _equal(main) and not main["clash"] and result["key"] == "copy"
+    if not same or not change or change["row"] is not main:
+        return False
+    return change["states"]["picture"] == "near"
+
+
 def headline(result, desk):
     """The answer in a few words. It never claims more than what was compared."""
-    key, some = result["key"], f"{result['checked']} of {result['ads']} ads"
+    said, there = _headline(result, desk), result["elsewhere"]
+    if result["key"] in NO_MATCH and there and result["test"] != "clean":
+        said += f". Also look at {_named_there(desk, there[0])}"
+    return said
+
+
+def _headline(result, desk):
+    key, here = result["key"], _here(result)
+    some = f"{result['checked']} of {result['ads']} ads{here}"
     main = result["main"]
+    if result.get("test") == "clean":
+        change = result["change"]
+        called = f"“{desk.titles[change['row']['ad']]}”"
+        said = f"A test of the {TESTS[result['testing']]}, next to {called}"
+        differ = _first(change["differ"], called)
+        return f"{said}. Check {differ}" if differ else said
+    if _only_elsewhere(result):
+        return (
+            f"Your first ad in {words(result['place'])}. It’s like"
+            f" {_named_there(desk, main)}"
+        )
+    if row := _swapped(result):
+        return f"“{desk.titles[row['ad']]}” has these words too. Look at both"
+    if _look_twice(result):
+        return f"{ANSWERS[key][0]}. Look at both pictures"
+    if key == "new" and (result["elsewhere"] or result["unsure"]):
+        return f"New{here}"
+    if key == "new" and result["perhaps"]:
+        return "New message. Look at both pictures"
     if main and main["words"] and key not in UNDECIDED and not _equal(main):
         called = f"“{desk.titles.get(main['ad'], main['ad'])}”"
         # Labels can say how an ad is made. Only the pictures say that two look alike.
@@ -741,6 +910,7 @@ def headline(result, desk):
         return {
             "message": f"Same look. No match for the message in {some}",
             "cards": f"Some cards reused. No match for the message in {some}",
+            "card": f"Picture reused. No match for the message in {some}",
             "unseen": f"No match in {some}. The look wasn’t compared",
         }.get(key, f"No match in {some}")
     return ANSWERS[key][0]
@@ -749,6 +919,13 @@ def headline(result, desk):
 def _kind_of(result):
     """The color of the answer. Words to check first are never a good sign."""
     main = result["main"]
+    if result.get("test") == "clean":
+        return ""  # They want these two to be alike.
+    if _only_elsewhere(result) or _swapped(result):
+        return ""
+    if result["elsewhere"] or result["unsure"] or result["perhaps"]:
+        if result["key"] == "new":  # Not in every place, or nobody can tell yet.
+            return ""
     if main and result["key"] not in UNDECIDED and (main["differ"] or main["clash"]):
         return "gap"
     return ANSWERS[result["key"]][1]
@@ -757,6 +934,25 @@ def _kind_of(result):
 def means(result):
     """What to do with the answer."""
     main, key = result["main"], result["key"]
+    if result.get("test") == "clean":
+        return "Only that differs, as you planned. So the result can say something about it."
+    if _only_elsewhere(result):
+        return "That’s fine, unless the same people see both."
+    if _swapped(result):
+        return (
+            "Meta swaps the words or pictures of that ad, so some people may see the"
+            " same thing already."
+        )
+    if _look_twice(result):
+        return (
+            "The words are the same, but the kit sees a change in the picture. It can be"
+            " as small as a price. If you test that on purpose, keep both."
+        )
+    if key == "new" and (result["elsewhere"] or result["unsure"]):
+        return (
+            f"It adds something your ads{_here(result)} don’t have yet. That doesn’t mean"
+            " it will work better."
+        )
     if key in UNDECIDED or not main:
         return ANSWERS[key][2]
     if main["words"] and (main["differ"] or main["clash"]):
@@ -878,17 +1074,20 @@ def twin_of(result):
 def _look_of(result, called):
     """What the picture has in common with the ads that ran."""
     close = [row for row in result["closest"] if row["looks"] in CLOSE]
+    no_ad = f"No ad{_here(result)}"
     if not close:
         if result["films"]:
             return (
-                "No ad uses this video file. The look wasn’t compared, because the kit"
+                f"{no_ad} uses this video file. The look wasn’t compared, because the kit"
                 " can’t see if two video files look alike."
             )
         if result["video"]:
-            return "No ad uses this video file."
+            return f"{no_ad} uses this video file."
         if result["key"] == "same_unseen":
             return "The look wasn’t compared, because that ad has no picture here."
-        return "No ad has nearly the same picture."
+        if result["perhaps"]:
+            return f"{no_ad} clearly has the same picture."
+        return f"{no_ad} has nearly the same picture."
     first, name = close[0], called(close[0])
     if first["looks"] == "cards":
         if result["cards"] == 1:
@@ -903,7 +1102,8 @@ def _look_of(result, called):
     return {
         "file": f"The {many} {be} the same as in {name}.",
         "same": f"The {many} {be} nearly the same as in {name}.",
-        "order": f"The cards are the same as in {name}, in another order.",
+        "order": f"The cards are the same as in {name}, in another order. So only the"
+        " start is new.",
         "size": f"The {many} look{'s' * (be == 'is')} like {name} in another size.",
         "alike": f"The design looks like {name}, with another picture.",
     }[first["looks"]]
@@ -916,6 +1116,14 @@ def because(desk, result):
     close = result["closest"]
     look = next((r for r in close if r["looks"] in CLOSE), None)
     says = next((r for r in close if r["says"] == "same"), None)
+    # The ad in the title comes first, unless another one has a picture that is closer.
+    front = result["change"]["row"] if result.get("test") == "clean" else result["main"]
+    if front in close:
+        says = front if front["says"] == "same" else says
+        if CLOSE.get(front["looks"], 0) >= CLOSE.get(look and look["looks"], 1):
+            look = front
+            close = [front, *(row for row in close if row is not front)]
+            result = dict(result, closest=close)
     picture, message = _look_of(result, called), ""
     if says:
         same = says is look
@@ -939,9 +1147,9 @@ def because(desk, result):
     elif key in NO_MATCH:
         whom = " for these people" if MESSAGE[1] in result["used"] else ""
         why = " for this reason" if "angle" in result["used"] else ""
-        message = f"No ad answers this question{whom}{why}."
+        message = f"No ad{_here(result)} answers this question{whom}{why}."
         if left := _left(desk, result):
-            message = f"No ad that could be checked says this. {left}"
+            message = f"No ad{_here(result)} that could be checked says this. {left}"
     elif key in HALF:
         message = _shared(result["closest"], called)
     if key == "another" and not look and result["films"]:
@@ -985,6 +1193,251 @@ def _shared(close, called):
     )
 
 
+def _same_text(field, mine, theirs):
+    """If a new ad has the words of another one: same, new, or unknown."""
+    one, two = (given(field, ad.get(field)) for ad in (mine, theirs))
+    if not mine.get(field) or not theirs.get(field):
+        return "unknown"
+    return "same" if spelled(one) == spelled(two) else "new"
+
+
+def _picture(row):
+    """If the picture is the same, nearly the same, another one, or if nobody can tell."""
+    if row["looks"] in ("file", "same"):
+        return "same" if row["exact"][0] else "near"
+    return "unknown" if row["looks"] in ("size", "perhaps", "unseen") else "new"
+
+
+def _stops(desk, result, row):
+    """Why this ad can't be the other half of a test, whatever differs."""
+    ad, version = desk.versions[row["ad"]]
+    called, place = f"“{desk.titles[row['ad']]}”", result["place"]
+    where, found = version.get("market"), []
+    if version is not ad["versions"][-1]:
+        found.append(f"{called} shows something else now. This was an earlier version.")
+    if version["mixed"]:
+        found.append(
+            f"Meta swaps the words or pictures of {called}, so people don’t all see the"
+            " same ad."
+        )
+    if len(desk.places) > 1 and where != place:
+        if not place:
+            found.append("Nobody said where this ad runs. Say the place with --market.")
+        elif not where:
+            found.append(f"Your files don’t say where {called} ran.")
+        else:
+            found.append(f"{called} ran in {words(where)}, not in {words(place)}.")
+    return found
+
+
+def _judge(desk, new, result):
+    """What differs from the closest ad, and if that is the test someone wants.
+
+    The kit never guesses their plan. A test needs no labels: if one thing differs, that
+    is easy to see.
+    """
+    meant, every = new.get("testing") or "", result.pop("rows")
+    result.update(testing=meant, test="", change=None)
+    near_ = [row for row in result["closest"] if row["looks"] in CLOSE]
+    row = result["main"] or next(iter(near_), None)
+    if meant:
+        some = [r for r in every if r["looks"] in CLOSE or r["words"] or r is row]
+        found = [_change(desk, new, result, r) for r in some]
+        # The ad that fits the test comes before the one that looks closest.
+        change = min(found, key=lambda c: _fit(desk, meant, c), default=None)
+    elif row and result["key"] not in UNDECIDED:
+        change = _change(desk, new, result, row)
+    else:
+        return
+    if meant and change:
+        clean = not any(_fit(desk, meant, change)[:2])
+        result["test"] = "clean" if clean else "mixed"
+        if change["row"] not in result["closest"]:
+            result["closest"] = [change["row"], *result["closest"]][:CLOSEST]
+    result["change"] = change
+
+
+def _change(desk, new, result, row):
+    """Which parts of two ads differ, as far as the kit can see."""
+    _, version = desk.versions[row["ad"]]
+    states = {"picture": _picture(row)}
+    for field in ("headline", "text", "button"):
+        states[field] = _same_text(field, new, version)
+    # The words are the same if only signs, capitals or an emoji differ. People see that.
+    signs = [
+        field
+        for field, state in states.items()
+        if field != "picture"
+        and state == "new"
+        and not differences(*(given(field, ad[field]) for ad in (new, version)))
+    ]
+    return dict(
+        row=row,
+        states=states,
+        signs=signs,
+        refiled=states["picture"] == "same" and row["looks"] != "file",
+        changed=[f for f, state in states.items() if state in ("new", "near")],
+        differ=_differ(new, version),
+        earlier=version is not desk.versions[row["ad"]][0]["versions"][-1],
+        stops=_stops(desk, result, row),
+    )
+
+
+def _fit(desk, meant, change):
+    """How well an ad fits as the other half of a test. The lowest one fits best."""
+    row, states = change["row"], change["states"]
+    # A button that nobody gave is only a gap in what the kit knows.
+    others = [
+        field
+        for field, state in states.items()
+        if field != meant
+        and state != "same"
+        and (field, state) != ("button", "unknown")
+    ]
+    tested = meant in change["changed"]
+    running = desk.versions[row["ad"]][0]["running"]
+    how = -CLOSE.get(row["looks"], 0), running is not True, -float(row["spend"])
+    fits = bool(others) or not tested, bool(change["stops"])
+    return (*fits, len(others), not tested, *how, row["ad"])
+
+
+def _named(fields):
+    return listed([f"the {TESTS[field]}" for field in fields])
+
+
+def decision(desk, new, result):
+    """Four things that are easy to mix up, each on its own, and the one next step.
+
+    If the pictures are the same, if the words are, if that is a test, and if anybody
+    looked at the proof. A label or a picture alone never answers for the others.
+    """
+    if not result["change"]:
+        return None
+    row, states, changed = (result["change"][k] for k in ("row", "states", "changed"))
+    called = f"“{desk.titles[row['ad']]}”"
+    signs = result["change"]["signs"]
+    other = [f for f in ("headline", "text", "button") if states[f] == "new"]
+    blank = [f for f in ("headline", "text", "button") if states[f] == "unknown"]
+    said = "The same."
+    if other:
+        said = f"T{_named(other)[1:]} {'differs' if len(other) == 1 else 'differ'}."
+        if other == signs:
+            said += " Only signs or capitals do."
+    if blank:
+        said = "" if len(blank) == 3 else said + " "
+        said += f"Not known for {_named(blank)}."
+    rows = [
+        ("Picture", _looks(row, result["cards"]) + ".", states["picture"]),
+        ("Words", said, "new" if other else "unknown" if blank else "same"),
+        ("Proof", *_proof(desk, new, row)),
+        ("As a test", _as_test(result, states, changed), ""),
+    ]
+    return dict(
+        beside=called,
+        checks=[dict(about=a, says=s, state=state) for a, s, state in rows],
+        next=_next(result, row, other, called),
+    )
+
+
+def _proof(desk, new, row):
+    """A new layout isn't a new reason to believe the ad. Only the labels tell."""
+    found = (
+        _labels(new, desk.brand, desk.tax) or {},
+        desk.versions[row["ad"]][1]["labels"] or {},
+    )
+    both = [_values(labels_).get(PROOF) for labels_ in found]
+    if None in both:
+        start = "Nobody checked it on both ads."
+        if all(PROOF in labels_ for labels_ in found):
+            start = "The label isn’t clear on both ads."
+        return f"{start} So a new picture may still show the same proof.", "unknown"
+    mine, theirs = (desk.named(PROOF, value) for value in both)
+    if both[0] == both[1]:
+        return f"The same kind: {mine}.", "same"
+    return f"{mine} here, {theirs} there.", "new"
+
+
+def _as_test(result, states, changed):
+    meant = result["testing"]
+    unknown = [field for field, state in states.items() if state == "unknown"]
+    others = [field for field in changed if field != meant]
+    stops = result["change"]["stops"]
+    if result["test"] == "clean":
+        said = f"You test the {TESTS[meant]}, and only that differs."
+        if result["change"]["refiled"]:
+            said += " The picture is another file, and the kit sees no change in it."
+        return said + " The button isn’t known." * ("button" in unknown)
+    if meant and meant not in changed:
+        how = "isn’t known for both" if meant in unknown else "is the same in both"
+        return f"You said you test the {TESTS[meant]}, but it {how}."
+    if meant and others == ["picture"] and states["picture"] == "near":
+        return (
+            f"You said you test the {TESTS[meant]}. The picture isn’t quite the same"
+            " either. So the result can’t say which one did it."
+        )
+    if meant and others:
+        return (
+            f"You said you test the {TESTS[meant]}, but {_named(others)}"
+            f" {'differs' if len(others) == 1 else 'differ'} too. So the result can’t say"
+            " which one did it."
+        )
+    if meant and {*unknown} - {"button"}:
+        return f"The kit can’t tell if only the {TESTS[meant]} differs."
+    if meant:
+        return f"Only the {TESTS[meant]} differs. But it’s no test yet. {stops[0]}"
+    if len(changed) == 1 and not {*unknown} - {"button"}:
+        if stops:
+            return f"Only {_named(changed)} differs. But it’s no test yet. {stops[0]}"
+        return (
+            f"Only {_named(changed)} differs. It can be a test of that, if you mean it as"
+            " one. Nobody said so."
+        )
+    if not changed:
+        return "Nothing that the kit knows differs, so there is nothing to test."
+    return "More than one thing differs, or isn’t known. So it can’t test one of them."
+
+
+def _next(result, row, other, called):
+    """One step. An answer about a repeat needs it most."""
+    meant, main = result["testing"], result["main"]
+    if result["test"] == "clean":
+        differ = result["change"]["differ"]
+        start = "Check that both are right. Then run" if differ else "Run"
+        return f"{start} both to the same people on the same days, and change nothing else."
+    if meant:
+        change = result["change"]
+        others = [f for f in change["changed"] if f != meant]
+        near_ = others == ["picture"] and change["states"]["picture"] == "near"
+        if near_ and meant in change["changed"]:
+            return "Use the same picture in both. Then check it again."
+        if not others and meant in change["changed"] and change["stops"]:
+            return (
+                "Compare it with an ad that runs in the same place and stays as it is."
+            )
+        return f"Make only the {TESTS[meant]} different from {called}, or check it as a new ad."
+    if not main or result["key"] not in ("copy", "another"):
+        return ""
+    if _only_elsewhere(result):
+        return "Check that the same people don’t see both. Then you can run it."
+    if main["differ"]:
+        return "Read the words that differ in both ads, and say which are right."
+    if result["key"] == "copy" and result["change"]["earlier"]:
+        return "It ran before. Look at how it did, and say why it should run again."
+    if _look_twice(result):
+        return (
+            "The picture isn’t quite the same. Look at both. If the change doesn’t matter,"
+            f" don’t run it next to {called}."
+        )
+    if result["key"] == "copy" and not other and main["words"]:
+        return f"Don’t run it next to {called}. The kit sees nothing new in it."
+    if len(result["change"]["changed"]) == 1:
+        return "Say if you test one change. If not, change what it says or shows first."
+    return (
+        "Read both. If they say the same, keep one. For a new idea, change what it says"
+        " or shows first."
+    )
+
+
 def _runs(desk):
     """Which of the loaded ads run now, as far as the files say."""
     known = [ad["running"] for ad in desk.ads if ad["running"] is not None]
@@ -1007,6 +1460,7 @@ def notes(desk, new, result):
         have = "has" if len(some) == 1 else "have"
         said = f"{listed([name for name, _ in some])} {have} nearly the same words as"
         rows.append(f"{said} this one. {_differing(some)}".strip())
+    rows += _where(desk, result)
     keys = ("another", "look", "same_unseen", "same_open", "mix")
     if key in keys and (left := _left(desk, result)):
         rows.append(f"{left} So another ad may be closer.")
@@ -1044,10 +1498,89 @@ def notes(desk, new, result):
     return rows
 
 
+def _where(desk, result):
+    """What the place and the dates of the other ad mean for this answer."""
+    rows, main, titles = [], result["main"], desk.titles
+    if result["test"] == "clean":  # Then the answer is about the other half.
+        main = result["change"]["row"]
+    again = main and (result["test"] == "clean" or result["key"] in ("copy", "another"))
+    if result["first"]:
+        rows.append(
+            f"You have no ad in {words(result['place'])} yet. So this compares with your"
+            " ads in other places."
+        )
+    if there := result["elsewhere"]:
+        said = [f"{_named_there(desk, row)} {_in_common(row)}." for row in there]
+        said += [_differing([(_named_there(desk, there[0]), there[0]["differ"])])]
+        said += ["That is no repeat, unless the same people see both."]
+        rows.append(" ".join(filter(None, said)))
+    if result["testing"] and not result["change"] and there:
+        rows.append(
+            f"No ad in {words(result['place'])} is close enough to be the other half of"
+            f" this test. {_named_there(desk, there[0])} is close, but it ran there."
+        )
+    elif result["testing"] and not result["change"]:
+        rows.append(
+            "No loaded ad is close enough to be the other half of this test. The kit"
+            " doesn’t look for it among your other new ads."
+        )
+    if again and not result["first"] and not result["place"]:
+        where = desk.versions[main["ad"]][1].get("market")
+        there = f" “{titles[main['ad']]}” ran in {words(where)}." if where else ""
+        rows.append(
+            f"Nobody said where this ad runs.{there} In another place it’s no repeat. Say"
+            " the place with --market."
+        )
+    if (
+        again
+        and desk.versions[main["ad"]][0]["versions"][-1]
+        is not (desk.versions[main["ad"]][1])
+    ):
+        rows.append(
+            f"“{titles[main['ad']]}” shows something else now. This was an earlier"
+            " version."
+        )
+    elif again:
+        ad = desk.versions[main["ad"]][0]
+        last = max(ad["daily"], default=None)
+        if ad["running"] is False and last:
+            rows.append(
+                f"“{titles[main['ad']]}” isn’t running. Its last day in your files is"
+                f" {last}."
+            )
+        elif ad["running"] is None:
+            rows.append(f"Your files don’t say if “{titles[main['ad']]}” runs now.")
+    return rows
+
+
+def _in_common(row):
+    """What an ad of another place shares with the new one."""
+    if row["words"] and not row["differ"] and row["looks"] in ("file", "same"):
+        return "is nearly the same ad"
+    shares = {
+        "file": "the same picture",
+        "same": "nearly the same picture",
+        "order": "the same cards in another order",
+        "size": "a picture that looks alike in another size",
+        "alike": "a design that looks alike",
+        "cards": "a picture of this ad in its cards",
+    }
+    has = [shares[row["looks"]]] if row["looks"] in shares else []
+    if row["words"]:
+        has.append("nearly the same words")
+    elif row["says"] == "same":
+        has.append("the same question, audience and reason")
+    return f"has {listed(has)}"
+
+
 def compared(desk, result):
     """How far the answer goes: which ads, and what is unknown about them."""
     runs = _runs(desk)
     return dict(
+        rule=LOOK_ALIKE,
+        place=words(result["place"]) if result["place"] else None,
+        elsewhere=result["apart"],
+        same_people="Not checked",
         loaded=result["ads"],
         checked=result["checked"],
         not_checked=[desk.called[ad] for ad in result["unchecked"]],
@@ -1144,7 +1677,7 @@ def _then(desk, new, result, twin):
         for key, name in (("headline", "headline"), ("text", "post text"))
         if not new[key]
     ]
-    if result["key"] not in UNDECIDED:
+    if result["key"] not in UNDECIDED or result["test"] == "clean":
         text = (
             "Show the person the page Check a new ad in My ads, and tell them the answer"
             " in one or two sentences. When they change the ad, run "
@@ -1154,7 +1687,10 @@ def _then(desk, new, result, twin):
         if twin:
             text += " Start with twin, because it is about another new ad."
         main = result["main"]
-        if (main and main["differ"]) or any(t["differ"] for t in result["twins"]):
+        change = result["change"] or {}
+        if change.get("differ") and result["test"] == "clean":
+            text += " Read out the words that differ first, and ask if both are right."
+        elif (main and main["differ"]) or any(t["differ"] for t in result["twins"]):
             text += (
                 " Name the words that differ first. Don’t say that it is the same ad or"
                 " the same offer, and don’t tell anyone to drop one before they read"
@@ -1234,7 +1770,7 @@ def _then(desk, new, result, twin):
 def report(desk, new, result, last=None):
     from .pages import shown as place
 
-    twin = twin_of(result)
+    twin, judged = twin_of(result), decision(desk, new, result)
     then, close = _then(desk, new, result, twin), _close(desk, result)
     if "to_label" in then:  # How an ad did could sway whoever labels this one.
         only = ("ad", "title", "looks", "says")
@@ -1242,7 +1778,9 @@ def report(desk, new, result, last=None):
     else:
         page = ("blank", "unknown")  # An answer says these days in words.
         close = [
-            {key: row[key] for key in row if key not in page} | known(row)
+            {key: row[key] for key in row if key not in page}
+            | known(row)
+            | dict(each=cents(row["each"]))
             for row in close
         ]
     if result["key"] not in (*UNDECIDED, "new", "nomatch"):
@@ -1258,6 +1796,7 @@ def report(desk, new, result, last=None):
         answer=headline(result, desk),
         because=because(desk, result),
         means=means(result),
+        decision=judged,
         last_check=last,
         compared=compared(desk, result),
         closest=close,
@@ -1294,6 +1833,8 @@ def check_ad(
     assistant=None,
     agree=(),
     remove=(),
+    market=None,
+    testing=None,
     advice=None,
 ):
     """Take a new ad, its new words or picture, its labels or an answer about it."""
@@ -1324,8 +1865,16 @@ def check_ad(
         bool(labels_file) == bool(assistant),
         "To save labels, give --labels and --assistant together.",
     )
+    check(
+        market is None or market in desk.places,
+        f"Use a place of this workspace: {listed(desk.places, 'or')}.",
+    )
     if labels_file or agree:
         check(ident and not files, "Give the name of the new ad, such as new-001.")
+        check(
+            headline is text is button is None,
+            "Give the new words in a command of their own. Then it needs new labels.",
+        )
         new = _with_labels(desk, new, labels_file, assistant) if labels_file else new
         if agree:
             _agree(desk, new, agree)
@@ -1350,13 +1899,17 @@ def check_ad(
         new.update(given, parts=parts, format=_format(dict(format="", parts=parts)))
         if before != {k: new[k] for k in before}:
             new.update(vision=None, agreed={})  # They were about another ad.
-        if name is not None:
-            new["name"] = name.strip()
-        if permission is not None:
-            new["permission"] = "documented" if permission == "yes" else "restricted"
         drafts.media.mkdir(mode=0o700, parents=True, exist_ok=True)
         for path, part in zip(files, parts):
             drafts._keep(path, part)
+    if name is not None:
+        new["name"] = name.strip()
+    if market is not None:
+        new["market"] = market
+    if testing is not None:
+        new["testing"] = "" if testing == "none" else testing
+    if permission is not None:
+        new["permission"] = "documented" if permission == "yes" else "restricted"
     before = None if files or given else dict(new)
     result = desk.look(new)
     last = before and last_check(before, result, desk)
@@ -1462,7 +2015,7 @@ def shown(workspace):
     found = []
     for new in reversed(rows):
         result = desk.today(new)
-        key = result["key"]
+        key, judged = result["key"], decision(desk, new, result)
         found.append(
             dict(
                 id=new["id"],
@@ -1475,6 +2028,7 @@ def shown(workspace):
                 kind=_kind_of(result),
                 because=because(desk, result),
                 means=means(result),
+                decision=judged,
                 last=last_check(new, result, desk),
                 compared=compared(desk, result),
                 closest=_close(desk, result),
@@ -1520,7 +2074,7 @@ def _facts(desk, new, result):
 
 def _waits(desk, new, result):
     """What is still open, in words for the page."""
-    if result["key"] not in UNDECIDED:
+    if result["key"] not in UNDECIDED or result["test"] == "clean":
         return ""
     if not new["headline"] or not new["text"]:
         return "Add its headline and post text."

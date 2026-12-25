@@ -126,7 +126,7 @@ class Open(Case):
         saved["briefs"][-1]["finish"].pop("open", None)
         path.write_text(json.dumps(saved), encoding="utf8")
         brand, *_ = load_workspace(self.workspace)
-        found = shown(self.workspace, brand, {}, {})
+        found = shown(self.workspace, brand, {}, {}, [], None)
         self.assertTrue(found[-1]["finish"]["open"])
 
 

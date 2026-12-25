@@ -572,23 +572,26 @@ function sameWords() {
     text.length > 0 && [h('h3', {class: 'over'}, 'Same post text'), table('Same post text', heads, text.map(row))],
     !headline.length && !text.length && h('p', {}, 'No two ads share their words.')];
 }
+const inPlaces = places => h('p', {}, 'They ran in ' + places.slice(0, -1).join(', ') + ' and ' + places.at(-1) + '. The same ad in two places is no repeat, unless the same people see both.');
 function variety() {
   const look = view.variety, titles = axis => pages.get(axis).title;
   const same = look.alike.filter(f => f.ads.length > 1);
   const number = (k, v, more) => h('dl', {class: 'stats one'}, h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more))));
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
     h('h2', {}, 'Do they look different?'),
-    number('Different pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
-    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), strip(f.ads)))
-      : h('p', {}, 'No two ads share nearly the same picture.'),
-    h('p', {class: 'muted'}, 'The kit compares the first picture of each ad. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
+    number('Different first pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
+    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same first picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
+      : h('p', {}, 'No two ads share nearly the same first picture.'),
+    look.reused.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share ' + (f.pictures === 1 ? 'a picture' : f.pictures + ' pictures') + ' in their cards'), h('p', {class: 'muted'}, 'They start with different pictures, so the number above counts them apart.'), strip(f.ads))),
+    look.edges.length > 0 && h('p', {}, 'Close, but not in one group: ', look.edges.map(pair => pair.map(name => title(adOf(name))).join(' and ')).join('; ') + '. One of the two looks more like another ad, or it’s a card. See for yourself if they’re one picture. If more ads have the same picture, only one is named.'),
+    h('p', {class: 'muted'}, 'The number counts the first picture of each ad. Two ads are in one group only if each picture in it is near all the others. A plain picture, such as one flat color, is only the same if the file is. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
     h('h2', {}, 'Do they say something different?'),
-    number('Different messages', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled' : ''),
+    number('Different messages', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled, so one of them may say the same' : ''),
     h('p', {class: 'muted'}, 'A message is the question an ad answers and who it speaks to.'),
-    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + ofSpend(f.share)), strip(f.ads)))
+    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + ofSpend(f.share)), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
       : h('p', {}, labelled() ? 'Every ad with clear labels has its own message.' : ['Label your ads to see this. ', link('labels', 'See how')]),
     look.grid && grid(look.grid), view.looks.rows.length > 0 && byLook(view.looks),
-    Object.keys(data.open).length > 0 && [h('h2', {}, 'No ad for this yet'), h('div', {class: 'box'}, facts(Object.entries(data.open).map(([axis, names]) => [titles(axis), names.join(' · ')]), true)),
+    Object.keys(data.open).length > 0 && [h('h2', {}, 'No ad for this yet'), look.message_unknown > 0 && h('p', {class: 'muted'}, 'Only ads with clear labels count here.'), h('div', {class: 'box'}, facts(Object.entries(data.open).map(([axis, names]) => [titles(axis), names.join(' · ')]), true)),
       labelled() && h('p', {class: 'muted'}, 'Every page under “What they say” and “How they look” has a list of what you haven’t tried.')],
     h('div', {class: 'box'}, h('h2', {}, 'Why this matters'),
       h('p', {}, 'Meta first picks which ads could fit a person, and then ranks them. Ads that are really different give it more to pick from. Small edits of one ad give people the same thing to see.'),
@@ -597,7 +600,7 @@ function variety() {
     h('p', {}, link('briefs', 'Turn this into briefs →'))];
 }
 // One new ad with its answer, next to the ads that come closest.
-const SAME = {same: ['Same', 'gap'], new: ['Different', 'good'], unknown: ['Not known', 'off']};
+const SAME = {same: ['Same', 'gap'], near: ['Nearly the same', 'gap'], new: ['Different', 'good'], unknown: ['Not known', 'off']};
 const LOOKS = {'Another picture': '', 'Not compared': 'off'}, RUNS = {'Running': 'good', 'Not running': 'off'};
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
@@ -609,12 +612,14 @@ function freshAd(ad) {
     h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
     h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), ad.twin && [h('h2', {}, chip(ad.twin.says, 'gap')), h('p', {}, ad.twin.why), h('p', {class: 'muted'}, 'Next to your uploaded ads:')],
       h(ad.twin ? 'h3' : 'h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
-      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits), ad.last && h('p', {class: 'note'}, 'Your last check, on ' + day(ad.last.on) + ', said: ' + ad.last.title + '.'),
-      ad.facts.length > 0 && [ad.beside && h('p', {class: 'muted', dir: 'auto'}, 'Next to “' + ad.beside + '”:'), facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true)],
+      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits),
+      ad.decision && [h('p', {class: 'muted', dir: 'auto'}, 'Next to ' + ad.decision.beside + ':'), facts(ad.decision.checks.map(({about, says, state}) => [about, [says + ' ', SAME[state] && chip(...SAME[state])]]), true), ad.decision.next && h('p', {}, h('b', {}, 'Next: '), ad.decision.next)],
+       ad.last && h('p', {class: 'note'}, 'Your last check, on ' + day(ad.last.on) + ', said: ' + ad.last.title + '.'),
+      ad.facts.length > 0 && [ad.beside && h('p', {class: 'muted', dir: 'auto'}, 'What the labels say, next to “' + ad.beside + '”:'), facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true)],
       ad.notes.map(text => h('p', {class: 'note'}, text)))),
     near.length > 0 && [h('h3', {}, near.length === 1 ? 'The closest ad' : 'The closest ads'), h('div', {class: 'cards'}, near), ad.more > 0 && h('p', {class: 'muted'}, 'And ' + many(ad.more, 'more ad') + ' like these.')],
-    open.length > 0 && [h('h3', {}, 'For a new idea, no ad of yours has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
-    h('p', {class: 'muted'}, 'From ' + day(ad.on) + ', next to your ' + many(ad.compared.loaded, 'uploaded ad') + '. Ads that don’t run now count too. The answer is new each time you load your ads.'));
+    open.length > 0 && [h('h3', {}, 'For a new idea, none of your ads with clear labels has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
+    h('p', {class: 'muted'}, 'From ' + day(ad.on) + ', next to your ' + many(ad.compared.loaded, 'uploaded ad') + (ad.compared.place && ad.compared.elsewhere ? ' in ' + ad.compared.place + ', and ' + ad.compared.elsewhere + ' elsewhere' : '') + '. Nobody checked if the same people see both ads. Ads that don’t run now count too. The answer is new each time you load your ads.'));
 }
 function fresh() {
   const rows = data.fresh;
@@ -622,31 +627,59 @@ function fresh() {
     !rows.length && h('div', {class: 'box'}, h('h2', {}, 'No new ad yet'), h('p', {}, 'Say “Check my new ad” to your assistant, and give it the picture, the headline and the post text. It starts with this command:'), h('code', {}, data.commands.check)),
     rows.map(freshAd),
     h('div', {class: 'box'}, h('h2', {}, 'What the answers mean'),
-      facts([['Check “20%” here and “$20” there', 'The words are nearly the same, and these differ. It can be another offer or a mistake. Read both ads before you combine them or drop one.'], ['The labels disagree', 'The words are nearly the same, but their labels aren’t. The kit shows both and doesn’t choose.'], ['Same picture, other words', 'The question, the audience and the reason match. The kit didn’t check if both ads promise the same.'], ['Almost the same ad', 'The picture and the words are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['The same message', 'It says the same. The kit can’t tell if it looks new, and the answer says why.'], ['The same question', 'An ad answers this question too. If it’s the same idea isn’t clear, because labels are missing.'], ['New message, same look', 'You use a look you have for something else.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'Every ad of yours was checked, and none looks like it or says this.'], ['No match in 10 of 12 ads', 'No ad that could be checked says this. The others need clearer labels first.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads could be checked and none of them says or asks the same.']], true),
+      facts([['Check “20%” here and “$20” there', 'The words are nearly the same, and these differ. It can be another offer or a mistake. Read both ads before you combine them or drop one.'], ['The labels disagree', 'The words are nearly the same, but their labels aren’t. The kit shows both and doesn’t choose.'], ['Same picture, other words', 'The question, the audience and the reason match. The kit didn’t check if both ads promise the same.'], ['Almost the same ad', 'The picture and the words are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['The same message', 'It says the same. The kit can’t tell if it looks new, and the answer says why.'], ['The same question', 'An ad answers this question too. If it’s the same idea isn’t clear, because labels are missing.'], ['New message, same look', 'You use a look you have for something else.'], ['A test of the headline', 'You said what you test, and only that differs from an ad you have.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'Every ad of yours was checked, and none looks like it or says this.'], ['No match in 10 of 12 ads', 'No ad that could be checked says this. The others need clearer labels first.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads could be checked and none of them says or asks the same.']], true),
       h('p', {}, 'A message is the question an ad answers, who it speaks to and the reason to care. Two ads differ if one of the three is clear on both and not the same. The answer is only as good as the labels.'),
       h('p', {}, 'The kit can’t see if two video files look alike. It only knows the same file.'),
       h('p', {class: 'muted'}, 'This compares your own ads. It isn’t a score from Meta. Meta says that ads should really differ, but not how it decides that two ads are alike. So nobody can promise how Meta will see yours. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
     rows.length > 0 && h('p', {}, 'To check another one, say “Check my new ad” to your assistant.')];
+}
+// The kit wrote this sheet. The page only hands it on, so nothing else can come along.
+function handOver(b) {
+  const {sheet} = b, said = h('p', {class: 'muted', role: 'status'});
+  if (!sheet.text) return h('div', {class: 'give'}, h('h3', {}, 'This brief can’t go out yet'), h('ul', {}, sheet.stops.map(text => h('li', {}, text))),
+    h('p', {class: 'muted'}, 'Tell your assistant the words to use instead. It saves them with this command:'), h('code', {}, data.commands.approve));
+  const words = h('pre', {tabindex: 0, 'aria-label': 'The brief as text', dir: 'auto'}, sheet.text), look = h('details', {}, h('summary', {}, 'See what they get'), words);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(sheet.text); said.textContent = 'Copied. Paste it in a message.'; }
+    catch {  // Some browsers don't let a file on this computer use the clipboard.
+      look.open = true; getSelection().selectAllChildren(words); said.textContent = 'Your browser didn’t copy it. The text is selected below, so copy it from there.';
+    }
+  };
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([sheet.page], {type: 'text/html'}));
+    h('a', {href: url, download: sheet.name}).click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    said.textContent = 'Saved as ' + sheet.name + '. Send that file.';
+  };
+  return h('div', {class: 'give'}, h('h3', {}, 'Give it to your designer'),
+    h('p', {}, 'They get this one brief, without your list of ads, results or costs. The kit stops the names, IDs and paths it knows, but it can miss other words about your account. So read the brief before you send it. Don’t send this page itself, because it holds everything.'),
+    h('p', {class: 'do'}, h('button', {type: 'button', on: {click: save}}, 'Download the brief'), h('button', {type: 'button', on: {click: copy}}, 'Copy as text')), said,
+    sheet.missing.length > 0 && [h('p', {}, h('b', {}, 'Nobody has given these yet: '), sheet.missing.join(', ') + '. The brief says so. Tell your assistant what you approve, such as “The offer is a gift card for $45”. It saves that with this command:'), h('code', {}, data.commands.approve)],
+    sheet.left.map(text => h('p', {class: 'note'}, text)), look);
 }
 function briefs() {
   const rows = data.briefs, STATE = {chosen: ['Chosen', 'good'], suggested: ['Suggested', ''], dropped: ['Dropped', 'off']};
   const one = b => h('article', {class: 'box' + (b.status === 'dropped' ? ' off' : '')},
     h('p', {}, chip(...STATE[b.status]), b.names.evidence && chip(b.names.evidence, b.evidence === 'own_result' ? 'good' : ''), chip(b.kind === 'new_reason' ? 'New reason to care' : 'New look for a reason you know'), h('span', {class: 'muted'}, b.id)),
     h('h2', {}, b.title), h('p', {}, h('b', {}, b.message)),
-    h('div', {class: 'grid2'}, h('div', {}, h('h3', {}, 'What people see'), h('p', {}, b.show), h('h3', {}, 'Why this one'), h('p', {}, b.why), b.finish && b.finish.works && h('p', {}, h('b', {}, 'Works well: '), b.finish.works), strip(b.based_on)),
+    h('div', {class: 'grid2'}, h('div', {}, h('h3', {}, 'What people see'), h('p', {}, b.show), h('h3', {}, 'Why this one'), h('p', {}, b.why), b.finish && b.finish.works && h('p', {}, h('b', {}, 'Works well: '), b.finish.works), strip(b.based_on),
+        b.looked_at && b.looked_at.clear < b.looked_at.ads && h('p', {class: 'muted'}, b.looked_at.clear + ' of ' + many(b.looked_at.ads, 'ad') + ' had clear labels when this was written. The others may do it already.')),
       h('div', {}, facts([['Question', b.names.question], ['For', b.names.audience], b.names.knows && ['They are', b.names.knows], ['Theme', b.names.theme], ['Reason', b.names.angle], ['Hook', b.names.hook], ['Picture', b.names.picture_type + ', ' + b.names.visual_format.toLowerCase()], ['Format', b.names.format]].filter(Boolean), true),
         b.check.length > 0 && [h('h3', {}, 'Check before you make it'), h('ul', {}, b.check.map(t => h('li', {}, t)))])),
     b.finish && h('div', {class: 'finish'}, h('h3', {}, 'How to judge it'),
       facts([['Look at', b.finish.measure], ['When', b.finish.after], ['Good', b.finish.good], b.finish.weak && ['Not good', b.finish.weak], b.finish.between && ['In between', b.finish.between], b.finish.cost && ['Also check the cost', b.finish.cost], b.finish.result && (b.judge_by === 'result' || b.finish.cost) && ['A result is', b.finish.result], ['If it fails', b.if_it_fails]].filter(Boolean), true),
       b.finish.other && h('p', {class: 'note'}, b.finish.other),
-      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + (b.finish.open ? 'This line isn’t final before you know the length of the video.' : 'This line stays as it is, also when your averages change.'))),
+      b.finish.since && h('div', {class: 'note'}, b.finish.since.map(text => h('p', {}, text)), b.finish.renew && h('p', {}, 'Has the ad not run yet? Then you can take the numbers of today, and the first line stays below: ', h('code', {}, data.commands.renew + ' ' + b.id))),
+      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + (b.finish.open ? 'This line isn’t final before you know the length of the video.' : 'This line stays as it is, also when your averages change.') + (b.judge_by === 'result' ? '' : ' Your usual rate is the middle one of your ads. The one on Overview adds all ads up, so it can differ a little.')),
+      (b.earlier || []).length > 0 && h('details', {}, h('summary', {}, many(b.earlier.length, 'earlier line')), b.earlier.map(row => [h('p', {class: 'muted'}, (row.written ? 'Written on ' + day(row.written) + ', ' : '') + 'used until ' + day(row.until) + '. An ad that ran by then is judged by this one.'), facts([['When', row.after], ['Good', row.good], row.weak && ['Not good', row.weak], row.cost && ['Also check the cost', row.cost]].filter(Boolean), true)]))),
+    b.sheet && handOver(b),
     b.status === 'suggested' && h('p', {class: 'muted'}, 'Do you want this one? Tell your assistant: “Choose ' + b.id + '”, or “Drop ' + b.id + '”.'));
   const wait = rows.length === 0;
-  return [h('h1', {}, 'Briefs'), h('p', {class: 'sub'}, 'Ideas for new ads, from what your ads already say and what no ad says yet. You choose. Nothing gets made before that. The ones you chose come first, then the ones with the best reason.'),
+  return [h('h1', {}, 'Briefs'), h('p', {class: 'sub'}, 'Ideas for new ads, from what your ads already say and what none of the ads with clear labels says yet. You choose. Nothing gets made before that. The ones you chose come first, then the ones with the best reason.'),
     wait && (labelled() ? h('div', {class: 'box'}, h('h2', {}, 'No briefs yet'), h('p', {}, 'Say “Suggest my next briefs” to your assistant.'), h('code', {}, data.commands.briefs))
       : needLabels('Briefs come from the groups, so your ads need labels first.')),
     rows.map(one),
-    h('div', {class: 'box'}, h('h2', {}, 'After you choose'), h('p', {}, 'Give the brief to whoever makes your ads. Your assistant can write the headline and post text from it.'),
+    h('div', {class: 'box'}, h('h2', {}, 'After you choose'), h('p', {}, 'Each chosen brief has a button that saves it as one file for whoever makes your ads. Your assistant can write the headline and post text from it. They count as approved once you say so.'),
+      h('p', {class: 'muted'}, 'Looking for the page “Ad brief” from the setup? That one is about your brand and a first new ad. It doesn’t show the briefs you choose here.'),
       h('p', {}, chip('In development', 'gap'), 'Making the picture with AI. It isn’t part of the normal steps yet.'))];
 }
 function labels() {
@@ -746,9 +779,9 @@ const toDo = data.ads.filter(stuck).length, told = data.ads.some(ad => ad.todo.l
 const MENU = [
   ['', [['home', 'Overview']]],
   ['Your ads', [['top', 'Top ads'], ['moved', 'What moved'], ['started', 'New ads', () => view.started.ads.length], ['ads', 'All ads', () => view.ads.length], ['campaigns', 'Campaigns'], ['time', 'Over time']]],
-  ['What they say', side('say')], ['How they look', side('look')], ['More', side('more'), true],
   ['What’s next', [['variety', 'Variety check'], ['new', 'Check a new ad', data.fresh.length && (() => data.fresh.length)], ['briefs', 'Briefs', () => data.briefs.filter(b => b.status !== 'dropped').length]]],
   ['Set up', [['labels', 'Labels'], ...(told ? [['todo', 'Needs something', () => toDo]] : []), ...(data.board ? [['board', 'Compare two ads']] : [])]],
+  ['What they say', side('say')], ['How they look', side('look')], ['More', side('more'), true],
 ];
 const VIEWS = {home, top: topAds, moved, started: newAds, ads: all, campaigns, time, variety, new: fresh, briefs, labels, todo: waiting};
 const button = document.getElementById('menu-button');

@@ -11,14 +11,18 @@ from pathlib import Path
 
 from .ad_days import holes, loaded, over_time, periods
 from .ad_ideas import by_look
-from .ad_groups import FORMATS, axes, choices, known, naming, share_said, variety
-from .ad_status import explain, moved, quick_look, rule
+from .ad_groups import FORMATS, axes, choices, coverage, known, naming, share_said
+from .ad_groups import variety
+from .ad_status import cents, explain, moved, quick_look, rule
 from .ad_store import _dump
 from .ad_status import of as status
 from .ad_steps import STEPS, advice
-from .ads_data import many
-from .brief_finish import EVIDENCE, faults, line, now_counts, order, works
+from .ads_data import campaigns, many, titles
+from . import brief_sheet as sheets
+from .brief_finish import EVIDENCE, faults, line, now_counts, order, rests_on
+from .brief_finish import since, works
 from .contracts import NOT_SORTED, read, vocab
+from .quotes import spelled
 from .review import check
 
 STATUS = ("suggested", "chosen", "dropped")
@@ -70,7 +74,8 @@ RULES = (
     " there, with the numbers.",
     "Go by what speaks for an idea, the best reason first, and say which it is in"
     " evidence. own_result: an ad or a group they have works well, and this shows it in"
-    " another way, as under ideas. own_gap: no ad does this yet. research: their"
+    " another way, as under ideas. own_gap: none of the ads with clear labels does"
+    " this. research: their"
     " customers say so, in reviews, calls or a survey. competitor: another brand does"
     " it, which says little about what works. For the last two, say in why where it"
     " comes from. The kit refuses own_result if the numbers don’t show it.",
@@ -80,6 +85,9 @@ RULES = (
     " that yourself.",
     "Take something from no_ad_yet only if it fits a customer question. Nobody has to"
     " try every hook or format.",
+    "looked_at says how many ads have clear labels. Say “none of the 10 ads with clear"
+    " labels”, with that number. Never say that no ad does something if some ads have no"
+    " clear labels.",
     "Name in based_on the version that the numbers come from, if an ad changed while it"
     " ran: ad-001-v1 or ad-001-v2. ad-001 alone means the newest version.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
@@ -142,7 +150,7 @@ def listed(workspace):
                 ads=group["count"],
                 **known(group),
                 **share_said(group["share"], blank),
-                cost_per_result=group["each"],
+                cost_per_result=cents(group["each"]),
                 click_rate=group["ctr"] and round(group["ctr"], 5),
                 which=[first.get(name, name) for name in group["ads"][:10]],
                 status=(status(group, now) or {}).get("name"),
@@ -181,6 +189,7 @@ def listed(workspace):
         period=period,
         currency=settings.get("currency"),
         counted=(settings.get("result") or {}).get("name"),
+        looked_at=_looked_at(ads),
         status_rule=explain(now),
         ideas=by_look(ads, now, brand, guide)["ideas"],
         weak_steps=_weak(ads),
@@ -314,6 +323,24 @@ def _kind(brief, ran):
     return ("new_look" if before else "new_reason"), None
 
 
+def _today():
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _finish(brief, ads, now, settings, brand, guide):
+    """The line for a new ad, with what it rests on. It stays with the brief."""
+    found = line(brief, ads, now, settings.get("result"))
+    if proof := works(brief, ads, now, brand, guide):
+        found["works"] = proof
+    return dict(found, written=_today(), rests_on=rests_on(brief, ads))
+
+
+def _looked_at(ads):
+    """The ads that an idea was held against, and all of them."""
+    found = coverage(ads)
+    return dict(ads=found["ads"], clear=found["clear"])
+
+
 def save_briefs(workspace, files, assistant):
     """Check every brief first. Save all of them or none."""
     from .ad_import import refresh
@@ -322,6 +349,7 @@ def save_briefs(workspace, files, assistant):
     check(who, "Give the assistant’s name in plain letters, such as claude.")
     brand, tax, ads, guide, settings = _loaded(workspace)
     now = rule(ads, settings, quick_look(ads))
+    taken = {spelled(name).casefold() for name in _account(workspace, ads)["names"]}
     new = []
     for file in files:
         check(
@@ -347,7 +375,12 @@ def save_briefs(workspace, files, assistant):
         elif not said:
             brief["kind"], same = _kind(brief, ran)
             twin = ideas.setdefault(idea(brief), f"Brief {place}")
-            if same:
+            if spelled(brief["title"]).casefold() in taken:
+                said = [
+                    "The title is the name of an ad or a campaign you have. Give the"
+                    " idea a title of its own."
+                ]
+            elif same:
                 said = [
                     f"It gives the same reason in the same look as {same}. Change the"
                     " question, the audience or the angle. Or show it in another way:"
@@ -357,18 +390,19 @@ def save_briefs(workspace, files, assistant):
                 said = [f"{twin} has the same reason and look. Keep one of them."]
             said += faults(brief, ads, now, brand, guide)
             if not said:
-                brief["finish"] = line(brief, ads, now, settings.get("result"))
-                if proof := works(brief, ads, now, brand, guide):
-                    brief["finish"]["works"] = proof
+                brief["finish"] = _finish(brief, ads, now, settings, brand, guide)
         wrong += [f"Brief {place}: {text}" for text in said]
     if wrong:
         raise ValueError(
             "\n- ".join(["Nothing was saved. Fix this and run it again:", *wrong])
         )
     first = max((int(b["id"].split("-")[1]) for b in before), default=0) + 1
-    today = datetime.now(timezone.utc).date().isoformat()
     added = [
-        dict(id=f"brief-{n:03d}", status="suggested", by=who, on=today, **brief)
+        dict(
+            dict(id=f"brief-{n:03d}", status="suggested", by=who, on=_today()),
+            looked_at=_looked_at(ads),
+            **brief,
+        )
         for n, brief in enumerate(new, first)
     ]
     _write(workspace, before + added)
@@ -394,6 +428,140 @@ def _write(workspace, briefs):
     write_current(_path(workspace), _dump(dict(briefs=briefs)))
 
 
+def _picked(briefs, name):
+    """A brief that the person chose. Only that one goes any further."""
+    brief = next((row for row in briefs if row["id"] == name), None)
+    check(brief, f"There is no {name}. Run next-briefs to see them.")
+    check(brief["status"] == "chosen", f"Choose {name} first.")
+    return brief
+
+
+def approve(workspace, file):
+    """Keep the words and pictures a person approved, for the sheet of a brief."""
+    from .ad_import import load, refresh
+    from .load_ads import _kit
+
+    check(
+        isinstance(file, dict) and file,
+        'Give what was approved for each brief: {"brief-001": {"headline": "..."}}.',
+    )
+    brand, _, ads, *_ = load(workspace)
+    briefs, there = saved(workspace), {ad["ad"] for ad in ads}
+    for name, given in file.items():
+        brief, said = _picked(briefs, name), sheets.faults(given)
+        if not said:
+            for picture in given.get("pictures") or ():
+                if picture not in there:
+                    said.append(f"There is no {picture} to take a picture from.")
+            text = " ".join(str(value) for value in given.values()).casefold()
+            said += [
+                f"The brand doesn’t use “{term}”."
+                for term in brand["forbidden_terms"]
+                if term.casefold() in text
+            ]
+        check(not said, "\n- ".join([f"Nothing was saved. {name}:", *said]))
+        brief.setdefault("approved", []).append(dict(on=_today(), **given))
+    _write(workspace, briefs)
+    refresh(workspace)
+    first = next(iter(file))
+    return dict(
+        network=False,
+        saved=True,
+        approved={
+            name: sorted(sheets.approved(_picked(briefs, name))) for name in file
+        },
+        then="Save the sheet for whoever makes the ad with "
+        + _kit(workspace, f"next-briefs --sheet {first} --output {first}.html")
+        + ". The page has the same sheet under Briefs.",
+    )
+
+
+def save_sheet(workspace, name, output):
+    """One chosen brief as a file of its own, for someone without this workspace."""
+    from .ad_import import load, small
+
+    brand, _, ads, guide, settings = load(workspace)
+    brief = _picked(saved(workspace), name)
+    account = _account(workspace, ads)
+    row = _shown(brief, brand, guide, settings, ads, small(workspace), account)
+    found = row["sheet"]
+    check(
+        "text" in found,
+        "\n- ".join(
+            [
+                "Nothing was saved. This brief can’t go out yet:",
+                *found.get("stops", ()),
+                "The person can give other words with next-briefs --approve.",
+            ]
+        ),
+    )
+    output = Path(output)
+    check(not output.exists(), f"{output.name} is there already. Choose another name.")
+    check(output.parent.is_dir(), f"There is no folder {output.parent.name}.")
+    page = output.suffix.lower() in (".html", ".htm")
+    output.write_text(found["page" if page else "text"], encoding="utf8")
+    late = row.get("finish", {})
+    return dict(
+        network=False,
+        saved=True,
+        file=str(output),
+        missing=found["missing"],
+        notes=[
+            *found["left"],
+            *filter(None, [late.get("other")]),
+            *late.get("since", ()),
+        ],
+        text=found["text"],
+        then="Tell the person what is missing. Only they can approve words, an offer or"
+        " a proof. Read the file first, together with them. The kit stops the names, IDs"
+        " and paths it knows, but not every way to say the same. Then they can send this"
+        " one file.",
+    )
+
+
+def _renewed(brief, ads, settings, brand, guide):
+    """The line with today's numbers, if it says something else, and what is wrong."""
+    now, was = rule(ads, settings, quick_look(ads)), brief["finish"]
+    if said := faults(brief, ads, now, brand, guide):
+        return None, said
+    new = _finish(brief, ads, now, settings, brand, guide)
+    own = {"written", "rests_on", "from"}
+    fixed = lambda row: {key: row[key] for key in row if key not in own}
+    late = since(brief, ads, now, settings, brand, guide)
+    return (new if fixed(new) != fixed(was) or late else None), []
+
+
+def renew(workspace, name):
+    """Take today's numbers for a chosen brief. The line from before stays on record."""
+    from .ad_import import refresh
+
+    brand, tax, ads, guide, settings = _loaded(workspace)
+    briefs = saved(workspace)
+    brief = _picked(briefs, name)
+    check(
+        "finish" in brief,
+        f"{name} has no line to renew, because an older version of the kit wrote it."
+        " Save the idea as a new brief.",
+    )
+    was = brief["finish"]
+    new, said = _renewed(brief, ads, settings, brand, guide)
+    check(not said, "\n- ".join([f"The line of {name} stays as it is:", *said]))
+    check(new, f"The line of {name} still says the same with today’s numbers.")
+    brief["earlier"] = [*brief.get("earlier", ()), was | dict(until=_today())]
+    brief["finish"] = new
+    _write(workspace, briefs)
+    refresh(workspace)
+    return dict(
+        network=False,
+        saved=True,
+        brief=name,
+        was={key: was[key] for key in ("after", "good", "weak") if key in was},
+        now={key: new[key] for key in ("after", "good", "weak") if key in new},
+        then="The first line stays on the page, under the new one. If the ad already"
+        " ran, judge it by the line it started with.",
+    )
+
+
 def mark(workspace, chosen=(), dropped=()):
     """What the person said about the briefs. Only they choose."""
     from .ad_import import refresh
@@ -406,10 +574,10 @@ def mark(workspace, chosen=(), dropped=()):
     )
     both = set(chosen) & set(dropped)
     check(not both, f"Choose or drop {', '.join(sorted(both))}, not both.")
-    for name in chosen:
-        known[name]["status"] = "chosen"
-    for name in dropped:
-        known[name]["status"] = "dropped"
+    for name in [*chosen, *dropped]:
+        status = "chosen" if name in chosen else "dropped"
+        if known[name]["status"] != status:
+            known[name].update(status=status, decided=_today())
     _write(workspace, briefs)
     refresh(workspace)
     of = lambda status: [b["id"] for b in briefs if b["status"] == status]
@@ -422,25 +590,78 @@ def mark(workspace, chosen=(), dropped=()):
         then="The chosen briefs are on the page under Briefs, ready for whoever makes"
         " the ad. Each one says when to judge the ad and what is good then. If the"
         " person asks, write the headline and post text from a chosen"
-        " brief. Making the picture with AI is in development. docs/create-ad.md says"
+        " brief. Save the words they say yes to with next-briefs --approve FILE, in this"
+        ' shape: {"' + chosen[0] + '": {"headline": "...", "text": "...", "offer":'
+        ' "...", "proof": "...", "pictures": ["ad-001"]}}. Then next-briefs --sheet'
+        " saves one file for the designer, without anything else from the account."
+        " Making the picture with AI is in development. docs/create-ad.md says"
         " what can be tried."
         if chosen
         else "Saved.",
     )
 
 
-def shown(workspace, brand, guide, settings):
-    """The briefs for the page, with names in place of ids."""
-    rows = []
-    for brief in saved(workspace):
-        names = {
-            field: naming(axis, brief[field], brand, guide)[0]
-            for field, axis in (CHOSEN | KNOWS).items()
-            if field in brief
-        }
-        if "evidence" in brief:  # A brief from before version 1.6.0 has none.
-            names["evidence"] = EVIDENCE[brief["evidence"]]
-        if "finish" in brief:
-            brief = brief | dict(finish=now_counts(brief, settings))
-        rows.append({**brief, "names": names})
-    return sorted(rows, key=order)
+def _account(workspace, ads):
+    """The names and numbers of this account, which stay here when a brief goes out."""
+    from .ad_store import Store
+
+    state = Store(workspace).load()
+    sources = [v["source"] for r in state.records.values() for v in r["versions"]]
+    named = [
+        *titles(ads).values(),
+        *(record["name"] for record in state.records.values()),
+        *campaigns(ads).values(),
+        *state.ids["campaigns"],
+        *(key.partition("|")[2] for key in state.ids["adsets"]),
+        *(name for source in sources for name in source.get("names", ())),
+        Path(workspace).resolve().name,
+    ]
+    return dict(names=[*filter(None, dict.fromkeys(named))], ids=[*state.ids["ads"]])
+
+
+def _shown(brief, brand, guide, settings, ads, small, account):
+    """One brief with names in place of ids. A chosen one also has its sheet."""
+    names = {
+        field: naming(axis, brief[field], brand, guide)[0]
+        for field, axis in (CHOSEN | KNOWS).items()
+        if field in brief
+    }
+    more = dict(names=names)
+    if "evidence" in brief:  # A brief from before version 1.6.0 has none.
+        names["evidence"] = EVIDENCE[brief["evidence"]]
+    if "finish" in brief:
+        more["finish"] = now_counts(brief, settings)
+        if brief["status"] != "dropped" and "other" not in more["finish"]:
+            now = rule(ads, settings, quick_look(ads))
+            said = since(brief, ads, now, settings, brand, guide)
+            if twin := _made(brief, ads):
+                said.append(twin)
+            if said:
+                more["finish"] = more["finish"] | dict(since=said)
+            if said and brief["status"] == "chosen":
+                new, wrong = _renewed(brief, ads, settings, brand, guide)
+                if new and not wrong:
+                    more["finish"]["renew"] = True
+    if brief["status"] == "chosen":
+        about = (ads, account, settings.get("currency", ""), small)
+        more["sheet"] = sheets.sheet(brief, names, *about, brand["brand_name"])
+    return brief | more
+
+
+def _made(brief, ads):
+    """If an ad has the reason and the look of this brief by now, a sentence."""
+    _, name = _kind(brief, _ideas(ads))
+    if not name:
+        return None
+    title = titles(ads)[re.sub(r"-v\d+$", "", name)]
+    return (
+        f"“{title}” gives the same reason in the same look. If that is the ad from this"
+        " brief, it’s done."
+    )
+
+
+def shown(workspace, brand, guide, settings, ads, small):
+    """The briefs for the page. `small` makes the copy of a picture that can go out."""
+    briefs = saved(workspace)
+    about = (brand, guide, settings, ads, small, briefs and _account(workspace, ads))
+    return sorted((_shown(brief, *about) for brief in briefs), key=order)

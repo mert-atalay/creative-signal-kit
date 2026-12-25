@@ -69,6 +69,11 @@ class Plan(State):
     alike: set = field(default_factory=set)  # Pictures saved again, by their look.
     replaced: int = 0
     older: int = 0
+    older_than: str = ""  # The day on which the numbers that stay were read.
+    moved: dict = field(default_factory=dict)  # Files with a wrong day, and both days.
+    stays: dict = field(
+        default_factory=dict
+    )  # Files whose later day stays, and that day.
     read_on: str = ""
     counted: str = ""  # What the results were before, if they count another thing now.
     goal: str = ""  # The good cost of what was counted before.
@@ -780,7 +785,35 @@ class _Planner:
                 for mark in ("unknown", "said", "looks"):
                     day.pop(mark, None)
 
-    def results(self, rows, read_on):
+    def move(self, rows, was, now):
+        """The day of a file was wrong, and somebody says the right one.
+
+        `_wrong_days` made sure that no other file has that day or one in between.
+        """
+        said = {}
+        for row in rows:
+            told = said.setdefault(row["id"], set())
+            told |= {k for k, value in row.items() if value}
+            told |= {"others"} if row["single"] or row["others"] else set()
+        right = lambda day: now if day == was else day
+        for ident, told in said.items():
+            record = self.plan.records.get(self.plan.ids["ads"].get(ident))
+            if not record:
+                continue
+            for owner in (record, *record["versions"]):
+                days = owner.get("said_on", {})
+                days.update({k: right(day) for k, day in days.items() if k in told})
+            if "status_on" in record and record.get("status_by") != "person":
+                record["status_on"] = right(record["status_on"])
+            for version in record["versions"]:
+                if days := _looks(version):
+                    self._seen_on(version, sorted({*map(right, days)}))
+                for owner in (version, version["source"]):
+                    if owner.get("page_on") and not version.get("linked"):
+                        owner["page_on"] = right(owner["page_on"])
+
+    def results(self, rows, read_on, was=""):
+        """`was` is the wrong day on which this same file counted as read."""
         check(
             all(r["day"] <= read_on for r in rows),
             "Some results are for days after the day they were read. Check the dates"
@@ -798,6 +831,12 @@ class _Planner:
             if not record["versions"]:
                 record["versions"].append(_new_version(1, read_on))
             old = record["days"].get(row["day"], {})
+            for version in record["versions"] if was else ():
+                # Only the results have this ad, so its one version starts with them.
+                if not version["last_seen"] and version["first_seen"] == was:
+                    version["first_seen"] = read_on
+            if was and old:
+                old = record["days"][row["day"]] = _moved(old, row, was, read_on)
             # Each number has the day of the last file with its column. An older file
             # still counts for a column that the newer ones don't have.
             newer = {
@@ -820,7 +859,10 @@ class _Planner:
                 for k in old and day
                 if k not in ("zero", "unknown", "said") and day[k] != old[k]
             }
-            self.plan.older += bool(differs - newer)
+            if differs - newer:
+                self.plan.older += 1
+                than = max(_said(old, k) for k in differs - newer)
+                self.plan.older_than = max(self.plan.older_than, than)
             if not newer:
                 continue
             self.plan.replaced += bool(differs & newer)
@@ -883,6 +925,20 @@ def _said(day, key):
     )
 
 
+def _moved(day, row, was, now):
+    """A saved day whose numbers this file gave, with the right day of that file."""
+    same = lambda k: row[k] is None or row[k] == day.get(k)
+    looks = {k: _said(day, k) for k in COUNTED}
+    for key in COUNTED:
+        if key in row and looks[key] == was and (key == "video" or same(key)):
+            looks[key] = now
+    day = {k: v for k, v in day.items() if k != "looks"}
+    day["read_on"] = max(looks.values()) or now
+    if others := {k: on for k, on in looks.items() if on != _said(day, k)}:
+        day["looks"] = others
+    return day
+
+
 def _only(newer, day, old):
     """An older file for a day. Only what no newer file had is from it."""
     saved = {k: v for k, v in old.items() if k not in ("looks", "video")}
@@ -940,6 +996,43 @@ def filled(records, brand):
     return records
 
 
+def _wrong_days(folder, settings, marks, said):
+    """The files in the folder that came in with another day than somebody says now.
+
+    That day only replaces the first one if no other file has that day or one in between.
+    Otherwise nobody can tell which file said what, so then nothing changes. A list of
+    ads alone can be a new look with the same words. The same results next to it make it
+    the same export, also after somebody copied it.
+    """
+    known, lists = settings["read"], settings.get("listed", {})
+    ours = {name: folder.digests[name] for name in said if folder.digests.get(name)}
+    untouched = all(
+        marks.get(digest) == folder.marks.get(name, "") for name, digest in ours.items()
+    )
+    if not untouched and not folder.results:
+        return {}
+    wrong, latest = {}, max((known[digest] for digest in ours.values()), default="")
+    for name, digest in ours.items():
+        if known[digest] < min(latest, said[name]):
+            continue  # It came in before the other one, so the day isn't about it.
+        first, last = sorted((known[digest], said[name]))
+        others = (
+            day
+            for other, day in known.items()
+            if other != digest and (other in lists) == (name == "ads")
+        )
+        check(
+            first == last or not any(first <= day <= last for day in others),
+            f"{name}.csv counts as read on {known[digest]}. You loaded other files for"
+            f" the days from {first} to {last} too, so the kit can’t tell which file said"
+            " what. Nothing was changed. If a day is wrong, export these days again"
+            " today, and load that without --read-on.",
+        )
+        if first != last:
+            wrong[name] = known[digest]
+    return wrong
+
+
 def plan(
     store,
     folder,
@@ -954,8 +1047,11 @@ def plan(
     attribution=None,
     none=False,
     same=None,
+    said=False,
 ):
     """`none` means that the person wants no leads or purchases counted.
+
+    `said` means that they named the day of these files, so it isn't only when they came.
 
     `same` is what they said of pictures that look different: yes, no or some names.
     """
@@ -973,12 +1069,18 @@ def plan(
     # A file that was here before is as old as it was then, however often it's used.
     known, seen = settings.setdefault("read", {}), {}
     marks = settings.pop("marks", {})
+    fresh = said and any(digest not in known for digest in folder.digests.values())
+    wrong = _wrong_days(folder, settings, marks, each) if said and not fresh else {}
     for name in ("ads", "results"):
         digest = folder.digests.get(name)
         seen[name] = read_on or each.get(name) or known.get(digest, today)
-        if name in each and marks.get(digest) == folder.marks.get(name, ""):
-            # Nobody touched it since it came in, so load-ads knows no newer day.
-            seen[name] = min(seen[name], known[digest])
+        untouched = marks.get(digest) == folder.marks.get(name, "")
+        if name in each and name not in wrong and untouched:
+            # Nobody touched it since it came in, so load-ads knows no other day. A day
+            # that somebody says is about the new file next to it.
+            if said and seen[name] < known[digest]:
+                planned.stays[f"{name}.csv"] = known[digest]
+            seen[name] = known[digest]
         if name == "ads" and digest in known and not read_on and not each:
             work.again = True
         if name == "ads" and digest:
@@ -986,12 +1088,15 @@ def plan(
             first = settings.setdefault("listed", {})
             if digest not in first or each:
                 first[digest] = seen[name] if each else known.get(digest, seen[name])
+            if name in wrong:
+                first[digest] = seen[name]
             work.status_on = min(first[digest], seen[name])
             work.day_only = bool(read_on)
             if work.status_on < seen[name]:
                 planned.status_from = work.status_on
-        if digest:
-            known[digest] = seen[name]
+        if digest:  # An earlier day that somebody adds doesn't hide the later one.
+            first_day = "" if name in wrong else known.get(digest, "")
+            known[digest] = max(first_day, seen[name])
     planned.read_on = seen["results"]
     if work.again and seen["ads"] < seen["results"]:
         planned.words_from = seen["ads"]
@@ -1029,9 +1134,12 @@ def plan(
     history = {}
     for row in folder.ads:
         history.setdefault(row["id"], []).append(work.answer(row, "ads.csv"))
+    if "ads" in wrong:
+        work.move(folder.ads, wrong["ads"], seen["ads"])
     for rows in history.values():
         work.ad(rows, seen["ads"])
-    work.results(folder.results, seen["results"])
+    work.results(folder.results, seen["results"], wrong.get("results", ""))
+    planned.moved = {f"{name}.csv": (was, seen[name]) for name, was in wrong.items()}
     work.order()
     stop(work.wrong)
     for record in planned.records.values():

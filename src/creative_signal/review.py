@@ -12,6 +12,7 @@ from .contracts import DISPLAY_LABELS, brand_schema, schemas
 from .problems import describe, listed
 from .vision_audit import audit_unit
 from .diversity import signature, explain
+from .look_alike import plain
 
 
 def check(condition, reason):
@@ -326,14 +327,14 @@ def compare(a, b, policy, *, signatures=None):
         clean(a["copy"][k]) == clean(b["copy"][k])
         for k in ("primary", "headline", "cta")
     )
-    # Uniform fingerprints can be identical for very different flat images.
-    flat = {None, "0" * 16, "f" * 16}
+    # The steps of a plain picture say nothing, so they can match any other plain one.
+    flat = lambda part: part["dhash64"] is None or plain(part["dhash64"])
     dist = min(
         (
             (int(x["dhash64"], 16) ^ int(y["dhash64"], 16)).bit_count()
             for x in a["parts"]
             for y in b["parts"]
-            if x["dhash64"] not in flat and y["dhash64"] not in flat
+            if not flat(x) and not flat(y)
         ),
         default=None,
     )

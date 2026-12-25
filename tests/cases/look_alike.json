@@ -1,0 +1,120 @@
+[
+  {
+    "name": "one place name on the same photo",
+    "marks": [
+      "324d4d8e4c4d4c30",
+      "324d4d8e4c4d4c0f"
+    ],
+    "families": [
+      [
+        0,
+        1
+      ]
+    ],
+    "edges": []
+  },
+  {
+    "name": "another photo in the same template",
+    "marks": [
+      "324d4d8e4c4d4c30",
+      "324d4d8e4c4d4bcf"
+    ],
+    "families": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "edges": []
+  },
+  {
+    "name": "one between two that are far apart",
+    "marks": [
+      "324d4d8e4c4d4c30",
+      "324d4d8e4c4d4ccf",
+      "324d4d8e4c4db3cf"
+    ],
+    "families": [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ],
+    "edges": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "a row of four isn't one family",
+    "marks": [
+      "324d4d8e4c4d4c30",
+      "324d4d8e4c4d4ccf",
+      "324d4d8e4c4db3cf",
+      "324d4d8e4cb2b3cf"
+    ],
+    "families": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "edges": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "files of plain pictures",
+    "marks": [
+      "0000000000000000000000000000000000000000000000000000000000000001",
+      "0000000000000000000000000000000000000000000000000000000000000002",
+      "0000000000000000000000000000000000000000000000000000000000000001"
+    ],
+    "families": [
+      [
+        0,
+        2
+      ],
+      [
+        1
+      ]
+    ],
+    "edges": []
+  },
+  {
+    "name": "a file next to steps",
+    "marks": [
+      "0000000000000000000000000000000000000000000000000000000000000001",
+      "324d4d8e4c4d4c30"
+    ],
+    "families": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "edges": []
+  },
+  {
+    "name": "nothing",
+    "marks": [],
+    "families": [],
+    "edges": []
+  }
+]

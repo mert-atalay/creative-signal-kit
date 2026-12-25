@@ -384,7 +384,12 @@ class Known(Case):
         vase = next(r for r in self.rows("ads.csv") if r["Ad name"] == "Vase")
         words = dict(headline=vase["Headline"], text=vase["Post text"])
         done = self.new(self.file("vase-new.png"), **words)
+        # The vase is green now and was brown, so it isn't the same picture saved again.
+        self.assertEqual(done["answer"], "Almost the same ad. Look at both pictures")
+        self.assertNotIn("to_label", done)
+        done = self.new(self.file("vase.png", of="my-ads/media"), **words)
         self.assertEqual(done["answer"], "Almost the same ad")
+        self.assertNotIn("to_label", done)
 
 
 class Unseen(Case):

@@ -139,6 +139,11 @@ def money(value, rule):
     return f"{rule['currency']} {text}".strip()
 
 
+def cents(value):
+    """A cost for a reply, without the endless digits of a division."""
+    return value and money(value, dict(currency="")).replace(",", "")
+
+
 def uneven(goal=None):
     """The two lists of ads where cost and spend don't fit, with what they mean."""
     cheap, dear = "at least 20% less than", "at least 20% more than"

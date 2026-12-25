@@ -83,6 +83,7 @@ _SEEN = re.compile(rf"{_WORD.pattern}|[{_MEANS}]|(?<=[\w%])[*†‡+]")
 _SIGN = re.compile("\\s+|.[\u0300-\u036f\uff9e\uff9f]*", re.S)
 _ONE_SIGN = str.maketrans({"−": "-", "–": "-", "‐": "-", "‑": "-", "⁄": "/"})
 _APOSTROPHE = str.maketrans(dict.fromkeys("’‘´`′ʼ＇", "'"))
+_QUOTATION = str.maketrans(dict.fromkeys("“”„‟«»″＂", '"'))
 
 
 def given(field, text):
@@ -119,6 +120,12 @@ def _read(text, pattern=_WORD):
 def _composed(text):
     """A letter with its accents as one sign. Places in a text count these."""
     return unicodedata.normalize("NFC", text)
+
+
+def spelled(text):
+    """A text with one kind of space and quotation mark. Any other sign can matter."""
+    text = _composed(text).translate(_APOSTROPHE).translate(_QUOTATION)
+    return " ".join(text.split())
 
 
 def _one_spelling(sign):

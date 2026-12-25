@@ -286,6 +286,8 @@ def ads_data(
             easy=command("save-labels --with assistant"),
             hosted=command("save-labels --with hosted"),
             briefs=command("next-briefs"),
+            approve=command("next-briefs --approve FILE"),
+            renew=command("next-briefs --renew"),
             check=command('check-ad PICTURE --headline "…" --text "…"'),
             ask=command("ask-ads"),
             minimum=command("minimum-spend"),

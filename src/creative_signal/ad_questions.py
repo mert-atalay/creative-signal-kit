@@ -948,6 +948,13 @@ def _alike(at):
     if look["messages"]:
         said += f" and {many(look['messages'], 'different message')}"
     said += "."
+    if look["message_unknown"]:
+        have = "has" if look["message_unknown"] == 1 else "have"
+        said += (
+            f" The messages are those of {look['ads'] - look['message_unknown']} ads."
+            f" {look['message_unknown']} {have} no clear labels for the question and the"
+            " audience, so nobody can tell if one of them says the same."
+        )
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
     group = lambda row, **more: dict(
@@ -970,12 +977,27 @@ def _alike(at):
     ]
     return dict(
         say=said,
-        same_picture=[group(row) for row in look["alike"]],
-        same_message=[group(row, says=row["says"]) for row in look["same_message"]],
+        same_picture=[group(row, places=row["places"]) for row in look["alike"]],
+        # Close to each other, but each looks more like another ad.
+        nearly_the_same_picture=[at.ads_named(pair) for pair in look["edges"]],
+        same_cards=[
+            dict(ads=at.ads_named(row["ads"]), pictures=row["pictures"])
+            for row in look["reused"]
+        ],
+        same_message=[
+            group(row, says=row["says"], places=row["places"])
+            for row in look["same_message"]
+        ],
         same_headline=same(words["headline"]),
         same_text=same(words["text"]),
         no_picture=look["no_picture"],
-        notes=["This compares the person’s own ads. It isn’t a score from Meta."],
+        without_clear_labels=look["message_unknown"],
+        notes=[
+            "same_picture compares the first picture of each ad. same_cards is about all"
+            " pictures of a carousel.",
+            "The same ad in two places is no repeat, unless the same people see both.",
+            "This compares the person’s own ads. It isn’t a score from Meta.",
+        ],
     )
 
 

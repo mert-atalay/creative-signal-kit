@@ -316,6 +316,11 @@ def parser():
         action="store_true",
         help="Go on with the files in the ads folder, without asking for new ones",
     )
+    a.add_argument(
+        "--read-on",
+        metavar="DATE",
+        help="With your own files: the day you exported them, if it wasn’t today",
+    )
     a.add_argument("--timezone", metavar="ZONE", help="Such as America/Vancouver")
     a.add_argument("--currency", metavar="CODE", help="Such as USD")
     a.add_argument(
@@ -432,6 +437,12 @@ def parser():
         help="What the assistant wrote",
     )
     a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument("--market", metavar="PLACE", help="Where it runs, such as harbour")
+    a.add_argument(
+        "--testing",
+        choices=("picture", "headline", "text", "button", "none"),
+        help="The one thing you change on purpose, next to an ad you have",
+    )
     a.add_argument("--agree", nargs="+", default=[], metavar="LABEL=VALUE")
     a.add_argument("--remove", nargs="+", default=[], metavar="ID")
     a = actions.add_parser(
@@ -448,6 +459,24 @@ def parser():
     a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
     a.add_argument("--choose", nargs="+", default=[], metavar="ID", help="Wanted ones")
     a.add_argument("--drop", nargs="+", default=[], metavar="ID", help="Unwanted ones")
+    a.add_argument(
+        "--approve",
+        type=Path,
+        metavar="FILE",
+        help="Words, an offer, a proof or pictures that the person approved for a"
+        " chosen brief",
+    )
+    a.add_argument(
+        "--sheet",
+        metavar="ID",
+        help="Save one chosen brief for the designer, with --output",
+    )
+    a.add_argument("--output", type=Path, metavar="FILE", help="Such as brief.html")
+    a.add_argument(
+        "--renew",
+        metavar="ID",
+        help="Take today’s numbers for the finish line. The first line stays on record",
+    )
     a = actions.add_parser(
         "create-ad",
         description="Draft a static ad from a still, optionally with AI",
@@ -644,6 +673,24 @@ def _find_pictures(args):
         )
 
 
+def _workspace_is_there(folder, cmd):
+    """A new brand starts with load-ads or onboard. Say so instead of naming a file."""
+    from src.creative_signal.workspace import own_name
+
+    if (folder / "workspace.json").exists():
+        return
+    own_name(folder)  # The folder with their files has a better answer.
+    from src.creative_signal.load_ads import _kit
+
+    check(
+        False,
+        f"There is no workspace in {folder} yet, so {cmd} can’t start. To load the ads"
+        f" of a new brand from files, run {_kit(folder, 'load-ads --route files')}. It"
+        " makes the workspace. To write your own customer questions first, use onboard."
+        " docs/many-ads.md says which one fits.",
+    )
+
+
 def _load_ads(args):
     """The workspace may not exist yet. The first load makes it."""
     from src.creative_signal import learning, workspace as ws
@@ -672,6 +719,7 @@ def _load_ads(args):
         open_token=args.open_token_file,
         as_is=args.use_folder,
         result=args.result,
+        read_on=args.read_on,
         advice=advice,
     )
 
@@ -714,6 +762,7 @@ def execute(args):
             cmd not in {"onboard", "init", "inspect", "demo"},
             "Use this standalone command without --workspace",
         )
+        _workspace_is_there(args.workspace, cmd)
         brand, tax, cfg, brief, criteria = ws.load_workspace(args.workspace)
     if cmd == "learn":
         from src.creative_signal.contracts import NOT_SORTED
@@ -1012,6 +1061,8 @@ def execute(args):
             assistant=args.assistant,
             agree=args.agree,
             remove=args.remove,
+            market=args.market,
+            testing=args.testing,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
     if cmd == "ask-ads":
@@ -1026,10 +1077,22 @@ def execute(args):
 
         check(cfg, "Use --workspace FOLDER before next-briefs.")
         marks = args.choose or args.drop
+        alone = [marks, args.briefs or args.assistant, args.approve, args.sheet]
         check(
-            not marks or not (args.briefs or args.assistant),
-            "Save the briefs first. Then choose, in a command of its own.",
+            sum(map(bool, [*alone, args.renew])) < 2,
+            "Do one thing at a time: save briefs, choose, approve, renew or save a"
+            " sheet.",
         )
+        check(
+            bool(args.sheet) == bool(args.output),
+            "To save a brief for the designer, give --sheet and --output together.",
+        )
+        if args.approve:
+            return ad_briefs.approve(args.workspace, read(args.approve))
+        if args.sheet:
+            return ad_briefs.save_sheet(args.workspace, args.sheet, args.output)
+        if args.renew:
+            return ad_briefs.renew(args.workspace, args.renew)
         if marks:
             return ad_briefs.mark(args.workspace, args.choose, args.drop)
         if not args.briefs and not args.assistant:

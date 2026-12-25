@@ -20,7 +20,7 @@ from src.creative_signal.ads_data import figures
 from src.creative_signal.contracts import longer_list
 import test_ad_steps as made
 from page_numbers import looks
-from test_ad_groups import BRAND, GUIDE, ad, day
+from test_ad_groups import BRAND, GUIDE, PHOTO, ad, day
 
 LISTS = groups.choices(BRAND, longer_list()[0])
 PAIRS = [["messaging_theme", "orientation"], ["format", "static"], ["need", "@none"]]
@@ -203,6 +203,11 @@ def account(seed, count=14, loaded=40):
         first = one["versions"][0]
         first.update(format=luck.choice(["static", "static", "carousel", "video"]))
         far = random.Random(seed * 100 + n)
+        if first["parts"] and far.random() < 0.4:  # Cards that other ads can have too.
+            for _ in range(far.randint(1, 3)):
+                look = f"{far.choice(looks) ^ far.choice([0, 1, 0xFF, 0x1FF]):016x}"
+                first["parts"].append(dict(media="image", dhash64=look, sha256=look))
+        first["market"] = far.choice(["harbour", "hillside", ""])
         for version in one["versions"]:
             heads = ["Come and see", "Come in!", "", "A pot", "Ages 8+", "Ages 8"]
             version["headline"] = far.choice(heads)
@@ -677,8 +682,9 @@ class SameNumbers(Same, TestCase):
             one["versions"][0]["parts"] = [dict(media="video", sha256=name)]
         # Pictures that only differ on one side.
         sides = [ad(n, [day()], labels={}) for n in (1, 2, 3)]
-        for one, name in zip(sides, ("0" * 16, "f" * 8 + "0" * 8, "0" * 8 + "f" * 8)):
-            one["versions"][0]["parts"] = [dict(media="image", sha256="", dhash64=name)]
+        for one, half in zip(sides, (0, 0xFFFFFFFF << 32, 0xFFFFFFFF)):
+            part = dict(media="image", sha256=one["ad"], dhash64=f"{PHOTO ^ half:016x}")
+            one["versions"][0]["parts"] = [part]
         self.both(
             [
                 (hidden, SETTINGS, late),

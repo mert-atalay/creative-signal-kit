@@ -36,8 +36,8 @@ OLD = dict(
 
 
 class Briefs(TestCase):
-    run_kit, confirm, page = (
-        getattr(many.Command, name) for name in ("run_kit", "confirm", "page")
+    run_kit, confirm, page, data = (
+        getattr(many.Command, name) for name in ("run_kit", "confirm", "page", "data")
     )
 
     def setUp(self):
@@ -161,6 +161,23 @@ class Briefs(TestCase):
         (note,) = self.run_kit("next-briefs")["notes"]
         self.assertIn("ad-003", note)
         self.assertIn("ad-003", self.save(self.brief())["notes"][0])
+
+    def test_a_brief_keeps_how_many_ads_it_was_held_against(self):
+        """An ad without labels may do it already. So nobody may say that no ad does."""
+        self.tag()
+        rows = [made.ad(1), made.ad(2), made.ad(3)]
+        made.write(self.ads, rows, made.days(1) + made.days(2) + made.days(3))
+        self.confirm()
+        job = self.run_kit("next-briefs")
+        self.assertEqual(job["looked_at"], dict(ads=3, clear=2))
+        self.assertIn("Never say that no ad does something", " ".join(job["rules"]))
+        self.save(self.brief())
+        (brief,) = self.data()["briefs"]
+        self.assertEqual(brief["looked_at"], dict(ads=3, clear=2))
+        self.assertEqual(brief["names"]["evidence"], "Not seen in your ads yet")
+        self.tag()  # Later labels don't change what was known then.
+        (brief,) = self.data()["briefs"]
+        self.assertEqual(brief["looked_at"], dict(ads=3, clear=2))
 
     def test_a_saved_brief_waits_for_the_person(self):
         self.tag()

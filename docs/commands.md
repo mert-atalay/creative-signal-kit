@@ -22,8 +22,8 @@ More that you may need early:
 - `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
 - `good-cost` sets [what a result may cost](many-ads.md#what-works-well) for My ads to say that it works well. Use an amount, or `auto` for your average.
 - `ask-ads` answers [ready questions about your loaded ads](many-ads.md#ask-your-ads), such as which ones to stop or what changed. It only reads.
-- `next-briefs` lists what your ads say and what no ad says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose.
-- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it.
+- `next-briefs` lists what your ads say and what none of the labelled ones says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose. `--approve` keeps the words you approve, and `--sheet` saves one brief for your designer.
+- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it. `--market` says where it runs, and `--testing` which one thing you change on purpose.
 - `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
 - `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads). Choose who labels with `--with assistant`, `gemini` or `hosted`. `--same` gives look-alike ads [the same label](many-ads.md#labels-you-check).
 - `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.
