@@ -105,7 +105,8 @@ class Token(Case):
         self.assertIn("Never", step["do"])
         self.assertTrue(self.token.is_file())
         self.assertEqual(self.meta.requests, [])
-        self.assertNotIn(str(ROOT), str(self.token))
+        # A sibling such as kit-tests can start with the checkout name.
+        self.assertFalse(self.token.resolve().is_relative_to(ROOT.resolve()))
 
     @skipIf(os.name == "nt", "Windows keeps permissions in another way")
     def test_only_the_user_can_read_it(self):

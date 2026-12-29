@@ -77,8 +77,12 @@ class WhereAndWhat(TestCase):
         self.assertEqual(
             self.problem(),
             f"{self.at}, copy has 1 field that doesn't belong. "
-            "It can have primary, headline, cta, host and claim_refs.",
+            "It can have primary, headline, cta, host, claim_refs and cards.",
         )
+
+    def test_bad_card_title_names_the_position_without_echoing_input(self):
+        self.unit["copy"]["cards"] = ["First card", {SECRET: "private"}]
+        self.assertEqual(self.problem(), f"{self.at}, copy, cards 2 should be text.")
 
     def test_kinds_of_value_have_plain_names(self):
         for value, schema, text in (

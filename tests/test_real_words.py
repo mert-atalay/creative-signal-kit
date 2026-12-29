@@ -37,6 +37,15 @@ class Reading(unittest.TestCase):
 
 
 class Quotes(Reading):
+    def test_part_one_uses_main_title_only_without_exported_headlines(self):
+        anchor = ("headline", "“Give them an afternoon”")
+        self.good(anchor)
+        self.bad(anchor, cards=["Night class", "Weekend workshop"])
+        self.bad(anchor, cards=["", "Give them an afternoon"])
+        self.good(
+            ("headline", "“Night class”"), cards=["Night class", "Weekend workshop"]
+        )
+
     def test_a_piece_of_a_word_is_no_word(self):
         self.bad(("headline", "“no”"))
         self.bad(("headline", "“after” names a time"))

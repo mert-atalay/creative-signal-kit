@@ -86,11 +86,13 @@ def written(source, copy):
 
 def _invented(pieces, anchor, copy):
     """The first of these quotes that the field doesn't have, or None."""
-    field = words(
-        card_headline(copy, anchor["part"])
-        if anchor["source"] == "headline" and anchor.get("part")
-        else written(anchor["source"], copy)
-    )
+    # Older standalone quote checks mark a single still with part 1 even
+    # for its main headline. Never fall back to it for a missing card title.
+    part = anchor.get("part")
+    if anchor["source"] == "headline" and part and (copy.get("cards") or part != 1):
+        field = words(card_headline(copy, part))
+    else:
+        field = words(written(anchor["source"], copy))
     return next((piece for piece in pieces if not stand(piece, field)), None)
 
 
