@@ -20,6 +20,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     await cp(join(root, "examples/many-ads/my-ads"), folder, {recursive: true});
     execFileSync(python, [join(root, "kit.py"), "onboard", brand, "--answers", join(root, "examples/many-ads/studio.json")], {cwd: root});
     const look = kit("--workspace", brand, "add-ads", folder);
+    const canReadVideo = execFileSync(python, ['-c', 'import shutil; print(int(bool(shutil.which("ffprobe"))))'], {encoding:"utf8"}).trim() === '1';
     kit("--workspace", brand, "add-ads", folder, "--confirm", look.confirmation);
     const example = name => join(root, "examples/many-ads", name);
     const run = (...words) => kit("--workspace", brand, ...words);
@@ -703,7 +704,10 @@ change("results.csv", results)
         return (await page.locator("main").innerText()).replace(/\s+/g, " ");
       };
       const variety = await open("variety");
-      assert.match(variety, /Different first pictures 11 in 12 ads 2 ads share nearly the same first picture [^.]*of spend They ran in Harbour and Hillside\. The same ad in two places is no repeat, unless the same people see both\./);
+      // A missing decoder leaves one clip out of the visual evidence, not out of the portfolio.
+      const start = canReadVideo ? '11 in 12 ads' : '10 in 12 ads 1 not checked';
+      assert.ok(variety.includes('Different first pictures ' + start + ' 2 ads share nearly the same first picture '));
+      assert.match(variety, /2 ads share nearly the same first picture [^.]*of spend They ran in Harbour and Hillside\. The same ad in two places is no repeat, unless the same people see both\./);
       assert.match(variety, /2 ads share a picture in their cards They start with different pictures/);
       await open("new");
       for (const detail of await page.locator("main article details.reason").all()) {

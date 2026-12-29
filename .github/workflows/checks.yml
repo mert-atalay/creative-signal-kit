@@ -123,6 +123,13 @@ jobs:
       - name: Exercise the browser examples and the packaged site
         if: runner.os == 'Linux'
         run: |
+          # The browser walkthrough inspects a real video fixture. The separate
+          # video matrix also covers installations without the probe.
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffprobe -version
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 axe-core@4.11.1
           npx playwright install --with-deps --only-shell chromium
           node tests/tour_browser.cjs
