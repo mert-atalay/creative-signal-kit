@@ -1,6 +1,12 @@
 # Installation and command reference
 
+The [review desk](review-desk.md) groups local jobs, optional paid processing and recovery under `harness`. Use `evidence` to read current context and `link-evidence` to preview an assignment link. Use `review-offer` to recheck a current still. See [evidence scope](evidence-context.md) and [opening comparisons](opening.md).
+
 For the first session, [prepare a pair](first-campaign.md), [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations. [Connection checks](connections.md) are optional.
+
+Use [the review levels](levels.md) for setup. After `harness init`, `harness health` reads the queue without opening ad content. `harness check-hermes` tries a local tool exchange using an installed SDK and fictional answers. [Worker setup and recovery](always-on.md) includes an optional foreground queue and startup files for macOS and Linux.
+
+After any completed review see [harness advice](agent-advice.md). For a cloud workspace, see [harness budget and harness reconcile](settlement.md). To evaluate the separate private worker, run `python -m integrations.hosted.example` with the [hosted guide](hosted.md).
 
 ## Core commands
 
@@ -22,8 +28,9 @@ More that you may need early:
 - `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
 - `good-cost` sets [what a result may cost](many-ads.md#what-works-well) for My ads to say that it works well. Use an amount, or `auto` for your average.
 - `ask-ads` answers [ready questions about your loaded ads](many-ads.md#ask-your-ads), such as which ones to stop or what changed. It only reads.
-- `next-briefs` lists what your ads say and what no ad says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose.
-- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it.
+- `next-briefs` lists what your ads say and what none of the labelled ones says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose. `--approve` keeps the words you approve. `--sheet`, a file for a designer, is on hold.
+- `compare-ads` reads two saved ads side by side, or [3 to 5 pictures in one folder](many-ads.md#three-to-five-ads-in-one-folder) without a workspace.
+- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it. `--market` says where it runs, and `--testing` which one thing you change on purpose.
 - `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
 - `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads). Choose who labels with `--with assistant`, `gemini` or `hosted`. `--same` gives look-alike ads [the same label](many-ads.md#labels-you-check).
 - `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.

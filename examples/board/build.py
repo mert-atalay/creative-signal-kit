@@ -99,8 +99,8 @@ cases = [
 ]
 
 
-def tag(val, anchor):
-    return dict(value=val, confidence=0.95, evidence_ids=[anchor])
+def tag(val, *anchors):
+    return dict(value=val, confidence=0.95, evidence_ids=[*anchors])
 
 
 def blank(table):
@@ -186,9 +186,9 @@ def build():
                 )
             )
 
-        anchor("headline", "headline", headline)
-        anchor("promise", "primary", primary)
-        anchor("button", "platform_cta", u["copy"]["cta"])
+        anchor("headline", "headline", f"“{headline}”")
+        anchor("promise", "primary", f"“{primary}”")
+        anchor("button", "platform_cta", f"“{u['copy']['cta']}”")
         for j, f in enumerate(images, 1):
             raw = fingerprint(HERE / "art" / f"frame-{f}.webp")
             u["parts"].append(
@@ -244,6 +244,15 @@ def build():
                 if k == "call_to_action"
                 else "promise",
             )
+        # “No offer” is about the whole ad, so it cites every field and card.
+        cards = [f"card-{j}" for j in range(1, len(images) + 1)]
+        every = ("headline", "promise", "button", *cards)
+        v["axes"]["offer_type"] = tag("none", *every)
+        # The six pictures have no words on them. Somebody looked at each one in full.
+        v["inspection"] = [
+            dict(surface="picture", part=j, state="inspected")
+            for j in range(1, len(images) + 1)
+        ]
         batch["units"].append(u)
         for day in range(28):
             exposure = round(vol * (0.92 + rng.random() * 0.16))

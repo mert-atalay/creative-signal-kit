@@ -2,8 +2,12 @@
 
 ## Start here
 
+[Audience, topic, invitation, incentive and timing](message-review.md) · [Observed delivery months](message-review.md#observed-delivery)
+
 | You want to… | Start with |
 |---|---|
+| Pick Easy, Advanced or Agentic | [Compare the three options](levels.md) · [Optional Hermes and a queue that stays ready](always-on.md) |
+| Compare the opening and the reason to buy | [Evidence-first review and model choices](evidence-first.md) · [Partial tag checks](tag-batch.md#inspect-independent-fields) |
 | See why the choice of metric matters | [Interactive demo](https://mert-atalay.github.io/creative-signal-kit/) · [Worked calculation](case.md) |
 | See what’s in one ad | [Vision agent on a sample ad](https://mert-atalay.github.io/creative-signal-kit/#vision) · [Four ways to run it](vision.md#four-ways-to-run-it) |
 | Use a chat assistant with no installation | [Five Markdown skills](../skills/README.md#five-core-skills) · [Assistant guide](assistant-guide.md) |
@@ -11,9 +15,21 @@
 | Brief a new ad | [Brand setup](onboarding.md), then `brief.html` in your workspace · [Check the finished ad](first-ad.md#use-a-real-ad) |
 | See all your Meta ads in groups, and brief the next ones | [Load, label and brief](many-ads.md) · [Example page](https://mert-atalay.github.io/creative-signal-kit/my-ads.html) |
 | Ask which ads to stop, what changed, or what to change in an ad | [Ask your ads](many-ads.md#ask-your-ads) · [What to change first](many-ads.md#what-to-change-first) |
+| Compare a pair, revisit an offer or follow a chosen brief | [Two original pictures](creative-pair.md) · [Missing terms](offer-reread.md) · [Brief results](brief-results.md) |
+| Compare a few pictures without setting anything up | [Three to five ads in one folder](many-ads.md#three-to-five-ads-in-one-folder) |
 | Check if a new ad is really different, before you publish it | [Check a new ad](many-ads.md#check-a-new-ad) · [Example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new) |
 | Compare ads you already ran | [Two ads](first-campaign.md) · [Many ads](many-ads.md) · [Label them](vision.md#let-an-assistant-label-many-ads) · [Get your results from Meta](meta.md) |
 | Set up or upgrade a local project | [Install and run](commands.md) · [Check this computer](setup.md) · [Upgrade safely](history-upgrades.md) |
+
+- [Let an assistant propose the next test](agent-advice.md)
+- [Budget holds and billing evidence](settlement.md)
+- [Host a private two-picture review](hosted.md)
+
+## Resume a comparison
+
+- [Private task desk and optional Vertex setup](review-desk.md)
+- [What changed in the opening](opening.md)
+- [Current results, approved assignment links and offer checks](evidence-context.md)
 
 ## Core loop
 
@@ -29,7 +45,7 @@
 
 Use these when the work calls for them. A local comparison needs no provider account.
 
-- **Model-assisted review** · [Vision agent](vision.md), [Gemini](gemini.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
+- **Model-assisted review** · [Vision agent](vision.md), [Gemini](gemini.md) · [Optional second reading of an offer](decision-offers.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
 - **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md).
 - **Data sources** · [Access checks](connections.md), [warehouse exports](connectors.md), [Meta results](meta.md) and [read-only refresh](meta-refresh.md).
 - **Method and research** · [Diversification](diversification.md), [Meta Andromeda](andromeda.md), [research](research.md), [field notes](field-research.md), [Motion comparison](motion-review.md) and [interface review](ui-audit.md).

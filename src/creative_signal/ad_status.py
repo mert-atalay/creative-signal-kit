@@ -139,6 +139,11 @@ def money(value, rule):
     return f"{rule['currency']} {text}".strip()
 
 
+def cents(value):
+    """A cost for a reply, without the endless digits of a division."""
+    return value and money(value, dict(currency="")).replace(",", "")
+
+
 def uneven(goal=None):
     """The two lists of ads where cost and spend don't fit, with what they mean."""
     cheap, dear = "at least 20% less than", "at least 20% more than"
@@ -223,6 +228,14 @@ def _partly(row, rule):
     return not rule["own"] and row["known"] < row["days"] and row["longest"] <= WEEK
 
 
+def _open(row):
+    """Which numbers are missing. The spend and the results each say so on their own."""
+    said = ["The spend of some days is missing."] if row["blank"] else []
+    if row["results"] is None or row["unknown"]:
+        said.append("Some days have no number of results.")
+    return " ".join(said)
+
+
 def of(row, rule):
     """The status of a group or an ad: one of four names, and why."""
     if not rule or row.get("value", "").startswith("@"):
@@ -236,14 +249,14 @@ def of(row, rule):
         if row["blank"]:
             why = "The spend of some days is missing."
     elif row["results"] is None or row["unknown"]:
-        key, why = "early", "Some days have no number of results."
+        key, why = "early", _open(row)
     elif Decimal(row["paid"]) < Decimal(rule["minimum"]):
         key, why = "early", f"Only {money(row['paid'], rule)} of its spend is from days"
         why += " with a number of results."
     elif _partly(row, rule):
         key, why = "early", f"Only {_counted(row['known'], row['days'])}."
     elif row["results"] and not row["each"]:
-        key, why = "early", "The spend of some days is missing."
+        key, why = "early", _open(row)
     elif not row["results"]:
         key, why = "costly", "No result came of it yet."
     elif rule["ads"] == 1 and not rule["goal"]:
@@ -356,7 +369,7 @@ def moved(ads, rule, two, shown=None):
 def started(shown, rule, span):
     """The new ads week by week, and how far each one got in the chosen days.
 
-    `unsure` holds the ads that may have run before the loaded days.
+    `unsure` holds the ads whose first day the loaded files leave open.
     """
     found, unsure = [], []
     for ad in shown:

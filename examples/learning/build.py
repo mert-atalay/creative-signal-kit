@@ -121,11 +121,11 @@ def inputs(folder):
                 )
             for e in v["evidence"]:
                 if e["source"] == "headline":
-                    e["note"] = item["copy"]["headline"]
+                    e["note"] = f"“{item['copy']['headline']}”"
                 if e["source"] == "primary":
-                    e["note"] = item["copy"]["primary"]
+                    e["note"] = f"“{item['copy']['primary']}”"
                 if e["source"] == "platform_cta":
-                    e["note"] = item["copy"]["cta"]
+                    e["note"] = f"“{item['copy']['cta']}”"
             batch["units"].append(item)
             for day in range(14):
                 rows.append(

@@ -33,17 +33,17 @@ class Steps(TestCase):
         self.assertEqual((click["state"], found["first"]), ("weak", "click"))
         self.assertEqual(result["state"], "early")  # Only 10 results to expect.
 
-    def test_an_image_has_two_steps_and_a_video_four(self):
+    def test_an_image_has_two_steps_and_a_video_three(self):
         ads = [film(n) for n in range(1, 5)]
-        self.assertEqual(list(self.read(*ads)[0]), ["stop", "watch", "click", "result"])
+        self.assertEqual(list(self.read(*ads)[0]), ["stop", "click", "result"])
         ads = [image(n) for n in range(1, 5)]
         self.assertEqual(list(self.read(*ads)[0]), ["click", "result"])
 
     def test_the_farthest_from_usual_comes_first(self):
         others = [film(n) for n in (2, 3, 4)]
-        found = self.read(film(1, plays=2100, half=300), *others)
-        self.assertEqual(found[0]["stop"], "weak")  # 30% less, and watch 71% less.
-        self.assertEqual(found, (dict(found[0], watch="weak"), "watch"))
+        found = self.read(film(1, plays=2100, clicks=60), *others)
+        self.assertEqual(found[0]["stop"], "weak")  # 30% less, and click 70% less.
+        self.assertEqual(found, (dict(found[0], click="weak"), "click"))
 
     def test_usual_is_the_middle_so_one_big_ad_does_not_decide(self):
         others = [image(2, 900_000, 90_000), image(3), image(4)]
@@ -69,15 +69,6 @@ class Steps(TestCase):
         self.assertEqual(self.read(image(1), *others)[0]["click"], "few")
         others = [image(2, 1000, 20), image(3), image(4)]
         self.assertEqual(self.read(image(1), *others)[0]["click"], "usual")
-        for plays, watch in ((100, "usual"), (99, "few")):
-            others = [
-                film(2, plays, 50, seen=1000),
-                film(3, 300, 150, seen=1000),
-                film(4),
-            ]
-            found = self.read(film(1, 1000, 500), *others)[0]
-            self.assertNotEqual(found["stop"], "few")
-            self.assertEqual(found["watch"], watch)
         others = [film(2, 300, 150, seen=999), film(3), film(4)]
         self.assertEqual(self.read(film(1), *others)[0]["stop"], "few")
 
@@ -93,16 +84,19 @@ class Steps(TestCase):
         self.assertEqual(click(100_000, 1601, 1), "usual")
         self.assertEqual(click(100_000, 2400, 1), "strong")
 
-    def test_only_videos_of_a_similar_length_are_compared_for_watching(self):
-        long = [film(n, ms=20_000) for n in (2, 3, 4)]
-        found = steps.steps([film(1), *long], "ad-001")["steps"]
-        self.assertEqual([row["state"] for row in found][:2], ["usual", "few"])
-        self.assertEqual([row["others"] for row in found][:2], [3, 0])
-        # Half of a very short video comes before its third second.
-        short = [film(n, ms=5_999) for n in range(1, 5)]
-        self.assertNotIn("watch", self.read(*short)[0])
-        unknown = [film(n, ms=None) for n in range(1, 5)]
-        self.assertNotIn("watch", self.read(*unknown)[0])
+    def test_the_length_of_a_video_makes_no_step(self):
+        """Plays at two points are two counts. So nothing is worked out between them."""
+        for ms in (12_000, 20_000, 5_999, None):
+            with self.subTest(ms):
+                others = [film(n, ms=ms, half=2000) for n in (2, 3, 4)]
+                found = steps.steps([film(1, half=100), *others], "ad-001")
+                stop = found["steps"][0]
+                self.assertEqual((stop["state"], stop["others"]), ("usual", 3))
+                keys = [row["key"] for row in found["steps"]]
+                self.assertEqual(
+                    (keys, found["first"]), (["stop", "click", "result"], None)
+                )
+                self.assertEqual(found["watched"][3], 100)
 
     def test_a_page_that_works_for_other_ads_is_not_to_blame(self):
         """People go on from the same page after other ads. So look at the promise."""
@@ -134,12 +128,6 @@ class Steps(TestCase):
     def test_the_first_step_does_not_sound_like_stopping_an_ad(self):
         self.assertEqual(steps.SAID["stop"]["title"], "First 3 seconds")
 
-    def test_lengths(self):
-        found = [steps.length_group(ms) for ms in (None, 5999, 6000, 15000, 15001)]
-        self.assertEqual(found, [None, None, 0, 0, 1])
-        found = [steps.length_group(ms) for ms in (30000, 30001, 60000, 60001)]
-        self.assertEqual(found, [1, 2, 2, 3])
-
     def test_a_missing_number_is_left_out_on_both_sides(self):
         one = film(1)
         one["daily"]["2026-10-02"] = day("50.00", 10_000, None, 20)
@@ -150,8 +138,7 @@ class Steps(TestCase):
         found = steps.steps([one], "ad-001")["steps"]
         self.assertEqual(
             {row["key"]: (row["got"], row["base"]) for row in found},
-            dict(stop=(3000, 10_000), watch=(1500, 3000))
-            | dict(click=(400, 20_000), result=(20, 200)),
+            dict(stop=(3000, 10_000)) | dict(click=(400, 20_000), result=(20, 200)),
         )
 
     def test_a_day_that_may_hide_a_result_keeps_that_step_open(self):
@@ -184,14 +171,18 @@ class Steps(TestCase):
         one = film(1)
         one["daily"]["2026-10-02"] = day(video=[None, 90, 80, 70, 60])
         one["daily"]["2026-10-03"] = day(impressions=None, video=[300, 90, 80, 70, 60])
+        one["versions"][0]["on"] = list(one["daily"])
         for row in one["daily"].values():
             row["video"][4] = None  # Meta leaves it out, and nothing proves a zero.
         found = steps.steps([one], "ad-001")["watched"]
-        self.assertEqual(found, [10_000, 3000, 2500, 1500, 900, None])
+        self.assertEqual(found, [11_000, 3300, 2680, 1660, 1040, None])
 
         for row in one["daily"].values():
             row["impressions"] = None
-        self.assertIsNone(steps.steps([one], "ad-001")["watched"])
+        # Missing impressions prevent a rate. The reported plays are still known.
+        found = steps.steps([one], "ad-001")
+        self.assertEqual(found["watched"], [None, 3300, 2680, 1660, 1040, None])
+        self.assertEqual(found["stop_days"], [])
 
     def test_every_step_has_words(self):
         for key in steps.STEPS:

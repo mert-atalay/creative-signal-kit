@@ -278,3 +278,40 @@ def import_inbox(brand, tax, db, inventory, inbox):
     elif files:
         report["status"] = "updated" if report["imported_files"] else "unchanged"
     return report
+
+
+def inbox_current(files, brand, tax):
+    """Read-only freshness test. Never let an unpolled export revive old advice."""
+    if not files.inbox.exists():
+        return True
+    try:
+        sources = _paths(files.db, files.inventory, files.inbox)
+        if not sources:
+            return True
+        if not files.db.is_file():
+            return False
+        with ledger._connect(
+            files.db, brand["workspace_id"], settings=ledger._settings(brand, tax)
+        ) as (con, _):
+            latest = dict(ledger._latest(con, KIND, "9999-12-31T24"))
+        inventories = {}
+        for path in sources:
+            prior = latest.get(source_id(path)) or {}
+            if prior.get("status") != "imported":
+                return False
+            paired = _batch_path(path, files.inventory)
+            stamp = (_stat(path), _stat(paired))
+            key = (paired, stamp[1])
+            if key not in inventories:
+                inventories[key] = _hash(paired)
+            if ledger._digest([_hash(path), inventories[key]]) != prior.get(
+                "fingerprint"
+            ):
+                return False
+            if stamp != (_stat(path), _stat(paired)) or paired != _batch_path(
+                path, files.inventory
+            ):
+                return False
+        return sources == _paths(files.db, files.inventory, files.inbox)
+    except (OSError, ValueError):
+        return False

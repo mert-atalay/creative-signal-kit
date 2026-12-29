@@ -180,6 +180,38 @@ def vocab(brand, tax):
     return out
 
 
+# What an offer says next to its value. Labels from before 1.7.0 don't have it, and then
+# the offer waits for a person. All of it is optional, also `ending`.
+OFFER = dict(
+    offers_now=enum("yes no unclear"),
+    condition=nullable({"type": "string", "maxLength": 500}),
+    full_sentence=nullable({"type": "string", "maxLength": 1000}),
+    source_kind=nullable(enum("text image both")),
+    ending=nullable(enum("complete cut_off unclear")),
+    not_terms=arr({"type": "string", "maxLength": 1000}, 0, 200),
+    # Older labels still load. Only a reader can say that no amount applies.
+    amounts=arr(
+        obj(
+            role=enum("saving minimum price range quantity context restriction"),
+            evidence_id=SLUG,
+            quote=nullable({"type": "string", "minLength": 1, "maxLength": 220}),
+        ),
+        0,
+        64,
+    ),
+)
+# Which pictures and sounds somebody really went through, and how far.
+INSPECTION = arr(
+    obj(
+        surface=enum("picture sound"),
+        part=POS,
+        state=enum("inspected partial unavailable unknown"),
+    ),
+    0,
+    256,
+)
+
+
 def schemas(brand, tax):
     values = vocab(brand, tax)
 
@@ -188,7 +220,7 @@ def schemas(brand, tax):
             **{
                 k: obj(
                     value=enum(v),
-                    evidence_ids=arr(SLUG, 0, 16, True),
+                    evidence_ids=arr(SLUG, 0, 64, True),
                     confidence=nullable(NUM),
                 )
                 for k, v in values[group].items()
@@ -242,7 +274,11 @@ def schemas(brand, tax):
         evidence=arr(anchor, 0, 5000),
         segments=arr(segment, 1),
         axes=tags("axes"),
+        inspection=INSPECTION,
     )
+    vision["required"].remove("inspection")  # Older labels don't say it.
+    if offer := vision["properties"]["axes"]["properties"].get("offer_type"):
+        offer["properties"] |= OFFER
     vector = nullable(
         obj(
             space=SLUG,

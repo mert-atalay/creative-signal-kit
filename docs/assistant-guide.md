@@ -1,6 +1,18 @@
 # Help a team choose its next ad
 
+For any saved review, check `harness status RUN_ID` first. If `core_ready` is true, use the verified comparison even if optional advice is unavailable. Present historical and current evidence separately. Use [the scoped advice packet](agent-advice.md) to select one supported next test. Report `reconcile` to an authorized operator. Never guess a billed amount or a missing answer.
+
 Use this guide for marketing work. Answer in the user’s language and start with their actual decision. Use approved information they already supplied. Ask one question at a time when an answer would change the work.
+
+## Choose how to compare two PNGs
+
+Use [the three review levels](levels.md). Offer Easy with the current assistant first. Advanced uses the customer’s authorized US Vertex AI project. Agentic adds optional Hermes for one proposal. For frequent reviews in Advanced or Agentic, suggest a [watched queue](always-on.md). Keep service installation separate. The workspace’s `review_level` is a preference. Match it to `harness capabilities` and, after initialization, `harness health`. Explain missing access and offer Easy. Never turn on uploads, spending or a background worker from a preference.
+
+Read the task’s actual level from its preview. Keep observations, confirmed results and suggestions separate. Start with the opening image. Use the same evidence checks on all routes. On a handoff, read current status and the stored receipts. Hold uncertain attempts. Never create a second intent to force an automatic retry.
+
+## A continuing comparison
+
+If a task already exists, inspect its current local status before doing new work. Use the [review desk](review-desk.md) for a recoverable two-PNG workflow and [separate the initial view](opening.md) from later information. Use [current evidence](evidence-context.md) before proposing a next test. Retain ambiguity, source changes and exclusions. Never treat a prior tool call, assistant note or matching tag as permission. Offer the offline route first. Do not install an agent, submit a job, expose a file or reuse a past authorization without the required scope.
 
 ## Main Quest
 
@@ -29,3 +41,9 @@ For a first look, start with the [fictional tour](../examples/index.html). Switc
 - Preserve originals, separate competitor research from measured results and keep evidence behind a recommendation accessible to the team. For additional workflows see [optional modules](index.md#optional-modules).
 
 End with a short recommendation, the local artifact when available and one decision the team needs to make.
+
+## Compare and follow up
+
+For a question about two PNG ads, start with the [local pair guide](creative-pair.md). Inspect both originals before using tags or results. Keep the first interpretation separate from an optional second opinion. If a price, condition or negative reading lacks evidence, [check that revision](offer-reread.md).
+
+After the team runs a chosen brief, use [brief results](brief-results.md) to link the delivered revision and dates. On the next request cite the matching observed result and original target. Keep any explanation as a hypothesis. A changed export can make history stale.

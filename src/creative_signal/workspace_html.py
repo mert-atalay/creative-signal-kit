@@ -5,7 +5,7 @@ import hashlib
 from html import escape as e
 
 from .contracts import NOT_SORTED, NOT_WRITTEN
-from .workspace import plain, split_name, summary
+from .workspace import REVIEW_LEVELS, plain, split_name, summary
 
 GUIDE = "https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/"
 STYLE = """
@@ -344,6 +344,17 @@ def render_workspace(
     )
     if simple:
         todo = _ads_steps(page, command, ads) + fold(more, todo)
+    if "review_level" in cfg:
+        level = cfg["review_level"]
+        todo = (
+            fold(
+                f"Review two ads · {level.title()} setup",
+                f"<p>{e(REVIEW_LEVELS[level])}</p>"
+                '<p class="muted">This preference grants no access. Find the guides '
+                "in the kit folder. You can choose another approach for each pair.</p>",
+            )
+            + todo
+        )
     help_text = (
         "This metric supports comparisons when enough data is available."
         if s["reporting"]["primary_metric"] in HINTS

@@ -32,6 +32,7 @@ CHATS = {
     "chat-other": "Another AI chat",
 }
 _NOTE = 220
+PICKED = "-picked"  # Ends the ID of evidence for a person's answer. No chat writes it.
 
 
 def _public():
@@ -156,7 +157,8 @@ def observation(tax, chat, stamp, locale):
         label = chat["labels"].get(field)
         if not label:
             continue
-        ids = {source: f"{field}-{source}" for source in label["from"]}
+        by = PICKED if label["picked"] else ""
+        ids = {source: f"{field}-{source}{by}" for source in label["from"]}
         evidence += [
             dict(
                 id=key,

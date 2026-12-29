@@ -12,7 +12,7 @@ Ads from [`load-ads` or `add-ads`](many-ads.md) need no batch file. This preview
 python kit.py --workspace private/my-brand tag-batch --model MODEL_ID --share-glossary --share-labels
 ```
 
-If the preview is right, repeat it with `--allow-upload --confirm CODE`. The labels go straight to My ads. The two sharing options send Google your customer questions, audiences and themes, so the labels can use them. This route was only tested with simulated replies.
+If the preview is right, repeat it with `--allow-upload --confirm CODE`. The labels go straight to My ads. The two sharing options send Google your customer questions, audiences and themes, so the labels can use them. This route has been tested live with fictional ads. A completed observation can contain uncertain tags. Inspect each field in My ads before using it to guide a brief.
 
 The kit remembers that you label with Gemini. [A new ad you check](many-ads.md#check-a-new-ad) goes first in the next run. To label only that one, add `--revision new-001`. To go back to your assistant, run `save-labels --with assistant`.
 
@@ -62,3 +62,14 @@ python kit.py --workspace private/my-brand portfolio private/tag-run/batch.json 
 **Read token use.** In `receipt.json`, `token_usage` records only reported numeric counters from [Gemini usage metadata](https://aistudio.google.com/api-reference/generate-content). Each counter has its own sum and number of reporting calls. A reported zero counts. A missing counter stays unknown. Coverage is `complete` when every attempted call reported prompt, candidate and total tokens, and all present optional counters cover every call. Otherwise it is `partial` or `unreported`. A rejected response can still report usage. Do not add token categories to the provider total or treat this as a billing statement.
 
 Open the portfolio locally. Inspect the [evidence for labels](vision-audit.md) and check disputed tags manually. To include images, supply only permitted files via `--previews`. For another group, always start from the most recent batch so you keep previous results.
+
+
+## Inspect independent fields
+
+Include `--review-fields` on both preview and submission when using Gemini. If the accepted request returns an unusable observation, the batch still stops. When the matching response can be inspected, check `receipt.json` for a link to the private `field-review.json` file. No second inference is made.
+
+- `stock_valid` means the record passed its structural checks. Review the eligible fields and their evidence individually.
+- `partial_diagnostic` lists separately supported observations and withheld fields. Never load this as a complete ad. An invalid shared source, coordinate or segment can affect multiple labels. Offers and derived commercial claims cannot be rescued through this route.
+- `rejected` means the evidence could not be isolated safely. Treat missing results as unknown.
+
+For a trusted archived response run `python -m src.creative_signal.field_recovery --help` in the checkout. Use the receipt digest from the original trusted intake, along with the same unit bytes, workspace taxonomy, processing scope and ordered files. An altered receipt and a freshly computed hash do not authenticate a provider. The command prints a private field report. It does not save a replacement observation, restore an approval, change performance or send the input to a provider.

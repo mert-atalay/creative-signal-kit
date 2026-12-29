@@ -75,7 +75,7 @@ async function chat(browser){
    await ad.field('primary').fill(ad.primary);
    await ad.field('cta').selectOption(ad.cta);
   }
-  assert.equal(await a.found(),'9 of 13 labels are ready. Look at the ad and pick the other 4, or leave them out.');
+  assert.equal(await a.found(),'8 of 12 labels are ready. Look at the ad and pick the other 4, or leave them out.');
   assert.match(await labelled(),/^1 of 2 ads have labels\./);
   assert.ok(await a.shown('.look img'));
   // The whole ad, because its logo or button can be the answer.
@@ -118,7 +118,7 @@ async function chat(browser){
   await refused(/^Ad B\. Is this the right ad’s answer\?/);
   assert.match(await labelled(),/^1 of 2/,'An answer in doubt doesn’t count');
   await b.card.locator('.anyway').click();
-  assert.match(await b.found(),/^6 of 13 labels are ready\./);
+  assert.match(await b.found(),/^5 of 12 labels are ready\./);
   assert.equal(await labelled(),'2 of 2 ads have labels.');
   assert.match(await b.card.locator('.open').innerText(),/quotes words that aren’t in the headline, post copy or button/);
   assert.equal(await b.field('chat').inputValue(),'chat-claude','Filled in from the other ad');
@@ -153,15 +153,15 @@ async function chat(browser){
   assert.equal(await b.field('hook').inputValue(),'question');
   assert.equal(await labelled(),'2 of 2 ads have labels.');
   await b.field('answer').fill(answer('detail-form-2'));
-  assert.match(await b.found(),/^These labels replace the ones you picked by hand\. 9 of 13 labels are ready\./);
+  assert.match(await b.found(),/^These labels replace the ones you picked by hand\. 8 of 12 labels are ready\./);
   assert.equal(await b.field('hook').inputValue(),'');
   assert.ok(!await b.shown('.hand'));
   await a.row('main reason to care').selectOption({label:'Benefit (the chat’s answer)'});
   await a.row('What does the headline do?').selectOption('benefit');
-  assert.match(await a.found(),/^11 of 13 labels are ready\./);
+  assert.match(await a.found(),/^10 of 12 labels are ready\./);
   await a.card.locator('.ready > summary').click();
   await a.row('How is the picture laid out?').selectOption('');
-  assert.match(await a.found(),/^10 of 13 labels are ready\./);
+  assert.match(await a.found(),/^9 of 12 labels are ready\./);
   await p.setViewportSize({width:360,height:844});await checkFit(p);
 
   // New words are checked again. A new picture needs a new answer.
@@ -171,7 +171,7 @@ async function chat(browser){
   assert.ok(!await a.field('reviewed').isChecked());
   await a.field('headline').fill(a.headline);
   await a.field('headline').blur();
-  assert.match(await a.found(),/^9 of 13 labels are ready\./);
+  assert.match(await a.found(),/^8 of 12 labels are ready\./);
   assert.equal(await a.row('main reason to care').inputValue(),'');
   await a.field('image').setInputFiles(media[1]);
   assert.match(await a.found(),/^You changed the picture, so the chat’s answer was removed\./);
@@ -185,11 +185,11 @@ async function chat(browser){
   await a.row('main reason to care').selectOption('benefit');
   // A space changes nothing, so the pick stays. Another answer clears it and says so.
   await a.field('answer').fill(answer('bike-form-1')+' \n');
-  assert.match(await a.found(),/^10 of 13 labels are ready\./);
+  assert.match(await a.found(),/^9 of 12 labels are ready\./);
   await a.field('answer').fill(answer('bike-form-2'));
-  assert.match(await a.found(),/^You changed the chat’s answer, so your picks were cleared\. \d+ of 13/);
+  assert.match(await a.found(),/^You changed the chat’s answer, so your picks were cleared\. \d+ of 12/);
   await a.field('answer').fill(answer('bike-form-1'));
-  assert.match(await a.found(),/^9 of 13 labels are ready\./);
+  assert.match(await a.found(),/^8 of 12 labels are ready\./);
   await a.row('main reason to care').selectOption('benefit');
   for(const name of ['rights','reviewed'])await a.field(name).check();
   for(const ad of [a,b])await ad.field('chat').selectOption('');
@@ -200,7 +200,7 @@ async function chat(browser){
   assert.equal(await b.field('chat').inputValue(),'chat-chatgpt');
   const used=await p.locator('article').evaluateAll(cards=>cards.map(card=>Object.fromEntries([...card.querySelectorAll('.ask select')]
     .filter(s=>s.value).map(s=>[s.getAttribute('aria-describedby').split('-')[1],s.value]))));
-  assert.equal(Object.keys(used[0]).length,10);
+  assert.equal(Object.keys(used[0]).length,9);
   const locale=p.locator('[name=locale]');
   for(const [code,valid] of [['English',false],['pt-BR',true],['en',true]]){
    await locale.fill(code);
@@ -229,7 +229,7 @@ async function chat(browser){
   // After Back the browser fills the fields in again. The page catches up and says what's gone.
   await p.goto(pathToFileURL(join(home,'import.html')).href);await p.goBack();
   assert.equal(await a.field('headline').inputValue(),a.headline,'The browser kept the words');
-  assert.match(await a.found(),/^This page was loaded again, so labels you picked yourself are cleared\. 9 of 13 labels are ready\./);
+  assert.match(await a.found(),/^This page was loaded again, so labels you picked yourself are cleared\. 8 of 12 labels are ready\./);
   assert.equal(await labelled(),'2 of 2 ads have labels.');
   await a.card.locator('img').first().waitFor();
   // Version names are never suggested, so the browser leaves those out and asks for them.

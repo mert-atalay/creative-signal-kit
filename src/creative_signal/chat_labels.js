@@ -201,6 +201,9 @@ const chatLabels = (() => {
     if (!row.value) return 'unlisted';
     if (row.wrong.length) return 'misquoted';
     if (!enough(row, row.value, row.from)) return 'unsourced';
+    // The table has no place for the whole offer, its conditions or what the chat looked
+    // at. So no answer about an offer counts here, also not “none” or a person's pick.
+    if (row.field === 'offer_type') return 'offer';
     if (row.sure == null) return 'unrated';
     return row.sure / 100 >= floor ? 'ready' : 'unsure';
   }

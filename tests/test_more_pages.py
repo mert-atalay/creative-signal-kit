@@ -74,7 +74,10 @@ class LongerList(Loaded):
 
     def test_the_labeller_gets_only_what_my_ads_shows(self):
         job = self.kit("save-labels", "--with", "assistant")
-        shown = {key for key, *_ in PAGES} - {"format", "page"} | {"call_to_action"}
+        shown = {key for key, *_ in PAGES} - {"format", "page"} | {
+            "call_to_action",
+            "benefit",
+        }
         fields = job["choices"]["axes"].keys() | job["choices"]["frames"].keys()
         self.assertEqual(fields, shown)
         brand = {"need", "intended_audience", "messaging_theme"}

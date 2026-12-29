@@ -9,7 +9,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
-from .vision_audit import ABSTENTIONS, audit_unit
+from .look_alike import edges, families, mark
+from .evidence_basis import absence
+from .offers import key as offer_key
+from .offers import offer
+from .quotes import differences, given
+from .vision_audit import ABSTENTIONS, audit_unit, not_checked
 
 # The label, its page in the menu and the question that page answers.
 SAY = (
@@ -37,6 +42,9 @@ MORE = (
 )
 SIDES = {"say": SAY, "look": LOOK, "more": MORE}
 PAGES = SAY + LOOK + MORE
+# Corrections are scoped to one existing observation. Offers have their own
+# evidence and current-availability checks and cannot be changed this way.
+EDITABLE = {key for key, *_ in PAGES} - {"page", "format", "offer_type"}
 # These need no label. The kit reads them from the ad itself.
 READ = ("format", "page")
 # A field that each part of an ad has for itself. The first part that shows one counts.
@@ -63,15 +71,13 @@ LOOSE = {
     "@none": ("No label yet", "Ask your assistant to label these ads."),
     "@nolink": ("No link", "These ads have no link, or it isn’t loaded."),
 }
-# The same photo with another place name on it differs by about 5 of 64 steps, and
-# another photo in the same template by 11 or more.
-NEAR = 8
 # In a real account, the same text for another place shared over 80% of its words and
 # other texts less. Very short texts are only the same if every word is.
 SAME_WORDS, FEW = 0.8, 6
 WHY = {
     "low_confidence": "The labeller wasn’t sure enough.",
     "missing_evidence": "Nothing in the ad was named as proof.",
+    "incomplete_review": "The supplied material does not establish this answer.",
     "needs_quote": "It doesn’t give the exact words from the ad.",
     "needs_headline": "This has to come from the headline.",
     "needs_visual": "This has to come from the picture.",
@@ -115,13 +121,15 @@ def words(value):
 def labels(unit, minimum, agreed=None, settled=None):
     """Each label of an ad, whether it counts, and what in the ad it came from.
 
-    `agreed` holds the unsure labels that a person said are right. `settled` holds what
-    a person chose for look-alike ads, next to the label that was there at the time.
+    `agreed` holds the unsure labels that a person said are right. For an offer, that
+    is about one sentence of this ad. `settled` holds what a person chose for look-alike
+    ads, next to the label that was there at the time. Never for an offer.
     """
     vision = unit["vision"]
     if not vision:
         return None
     audit, found = audit_unit(unit, minimum), {}
+    promise = offer(unit)
     notes = {e["id"]: e for e in vision["evidence"]}
     rows = [
         (axis, tag, audit["axis_issues"].get(axis))
@@ -139,7 +147,15 @@ def labels(unit, minimum, agreed=None, settled=None):
         state = "sure"
         if issue:
             state = issue if issue in ABSTENTIONS else "check"
-        yes = state == "check" and (agreed or {}).get(axis) == tag["value"]
+        answer = tag["value"]
+        blocked = issue == "incomplete_review"
+        if axis == "offer_type" and state == "check":
+            # A person's yes is about exactly what stood there. It settles a doubt, but
+            # it can't stand in for evidence that is missing.
+            answer += f":{offer_key(unit)}"
+            blocked |= issue not in ("low_confidence", "offer_needs_check")
+            blocked |= bool(promise and promise["doubt"] and not promise["ask"])
+        yes = state == "check" and not blocked and (agreed or {}).get(axis) == answer
         found[axis] = dict(
             value=tag["value"],
             state="sure" if yes else state,
@@ -149,16 +165,91 @@ def labels(unit, minimum, agreed=None, settled=None):
                 if k in notes
             ],
         )
+        if axis == "offer_type" and promise and (yes or state == "sure"):
+            found[axis]["offer"] = {
+                k: tag.get(k) for k in ("full_sentence", "condition", "source_kind")
+            }
+            if "amounts" in tag:
+                found[axis]["offer"]["amounts"] = tag["amounts"]
+            if tag.get("not_terms"):
+                found[axis]["offer"]["not_terms"] = tag["not_terms"]
         if yes:
             found[axis]["agreed"] = True
         given, chosen = (settled or {}).get(axis, (None, None))
+        if axis == "offer_type":  # A choice for two ads can't be about one sentence.
+            given = None
         if given == tag["value"] and found[axis]["state"] == "sure":
             found[axis]["settled"] = given
             if chosen != given:
-                changed = dict(value=chosen, seen=[], agreed=True, chosen=True)
+                changed = dict(
+                    value=chosen,
+                    seen=[],
+                    agreed=True,
+                    chosen=True,
+                    original=given,
+                    original_seen=found[axis]["seen"],
+                )
                 found[axis].update(changed)
         elif state == "check" and not yes:
             found[axis]["why"] = WHY.get(issue, "What it points to can’t prove it.")
+            if gaps := audit["unchecked_sources"].get(axis):
+                found[axis]["why"] = (
+                    "Timing unverified. Check "
+                    + ", ".join(gaps)
+                    + " before calling this ad evergreen."
+                    if axis == "seasonality"
+                    else not_checked(gaps)
+                )
+            if answer != tag["value"]:
+                found[axis]["answer"] = answer
+                if promise:
+                    found[axis]["sentence"] = promise["sentence"]
+                    found[axis]["why"] = promise["doubt"] or found[axis]["why"]
+        row = found[axis]
+        if blocked:
+            row["needs_evidence"] = True
+        observed = (
+            row["value"]
+            if row["state"] == "sure"
+            else audit["descriptive_axes"].get(axis)
+        )
+        row["evidence_state"] = (
+            "unknown"
+            if observed is None
+            else "absent"
+            if absence(axis, observed)
+            else "present"
+        )
+        if observed is not None:
+            row["descriptive_value"] = observed
+        if axis in audit["checked_sources"] and not row.get("chosen"):
+            row["checked_sources"] = list(
+                dict.fromkeys(
+                    WHERE.get(notes[k]["source"], notes[k]["source"])
+                    + (f" · part {notes[k]['part']}" if notes[k].get("part") else "")
+                    for k in audit["checked_sources"][axis]
+                )
+            )
+        if axis == "offer_type":
+            row["offer_status"] = (
+                "unknown"
+                if observed is None
+                else "unverified"
+                if row["state"] != "sure"
+                else "not_offered"
+                if observed == "none"
+                else "available"
+            )
+            # Campaign eligibility and a reader's creative observation are
+            # independent. A clipped minimum may still be a discount hook.
+            row["creative_offer"] = (
+                observed
+                if row["evidence_state"] == "present" and tag.get("offers_now") != "no"
+                else None
+            )
+            row["commercially_supported"] = (
+                row["offer_status"] == "available" and row["creative_offer"] is not None
+            )
     return found
 
 
@@ -222,7 +313,9 @@ def percent(value, places=0):
         return "under 1%"  # A little isn't nothing.
     if value is None:
         return None
-    said = Decimal(value * 100).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+    # str gives 0.145 for 29 of 200. The number itself is a little less than that.
+    exact = Decimal(str(value)) * 100
+    said = exact.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
     return f"{said}%"
 
 
@@ -242,16 +335,23 @@ def share(some, everything):
     If only other ads miss a number, this is the part of the spend that is known.
     """
     some, everything = list(some), list(everything)
-    whole = sum(Decimal(row["spend"]) for row in everything)
+    # The line for a page has rounded its spend, and keeps the exact one next to it.
+    exact = lambda row: Decimal(row.get("exact", row["spend"]))
+    whole = sum(map(exact, everything))
     if not whole or any(row["blank"] for row in some):
         return None
-    return float(sum(Decimal(row["spend"]) for row in some) / whole)
+    return float(sum(map(exact, some)) / whole)
+
+
+def amount(value):
+    """An amount as text. Less than a cent keeps its places, because it isn't nothing."""
+    return format(value, ".6f" if 0 < value < Decimal("0.01") else ".2f")
 
 
 def open_days(days):
     """The days that are in no group, with their spend as far as it's known."""
     row = sums(days)
-    return dict(days=row["days"], spend=format(row["spend"], ".2f"), blank=row["blank"])
+    return dict(days=row["days"], spend=amount(row["spend"]), blank=row["blank"])
 
 
 def total(rows):
@@ -260,11 +360,12 @@ def total(rows):
     add = lambda key: sum(row[key] for row in rows)
     fair = add("count") and not add("unknown") and not add("bare")
     paid = sum((row["paid"] for row in rows), Decimal(0))
+    spend = sum((row["spend"] for row in rows), Decimal(0))
     each = paid / add("count") if fair else None
-    small = each and each < Decimal("0.01")  # A click can cost less than a cent.
     return dict(
         days=add("days"),
-        spend=format(sum((r["spend"] for r in rows), Decimal(0)), ".2f"),
+        spend=amount(spend),
+        exact=format(spend, ".6f"),  # For shares and sums. Nobody reads this one.
         blank=add("blank"),  # So many days without a number for spend.
         impressions=add("impressions"),
         unseen=add("unseen"),  # The same for impressions, and for clicks.
@@ -278,7 +379,7 @@ def total(rows):
         unknown=add("unknown"),
         # Spend on days without a number of results isn't what a result cost.
         paid=format(paid, ".6f"),
-        each=format(each, ".6f" if small else ".2f") if fair else None,
+        each=amount(each) if fair else None,  # A click can cost less than a cent.
     )
 
 
@@ -499,51 +600,107 @@ def _share(rows, everything):
 def fingerprint(version):
     """What an ad's first picture looks like, or which file it is. None without one."""
     part = next((p for p in version["parts"] if p), None)
-    return part and (part.get("dhash64") or part["sha256"])
+    return part and mark(part)
 
 
-def near(one, other):
-    """If two fingerprints belong to nearly the same picture, or to the same file."""
-    if one == other:
-        return True
-    if not len(one) == len(other) == 16:  # A video only has the one of its file.
-        return False
-    return (int(one, 16) ^ int(other, 16)).bit_count() <= NEAR
+def cards(version):
+    """The marks of all its pictures, in their order."""
+    return [mark(part) for part in version["parts"] if part]
 
 
 def _alike(rows):
-    """Ads with nearly the same first picture, each next to the biggest one like it."""
-    families = []
+    """Ads with nearly the same first picture. The rows keep their order in a family."""
+    first, found = families(filter(None, (fingerprint(v) for _, v in rows))), {}
     for row in rows:
-        look = fingerprint(row[1])
-        if not look:
-            continue
-        for family in families:
-            if near(look, family["look"]):
-                family["rows"].append(row)
-                break
-        else:
-            families.append(dict(look=look, rows=[row]))
-    return [family["rows"] for family in families]
+        if look := fingerprint(row[1]):
+            found.setdefault(first[look], []).append(row)
+    return [*found.values()]
+
+
+def _edges(rows, groups):
+    """Two ads with pictures near each other that no group names together.
+
+    One ad stands for all that have the same picture. `groups` holds the names of each.
+    """
+    names = {}
+    for name, version in sorted((v["name"], v) for _, v in rows):
+        for look in cards(version):
+            names.setdefault(look, []).append(name)
+    together = [{*group} for group in groups]
+    pairs = set()
+    for one, two in edges(names, families(names)):
+        apart = (
+            (mine, other)
+            for mine in names[one]
+            for other in names[two]
+            if mine != other and not any({mine, other} <= some for some in together)
+        )
+        pairs.add(tuple(sorted(next(apart, ()))))
+    return [[*pair] for pair in sorted(pairs - {()})]
+
+
+def _reused(rows, alike):
+    """Ads that share a picture which their first pictures don't show.
+
+    So a carousel with the cards of another ad is named too, in any order of the cards.
+    """
+    first = families(look for _, version in rows for look in cards(version))
+    family = {v["name"]: n for n, found in enumerate(alike) for _, v in found}
+    pictures, shared = {}, {}
+    for _, version in rows:
+        for look in cards(version):
+            pictures.setdefault(first[look], set()).add(version["name"])
+    for names in pictures.values():
+        if len({family[name] for name in names}) > 1:
+            key = tuple(sorted(names))
+            shared[key] = shared.get(key, 0) + 1
+    return [dict(ads=[*names], pictures=n) for names, n in sorted(shared.items())]
+
+
+def _places(found, brand):
+    """The places these ads ran in, if there is more than one."""
+    here = {version.get("market") for _, version in found}
+    places = [place for place in brand["locations"] if place in here]
+    return [words(place) for place in places] if len(places) > 1 else []
+
+
+def answer_for(name, key, label):
+    """What somebody says to agree to a label. An offer is about one sentence of one ad."""
+    if "answer" in label:
+        return f"{name}:{key}={label['answer']}"
+    return f"{key}={label['value']}"
 
 
 def to_check(ads, brand, guide):
-    """The unsure labels, one row for each label with the ads that have it."""
+    """The unsure labels, one row for each label with the ads that have it.
+
+    Two ads can offer the same thing with other words around it, so each offer has a row
+    of its own. “No offer” has no terms to mix up, so it is one question for all of them.
+    """
     rows = {}
     for ad in ads:
         for version in ad["versions"]:
             for key, title, _ in PAGES:
                 label = (version["labels"] or {}).get(key)
-                if label and label["state"] == "check":
+                if (
+                    label
+                    and label["state"] == "check"
+                    and not label.get("needs_evidence")
+                ):
                     value = label["value"]
+                    answer = answer_for(version["name"], key, label)
+                    if (key, value) == ("offer_type", "none"):
+                        answer = f"{key}={value}"
                     row = rows.setdefault(
-                        (key, value),
+                        answer,
                         dict(
                             key=key,
                             title=title,
                             value=value,
                             name=naming(key, value, brand, guide)[0],
                             why=label["why"],
+                            answer=answer,
+                            sentence=label.get("sentence", ""),
                             ads=[],
                         ),
                     )
@@ -554,9 +711,12 @@ def to_check(ads, brand, guide):
 
 
 def tokens(*texts):
-    """The words of an ad. A note that there is no headline isn't one."""
-    said = [text for text in texts if not text.startswith("(no ")]
-    return re.findall(r"\w+", " ".join(said).casefold())
+    """The words of what an ad says. `given` in quotes.py leaves out a missing field.
+
+    This only finds texts that are nearly the same. It leaves out every sign, so 20% and
+    $20 look alike here. `differences` in quotes.py tells what isn't the same.
+    """
+    return re.findall(r"\w+", " ".join(texts).casefold())
 
 
 def same_words(one, two):
@@ -574,32 +734,65 @@ def same_words(one, two):
     )
 
 
+def by_words(rows, said):
+    """Rows that say nearly the same, each set in the order of the rows.
+
+    The texts are compared in the order of their letters. So who belongs together never
+    depends on the spend or on which ad came first.
+    """
+    first, sets = {}, {}
+    for mine in sorted({tuple(said(row)) for row in rows}):
+        among = (one for one in sets if _maybe(mine, one) and same_words(mine, one))
+        first[mine] = next(among, mine)
+        sets.setdefault(first[mine], set(mine))
+    found = {}
+    for row in rows:
+        found.setdefault(first[tuple(said(row))], []).append(row)
+    return [*found.values()]
+
+
+def _maybe(one, two):
+    """The careful comparison is slow, so most pairs drop out on their shared words."""
+    if not one or not two:
+        return False
+    there = set(two)
+    return 2 * sum(word in there for word in one) >= SAME_WORDS * (len(one) + len(two))
+
+
+def _texts(version, key):
+    """What an ad says, as far as this label is about it."""
+    fields = ("headline",) if key == "headline_tactic" else ("headline", "text")
+    return [given(field, version[field]) for field in fields]
+
+
+def _apart(rows, key):
+    """The words that look-alike ads don't share. They can be why the labels differ."""
+    said = lambda v: " … ".join(filter(None, _texts(v, key)))
+    (_, first), *others = sorted(rows, key=lambda row: row[1]["name"])
+    found = []
+    for _, other in others:
+        for mine, theirs in differences(said(first), said(other)):
+            pair = ((mine, first["name"]), (theirs, other["name"]))
+            some = [f"“{text}” in {name}" for text, name in pair if text]
+            found.append(" and ".join(some) if len(some) == 2 else "only " + some[0])
+    return found
+
+
 def _by_words(rows, key):
     """Split ads with one picture by what they say. A headline label needs only that."""
-    said = lambda v: tokens(
-        v["headline"], "" if key == "headline_tactic" else v["text"]
-    )
-    sets = []
-    for row in rows:
-        mine = said(row[1])
-        for found in sets:
-            if mine == found[0] or same_words(mine, found[0]):
-                found[1].append(row)
-                break
-        else:
-            sets.append((mine, [row]))
-    return [found for _, found in sets]
+    return by_words(rows, lambda row: tokens(*_texts(row[1], key)))
 
 
 def unlike(ads, brand, guide):
     """Look-alike ads whose labels differ, one row for each label.
 
     Only labels that should be the same are compared: those about the picture, and for
-    ads that also say nearly the same, those about the words.
+    ads that also say nearly the same, those about the words. Not offers: “a free trial”
+    and “no free trial” are nearly the same words.
     """
-    rows = []
+    rows, pages = [], [page for page in PAGES if page[0] != "offer_type"]
     for family in _alike([(ad, ad["versions"][-1]) for ad in ads]):
-        for key, title, _ in PAGES if len(family) > 1 else ():
+        for key, title, _ in pages if len(family) > 1 else ():
             for found in [family] if key in SEEN else _by_words(family, key):
                 options, open_ = {}, False
                 for _, version in found:
@@ -615,7 +808,9 @@ def unlike(ads, brand, guide):
                 ]
                 named.sort(key=lambda option: -len(option["ads"]))
                 first = min(name for names in options.values() for name in names)
-                rows.append(dict(id=first, key=key, title=title, options=named))
+                row = dict(id=first, key=key, title=title, options=named)
+                row["differ"] = [] if key in SEEN else _apart(found, key)
+                rows.append(row)
     return sorted(rows, key=lambda row: -sum(len(o["ads"]) for o in row["options"]))
 
 
@@ -666,15 +861,37 @@ def _grid(rows, everything, messages, brand, guide):
     )
 
 
+def coverage(ads):
+    """How many ads and versions there are, and how many of each have labels.
+
+    For an ad, its newest version counts, as in the groups of My ads.
+    An ad that somebody edited is one ad with two versions. An idea is only new next to
+    the ads whose question and audience are clear.
+    """
+    versions = [version for _, version in _versions(ads)]
+    clear = lambda version: all(
+        not (_group_of(axis, version) or "@none").startswith("@") for axis in MESSAGE
+    )
+    return dict(
+        ads=len(ads),
+        ready=sum(bool(ad["versions"][-1]["ready"]) for ad in ads),
+        labelled=sum(bool(ad["versions"][-1]["labels"]) for ad in ads),
+        clear=sum(clear(ad["versions"][-1]) for ad in ads),
+        versions=len(versions),
+        versions_labelled=sum(bool(version["labels"]) for version in versions),
+    )
+
+
 def variety(ads, brand, guide):
     """How many really different pictures and messages there are behind the ads.
 
     A message is the question an ad answers and the audience it speaks to.
 
-    It looks at the newest version of each ad. This isn't a score from Meta.
+    It looks at the newest version of each ad. look_alike.py says when two pictures count
+    as one. This isn't a score from Meta.
     """
     rows, everything = _sorted([(ad, ad["versions"][-1]) for ad in ads]), spent(ads)
-    families = _alike(rows)
+    alike = _alike(rows)
     messages, unknown = {}, 0
     for row in rows:
         values = tuple(_group_of(axis, row[1]) or "@none" for axis in MESSAGE)
@@ -698,16 +915,25 @@ def variety(ads, brand, guide):
         used = {_group_of(axis, version) for _, version in rows}
         if left := [v for v in values if v not in used]:
             open_[axis] = [naming(axis, v, brand, guide)[0] for v in left]
+    shared = _reused(rows, alike)
+    named = [[v["name"] for _, v in found] for found in alike]
     return dict(
         ads=len(rows),
-        pictures=len(families),
-        no_picture=len(rows) - sum(map(len, families)),
-        alike=[family(found) for found in families if len(found) > 1],
+        pictures=len(alike),
+        no_picture=len(rows) - sum(map(len, alike)),
+        alike=[
+            family(found, places=_places(found, brand))
+            for found in alike
+            if len(found) > 1
+        ],
+        edges=_edges(rows, [*named, *(row["ads"] for row in shared)]),
+        reused=shared,
         messages=len(messages),
         message_unknown=unknown,
         same_message=[
             family(
                 found,
+                places=_places(found, brand),
                 says=[naming(a, v, brand, guide)[0] for a, v in zip(MESSAGE, values)],
             )
             for values, found in sorted(

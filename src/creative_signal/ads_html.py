@@ -8,7 +8,16 @@ from decimal import Decimal
 from html import escape as e
 from pathlib import Path
 
-from .ad_groups import PAGES, least, naming, page_of, to_check, unlike, variety
+from .ad_groups import (
+    EDITABLE,
+    PAGES,
+    least,
+    naming,
+    page_of,
+    to_check,
+    unlike,
+    variety,
+)
 from .ad_store import confirmed, unsure
 from .ad_questions import QUESTIONS
 from .ads_data import figures, many, old_status, titles
@@ -44,6 +53,8 @@ def _art(version, covers):
     if first["media"] == "video":
         return dict(art="Video")
     rows = [p["sha256"] for p in version["parts"] if p and p["sha256"] in covers]
+    if not rows:
+        return dict(art="Not shown. Its saved file is missing or was changed")
     return dict(pics=rows)
 
 
@@ -62,8 +73,10 @@ def _others(version, covers):
             )
         elif part["media"] == "video":
             pass
-        elif part["sha256"] in covers:
+        elif part["sha256"] in covers and version["permission"] == "documented":
             row["pic"] = part["sha256"]
+        elif version["permission"] == "documented":
+            row["said"].append("Not shown. Its saved file is missing or was changed.")
         else:
             row["said"].append("Hidden until you say you may use it.")
         if other["same"] is False:
@@ -120,6 +133,12 @@ def _labels(version, brand, guide):
         name, _ = naming(key, label["value"], brand, guide)
         if label["state"] in ("unclear", "inapplicable"):
             name = "Not clear" if label["state"] == "unclear" else "Doesn’t apply"
+        # Only expose withheld reader roles on the private ad view. Do not
+        # copy them to the supported offer or any measurement group.
+        if key == "offer_type" and label.get("offer_status") == "unverified":
+            raw = ((version.get("vision") or {}).get("axes") or {}).get(key, {})
+            if raw.get("amounts"):
+                label = dict(label, provisional_roles=raw["amounts"])
         rows.append(dict(label, key=key, title=title, name=name))
     return rows
 
@@ -163,6 +182,18 @@ def _ad(ad, title, covers, brand, guide):
         cards=version["cards"] if any(version["cards"]) else [],
         others=_others(version, covers),
         versions=several if len(several) > 1 else [],
+        revision=version["name"],
+        observation={
+            key: version["vision"].get(key)
+            for key in (
+                "model_ref",
+                "prompt_version",
+                "taxonomy_version",
+                "observed_at",
+            )
+        }
+        if version.get("vision")
+        else None,
         labels=_labels(version, brand, guide),
     )
 
@@ -218,9 +249,13 @@ def ads_data(
     lists=None,
     briefs=(),
     fresh=(),
+    opening_comparisons=(),
+    message_reviews=None,
+    message_review_notice=None,
     board=False,
     sheet=False,
     left_out=None,
+    media_gaps=(),
     home="../index.html",
 ):
     """Everything the page shows. `command` turns words into the line a person types.
@@ -275,7 +310,27 @@ def ads_data(
         unlike=unlike(ads, brand, guide),
         briefs=list(briefs),
         fresh=list(fresh),
+        **({"message_reviews": message_reviews} if message_reviews else {}),
+        **(
+            {"message_review_notice": message_review_notice}
+            if message_review_notice
+            else {}
+        ),
+        **(
+            {"opening_comparisons": list(opening_comparisons)}
+            if opening_comparisons
+            else {}
+        ),
         labeller=settings.get("labeller", ""),
+        corrections={
+            key: [
+                [v, naming(key, v, brand, guide)[0]]
+                for v in values
+                if v not in {"not_sorted", "unclear", "inapplicable", "original"}
+            ]
+            for key, values in (lists or {}).items()
+            if key in EDITABLE
+        },
         questions=[said for key, said in QUESTIONS.items() if key != "ad"],
         next=_next(ads, command, sheet, waiting, briefs),
         commands=dict(
@@ -286,6 +341,8 @@ def ads_data(
             easy=command("save-labels --with assistant"),
             hosted=command("save-labels --with hosted"),
             briefs=command("next-briefs"),
+            approve=command("next-briefs --approve FILE"),
+            renew=command("next-briefs --renew"),
             check=command('check-ad PICTURE --headline "…" --text "…"'),
             ask=command("ask-ads"),
             minimum=command("minimum-spend"),
@@ -295,6 +352,7 @@ def ads_data(
         board=board,
         ads=rows,
         pics=covers,
+        media_gaps=list(media_gaps),
     )
 
 

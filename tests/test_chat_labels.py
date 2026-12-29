@@ -264,24 +264,28 @@ class Reader(TestCase):
             "bike-short-1": {
                 "unlisted": [1, 2, 3],
                 "unsure": [4, 5, 6, 13],
-                "ready": [7, 8, 9, 10, 11, 12],
+                "ready": [8, 9, 10, 11, 12],
+                "offer": [7],
             },
             "bike-short-2": {
                 "unlisted": [1, 2, 3],
                 "unsure": [4, 5, 6, 9, 13],
-                "ready": [7, 8, 10, 11, 12],
+                "ready": [8, 10, 11, 12],
+                "offer": [7],
             },
             "detail-short-1": {
                 "unclear": [1],
                 "unlisted": [2, 3],
-                "unsure": [4, 5, 7, 8, 13],
+                "unsure": [4, 5, 8, 13],
+                "offer": [7],
                 "ready": [6, 9, 10, 11, 12],
             },
             "detail-short-2": {
                 "unclear": [1],
                 "unlisted": [2, 3],
                 "unsure": [4, 5, 8, 13],
-                "ready": [6, 7, 9, 10, 11, 12],
+                "ready": [6, 9, 10, 11, 12],
+                "offer": [7],
             },
         }
         for name, states in expected.items():
@@ -298,60 +302,71 @@ class Reader(TestCase):
     def test_real_answers_to_the_forms_prompt_are_all_on_the_brands_lists(self):
         expected = {
             "bike-draft-1": {
-                "ready": [1, 2, 3, 7, 8, 9, 10, 11, 12],
+                "ready": [1, 2, 3, 8, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [4, 5, 6, 13],
             },
             "bike-draft-2": {
                 "ready": [1, 2, 3, 9, 10, 11, 12],
                 "unsure": [4, 6, 8, 13],
                 "unclear": [5],
-                # "none" offered, with only the button to show for it.
+                # “None” for the offer, with only the button to show for it.
                 "unsourced": [7],
             },
             "detail-draft-1": {
-                "ready": [2, 6, 7, 9, 10, 11, 12],
+                "ready": [2, 6, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [1, 3, 4, 8, 13],
                 "unclear": [5],
             },
             "detail-draft-2": {
-                "ready": [2, 3, 6, 7, 9, 10, 11, 12],
+                "ready": [2, 3, 6, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [1, 4, 8, 13],
                 "unclear": [5],
             },
             "bike-form-1": {
-                "ready": [1, 2, 3, 7, 8, 9, 10, 11, 12],
+                "ready": [1, 2, 3, 8, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [4, 5, 6, 13],
             },
             "bike-form-2": {
-                "ready": [1, 3, 7, 8, 9, 10, 11, 12],
+                "ready": [1, 3, 8, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [2, 4, 5, 6, 13],
             },
             "detail-form-1": {
-                "ready": [2, 3, 6, 7, 9, 10, 11, 12],
+                "ready": [2, 3, 6, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [4, 5, 8],
                 "unclear": [1, 13],
             },
             "detail-form-2": {
-                "ready": [1, 2, 3, 6, 7, 9, 10, 11, 12],
+                "ready": [1, 2, 3, 6, 9, 10, 11, 12],
+                "offer": [7],
                 "unsure": [4, 5, 8, 13],
             },
             "plants-form-1": {
                 "ready": [2, 3, 9, 11, 12],
-                "unsure": [4, 5, 6, 7, 8, 10, 13],
+                "unsure": [4, 5, 6, 8, 10, 13],
+                "offer": [7],
                 "unclear": [1],
             },
             "plants-form-2": {
-                "ready": [2, 3, 7, 8, 12],
+                "ready": [2, 3, 8, 12],
+                "offer": [7],
                 "unsure": [4, 5, 6, 9, 10, 11, 13],
                 "unclear": [1],
             },
             "repot-form-1": {
-                "ready": [1, 2, 3, 7, 12],
+                "ready": [1, 2, 3, 12],
+                "offer": [7],
                 "unsure": [4, 5, 8, 9, 10, 11, 13],
                 "unclear": [6],
             },
             "repot-form-2": {
-                "ready": [1, 2, 3, 7, 11, 12],
+                "ready": [1, 2, 3, 11, 12],
+                "offer": [7],
                 "unsure": [4, 5, 6, 8, 9, 10, 13],
             },
         }
@@ -394,22 +409,26 @@ class Reader(TestCase):
         expected = {
             "plants-draft-1": {
                 "ready": [2, 3, 6, 8, 12],
-                "unsure": [4, 5, 7, 9, 10, 11, 13],
+                "unsure": [4, 5, 9, 10, 11, 13],
+                "offer": [7],
                 "unclear": [1],
             },
             "plants-draft-2": {
                 # Calls the button in the picture "Button", then lists it as picture text.
                 "ready": [2, 3, 8, 12],
-                "unsure": [4, 5, 6, 7, 9, 10, 11, 13],
+                "unsure": [4, 5, 6, 9, 10, 11, 13],
+                "offer": [7],
                 "unclear": [1],
             },
             "repot-draft-1": {
-                "ready": [1, 2, 3, 5, 7, 9, 10, 11, 12, 13],
+                "ready": [1, 2, 3, 5, 9, 10, 11, 12, 13],
+                "offer": [7],
                 "unsure": [4, 8],
                 "unclear": [6],
             },
             "repot-draft-2": {
-                "ready": [2, 3, 7, 12],
+                "ready": [2, 3, 12],
+                "offer": [7],
                 "unsure": [1, 4, 5, 8, 9, 10, 11, 13],
                 # It judged the headline in the picture, not the typed one.
                 "unsourced": [6],
@@ -837,6 +856,38 @@ class Reader(TestCase):
                         row["state"] == "ready", seen.get(q["field"]) == value
                     )
 
+    def test_an_offer_is_never_ready_however_sure_the_chat_is(self):
+        """The table has no place for its terms, so a pick is a note and never counts."""
+        where = 'Text: "What do you carry on your morning route?"'
+        sure = ("100%", "80%", "40%")
+        rows = self.rows([["7. Offer", "trial", where, level] for level in sure])
+        self.assertEqual([row["state"] for row in rows], ["offer"] * 3)
+        self.assertEqual([row["value"] for row in rows], ["trial"] * 3)
+        left, picked, other, out = ask(
+            ["labels", rows, {}],
+            *(["labels", rows, {"offer_type": pick}] for pick in ("trial", "gift", "")),
+        )
+        used = lambda made: audit(FOCUS, {"model": "chat-other", **made})
+        self.assertEqual(used(left), {})
+        self.assertEqual(picked["labels"]["offer_type"]["value"], "trial")
+        self.assertEqual(other["labels"]["offer_type"]["value"], "gift")
+        self.assertEqual(used(picked), {})
+        self.assertEqual(used(other), {})
+        self.assertEqual(out["labels"], {})
+        (none,) = self.rows([["7. Offer", "none", where, "90%"]])
+        self.assertEqual(none["state"], "offer")
+        self.assertEqual(used(ask(["labels", [none], {}])[0]), {})
+
+    def test_a_word_around_a_quote_holds_no_answer(self):
+        """The rest of the sentence is for a person, and only an offer waits for one."""
+        said = "No free trial on Friday."
+        rows = [["4. Why", "benefit", 'Text: "free trial"', "95%"]]
+        self.assertEqual(self.rows(rows, primary=said)[0]["state"], "ready")
+        self.assertNotRegex(SCRIPT.read_text(encoding="utf8"), r"\bturned\b")
+        page = (ROOT / "src/creative_signal/campaign.html").read_text(encoding="utf8")
+        self.assertNotRegex(page, r"\bturned\b")
+        self.assertRegex(page, r"\boffer\s*:")  # The page has words for this state.
+
     def test_picks_replace_the_chats_answer_and_the_rest_is_kept(self):
         rows = self.read(answer("bike-short-1"))["rows"]
         untouched, picked = ask(
@@ -851,7 +902,8 @@ class Reader(TestCase):
         # Unlisted answers stay out. Unsure ones keep the chat's own number.
         self.assertNotIn("intended_audience", untouched["labels"])
         self.assertEqual(untouched["labels"]["angle"]["sure"], 60)
-        self.assertEqual(len(untouched["labels"]), 10)
+        # Without the offer. It can't count here, so nobody picked it for them.
+        self.assertEqual(len(untouched["labels"]), 9)
         self.assertTrue(picked["checked"])
         self.assertEqual(
             picked["labels"]["intended_audience"],
@@ -989,6 +1041,51 @@ class Record(TestCase):
         self.assertEqual(vision["axes"]["angle"]["confidence"], 1)
         used = audit(FOCUS, self.chat)
         self.assertEqual((used["angle"], used["need"]), ("identity", "routine"))
+
+    def offer(self, **changes):
+        """An offer in a saved form, next to the other labels."""
+        self.chat["labels"]["offer_type"] = {
+            "value": "trial",
+            "said": "Trial",
+            "sure": 100,
+            "where": 'Text: "For people who ride to work."',
+            "from": ["primary"],
+            "picked": False,
+            **changes,
+        }
+        return audit_unit(record(FOCUS, self.chat), FLOOR)
+
+    def test_an_offer_that_a_person_picked_is_a_note(self):
+        """A yes can't stand in for a condition that nobody wrote down."""
+        self.chat["checked"] = True
+        for change in (
+            {},
+            {"sure": 40},
+            {"value": "gift"},
+            {"said": "", "sure": None, "where": "", "from": ["pixels"]},
+        ):
+            with self.subTest(change):
+                found = self.offer(picked=True, **change)
+                self.assertNotIn("offer_type", found["eligible_axes"])
+                self.assertIn("intended_audience", found["eligible_axes"])
+
+    def test_an_offer_that_nobody_picked_waits(self):
+        for name, checked, change in (
+            ("nobody picked anything", False, {}),
+            ("only another label was picked", True, {}),
+            # A chat can write anything here.
+            ("the chat says so", True, {"where": "A person picked this. The post"}),
+        ):
+            with self.subTest(name):
+                self.chat["checked"] = checked
+                self.chat["labels"]["angle"]["picked"] = checked
+                found = self.offer(**change)
+                self.assertEqual(
+                    found["axis_issues"].get("offer_type"), "offer_needs_check"
+                )
+                self.assertEqual("angle" in found["eligible_axes"], checked)
+        found = self.offer(value="none")
+        self.assertNotIn("offer_type", found["eligible_axes"])
 
     def test_long_text_fits_the_note(self):
         label = self.chat["labels"]["angle"]

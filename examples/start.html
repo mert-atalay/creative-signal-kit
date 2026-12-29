@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-tMCaK+PzwWLQZ1xOJ3WVV+cH9R65Lp7ahnBE15FGGMU='; script-src 'sha256-CGtwif1aO0LAJxDEzCYL1cOcHKao5HIL/xecHVs1yWY='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-QNO10yma2S8a3Q8hZqr/BPNyDczgOeLtsQEaA/BqatA='; script-src 'sha256-MDa2QZz+JPMQLBDCkJT9FkBWTdaNDtsnAVb8mwQCd+Q='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -60,6 +60,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--sea);width:18px;height
 .first label{display:flex;gap:11px;border:1px solid #aebfb5;border-radius:12px;padding:15px;font-weight:400;color:var(--muted)}
 .first label:has(:checked){border-color:var(--sea);box-shadow:0 0 0 1px var(--sea);background:#f1f8e8}
 .first b{display:block;color:var(--ink);font-weight:650;margin-bottom:3px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
+.levels label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;border:1px solid #aebfb5;border-radius:9px;cursor:pointer}
+.levels label:has(:checked){border-color:var(--sea);background:#f1f8e8;box-shadow:0 0 0 1px var(--sea)}
+.levels small{display:block;font-size:13px}
 .actions{border-top:1px solid var(--line);margin-top:25px;padding-top:20px;flex-wrap:wrap}
 #next{background:var(--lime);color:var(--spruce);padding:12px 23px;margin-left:auto}
 #back{padding-left:3px}
@@ -81,6 +85,8 @@ footer{padding:18px 0 26px;text-align:center;font-size:14px;color:var(--muted)}
   form{padding:22px}.fields{margin-top:18px}
 }
 @media(max-width:540px){
+  .levels{grid-template-columns:1fr;gap:6px}.levels label{justify-content:flex-start;padding:9px 12px}
+  .levels span{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:space-between;flex:1}
   .pair,.first{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:auto;gap:2px}dd{margin-bottom:9px}
   form{padding:20px 16px}.actions{gap:4px}#next{padding:11px 13px;font-size:15px}.brand{gap:5px}
 }
@@ -122,6 +128,16 @@ a{color:#075b47}
         <fieldset id="start_with" class="first" aria-labelledby="first">
           <label><input type="radio" name="start_with" value="new_ad" aria-label="Make a new ad" aria-describedby="newNeeds"><span><b>Make a new ad</b><span id="newNeeds">You get a one-page brief for whoever designs it. You don’t need past ads or results.</span></span></label>
           <label><input type="radio" name="start_with" value="compare_ads" aria-label="Compare ads you already ran" aria-describedby="oldNeeds"><span><b>Compare ads you already ran</b><span id="oldNeeds">See which idea did better. Have two pictures, their exact words and a daily CSV of results ready.</span></span></label>
+        </fieldset>
+        <fieldset id="review_level" aria-describedby="reviewHelp">
+          <legend>How would you review two PNG ads?</legend>
+          <div class="levels">
+            <label><input type="radio" name="review_level" value="easy" aria-label="Easy" aria-describedby="easyTool" checked><span>Easy<small id="easyTool">Your assistant</small></span></label>
+            <label><input type="radio" name="review_level" value="advanced" aria-label="Advanced" aria-describedby="advancedTool"><span>Advanced<small id="advancedTool">US Vertex AI</small></span></label>
+            <label><input type="radio" name="review_level" value="agentic" aria-label="Agentic" aria-describedby="agenticTool"><span>Agentic<small id="agenticTool">Advanced + Hermes</small></span></label>
+          </div>
+          <p class="hint" id="reviewHelp" role="status"></p>
+          <p class="hint">This saves a preference only. Nothing connects, uploads or starts.</p>
         </fieldset>
         <label>What would you change in your next ad? <small>Optional</small>
           <input id="decision" placeholder="Should we open with the entrance or a close-up of the clay?">
@@ -277,6 +293,7 @@ a{color:#075b47}
 "use strict";
 const example = {
   "start_with": "new_ad",
+  "review_level": "easy",
   "workspace_id": "kilnleaf",
   "brand_name": "Kilnleaf Studio",
   "location_id": "harbour",
@@ -326,6 +343,16 @@ const palette = () => value("palette").split(/[,\s]+/).filter(Boolean);
 const checked = id => Array.from(get(id).querySelectorAll(":checked"), el => el.value);
 const display = id => get(id).selectedOptions[0]?.textContent || "";
 const start = () => get("start_with").querySelector(":checked");
+const level = () => get("review_level").querySelector(":checked");
+function reviewHelp() {
+  get("reviewHelp").textContent = {
+    easy: "Ask your assistant to compare the ads. No extra key needed. The offline demo uses prepared answers.",
+    advanced: "Use Vertex AI with a spending limit. For repeat reviews, keep the queue ready. It makes no model calls while idle.",
+    agentic: "Hermes checks what changed and suggests a test. Install it separately and choose which jobs use it."
+  }[level().value];
+}
+get("review_level").addEventListener("change", reviewHelp);
+reviewHelp();
 const join = names => names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0];
 // The lists that hold a single idea, in words.
 const single = () => [["needs", "question"], ["audiences", "audience"], ["themes", "theme"]]
@@ -477,6 +504,7 @@ function answers() {
   const name = value("brand_name");
   const result = {
     ...(start() && {start_with: start().value}),
+    review_level: level().value,
     workspace_id: sample && name === example.brand_name ? example.workspace_id : slug(name, "brand"),
     brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
     mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
@@ -504,6 +532,7 @@ function review() {
   document.querySelectorAll("[data-start]").forEach(p => p.hidden = p.dataset.start !== a.start_with);
   const rows = [
     ["First step", start()?.closest("label").querySelector("b").textContent], ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
+    ["Pair reviews", level().getAttribute("aria-label") + " · preference only"],
     ["Decision", a.decision], ["Question", a.needs[a.need]],
     ["Audience", a.audience && display("audience")], ["Theme", a.theme && display("theme")],
     ["Message", a.message], ["First ad", [display("objective"), display("placement"), a.allowed_ctas[0]].join(" · ")],
@@ -560,6 +589,7 @@ get("switch").onclick = () => {
     }
   }
   updateChoices(sample ? example : {});
+  reviewHelp();
   metricHelp();
   dirty = false;
   get("sampleNote").textContent = sample ? "You’re trying a fictional studio. Clear the example before entering brand details." : "Walk through a first ad for a fictional pottery studio.";

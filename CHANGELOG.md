@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0 · 2026-12-29
+
+- Compare first impressions separately from the full customer benefit. Similar openings with different or unknown benefits no longer raise a duplicate flag. A second reader can withhold a decision on either axis.
+- Review audiences, topics, invitations, incentives and timing with [source-linked observations](docs/message-review.md). My ads shows missing inspections, review status, product disagreements and a separate delivery calendar.
+- Keep verified individual fields visible on partial observations. Check offer terms, exact excerpts and missing amounts before grouping. Incomplete timing evidence stays out of confirmed evergreen labels.
+- Keep earlier readings and measured results attached to their original revisions. Guard against timezone changes and conflicting daily ownership. Report missing counts separately from observed zero.
+- Use Easy with an assistant, Advanced with an authorized project, or optional Hermes for suggestions. A stored comparison stays available when optional advice fails.
+- Resume a confirmed quota refusal on the same run. Preserve earlier responses and hold ambiguous charges. The optional private worker uses compressed checkpoints. [Drain and upgrade both services together](docs/hosted.md#checkpoint-compatibility).
+
+This update includes the work planned for 1.6.2. The kit does not automatically suppress, buy or publish ads. The hosted adapter remains a pilot. No compatibility with an ad platform’s internal ranking is claimed.
+
 ## 1.6.1 · 2026-12-24
 
 This version is about numbers and answers you can trust. It adds no new page.

@@ -1,6 +1,6 @@
 # Synthetic examples
 
-6 revisions · Source cutoff 2026-05-02 · outbound CTR
+6 ad versions · Source cutoff 2026-05-02 · outbound CTR
 
 Use only in-scope evidence IDs. Keep distinct reporting scopes separate. Missing data is unknown.
 

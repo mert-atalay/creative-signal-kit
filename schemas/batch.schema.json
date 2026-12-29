@@ -649,7 +649,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -699,7 +699,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -742,7 +742,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -785,7 +785,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -828,7 +828,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -878,7 +878,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -928,7 +928,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -977,7 +977,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1023,7 +1023,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1072,7 +1072,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1086,6 +1086,121 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "offers_now": {
+                            "type": "string",
+                            "enum": [
+                              "yes",
+                              "no",
+                              "unclear"
+                            ]
+                          },
+                          "condition": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "full_sentence": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source_kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "text",
+                                  "image",
+                                  "both"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ending": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "complete",
+                                  "cut_off",
+                                  "unclear"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "not_terms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "minItems": 0,
+                            "maxItems": 200,
+                            "uniqueItems": false
+                          },
+                          "amounts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "saving",
+                                    "minimum",
+                                    "price",
+                                    "range",
+                                    "quantity",
+                                    "context",
+                                    "restriction"
+                                  ]
+                                },
+                                "evidence_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_-]{0,70}$"
+                                },
+                                "quote": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 220
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "role",
+                                "evidence_id",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 0,
+                            "maxItems": 64,
+                            "uniqueItems": false
                           }
                         },
                         "required": [
@@ -1121,7 +1236,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1168,7 +1283,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1217,7 +1332,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1263,7 +1378,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1311,7 +1426,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1356,7 +1471,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1402,7 +1517,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1445,7 +1560,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1490,7 +1605,7 @@
                               "pattern": "^[a-z][a-z0-9_-]{0,70}$"
                             },
                             "minItems": 0,
-                            "maxItems": 16,
+                            "maxItems": 64,
                             "uniqueItems": true
                           },
                           "confidence": {
@@ -1536,6 +1651,43 @@
                       "sequence_logic"
                     ],
                     "additionalProperties": false
+                  },
+                  "inspection": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "surface": {
+                          "type": "string",
+                          "enum": [
+                            "picture",
+                            "sound"
+                          ]
+                        },
+                        "part": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "inspected",
+                            "partial",
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "surface",
+                        "part",
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 0,
+                    "maxItems": 256,
+                    "uniqueItems": false
                   }
                 },
                 "required": [
@@ -1730,7 +1882,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -1779,7 +1931,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -1827,7 +1979,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -1873,7 +2025,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -1920,7 +2072,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -1967,7 +2119,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2011,7 +2163,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2054,7 +2206,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2098,7 +2250,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2145,7 +2297,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2193,7 +2345,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2237,7 +2389,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2284,7 +2436,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {
@@ -2332,7 +2484,7 @@
                 "pattern": "^[a-z][a-z0-9_-]{0,70}$"
               },
               "minItems": 0,
-              "maxItems": 16,
+              "maxItems": 64,
               "uniqueItems": true
             },
             "confidence": {

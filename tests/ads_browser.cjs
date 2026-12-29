@@ -2,7 +2,7 @@
 const { chromium } = require("playwright");
 const axe = require("axe-core");
 const assert = require("node:assert/strict");
-const { execFileSync, spawnSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 const { cp, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
@@ -32,6 +32,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
     run("save-labels", "--labels", given, "--assistant", "example");
     run("next-briefs", "--briefs", example("briefs.json"), "--assistant", "example");
     run("next-briefs", "--choose", "brief-001", "--drop", "brief-003");
+    const approved = join(home, "approved.json");
+    await writeFile(approved, JSON.stringify({"brief-001": {headline: "Give them an afternoon with clay", pictures: ["ad-003"]}}));
+    run("next-briefs", "--approve", approved);
     // Two new ads: one like an ad that ran, and one like none.
     for (const [name, headline, text] of [["vase-new", "Tall vases need grog.", "Ground, fired clay helps a tall wall stand up."], ["gift", "Give them an afternoon with clay.", "One class, one bowl, wrapped for you."]]) {
       const picture = join(root, "examples/many-ads/new-ads", name + ".png");
@@ -84,6 +87,10 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       await heading("My ads");
       assert.equal(await menu.isVisible(), !phone);
 
+      const shortcuts = main.getByRole("region", {name: "Explore creative tags"}).locator("a");
+      assert.equal(await shortcuts.count(), 8);
+      await shortcuts.first().click();
+      await heading("Themes");
       // Every page of the menu opens, has one heading and nothing sticking out.
       const more = menu.locator("details");
       assert.equal(await more.getAttribute("open"), null, "The extra pages stay out of the way");
@@ -122,6 +129,12 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       await heading("Door");
       for (const more of await main.locator("summary:visible").all()) await more.click();
       assert.match(await main.innerText(), /The red door is ours\.[^]*2 versions[^]*Your first class starts here\./);
+      const edit = main.locator(".tag-edit");
+      const corrected = edit.getByLabel("Corrected value");
+      await corrected.selectOption({index: 1});
+      assert.match(await edit.locator("code").innerText(), /save-labels --correct ad-\d+(-v\d+)?:[a-z_]+=[a-z_]+/);
+      assert.equal(await edit.getByLabel("Tag to correct").locator('option[value="offer_type"]').count(), 0);
+      assert.ok((await main.locator(".labels a[href^='#g/']").first().getAttribute("href")).split("/").length >= 3);
       await check("one ad");
       await page.goBack();
       await heading("Studio orientation");
@@ -279,14 +292,19 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(await main.getByText("How far people watched").count(), 0, "A picture has no plays");
       await main.getByText("How the kit compares").click();
       await check("what to change first");
+      // An ad that changed: its results are of all days, and the advice is about now.
+      await page.evaluate(() => { location.hash = "#ad/ad-001"; });
+      await heading("Door");
+      assert.match(await main.innerText(), /Results of all versions/);
+      assert.match(await main.locator(".first").innerText(), /This is about version 2, the newest one\./);
+      await check("changed ad");
       await page.evaluate(() => { location.hash = "#ad/ad-004"; });
       await heading("Wheel video");
       const film = "99000000000004";
       assert.match(await main.locator(".first").innerText(), /There isn’t enough to compare yet\. It takes 3 other ads of this kind with the same goal, and you have none/);
-      // Only videos of a similar length are compared here, and ffprobe reads the length.
-      const lengthKnown = spawnSync("ffprobe", ["-version"]).status === 0, middle = step("watched to the middle");
-      assert.equal(await middle.count(), lengthKnown ? 1 : 0);
-      if (lengthKnown) assert.ok((await middle.innerText()).includes(percent(sum(film, "half") / sum(film, "plays"))));
+      // Plays at two points of a video are two counts, so nothing is worked out between them.
+      assert.equal(await step("watched to the middle").count(), 0);
+      assert.match(await main.innerText(), /Meta counts the plays at each point on its own/);
       assert.ok((await step("watched 3 seconds").innerText()).includes(percent(sum(film, "plays") / sum(film, "seen"))));
       assert.deepEqual(await main.locator(".far dt").allInnerTexts(), ["3 seconds", "A quarter", "Half", "Three quarters", "To the end"]);
       assert.ok((await main.locator(".far dd").first().innerText()).includes(sum(film, "plays").toLocaleString("en")));
@@ -368,9 +386,18 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
       await go("Check a new ad");
       const checked = new Set(names.filter(name => labels[name].axes.need).map(name => name.slice(0, 6))).size;
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Almost the same ad"]);
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Same picture, other words. The labels match"]);
+      const firstPair = main.locator("article").nth(1).locator(".pair").first();
+      assert.deepEqual(await firstPair.locator(":scope > dl > dt").allInnerTexts(), ["Look", "Offer", "Proof", "Audience"]);
+      await firstPair.getByText("Compare labels and evidence").click();
+      assert.match(await firstPair.innerText(), /Reference → your draft/);
+      await check("pair detail");
+      for (const detail of await main.locator("article details.reason").all()) {
+        if (!(await detail.evaluate(el => el.open))) await detail.locator("summary").click();
+      }
       assert.match(await main.locator("article").first().innerText(), /couldn’t be checked: [^]*Shelf[^]*next to your 12 uploaded ads/);
-      assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It also says the same[^]*The closest ads[^]*Vase[^]*USD/);
+      assert.match(await main.locator("article").nth(1).innerText(), /nearly the same as in “Vase”\. It has the same question, audience and reason too\.[^]*didn’t check if both promise the same[^]*The closest ads[^]*Vase[^]*USD/);
+      assert.match(await main.locator("article").nth(1).innerText(), /Picture\s+Nearly the same picture\.\s+Nearly the same\s+Words\s+The headline and the post text differ\.[^]*Different\s+Proof[^]*Not known\s+As a test[^]*Next: Read both\./);
       assert.match(await main.innerText(), /It isn’t a score from Meta/);
       assert.ok(await main.locator("article img").first().evaluate(img => img.naturalWidth > 0));
       await main.locator("article .card").first().click();
@@ -383,6 +410,29 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
       assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*A result is\s+Class bookings \(7-day click\)/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
+
+      // Sharing a brief is on hold. The person still sees what they approved, and its picture.
+      const give = main.locator(".give");
+      assert.equal(await give.count(), 1, "Only a chosen brief shows it");
+      assert.match(await give.innerText(), /What you approved so far[^]*Give them an afternoon with clay[^]*Sharing a brief with a designer is on hold/);
+      assert.equal(await give.locator("img").evaluateAll(all => all.filter(img => img.naturalWidth > 0).length), 1);
+      assert.equal(await main.locator("a[download]").count(), 0);
+      assert.equal(await main.getByRole("button", {name: /copy as text|download/i}).count(), 0);
+      await check("briefs");
+
+      // A page from an older kit can hold a finished sheet. This one doesn’t show it.
+      const old = await (await browser.newContext({viewport: {width, height: 860}, offline: true})).newPage(), path = join(home, `old-${width}.html`);
+      const html = await readFile(new URL(page.url().split("#")[0]), "utf8");
+      await writeFile(path, html.replace(/(<script type="application\/json" id="data">)(.*?)(<\/script>)/s, (all, open, json, close) => {
+        const shown = JSON.parse(json);
+        for (const brief of shown.briefs) brief.sheet = {name: "old.html", text: "An old sheet", html: "<h1>An old sheet</h1>"};
+        return open + JSON.stringify(shown).replaceAll("<", "\\u003c") + close;
+      }));
+      await old.goto(pathToFileURL(path).href + "#briefs");
+      await old.locator(".give").waitFor();
+      assert.doesNotMatch(await old.locator("body").innerText(), /An old sheet/);
+      assert.equal(await old.locator(".give").getByRole("button").count(), 0);
+      await old.context().close();
 
       // A link to a page that isn’t there, then the board and the way back.
       await page.evaluate(() => { location.hash = "#g/nothing"; });
@@ -623,10 +673,17 @@ change("results.csv", results)
       const cells = line.split(",");
       return [...cells.slice(0, 5), priced[n - 2], ...cells.slice(6)].join(",");
     });
-    await writeFile(sheet, heads.join("\n"));
+    // Two towns: Door ran in one, and Apron with nearly its picture in the other. Mug has a card of First hour.
+    const placed = heads.map((line, n) => line.trim() && line.trimEnd().replace(",mug.png,", ",mug.png|hour-2.png,") + "," + (n === 0 ? "Market" : n < 3 ? "hillside" : "harbour"));
+    await writeFile(sheet, placed.join("\n"));
     execFileSync(python, [join(root, "kit.py"), "onboard", offers, "--answers", example("studio.json")], {cwd: root});
+    const place = join(offers, "brand.json"), studio = JSON.parse(await readFile(place, "utf8"));
+    studio.locations.hillside = studio.locations.harbour;
+    await writeFile(place, JSON.stringify(studio));
     const load = (...words) => kit("--workspace", offers, "add-ads", three, ...words);
     load("--confirm", load().confirmation);
+    const tested = kit("--workspace", offers, "check-ad", join(three, "media/vase.png"), "--headline", "A short vase wants none.", "--text", "Grog is ground, fired clay. It helps a tall wall stand up.", "--permission", "yes", "--market", "harbour", "--button", "See the studio", "--testing", "headline");
+    assert.match(tested.answer, /^A test of the headline, next to “Vase”/);
     for (const width of [1366, 390]) {
       const page = await browser.newPage({viewport: {width, height: 860}, offline: true});
       page.setDefaultTimeout(5000);
@@ -638,6 +695,22 @@ change("results.csv", results)
       for (const amount of ["$20", "20%", "$200"]) assert.ok(said.includes(`“${amount}”`) || said.startsWith(`Save ${amount} on`), amount);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `offers-${width}.png`)});
+      const open = async to => {
+        await page.goto(pathToFileURL(join(offers, "ads/index.html")).href + "#" + to);
+        await page.locator("h1").waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), to);
+        if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `places-${to}-${width}.png`)});
+        return (await page.locator("main").innerText()).replace(/\s+/g, " ");
+      };
+      const variety = await open("variety");
+      assert.match(variety, /Different first pictures 11 in 12 ads 2 ads share nearly the same first picture [^.]*of spend They ran in Harbour and Hillside\. The same ad in two places is no repeat, unless the same people see both\./);
+      assert.match(variety, /2 ads share a picture in their cards They start with different pictures/);
+      await open("new");
+      for (const detail of await page.locator("main article details.reason").all()) {
+        if (!(await detail.evaluate(el => el.open))) await detail.locator("summary").click();
+      }
+      const fresh = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+      assert.match(fresh, /A test of the headline, next to “Vase”[^]*Picture The same file\. Same Words The headline differs\.[^]*Proof Nobody checked it on both ads\.[^]*As a test You test the headline, and only that differs\.[^]*Next: [^]*next to your 11 uploaded ads in Harbour, and 1 elsewhere/);
       await page.close();
     }
     const html = await readFile(join(brand, "ads/index.html"), "utf8");

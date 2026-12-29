@@ -6,6 +6,7 @@ import json
 from itertools import combinations
 from pathlib import Path
 
+from . import opening as exposure
 from .board import _attach_advice, _covers
 from .design import editor_config, editor_template, shown_labels
 from .diversity import signature
@@ -27,7 +28,7 @@ def _rank(pair):
     )
 
 
-def _nearest(units, batch, brand, ready, signals):
+def _nearest(units, batch, brand, ready, signals, tracked=None):
     # Keep only a handful of comparisons in the portable HTML. No raw vectors.
     nearest = {u["revision_id"]: [] for u in units}
     counts = dict.fromkeys(nearest, 0)
@@ -45,12 +46,94 @@ def _nearest(units, batch, brand, ready, signals):
             key = left["revision_id"]
             counts[key] += 1
             record = dict(pair, revision_id=right["revision_id"], reverse=left is b)
+            peer = right["revision_id"]
+            if tracked is not None and frozenset((key, peer)) in tracked["eligible"]:
+                for view in ("visual", "message"):
+                    score = pair["scores"].get(view)
+                    old = tracked["nearest"][key].get(view)
+                    if score is not None and (
+                        old is None or (-score, peer) < (-old["value"], old["peer"])
+                    ):
+                        tracked["nearest"][key][view] = dict(peer=peer, value=score)
             nearest[key] = sorted([*nearest[key], record], key=_rank)[:4]
     return nearest, counts
 
 
-def portfolio(brand, tax, batch):
+def _first_views(units, batch, brand, tax, ready):
+    """Recompute eligibility at this snapshot. Bind durable creative facts only."""
+
+    policy = exposure.binding(
+        [batch["workspace_id"], brand["version"], brand["policy"], tax["version"]]
+    )
+
+    def materials(u):
+        row = u["copy"]
+        return dict(
+            id=u["revision_id"],
+            format=u["format"],
+            headline=row["headline"],
+            text=row["primary"],
+            button=row["cta"],
+            cards=row.get("cards", []),
+            parts=[
+                {k: p.get(k) for k in ("media", "sha256", "duration_ms")}
+                for p in u["parts"]
+            ],
+            placement=u["placement"],
+            market=u["location_id"],
+            permission=u["checks"]["rights"],
+            source=exposure.binding(
+                [u["copy"], u["checks"], brand["locations"][u["location_id"]]]
+            ),
+        )
+
+    jobs = {}
+    safe = [
+        u
+        for u in units
+        if u["checks"]["rights"] == "documented"
+        and u["completeness"] == "full"
+        and u["parts"]
+        and all(p.get("sha256") for p in u["parts"])
+    ]
+    for a, b in combinations(safe, 2):
+        if candidate(a, b, batch, brand, ready) and candidate(
+            b, a, batch, brand, ready
+        ):
+            key = a["revision_id"], b["revision_id"]
+            jobs[key] = dict(
+                left=materials(a),
+                right=materials(b),
+                code=exposure.binding([policy, key]),
+            )
+    return jobs
+
+
+def _project_openings(rows, jobs, openings, *, sound):
+    cov = exposure.resolve_set(
+        jobs, openings, keys=rows, sound=sound, allow_partial=True
+    )
+    pairs = {frozenset((x["left"], x["right"])): x for x in cov["pairs"]}
+    for key, row in rows.items():
+        for match in row["comparisons"]:
+            k = match["revision_id"]
+            if edge := pairs.get(frozenset((key, k))):
+                # Keep the actual evidence side labels. A reversed detail panel cannot
+                # re-assign them to different files or mutate the recorded observation.
+                match["diversity"] = edge["diversity"]
+                match["opening_sides"] = [edge["left"], edge["right"]]
+    return cov
+
+
+def portfolio(brand, tax, batch, *, opening_only=False, openings=None, sound="muted"):
+
     _, units, ready = validate_inventory(brand, tax, batch)
+    if opening_only and openings is not None:
+        raise ValueError("Read the openings first, without previous readings.")
+    if opening_only or openings is not None:
+        jobs = _first_views(units, batch, brand, tax, ready)
+        if opening_only:
+            return exposure.plan_set(jobs, sound=sound)
     policy = brand["policy"]
     floor = policy["minimum_confidence"]
     rows = {}
@@ -109,11 +192,22 @@ def portfolio(brand, tax, batch):
             "observation": vision,
             "vectors_available": [v for v, vec in unit["vectors"].items() if vec],
         }
-    nearest, counts = _nearest(units, batch, brand, ready, signals)
+    tracked = None
+    if openings is not None:
+        tracked = dict(
+            eligible={frozenset(ids) for ids in jobs}, nearest={k: {} for k in rows}
+        )
+    nearest, counts = _nearest(units, batch, brand, ready, signals, tracked)
     for key, row in rows.items():
         row["comparisons"] = nearest[key]
         row["eligible_peers"] = counts[key]
+    additional = {}
+    if openings is not None:
+        cov = _project_openings(rows, jobs, openings, sound=sound)
+        cov["nearest_by_view"] = tracked["nearest"]
+        additional["opening_coverage"] = cov
     return dict(
+        **additional,
         schema="creative-signal/portfolio-v1",
         as_of=batch["as_of"],
         workspace=batch["workspace_id"],

@@ -61,7 +61,11 @@ class Journey(TestCase):
         job = case.run_kit("save-labels", "--with", "assistant")
         self.assertEqual(len(job["to_label"]), 11)
         done = case.label(job)
-        self.assertEqual((done["labelled"], done["ads"]), (11, 11))
+        self.assertEqual((done["versions_labelled"], done["versions_ready"]), (11, 11))
+        # One ad has two versions, and two ads miss something. My ads counts ads.
+        counts = done["counts"]
+        self.assertEqual((counts["labelled"], counts["ads"]), (10, 12))
+        self.assertIn("10 of 12 ads have labels.", done["say"])
         self.assertTrue((case.workspace / "ads/board.html").is_file())
         board = (case.workspace / "ads/board.html").read_text(encoding="utf8")
         self.assertIn("Labelled by AI", board)

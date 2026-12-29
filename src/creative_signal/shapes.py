@@ -101,10 +101,34 @@ COPY = 0.8  # A small change leaves at least this many tiles as they were.
 SIZES = dict(colors=0.75, pattern=0.75, perhaps=0.6)
 SHAPE = 0.1  # Two shapes this close count as one.
 TILES, CLOSE = 24, 24
+# Measured on drawings and photos. A picture that was only saved again, or made smaller,
+# differs by 18 at most in any small square. A changed word of readable size, about 40
+# pixels high on a picture of 1080, differs by 24 or more. Smaller print can slip through.
+SQUARE, STEADY = 8, 20
 
 
 def one_shape(a, b):
     return abs(a / b - 1) <= SHAPE
+
+
+def unchanged(a, b):
+    """If two files show one picture that was only saved again or made smaller."""
+    found = []
+    for path in (a, b):
+        with Image.open(path) as image:
+            found.append(ImageOps.exif_transpose(image).convert("RGB"))
+    wide = min(1080, *(image.width for image in found))
+    high = [round(wide * image.height / image.width) for image in found]
+    if abs(high[0] - high[1]) > max(2, high[0] // 100):
+        return False
+    squares = max(1, wide // SQUARE), max(1, high[0] // SQUARE)
+    one, two = (
+        image.resize((wide, high[0]), Image.Resampling.BOX)
+        .resize(squares, Image.Resampling.BOX)
+        .tobytes()
+        for image in found
+    )
+    return max(abs(x - y) for x, y in zip(one, two)) <= STEADY
 
 
 def same_design(one, two, near=False):

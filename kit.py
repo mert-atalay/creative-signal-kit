@@ -68,6 +68,9 @@ def group_options(a):
 
 
 def memory_options(a):
+    a.add_argument(
+        "--assignment-id", help="Use one explicitly linked result assignment"
+    )
     group_options(a)
     a.add_argument("--context-db", type=Path)
     a.add_argument("--as-of")
@@ -224,6 +227,22 @@ def parser():
         action="store_true",
         help="Write a structured portfolio without images instead of the HTML view",
     )
+    a.add_argument(
+        "--opening-only",
+        action="store_true",
+        help="Prepare a blind form for the first visible part",
+    )
+    a.add_argument(
+        "--openings",
+        type=Path,
+        help="Completed opening form or list for this selection",
+    )
+    a.add_argument(
+        "--sound",
+        choices=("muted", "on"),
+        default="muted",
+        help="Bind the opening form to the viewing conditions",
+    )
     editor_cmd(a)
     output_cmd(a)
     a = actions.add_parser(
@@ -258,6 +277,11 @@ def parser():
     )
     a.add_argument("--confirm", help="Code from the reviewed dry run")
     a.add_argument("--output", type=Path, help="A new folder for a batch")
+    a.add_argument(
+        "--review-fields",
+        action="store_true",
+        help="On a rejected reply, check independent tags locally without another upload.",
+    )
     a = actions.add_parser(
         "add-ads", description="Bring many ads and their results in from one folder"
     )
@@ -316,6 +340,11 @@ def parser():
         action="store_true",
         help="Go on with the files in the ads folder, without asking for new ones",
     )
+    a.add_argument(
+        "--read-on",
+        metavar="DATE",
+        help="With your own files: the day you exported them, if it wasn’t today",
+    )
     a.add_argument("--timezone", metavar="ZONE", help="Such as America/Vancouver")
     a.add_argument("--currency", metavar="CODE", help="Such as USD")
     a.add_argument(
@@ -348,6 +377,19 @@ def parser():
         "--running", choices=RUNNING, help="yes for the ads that run now, no for others"
     )
     a.add_argument("--ad", metavar="NAME", help="For the question ad, such as ad-001")
+    from src.creative_signal import message_review
+
+    message_review.arguments(
+        actions.add_parser(
+            "review-messages",
+            description="Compare audience, topic, incentive and timing in My ads",
+        )
+    )
+    a = actions.add_parser(
+        "delivery-calendar",
+        description="Show reported delivery months by ad or revision",
+    )
+    a.add_argument("--ad", help="Optional imported ad or revision alias")
     a = actions.add_parser(
         "save-topics",
         description="Add customer questions, audiences and themes to a workspace",
@@ -400,12 +442,57 @@ def parser():
         help="An unsure label that the person looked at and said is right",
     )
     a.add_argument(
+        "--correct",
+        metavar="REVISION:FIELD=VALUE",
+        help="Change one supported tag on a loaded revision. Use original to undo.",
+    )
+    a.add_argument(
         "--same",
         nargs="+",
         metavar="AD:LABEL=VALUE",
         help="The label that look-alike ads should share, or keep if they differ",
     )
     a.add_argument("--output", type=Path, metavar="FILE", help="A new batch file")
+    a = actions.add_parser(
+        "compare-ads",
+        description="Compare two saved creatives, or 3 to 5 pictures in a folder",
+        epilog="A folder needs a copy.csv with file, headline, primary and button. It needs"
+        " no workspace, and nothing is saved.",
+    )
+    a.add_argument("left", help="Saved version or draft, such as ad-001, or the folder")
+    a.add_argument(
+        "right", nargs="?", help="Second saved version or draft, such as new-001"
+    )
+    a.add_argument(
+        "--opening-only",
+        action="store_true",
+        help="Prepare a blind form for the first visible part",
+    )
+    a.add_argument(
+        "--openings",
+        type=Path,
+        help="Completed opening form or list for this selection",
+    )
+    a.add_argument(
+        "--sound",
+        choices=("muted", "on"),
+        default="muted",
+        help="Bind the opening form to the viewing conditions",
+    )
+    a.add_argument(
+        "--remember-opening",
+        action="store_true",
+        help="Save a checked comparison of two workspace revisions",
+    )
+    a.add_argument("--review", type=Path, help="Check a local assistant reply")
+    a.add_argument(
+        "--permission",
+        choices=["yes"],
+        help="For a folder: you may use every picture in it",
+    )
+    a.add_argument(
+        "--output", type=Path, help="For a folder: save the answer as a new file"
+    )
     a = actions.add_parser(
         "check-ad",
         description="Check a new ad against your ads before you publish it",
@@ -432,11 +519,25 @@ def parser():
         help="What the assistant wrote",
     )
     a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
+    a.add_argument(
+        "--to-label",
+        action="store_true",
+        help="List what to label in a new ad you checked, such as new-001",
+    )
+    a.add_argument("--market", metavar="PLACE", help="Where it runs, such as harbour")
+    a.add_argument(
+        "--testing",
+        choices=("picture", "headline", "text", "button", "none"),
+        help="The one thing you change on purpose, next to an ad you have",
+    )
     a.add_argument("--agree", nargs="+", default=[], metavar="LABEL=VALUE")
     a.add_argument("--remove", nargs="+", default=[], metavar="ID")
     a = actions.add_parser(
         "next-briefs",
         description="Suggest briefs for new ads, and save the chosen ones",
+    )
+    a.add_argument(
+        "--assignment-id", help="Use a verified assignment when listing briefs"
     )
     a.add_argument(
         "--briefs",
@@ -448,6 +549,24 @@ def parser():
     a.add_argument("--assistant", metavar="NAME", help="Who made them, such as claude")
     a.add_argument("--choose", nargs="+", default=[], metavar="ID", help="Wanted ones")
     a.add_argument("--drop", nargs="+", default=[], metavar="ID", help="Unwanted ones")
+    a.add_argument(
+        "--approve",
+        type=Path,
+        metavar="FILE",
+        help="Words, an offer, a proof or pictures that the person approved for a"
+        " chosen brief",
+    )
+    a.add_argument(
+        "--sheet",
+        metavar="ID",
+        help="On hold: saving a brief for a designer. It saves nothing",
+    )
+    a.add_argument("--output", type=Path, metavar="FILE", help="On hold, with --sheet")
+    a.add_argument(
+        "--renew",
+        metavar="ID",
+        help="Take today’s numbers for the finish line. The first line stays on record",
+    )
     a = actions.add_parser(
         "create-ad",
         description="Draft a static ad from a still, optionally with AI",
@@ -619,6 +738,12 @@ def parser():
             help="Authorize the selected content to be sent to Google. Provider charges may apply.",
         )
         output_cmd(a)
+    from src.creative_signal import harness
+
+    harness.register(actions)
+    from src.creative_signal import evidence_context
+
+    evidence_context.register(actions)
     p.description = command_guide(actions.choices)
     return p
 
@@ -642,6 +767,24 @@ def _find_pictures(args):
             not picture.is_dir(),
             f"Picture {place} is a folder. Give the picture itself.",
         )
+
+
+def _workspace_is_there(folder, cmd):
+    """A new brand starts with load-ads or onboard. Say so instead of naming a file."""
+    from src.creative_signal.workspace import own_name
+
+    if (folder / "workspace.json").exists():
+        return
+    own_name(folder)  # The folder with their files has a better answer.
+    from src.creative_signal.load_ads import _kit
+
+    check(
+        False,
+        f"There is no workspace in {folder} yet, so {cmd} can’t start. To load the ads"
+        f" of a new brand from files, run {_kit(folder, 'load-ads --route files')}. It"
+        " makes the workspace. To write your own customer questions first, use onboard."
+        " docs/many-ads.md says which one fits.",
+    )
 
 
 def _load_ads(args):
@@ -672,12 +815,24 @@ def _load_ads(args):
         open_token=args.open_token_file,
         as_is=args.use_folder,
         result=args.result,
+        read_on=args.read_on,
         advice=advice,
     )
 
 
 def execute(args):
     cmd = args.action
+    from src.creative_signal import harness
+    from src.creative_signal import evidence_context
+
+    if cmd in evidence_context.COMMANDS:
+        return evidence_context.run(args)
+    if cmd == "harness":
+        check(
+            args.workspace and not (args.brand or args.taxonomy),
+            "Choose one local workspace.",
+        )
+        return harness.run(args)
     _find_pictures(args)
     if any(
         getattr(args, k, None) is not None
@@ -714,6 +869,7 @@ def execute(args):
             cmd not in {"onboard", "init", "inspect", "demo"},
             "Use this standalone command without --workspace",
         )
+        _workspace_is_there(args.workspace, cmd)
         brand, tax, cfg, brief, criteria = ws.load_workspace(args.workspace)
     if cmd == "learn":
         from src.creative_signal.contracts import NOT_SORTED
@@ -741,6 +897,15 @@ def execute(args):
         page = ROOT / "examples/index.html"
         check(page.is_file(), "Open a full checkout with the examples folder.")
         return {"opened": webbrowser.open(page.as_uri()), "file": "examples/index.html"}
+    if cmd == "review-messages":
+        from src.creative_signal import message_review
+
+        return message_review.execute(args)
+    if cmd == "delivery-calendar":
+        from src.creative_signal import run_calendar
+
+        check(cfg, "Choose the workspace with imported ads.")
+        return run_calendar.read(args.workspace, ad=args.ad)
     if cmd == "status":
         check(cfg, "Use --workspace FOLDER before status")
         if args.html:
@@ -792,6 +957,10 @@ def execute(args):
         return scores
     if cmd == "inspect":
         return fingerprint(args.image)
+    if cmd == "next-briefs" and (args.sheet or args.output):
+        from src.creative_signal import ad_briefs
+
+        return ad_briefs.save_sheet(args.workspace, args.sheet, args.output)
     if getattr(args, "output", None):
         check(
             not args.output.exists() and not args.output.is_symlink(),
@@ -893,7 +1062,30 @@ def execute(args):
         if not args.batch:
             tax = read(ROOT / "config/strategy.json")
         batch = read(args.batch or ROOT / "examples/watch/portfolio.json")
-        snap = portfolio(brand, tax, batch)
+        check(
+            args.sound == "muted" or args.opening_only or args.openings,
+            "Sound applies to an opening comparison.",
+        )
+        if args.opening_only:
+            check(
+                not args.previews and not args.with_editor,
+                "The blind form does not take previews or an editor.",
+            )
+        snap = portfolio(
+            brand,
+            tax,
+            batch,
+            opening_only=args.opening_only,
+            openings=args.openings,
+            sound=args.sound,
+        )
+        if args.opening_only:
+            save(args.output, encoded(snap))
+            return {
+                "saved": "private opening form",
+                "pairs": len(snap["pairs"]),
+                "network": False,
+            }
         previews = args.previews or (
             [] if args.batch else sorted((base / "art").glob("*.webp"))
         )
@@ -942,6 +1134,7 @@ def execute(args):
             allow_upload=args.allow_upload,
             share_labels=args.share_labels,
             share_glossary=args.share_glossary,
+            review_fields=args.review_fields,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
     if cmd == "tag-batch":
@@ -962,6 +1155,7 @@ def execute(args):
             allow_upload=args.allow_upload,
             share_labels=args.share_labels,
             share_glossary=args.share_glossary,
+            review_fields=args.review_fields,
             confirm=args.confirm,
         )
     if cmd == "save-topics":
@@ -996,6 +1190,40 @@ def execute(args):
             args.amount,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
+    if cmd == "compare-ads":
+        from src.creative_signal.pair_review import compare_ads
+
+        if args.right is None:
+            from src.creative_signal.folder_compare import compare_folder
+
+            check(
+                not args.remember_opening,
+                "Only a workspace can remember two saved revisions.",
+            )
+            return compare_folder(
+                args.left,
+                args.permission,
+                args.review,
+                args.output,
+                opening_only=args.opening_only,
+                openings=args.openings,
+                sound=args.sound,
+            )
+        check(
+            not args.permission and not args.output,
+            "--permission and --output are for a folder. Leave them out for two ads.",
+        )
+        check(cfg, "Use --workspace FOLDER before compare-ads.")
+        return compare_ads(
+            args.workspace,
+            args.left,
+            args.right,
+            args.review,
+            opening_only=args.opening_only,
+            openings=args.openings,
+            sound=args.sound,
+            remember=args.remember_opening,
+        )
     if cmd == "check-ad":
         from src.creative_signal.new_ads import check_ad
 
@@ -1012,6 +1240,9 @@ def execute(args):
             assistant=args.assistant,
             agree=args.agree,
             remove=args.remove,
+            label=args.to_label,
+            market=args.market,
+            testing=args.testing,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
     if cmd == "ask-ads":
@@ -1026,20 +1257,54 @@ def execute(args):
 
         check(cfg, "Use --workspace FOLDER before next-briefs.")
         marks = args.choose or args.drop
+        alone = [marks, args.briefs or args.assistant, args.approve]
         check(
-            not marks or not (args.briefs or args.assistant),
-            "Save the briefs first. Then choose, in a command of its own.",
+            sum(map(bool, [*alone, args.renew])) < 2,
+            "Do one thing at a time: save briefs, choose, approve or renew.",
         )
+        if args.approve:
+            return ad_briefs.approve(args.workspace, read(args.approve))
+        if args.renew:
+            return ad_briefs.renew(args.workspace, args.renew)
         if marks:
             return ad_briefs.mark(args.workspace, args.choose, args.drop)
         if not args.briefs and not args.assistant:
-            return ad_briefs.listed(args.workspace)
+            return (
+                ad_briefs.listed(args.workspace, assignment=args.assignment_id)
+                if args.assignment_id
+                else ad_briefs.listed(args.workspace)
+            )
         check(
             args.briefs and args.assistant,
             "To save briefs, give --briefs and --assistant together.",
         )
         files = [read(path) for path in args.briefs]
         return ad_briefs.save_briefs(args.workspace, files, args.assistant)
+    if cmd == "save-labels" and args.correct:
+        from src.creative_signal.ad_import import correct
+
+        check(
+            cfg
+            and not any(
+                (
+                    args.batch,
+                    args.media,
+                    args.output,
+                    args.labels,
+                    args.agree,
+                    args.same,
+                    args.assistant,
+                    args.replace,
+                    args.labeller,
+                )
+            ),
+            "Give --correct on its own with the loaded workspace.",
+        )
+        return correct(
+            args.workspace,
+            args.correct,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
     if cmd == "save-labels" and not args.batch:
         from src.creative_signal.ad_import import agree, label_ads, settle
 
@@ -1134,6 +1399,8 @@ def execute(args):
         )
         if not result["saved"]:
             result["memory"] = session.summary()
+            if choice.get("evidence_context"):
+                result["evidence_context"] = choice["evidence_context"]
             return result
         shared = bool(
             (args.copy_model and choice["guidance"]["copy"])

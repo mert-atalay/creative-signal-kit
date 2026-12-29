@@ -14,12 +14,20 @@ from pathlib import Path
 from .chat_labels import unclear
 from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
 from .intake import now
-from .provider import field_guide
+from .offers import offer
+from .provider import INSPECTED, OFFER_GUIDE, field_guide, guidance
 from .review import check, faults, ts, validate_inventory, verify_unit
-from .vision_audit import ABSTENTIONS, WRITTEN, audit_unit, unquoted, written
+from .vision_audit import (
+    ABSTENTIONS,
+    WRITTEN,
+    audit_unit,
+    not_checked,
+    unquoted,
+    written,
+)
 
-PROMPT_VERSION = "assistant-v2"
-PARTS = ("evidence", "axes", "segments")
+PROMPT_VERSION = "assistant-v8"
+PARTS = ("evidence", "axes", "segments", "inspection")
 # Enough to fix a repeated mistake everywhere, without pages of the same line.
 SHOWN = 5
 SHAPE = {
@@ -29,7 +37,8 @@ SHAPE = {
             {
                 "id": "words",
                 "source": "headline",
-                "note": "“The exact words you go by”, and what they tell you",
+                "note": "“The exact words you go by”, and what they tell you. An ocr or"
+                " speech note holds only the ad’s words. Up to 220 characters",
             },
             {
                 "id": "look",
@@ -62,6 +71,26 @@ SHAPE = {
 }
 
 
+OFFERED = {
+    "value": "one of the choices",
+    "confidence": 0.9,
+    "evidence_ids": ["words"],
+    "offers_now": "yes",
+    "condition": "the exact words that limit it, or null",
+    "full_sentence": "the whole sentence with the offer, copied from the ad",
+    "source_kind": "text",
+    "ending": "complete",
+    "not_terms": [
+        "each other line of the ad that doesn’t limit this offer, including the button"
+    ],
+    "amounts": [
+        {
+            "role": "minimum",
+            "evidence_id": "words",
+            "quote": "exact amount including the unit, or null if missing",
+        }
+    ],
+}
 # What an entry in evidence can point to. The kit doesn't show the assistant where an ad
 # leads, so "destination" isn't here.
 SOURCES = {
@@ -88,6 +117,7 @@ PROOF = {
         "need",
         "intended_audience",
         "angle",
+        "benefit",
         "offer_type",
         "proof_type",
         "seasonality",
@@ -117,10 +147,18 @@ def code_of(unit):
     return sha256(json.dumps(said).encode()).hexdigest()[:8]
 
 
+def reread_code(unit):
+    """A replacement draft inherits other fields from this exact prior reading."""
+    basis = [unit["revision_id"], unit["copy"], unit["parts"], unit.get("vision")]
+    return "reread-" + sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
+
+
 def _by_content(media):
     """A batch knows its files by digest, never by name."""
     found = {}
     for path in map(Path, media):
+        if not path.is_file():
+            continue  # Then the ad says which file is missing.
         with path.open("rb") as file:
             found[file_digest(file, "sha256").hexdigest()] = path
     return found
@@ -163,8 +201,8 @@ def how_sure(brand):
     level = f"{brand['policy']['minimum_confidence']:.0%}"
     return (
         "If something in the ad points to a choice but you aren't sure, give your best"
-        f" answer with an honest confidence. Under {level} it waits for a person, who can"
-        " say yes. That also goes for a doubt that a rule under guide calls unclear. Judge"
+        f" answer with an honest confidence. Under {level} it stays out of that group."
+        " Leave unresolved ties unclear. Keep using other supported tags. Judge"
         " who the ad speaks to by its words and by what people do in it, never by how"
         " someone looks. Leave out what nothing in the ad points to, and what doesn't"
         " apply. It is saved as unclear."
@@ -178,10 +216,47 @@ EXACT = (
 )
 
 
+OFFER = (
+    " For offer_type other than none, add the details next to its value." + OFFER_GUIDE
+) + (
+    " A sentence can be complete without a full stop. It is cut_off if, for example, the"
+    " amount of a minimum is missing."
+    " Use none for offer_type only after you looked for an offer everywhere. Its"
+    " evidence_ids then name the headline, the text and the button, each quoted in full,"
+    " in several notes if one is too short, and each whole picture as"
+    " pixels or ocr with the box [0, 0, 1, 1]. Words that you skip with … don’t count as"
+    " read. In a video, also name the whole picture"
+    " and sound over its whole time. Otherwise use unclear." + INSPECTED
+)
+
+
+def instructions_for(fields, brand):
+    """Keep the loaded-ad and check-ad instructions tied to the same choices."""
+    offer = OFFER if fields is None or "offer_type" in fields else ""
+    # check-ad passes the available choices. Smaller profiles have no access
+    # or knowledge label, so never suggest the full strategy vocabulary there.
+    if isinstance(fields, dict) and "benefit" in fields:
+        if not {"access", "knowledge", "continuity"}.issubset(fields["benefit"]):
+            fields = fields.keys() - {"benefit"}
+    timing = (
+        (
+            " For evergreen, cite each complete copy field and the whole artwork of every part. "
+            "Include the button, full clip intervals and sound. Record inspection for every surface, "
+            "including silent clips. If any part is unverified use unclear."
+        )
+        if fields is None or "seasonality" in fields
+        else ""
+    )
+    return f"{EXACT} {how_sure(brand)}{offer}{timing} {guidance(fields or ())}"
+
+
 def _shape(lists):
     """The example answer, with labels that are on this list."""
     shape = deepcopy(SHAPE)
     (answer,) = shape.values()
+    if "offer_type" in lists["axes"]:
+        answer["axes"]["offer_type"] = deepcopy(OFFERED)
+        answer["inspection"] = [{"surface": "picture", "part": 1, "state": "inspected"}]
     if not lists["frames"]:
         del answer["segments"]  # Nothing to say about a single part.
     elif "subject" not in lists["frames"]:
@@ -239,10 +314,17 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
             )
             + " No page shows its picture without that."
         )
+    lists, proof, guide = vocab(brand, tax), PROOF, field_guide(tax)
+    if fields:
+        lists, proof, guide = _only(fields, lists, proof, guide)
+    requested = lists["axes"]
+    if not guide:  # No built-in benefit definitions for a custom vocabulary.
+        requested = requested.keys() - {"benefit"}
     steps.append(
         "Look at each ad's files and words. Write its labels to a JSON file in the shape"
         " under write. Give every label a confidence and the evidence that proof asks"
-        f" for. {EXACT} {how_sure(brand)} The customer question matters most, because the groups"
+        " for. A note has up to 220 characters."
+        f" {instructions_for(requested, brand)} The customer question matters most, because the groups"
         " and the checks compare ads by it."
         + (
             " In a video, each entry in segments needs start_ms and end_ms. One entry"
@@ -255,9 +337,6 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
         if ads
         else "There is nothing to label here. See left_out for the reasons."
     )
-    lists, proof, guide = vocab(brand, tax), PROOF, field_guide(tax)
-    if fields:
-        lists, proof, guide = _only(fields, lists, proof, guide)
     return dict(
         network=False,
         saved=False,
@@ -326,6 +405,7 @@ def _complete(reply, unit, tax):
             dict(part=only, **time) | s | dict(tags=tags(s["tags"], "frames"))
             for s in reply.get("segments") or _whole(unit)
         ],
+        **({"inspection": reply["inspection"]} if "inspection" in reply else {}),
     )
 
 
@@ -333,13 +413,19 @@ def _held_back(unit, minimum):
     """Labels that are saved, but that no page uses until a person has looked."""
     audit = audit_unit(unit, minimum)
     rows = dict(audit["axis_issues"])
+    said = {}
+    if rows.get("offer_type") == "offer_needs_check":
+        found = offer(unit)
+        said["offer_type"] = f"{found['doubt']} It is “{found['sentence']}”."
+    for name, gaps in audit["unchecked_sources"].items():
+        said[name] = not_checked(gaps)
     for part in audit["segments"]:
         rows |= {
             f"part {part['part']}, {name}": issue
             for name, issue in part["tag_issues"].items()
         }
     return {
-        name: issue.replace("_", " ")
+        name: said.get(name, issue.replace("_", " "))
         for name, issue in rows.items()
         if issue not in ABSTENTIONS
     }
@@ -347,6 +433,10 @@ def _held_back(unit, minimum):
 
 def _stale(code, unit):
     """Why these labels aren't about the ad as it is now, or None."""
+    if isinstance(code, str) and code.startswith("reread-"):
+        if code != reread_code(unit):
+            return "The source or the prior reading changed. Recheck this offer before replacing it."
+        return None
     if code and code != code_of(unit):
         return (
             "Its words or pictures changed after these labels were made. List it again,"
@@ -390,9 +480,23 @@ def _merge(files, units):
 
 
 def save_labels(
-    brand, tax, batch, media, files, assistant, *, locale="en", replace=False
+    brand,
+    tax,
+    batch,
+    media,
+    files,
+    assistant,
+    *,
+    locale="en",
+    replace=False,
+    fields=None,
 ):
-    """Check every label first. Save all of them or none."""
+    """Check every label first. Save all of them or none.
+
+    `fields` are the ones that the list asked for. An error names no others.
+    """
+    every = {*tax["axes"], *tax["frames"]}
+    unlisted = every - set(fields) if fields else ()
     who = re.sub(r"[^a-z0-9]+", "-", assistant.lower()).strip("-")[:40]
     check(who, "Give the assistant's name in plain letters, such as claude.")
     as_of, _, _ = validate_inventory(brand, tax, batch)
@@ -413,7 +517,7 @@ def save_labels(
         code = reply.pop("code", None) if isinstance(reply, dict) else None
         reason = _barrier(unit, found, replace) or _stale(code, unit)
         # Three missing fields are three faults with the same sentence.
-        said = [reason] if reason else [*dict.fromkeys(faults(reply, schema))]
+        said = [reason] if reason else [*dict.fromkeys(faults(reply, schema, unlisted))]
         if not code and not reason:
             said.append("Add the code that is listed with this ad.")
         if not said:

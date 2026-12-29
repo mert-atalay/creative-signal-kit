@@ -10,6 +10,56 @@ permissions:
   contents: read
 
 jobs:
+  # The kit reads videos with ffprobe, and some tests make one with ffmpeg. People have
+  # both, only one or neither.
+  video-tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        tools: [both, ffmpeg-only, neither]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TOOLS: ${{ matrix.tools }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install tools for the video matrix
+        run: |
+          if [ "$TOOLS" != neither ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python -m pip install --require-hashes -r requirements-design.txt
+      - name: Run tests with the selected video tools
+        run: |
+          python - <<'PYTHON'
+          import os, pathlib, shutil, subprocess, sys, tempfile
+          wanted = {"both": {"ffmpeg", "ffprobe"}, "ffmpeg-only": {"ffmpeg"}, "neither": set()}[os.environ["TOOLS"]]
+          with tempfile.TemporaryDirectory() as d:
+              # Isolate discovery for this process. Never delete system tools.
+              for folder in os.get_exec_path():
+                  root = pathlib.Path(folder)
+                  if not root.is_dir() or not root.is_absolute():
+                      continue
+                  for src in root.iterdir():
+                      if src.name in {"ffmpeg", "ffprobe"} - wanted:
+                          continue
+                      link = pathlib.Path(d, src.name)
+                      if not link.is_symlink() and src.is_file() and os.access(src, os.X_OK):
+                          link.symlink_to(src)
+              if {tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool, path=d)} != wanted:
+                  raise SystemExit("Unexpected video tool selection")
+              subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                             env={**os.environ, "PATH": d}, check=True)
+          PYTHON
   offline:
     strategy:
       fail-fast: false
@@ -83,6 +133,9 @@ jobs:
           node tests/campaign_browser.cjs
           node tests/import_browser.cjs
           node tests/ads_browser.cjs
+          node tests/message_browser.cjs
+          node tests/opening_browser.cjs
+          node tests/repair_sharing_browser.cjs
           node tests/trends_browser.cjs
           node tests/metrics_browser.cjs
           node tests/studio_browser.cjs

@@ -62,6 +62,9 @@ class Onboarding(TestCase):
 
     def test_bad_answers_leave_no_files_or_secrets(self):
         for bad in [
+            {"review_level": "always_on"},
+            {"review_level": ""},
+            {"review_level": ["easy"]},
             {"need": "other"},
             {"themes": ["unclear"]},
             {"audiences": ["x", "x"]},
@@ -91,6 +94,42 @@ class Onboarding(TestCase):
                 onboard(self.out, {**self.answers, **bad})
             self.assertNotIn("sensitive-input", str(error.exception))
             self.assertFalse(self.out.exists())
+
+    def test_review_level_sets_a_preference_only(self):
+        for level in ("easy", "advanced", "agentic", None):
+            with self.subTest(level=level):
+                target = self.out.with_name(level or "legacy")
+                answers = {**self.answers, "review_level": level}
+                result = onboard(target, answers)
+                self.assertFalse(result["network"])
+                self.assertEqual(result["review_level"], level or "easy")
+                self.assertFalse((target / ".signal").exists())
+                brand, tax, cfg, brief, criteria = load_workspace(target)
+                info = summary(brand, tax, cfg, brief, criteria)
+                self.assertEqual(info["review_level"], level or "easy")
+                self.assertFalse(info["approval"])
+                self.assertEqual(cfg["integrations"], self.answers["integrations"])
+                self.assertNotIn("review_level", drafting_context(cfg, brand, brief))
+                self.assertEqual(brief["checks"]["rights"], "unknown")
+                if level:
+                    self.assertEqual(cfg["review_level"], level)
+                    for path in ("index.html", "checklist.txt"):
+                        saved = (target / path).read_text("utf8")
+                        self.assertIn(level.title(), saved)
+                        self.assertIn("docs/levels.md", saved)
+                else:
+                    self.assertNotIn("review_level", cfg)
+
+    def test_older_answers_and_profiles_open_with_easy(self):
+        result = onboard(self.out, self.answers)
+        self.assertEqual(result["review_level"], "easy")
+        settings = load_workspace(self.out)
+        self.assertNotIn("review_level", settings[2])
+        self.assertEqual(summary(*settings)["review_level"], "easy")
+        edited = {**settings[2], "review_level": "approve"}
+        (self.out / "workspace.json").write_text(json.dumps(edited), encoding="utf8")
+        with self.assertRaises(ValueError):
+            load_workspace(self.out)
 
     def test_display_names_follow_keys_without_changing_report_ids(self):
         audiences = {"visit": "初めての方", "again": "常連のお客様"}
@@ -215,6 +254,8 @@ class Onboarding(TestCase):
             "",
             "",
             "",
+            "unknown",
+            "advanced",
         ]
         with (
             patch("builtins.input", side_effect=replies),
@@ -224,6 +265,8 @@ class Onboarding(TestCase):
         # A list with one idea is allowed, after saying what that means.
         self.assertEqual(screen.getvalue().count("Only one so far."), 2)
         self.assertIn("press Enter to keep it", screen.getvalue())
+        self.assertIn("Check review_level", screen.getvalue())
+        self.assertEqual(read(self.out / "workspace.json")["review_level"], "advanced")
         brand = read(self.out / "brand.json")
         self.assertEqual(brand["brand_name"], "Pâte")
         self.assertEqual(read(self.out / "workspace.json")["start_with"], "new_ad")
@@ -245,7 +288,7 @@ class Onboarding(TestCase):
             *("Be clear", "", "Browse", ""),
             *("one=When?", "two=Why?"),
             *("first | second", "timing | tools", "two", "awareness", "vertical"),
-            *("Viewers can recall the date.", "", "", "", ""),
+            *("Viewers can recall the date.", "", "", "", "", ""),
         ]
         with (
             patch("builtins.input", side_effect=replies),

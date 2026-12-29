@@ -29,7 +29,17 @@ Open the root of a clean clone or an extracted **source ZIP**. Start a new sessi
 
 The `csk-` entries are short links to the original skill files. An installed plugin and an open checkout can show two entries for the same skill. Use the checkout entries here or the installed plugin from another folder. Choose one per task.
 
+For a persistent task with a local board, [open the review desk](review-desk.md). Use [current observations](evidence-context.md) and [separate opening comparisons](opening.md).
+
 ## First conversation
+
+For recurring reviews, try this instead of the one-off sample.
+
+> Help me choose Easy, Advanced or Agentic for two PNG ads. Check the local setup first. If I already have a job, show its status and the next safe step. Keep uploads and background services off while we explore.
+
+[Compare the options](levels.md) · [Optional Hermes and queue setup](always-on.md)
+
+For a first look at performance, try this.
 
 > Start Creative Signal Kit with the fictional bag ads. Show me why the click rate and qualified inquiries tell different stories. Pick one change for the next test and tell me what to hold constant. Stay offline and leave my files alone.
 

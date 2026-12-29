@@ -83,7 +83,7 @@ class One(Studio):
 
     def test_the_answer_about_the_ad_names_the_version_that_runs(self):
         said = self.ask("ad", "--ad", "Door")["say"]
-        self.assertIn("Door: Works well.", said)
+        self.assertIn("Door, all versions together: Works well.", said)
         self.assertIn("The version that runs now costs more.", said)
         self.assertIn("No result came of it yet.", said)
         self.assertNotIn(
@@ -228,16 +228,16 @@ class Rules(TestCase):
         row = steps.steps([mine, *peers], "ad-001")["steps"][0]
         self.assertEqual((row["got"], row["base"]), (100, 5000))
 
-    def test_videos_of_another_length_are_no_measure(self):
-        """Half of a short clip and half of a long one can't be compared."""
+    def test_videos_of_another_length_give_no_advice(self):
+        """Half of a short clip and half of a long one are two different points."""
         clip = dict(format="video", ms=10_000)
         found = self.two(clip, {"ms": 40_000}, kind="video")
         for key in found["daily"]:
             late = key in found["versions"][1]["on"]
             seen = [100, 80, 10 if late else 90, 5, 1]
             found["daily"][key] = day("5.00", 1000, 20, video=seen)
-        row = steps.steps([found], "ad-001")["steps"][1]
-        self.assertEqual((row["key"], row["got"], row["base"]), ("watch", 50, 500))
+        keys = [row["key"] for row in steps.steps([found], "ad-001")["steps"]]
+        self.assertNotIn("watch", keys)
 
     def test_who_could_have_run(self):
         change = lambda n, **more: dict(

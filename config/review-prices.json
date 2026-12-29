@@ -1,0 +1,16 @@
+{
+  "version": "review-us-2026-12-28",
+  "review_before_utc": "2027-01-31T00:00:00+00:00",
+  "basis": "Conservative USD bounds per million tokens for standard US online calls. Local estimates only.",
+  "source": "https://cloud.google.com/model-garden/pricing",
+  "models": {
+    "gemini-3.8-flash": {"input": 1.65, "output": 8.25},
+    "gemini-decision-2": {"input": 0.11},
+    "gemini-embedding-2": {"input": 0.50}
+  },
+  "ceilings_micro_usd": {
+    "opening": 55000, "reading": 55000, "label-left": 52000, "label-right": 52000,
+    "opinion": 5000, "warehouse": 2000, "agent-request": 80000, "agent-reply": 80000,
+    "embedding": 5000
+  }
+}

@@ -1,5 +1,7 @@
 # Which vision labels can a comparison use?
 
+**Evergreen requires coverage.** Every reviewer must cite all supplied copy, each complete picture and any video and audio intervals, with the relevant surfaces inspected. An excerpt with missing words cannot establish the absence of a seasonal cue. Earlier readings without that evidence stay visible for review and out of the confirmed group.
+
 The vision agent records what an ad appears to show, say and ask of the viewer. The audit checks whether the cited evidence can support that type of label. It runs locally on existing observations. It never sends files, changes the original tags or grants approval.
 
 A useful distinction for creative teams comes from [Hussain et al. (2017)](https://arxiv.org/abs/1707.03067). They annotated both the requested action and the reason the ad gives a viewer to act. Two ads can both say “Shop now” while offering very different reasons to buy. This kit keeps the call to action separate from the need, theme and angle.

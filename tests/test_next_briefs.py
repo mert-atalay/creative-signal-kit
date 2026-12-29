@@ -26,6 +26,12 @@ BRIEF = dict(
     judge_by="click",
     if_it_fails="Keep the four cards and start with the wheel.",
 )
+OTHER = dict(
+    angle="objection",
+    title="Mess is fine",
+    message="Clay washes out of what you wear.",
+    show="An apron with clay on it.",
+)
 OLD = dict(
     need="choose_clay",
     intended_audience="first_timers",
@@ -36,8 +42,8 @@ OLD = dict(
 
 
 class Briefs(TestCase):
-    run_kit, confirm, page = (
-        getattr(many.Command, name) for name in ("run_kit", "confirm", "page")
+    run_kit, confirm, page, data = (
+        getattr(many.Command, name) for name in ("run_kit", "confirm", "page", "data")
     )
 
     def setUp(self):
@@ -88,10 +94,13 @@ class Briefs(TestCase):
         return self.run_kit("next-briefs", "--briefs", path, "--assistant", "claude")
 
     def test_an_unsure_reason_does_not_make_an_idea_new(self):
+        """It names the ads next to it, and nobody reads that it's a new reason."""
         self.tag(sure=0.3)
         look = dict(picture_type="photo", visual_format="still_scene", format="static")
-        said = self.refused(self.brief(question="choose_clay", angle="benefit", **look))
-        self.assertIn("same reason", said)
+        self.save(self.brief(question="choose_clay", angle="benefit", **look))
+        (brief,) = self.data()["briefs"]
+        self.assertEqual(brief["kind"], "variation")
+        self.assertIn("Made-up ad 1", brief["beside"])
 
     def refused(self, *briefs):
         with self.assertRaises(ValueError) as caught:
@@ -138,7 +147,7 @@ class Briefs(TestCase):
     def test_it_names_the_briefs_that_were_just_added(self):
         self.tag()
         self.save(self.brief())
-        done = self.save(self.brief(angle="objection", title="Mess is fine"))
+        done = self.save(self.brief(**OTHER))
         self.assertIn("--choose brief-002", done["then"])
 
     def test_a_name_from_ads_manager_is_no_id(self):
@@ -161,6 +170,23 @@ class Briefs(TestCase):
         (note,) = self.run_kit("next-briefs")["notes"]
         self.assertIn("ad-003", note)
         self.assertIn("ad-003", self.save(self.brief())["notes"][0])
+
+    def test_a_brief_keeps_how_many_ads_it_was_held_against(self):
+        """An ad without labels may do it already. So nobody may say that no ad does."""
+        self.tag()
+        rows = [made.ad(1), made.ad(2), made.ad(3)]
+        made.write(self.ads, rows, made.days(1) + made.days(2) + made.days(3))
+        self.confirm()
+        job = self.run_kit("next-briefs")
+        self.assertEqual(job["looked_at"], dict(ads=3, clear=2))
+        self.assertIn("Never say that no ad does something", " ".join(job["rules"]))
+        self.save(self.brief())
+        (brief,) = self.data()["briefs"]
+        self.assertEqual(brief["looked_at"], dict(ads=3, clear=2))
+        self.assertEqual(brief["names"]["evidence"], "Not seen in your ads yet")
+        self.tag()  # Later labels don't change what was known then.
+        (brief,) = self.data()["briefs"]
+        self.assertEqual(brief["looked_at"], dict(ads=3, clear=2))
 
     def test_a_saved_brief_waits_for_the_person(self):
         self.tag()
@@ -192,7 +218,7 @@ class Briefs(TestCase):
     def test_the_kit_checks_what_speaks_for_an_idea(self):
         self.tag()
         said = self.refused(self.brief(evidence="own_result", judge_by="watch"))
-        self.assertIn("Only a video", said)
+        self.assertIn("Choose judge_by from: stop, click, result.", said)
         self.assertIn("no ad can work well", said)
         self.assertIn("own_gap, research, competitor", said)
         self.assertIn("evidence", self.refused(self.brief(evidence="a feeling")))
@@ -246,7 +272,7 @@ class Briefs(TestCase):
             ["own_result", "own_gap", "research", "competitor"],
         )
         self.assertEqual(
-            job["choices"]["judge_by"], ["stop", "watch", "click", "result"]
+            job["choices"]["judge_by"], ["stop", "click", "result"]
         )
         self.assertEqual(job["ideas"], [])
         self.assertEqual(job["weak_steps"], [])
@@ -254,7 +280,7 @@ class Briefs(TestCase):
 
     def test_the_person_chooses_and_drops(self):
         self.tag()
-        self.save(self.brief(), self.brief(angle="objection", title="Mess is fine"))
+        self.save(self.brief(), self.brief(**OTHER))
         done = self.run_kit("next-briefs", "--choose", "brief-002")
         self.assertEqual(done["chosen"], ["brief-002"])
         self.assertIn("in development", done["then"])
@@ -265,7 +291,8 @@ class Briefs(TestCase):
         with self.assertRaisesRegex(ValueError, "brief-009"):
             self.run_kit("next-briefs", "--choose", "brief-009")
 
-    def test_the_same_reason_in_the_same_look_is_no_new_idea(self):
+    def test_the_same_labels_are_named_and_block_nothing(self):
+        """Two promises, or two openings to test, can have the same labels."""
         self.tag()
         same = self.brief(
             question="choose_clay",
@@ -275,10 +302,11 @@ class Briefs(TestCase):
             format="static",
             hook="number",
         )
-        said = self.refused(same)
-        self.assertIn("ad-001", said)
-        self.assertIn("same reason", said)
-        self.assertIn("picture_type, visual_format or format", said)
+        self.save(same)
+        saved = json.loads((self.workspace / "ads/briefs.json").read_text("utf8"))
+        self.assertEqual(saved["briefs"][0]["kind"], "variation")
+        self.assertIn("ad-001", saved["briefs"][0]["beside"])
+        (self.workspace / "ads/briefs.json").unlink()
         # Shown in another way it's a new look for a reason that ran before.
         self.save({**same, "picture_type": "product_demo", "format": "video"})
         saved = json.loads((self.workspace / "ads/briefs.json").read_text("utf8"))

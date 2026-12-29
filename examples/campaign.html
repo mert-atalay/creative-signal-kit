@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; base-uri 'none'; img-src blob:; style-src 'sha256-DTeWx07IIutU4EACFcuZ3BFREcj/DnmmP1jRhTsDpdw='; script-src 'sha256-Vyinf6qDb7yfQcUJS5wrs1MzGvR7q8F49GQuZOnhRTk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; base-uri 'none'; img-src blob:; style-src 'sha256-DTeWx07IIutU4EACFcuZ3BFREcj/DnmmP1jRhTsDpdw='; script-src 'sha256-lUdTaKRlakZeNlVTWBsjJsyCXSrjYbTs6y61bqXqFng='">
 <title>First campaign · Creative Signal Kit</title>
 <style>
 :root{--ink:#163a35;--dark:#0d332e;--green:#08624f;--mute:#48675f;--line:#cddbd1;--paper:#fffefa;--lime:#c0f578}
@@ -352,6 +352,9 @@ const chatLabels = (() => {
     if (!row.value) return 'unlisted';
     if (row.wrong.length) return 'misquoted';
     if (!enough(row, row.value, row.from)) return 'unsourced';
+    // The table has no place for the whole offer, its conditions or what the chat looked
+    // at. So no answer about an offer counts here, also not “none” or a person's pick.
+    if (row.field === 'offer_type') return 'offer';
     if (row.sure == null) return 'unrated';
     return row.sure / 100 >= floor ? 'ready' : 'unsure';
   }
@@ -442,7 +445,7 @@ const chatLabels = (() => {
 function chatPart(card,title){
  const part=card.querySelector('.chat'),hand=card.querySelector('.hand'),answer=field(card,'answer'),chat=field(card,'chat');
  const prompt=part.querySelector('.prompt textarea'),copied=part.querySelector('.copied'),found=part.querySelector('.found');
- const anyway=part.querySelector('.anyway'),all=cfg.questions.length;
+ const anyway=part.querySelector('.anyway'),counts=field=>field!=='offer_type',all=cfg.questions.filter(q=>counts(q.field)).length;
  const byHand=['need','hook','confidence'].map(name=>field(card,name));
  let rows=[],picks={},status='empty',twice=[],other=null,seen='';
  const list=items=>items.length>1?items.slice(0,-1).join(', ')+' and '+items.at(-1):String(items[0]);
@@ -451,6 +454,7 @@ function chatPart(card,title){
   const said='The chat said “'+row.said+'”';
   return {
    ready:row.sure+'% sure.',
+   offer:said+'. This form can’t record the whole offer and its conditions. So what you pick here is only a note, and it doesn’t count as an offer.',
    unsure:said+', but was only '+row.sure+'% sure.',
    unlisted:said+'. That isn’t on your list.',
    misquoted:said+', but quotes words that aren’t in the headline, post copy or button. Are they in the picture?',
@@ -462,7 +466,7 @@ function chatPart(card,title){
   }[row.state];
  }
  function tell(note){
-  const used=rows.filter(row=>row.field in picks?picks[row.field]:row.state==='ready').length;
+  const used=rows.filter(row=>counts(row.field)&&(row.field in picks?picks[row.field]:row.state==='ready')).length;
   const wrong=rows.filter(row=>row.wrong.length).length,left=all-used;
   const waiting=!['ready','empty'].includes(status)&&byHand.some(node=>node.value);
   found.classList.toggle('stop',!['ready','empty'].includes(status));

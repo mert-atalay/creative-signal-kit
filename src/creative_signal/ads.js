@@ -32,12 +32,12 @@ function money(n, short) {
 const usually = rule => numbers.whose(rule) + (rule.some ? ', ' : ' of ') + money(rule.average);
 // Without a share, either a day has no number for spend or nobody spent anything.
 const noShare = (gone, zero) => view.total.blank ? gone : zero;
-const share = n => n === null ? noShare('Not known', '–') : n > 0 && n < 0.01 ? 'under 1%' : Math.round(n * 100) + '%';
+const share = n => n === null ? noShare('Not known', '–') : n > 0 && n < 0.01 ? 'under 1%' : numbers.percent(n);
 // If some days have no number for spend, a share can only be one of what is known.
 const theSpend = () => view.total.blank ? 'the known spend' : 'spend';
 const ofSpend = n => n === null ? noShare('share of spend not known', 'nothing spent') : share(n) + ' of ' + theSpend();
 const start = text => text[0].toUpperCase() + text.slice(1);
-const rate = n => n === null ? '–' : (n * 100).toFixed(2) + '%';
+const rate = n => n === null ? '–' : numbers.percent(n, 2);
 // A day without its number can hide some, so the rest is the least it can be.
 const least = (n, gone, say) => !gone ? say(n) : Number(n) ? 'At least ' + say(n) : 'Not known';
 const spent = (row, short) => least(row.spend, row.blank, n => money(n, short));
@@ -139,8 +139,8 @@ function was(now, before, say, plain) {
   if (before === null) return now === null ? '' : 'No number before';
   if (now === null) return 'It was ' + say(before);
   if (say(now) === say(before)) return 'The same as before';
-  const way = now > before ? 'Up' : 'Down', by = before ? Math.round(Math.abs(now / before - 1) * 100) : 0;
-  return way + (by && !plain ? ' ' + whole(by) + '%' : '') + ' from ' + say(before);
+  const way = now > before ? 'Up' : 'Down', [to, from] = [now, before].map(n => Math.round(n * 1e6)), by = before ? numbers.percent(Math.abs(to - from) / from) : '0%';
+  return way + (by !== '0%' && !plain ? ' ' + by.replace(/\B(?=(\d{3})+%)/g, ',') : '') + ' from ' + say(before);
 }
 const amount = text => text === null ? null : Number(text);
 const unsure = (key, now, before) => (now[key] || before[key]) && 'Not compared, because some days have no number';
@@ -154,7 +154,7 @@ const CHANGE = {new: 'New', up: 'Spend up', down: 'Spend down', off: 'Not runnin
 function moves(ad) {
   const change = view.changes[ad.ad], rows = [];
   if (change && change.kind !== 'steady') {
-    const by = change.spend === undefined ? '' : ' ' + Math.abs(Math.round(change.spend * 100)) + '%';
+    const by = change.spend === undefined ? '' : ' ' + numbers.percent(Math.abs(change.spend));
     rows.push(chip(CHANGE[change.kind] + by, change.kind === 'new' ? 'good' : change.kind === 'off' ? 'off' : ''));
   } else if (ad.running === false) rows.push(chip('Not running', 'off'));
   return rows;
@@ -293,6 +293,9 @@ const askBox = () => h('section', {class: 'box asks', 'aria-label': 'Ask your ad
 const needLabels = what => h('div', {class: 'box'}, h('h2', {}, 'No labels yet'),
   h('p', {}, what), h('p', {}, 'Say “Label my ads” to your assistant. ', link('labels', 'See how it works')), h('code', {}, data.commands.labels));
 
+// A saved picture that is missing, or isn't the one that was loaded.
+const gonePictures = () => (data.media_gaps || []).length > 0 && h('div', {class: 'note'}, data.media_gaps.slice(0, 5).map(text => h('p', {}, text)),
+  data.media_gaps.length > 5 && h('p', {}, 'And ' + (data.media_gaps.length - 5) + ' more' + '.'));
 function home() {
   const all = view.total, look = view.variety, theme = pages.get('messaging_theme'), {now} = view.moved;
   const themes = view.pages.messaging_theme.filter(g => !g.value.startsWith('@')), first = sorted(inView(), 'spend', each)[0];
@@ -300,6 +303,7 @@ function home() {
   const week = pick.days === 'all' && now && numbers.look(data, {...choice(), first: now[0], last: now[1]});
   return [h('h1', {}, 'My ads'),
     data.example && h('p', {}, chip('Made-up example', 'gap')), h('p', {class: 'sub'}, (data.span ? span(...data.span) + ' · ' : '') + data.summary), bar,
+    !data.span ? h('p', {class: 'muted'}, 'No reported days. Delivery and spend are unknown.') :
     tiles([...(view.before ? versus(all, view.before.total) : [
       ['Spend', spent(all, true), view.span ? many(daysIn(view.span), 'day') : ''],
       data.counted && [data.counted, count(all), all.unknown ? many(all.unknown, 'ad day') + ' without a number' : ''],
@@ -309,7 +313,7 @@ function home() {
     view.before && h('p', {class: 'muted'}, 'Next to ' + span(view.before.first, view.before.last) + ', the ' + many(daysIn(view.span), 'day') + ' before.'),
     pick.days !== 'all' && !view.before && h('p', {class: 'muted'}, notBefore()),
     week && [h('h2', {}, 'The last 7 days'), tiles(versus(week.total, week.before.total)), h('p', {class: 'muted'}, span(...now) + ' next to ' + span(week.before.first, week.before.last) + '.')],
-    notes(), nextStep(), askBox(), charts(),
+    tagLinks(), messageGroups(inView()), gonePictures(), notes(), nextStep(), askBox(), charts(),
     view.moved.lists.length > 0 && h('p', {}, h('b', {}, 'What moved: '), view.moved.lists.map(row => row.title.toLowerCase() + ' (' + row.ads.length + ')').join(', ') + '. ', link('moved', 'See which ads →')),
     h('h2', {}, 'What you spend it on'),
     themes.length ? [h('div', {class: 'cards'}, themes.slice(0, 3).map(g => groupCard(theme, g))), h('p', {}, link('g/messaging_theme', 'See all themes →'))]
@@ -363,7 +367,7 @@ const fair = rule => rule.goal ? 'Your goal or less' : 'Average or less';
 function newAds() {
   const {weeks, ads: found, unsure} = view.started, {rule} = view;
   const top = [h('h1', {}, 'New ads'), h('p', {class: 'sub'}, 'How many ads you started, how many got a fair chance, and how many did well.'), bar];
-  const older = unsure.length > 0 && h('p', {class: 'muted'}, many(unsure.length, 'ad') + (unsure.length === 1 ? ' isn’t' : ' aren’t') + ' counted, because ' + (unsure.length === 1 ? 'it' : 'they') + ' may have run before the first day that is loaded.');
+  const older = unsure.length > 0 && h('p', {class: 'muted'}, many(unsure.length, 'ad') + (unsure.length === 1 ? ' isn’t' : ' aren’t') + ' counted, because ' + (unsure.length === 1 ? 'it' : 'they') + ' may have run before the first day that is loaded, or a missing number hides the day of the start.');
   if (!found.length) return [...top, h('p', {}, 'The kit can’t be sure that any ad started in these days.'), older];
   const judged = rule && (rule.own || !rule.quick), number = key => weeks.reduce((sum, week) => sum + week[key].length, 0);
   const enough = number('enough'), good = number('good');
@@ -397,7 +401,8 @@ function all() {
     const found = sorted(rows.filter(ad => ad.shown.includes(filter) && wanted.every(word => everything(ad).includes(word))), chosen, each);
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.show === filter));
     said.textContent = many(found.length, 'ad') + ' shown';
-    list.replaceChildren(found.length ? h('div', {class: 'cards'}, found.map(ad => adCard(ad)))
+    const messages = messageGroups(found, true);
+    list.replaceChildren(...(messages ? [messages] : []), found.length ? h('div', {class: 'cards'}, found.map(ad => adCard(ad)))
       : h('p', {}, 'No ad fits that. ', h('button', {type: 'button', on: {click: () => { filter = 'all'; words = search.value = ''; draw(); search.focus(); }}}, 'Show all ads')));
   }
   draw();
@@ -414,8 +419,51 @@ function time() {
       view.time.rows.map(row => [span(row.first, row.last) + (short(row) ? ' (' + many(row.days, 'day') + ')' : ''),
         ...(!row.there ? ['No numbers', ...(data.counted ? ['–', '–'] : []), '–', '–'] : [spent(row), ...(data.counted ? [count(row), cost(row)] : []), clicked(row), rate(row.ctr)])]))];
 }
+// Older labels describe the cue through offer_status and descriptive_value.
+function hasOfferCue(label) {
+  if (label.key !== 'offer_type') return false;
+  if (label.creative_offer !== undefined) return Boolean(label.creative_offer);
+  return ['available', 'unverified'].includes(label.offer_status) && (label.descriptive_value ?? label.value) !== 'none';
+}
+const supportedOffer = label => label.commercially_supported ?? (label.offer_status === 'available');
+
+// Ad pages describe the latest version. Keep it out of a view of earlier versions.
+function offerMentions(loose) {
+  const revisions = new Set(loose.flatMap(g => g.ads));
+  const rows = inView().filter(ad => revisions.has(ad.revision)).flatMap(ad => {
+    const tag = ad.labels.find(hasOfferCue);
+    return tag && !supportedOffer(tag) ? [h('li', {}, link('ad/' + ad.ad, ad.title), ' · ', tag.name,
+      h('p', {class: 'muted'}, tag.why))] : [];
+  });
+  if (!rows.length) return null;
+  return h('details', {class: 'box mentions', open: rows.length <= 3},
+    h('summary', {}, 'Offer mentions with unverified terms · ' + many(rows.length, 'ad')),
+    h('p', {}, 'The assistant spotted these creative cues in the latest ad versions in this view. Their results stay in overall totals. Specific offer groups exclude them.'),
+    h('ul', {}, rows));
+}
+// Independent from the season named by the artwork. Dates and filters come from this view.
+function runCalendar(ad) {
+  const rows = numbers.delivery(ad ? view.ads.filter(one => one.ad === ad) : view.ads, data.span?.[0]);
+  if (!rows.length) return h('p', {class: 'muted'}, 'No delivery dates reported for this selection.');
+  const shown = rows.some(r => r.missing_impressions);
+  const range = r => r.month + (r.partial_range ? ' · ' + (r.first === r.last ? 'day ' + r.first.slice(-2) : r.first.slice(-2) + ' to ' + r.last.slice(-2)) : '');
+  const confirmed = (n, missing) => missing ? (n ? 'At least ' + n : 'Unknown') : n;
+  return h('details', {class: 'box'},
+    h('summary', {}, ad ? 'When this ad ran' : 'When these ads ran'),
+    h('p', {}, 'Positive impressions confirm delivery. The dates cover all selected versions. A busy month can reflect the campaign schedule or budget. It does not prove seasonal demand.'),
+    table('Monthly delivery', ['Month', 'Dates reported', 'Days shown', ...(!ad ? ['Ads shown'] : []), 'Impressions', 'Spend'],
+      rows.map(r => [range(r), r.reported_days + ' / ' + r.days_in_month,
+        confirmed(r.delivery_days, r.missing_impressions),
+        ...(!ad ? [confirmed(r.delivered_ads, r.missing_impressions)] : []),
+        r.impressions !== null ? whole(r.impressions) : r.known_impressions > 0 ? 'At least ' + whole(r.known_impressions) : 'Unknown', r.spend === null ? 'Unknown' : money(r.spend)])),
+    h('p', {class: 'muted'}, data.timezone && 'Reporting timezone · ' + data.timezone + '. ',
+      'Only imported dates count. Partial months show the first and last reported day, with possible gaps. ',
+      shown && 'Some rows have no impression count. ',
+      'A number is unknown if a row is missing that value.'));
+}
 function groupPage(key) {
   const page = pages.get(key), real = view.pages[key].filter(g => !g.value.startsWith('@')), loose = view.pages[key].filter(g => g.value.startsWith('@'));
+  const mentions = key === 'offer_type' && offerMentions(loose);
   const list = h('div'), read = ['format', 'page'].includes(key);  // These need no label.
   const draw = () => {
     const rows = sorted(real, chosen);
@@ -428,7 +476,11 @@ function groupPage(key) {
   const left = inView().filter(ad => ad.state === 'Not compared').length;
   return [h('h1', {}, page.title), h('p', {class: 'sub'}, page.question), bar,
     view.open[key]?.days > 0 && h('p', {class: 'note'}, around(view.open[key]) + ', because nobody can tell which version ran then.'),
-    real.length ? [careful(), ruleBox(), sorter(draw), list] : read ? h('p', {}, 'No ad has a link yet.') : needLabels('With labels, this page puts your ads in groups.'),
+    key === 'seasonality' && runCalendar(),
+    ['intended_audience','messaging_theme','seasonality','offer_type'].includes(key) && messageGroups(inView(), true, key),
+    mentions,
+    real.length ? [careful(), ruleBox(), sorter(draw), list] : read ? h('p', {}, 'No ad has a link yet.')
+      : mentions ? h('p', {}, 'No offer group has results in this view.') : needLabels('With labels, this page puts your ads in groups.'),
     loose.length > 0 && real.length > 0 && [h('h2', {}, 'In no group yet'), h('div', {class: 'cards'}, loose.map(g => groupCard(page, g)))],
     key === 'headline_tactic' && sameWords(), untried(page),
     !read && left > 0 && h('p', {class: 'muted'}, many(left, 'ad') + (left === 1 ? ' isn’t' : ' aren’t') + ' in a group, because nobody can tell which words or pictures people saw. ', link('ads', 'See all ads'))];
@@ -480,15 +532,35 @@ function resultsOf(ad) {
 }
 // Where an ad loses people, next to the other ads with the same goal and of the same kind.
 const STEP = {weak: 'gap', strong: 'good', usual: ''};
-const bit = n => n === null ? '–' : (n * 100).toFixed(n < 0.1 ? 2 : 0) + '%';
+const bit = n => n === null ? '–' : numbers.percent(n, n < 0.1 ? 2 : 0);
 const FAR = ['3 seconds', 'A quarter', 'Half', 'Three quarters', 'To the end'];
+function playDates(dates, paired) {
+  const groups = new Map();
+  const labels = ['Shown', ...FAR, '3-second rate'];
+  [...dates, paired].forEach((days, n) => {
+    const spans = [];
+    for (const date of days) {
+      const last = spans.at(-1);
+      if (last && later(last[1], 1) === date) last[1] = date;
+      else spans.push([date, date]);
+    }
+    const when = spans.map(([a, b]) => a === b ? a : a + ' to ' + b).join(', ') || 'No covered days';
+    if (!groups.has(when)) groups.set(when, []);
+    groups.get(when).push(labels[n]);
+  });
+  return [...groups].map(([when, names]) => h('p', {class: 'muted'},
+    h('b', {}, names.length === labels.length ? 'All counts and the rate' : names.join(', ')), ' · ' + when));
+}
 function firstBox(ad) {
-  const {steps, first, page_works, watched} = view.steps(ad.ad) || {steps: []}, {said, states, change, click} = data.steps;
-  if (!steps.length) return null;
-  const {film} = view.ads.find(one => one.ad === ad.ad), compared = steps.some(row => ['weak', 'strong', 'usual'].includes(row.state));
+  const {steps, first, page_works, watched, watched_days, stop_days, version, past} = view.advice(ad.ad) || {steps: []}, {said, states, change, click} = data.steps;
+  if (!steps.length && !version && !watched) return null;
+  const sameDays = watched && watched_days.slice(1).every(days => days.join() === watched_days[1].join());
+  const here = view.ads.find(one => one.ad === ad.ad), film = version ? here.whole[version - 1].kind === 'Video' : here.film;
+  const compared = steps.some(row => ['weak', 'strong', 'usual'].includes(row.state));
   const fewer = steps.filter(row => row.state === 'few'), most = Math.max(...(watched || []).slice(1));
   const about = row => row.key === 'result' ? data.counted + ', of those who clicked' : said[row.key].about;
   return h('div', {class: 'box first'}, h('h2', {}, 'What to change first'),
+    version && h('p', {class: 'muted'}, past ? 'This is about version ' + version + '. The ad has changed since, so it says nothing about how it is now.' : 'This is about version ' + version + ', the newest one. The results above are from all versions in these days.'),
     first ? [h('p', {}, h('b', {}, 'Weakest step: ' + said[first].title + '. '), first === 'click' ? click[film ? 'video' : 'image'] : change[page_works ? 'promise' : first])]
       : h('p', {}, compared ? 'No step is clearly lower than usual for you.' : 'There isn’t enough to compare yet.',
         !compared && fewer.length > 0 && ' It takes 3 other ads of this kind with the same goal, and you have ' + (Math.max(...fewer.map(row => row.others)) || 'none') + '.'),
@@ -496,25 +568,176 @@ function firstBox(ad) {
       h('div', {}, h('b', {}, said[row.key].title), h('small', {}, about(row))),
       h('div', {class: 'n'}, h('b', {}, bit(row.rate)), h('small', {}, row.usual === null ? '' : 'usually ' + bit(row.usual))),
       h('div', {}, chip(states[row.state], STEP[row.state] ?? 'off'))))),
-    watched && h('div', {class: 'far'}, h('h3', {}, 'How far people watched'),
+    watched && h('div', {class: 'far'}, h('h3', {}, 'Plays at five points of the video'),
       h('dl', {}, FAR.map((name, n) => {
         const plays = watched[n + 1], fill = h('i');
         fill.style.width = (plays ? plays / most * 100 : 0) + '%';
-        return h('div', {}, h('dt', {}, name), h('dd', {}, h('span', {class: 'track', 'aria-hidden': 'true'}, fill), h('span', {}, plays === null ? '–' : whole(plays))));
+        return h('div', {}, h('dt', {}, name), h('dd', {}, h('span', {class: 'track', 'aria-hidden': 'true'}, sameDays && fill), h('span', {}, plays === null ? '–' : whole(plays))));
       })),
-      h('p', {class: 'muted'}, 'It was shown ' + whole(watched[0]) + ' times. The kit doesn’t guess what happens between these five points. Someone who jumps ahead counts too.')),
+      h('p', {class: 'muted'}, watched[0] === null ? 'Impressions are unknown. ' : 'It was shown ' + whole(watched[0]) + ' times. ',
+        'Meta counts the plays at each point on its own. Someone who jumps ahead counts at the later point only, so a later number can be higher. These numbers don’t say who left, so the kit gives no advice from them.'),
+      playDates(watched_days, stop_days),
+      stop_days.length < watched_days[1].length && h('p', {class: 'muted'}, 'The 3-second rate leaves out days with missing impressions or more plays than impressions.')),
     h('details', {}, h('summary', {}, 'How the kit compares'),
       h('p', {}, '“Usually” is the middle of your other ads with the same goal and of the same kind, in the days you see. It takes at least 3 of them with enough views.'),
-      film && !steps.some(row => row.key === 'watch') && h('p', {}, 'How well people keep watching isn’t compared here. That needs the video file in your ads folder, a video of 6 seconds or more, and Meta’s numbers for it.'),
       h('p', {}, 'Lower or better means at least 20% away from that, with a gap that chance rarely makes. This shows where to look first. It doesn’t say why.')));
 }
+// The eight reporting views reuse the same filtered groups as their detail pages.
+const primaryTags = ['messaging_theme', 'intended_audience', 'hook_tactic', 'headline_tactic',
+  'asset_type', 'visual_format', 'offer_type', 'seasonality'];
+function tagLinks() {
+  const keys = primaryTags.filter(key => pages.has(key));
+  if (!keys.length || !labelled()) return null;
+  return h('section', {class: 'tag-links', 'aria-label': 'Explore creative tags'},
+    keys.map(key => {
+      const rows = view.pages[key].filter(g => !g.value.startsWith('@'));
+      return link('g/' + key, pages.get(key).title, h('span', {}, rows.length,
+        h('span', {class: 'sr-only'}, rows.length === 1 ? ' group' : ' groups')));
+    }));
+}
+
+// These readings belong to the creative version. Keep them out of labels and results.
+const messageAxes = [
+  ['theme', 'Topic'], ['audience', 'Audience'], ['invitation', 'Invitation'],
+  ['incentive', 'Incentive'], ['timing', 'Timing in the ad'],
+];
+let groupedBy = 'theme';
+const messageLimits = 'Readers interpret what each ad says. These readings can’t confirm targeting, rights to use the ad or approval of an offer.';
+const messageOf = ad => data.message_reviews?.[ad.revision];
+function messageField(review, key) {
+  const field = review.fields?.[key];
+  const evidence = field?.evidence || [];
+  if (field?.label && ['agreement', 'single'].includes(field.status))
+    return {name: field.label, note: field.status === 'agreement' ? 'Readers agree' : 'One reading', evidence};
+  if (field?.status === 'review') return {name: 'Needs review', evidence};
+  if (field?.status === 'not_seen' && review.complete === true) return {name: 'Not seen', evidence};
+  return {name: 'Unknown', evidence};
+}
+function productsOf(review) {
+  const names = [...new Set(review.products || [])];
+  const status = review.products_status;
+  const note = review.product_disagreement ? 'Products differ' : status === 'review' ? 'Check product evidence'
+    : status === 'single' || review.readers === 1 ? 'One reader' : status === 'agreement' ? 'Readers agree' : 'Unverified';
+  return {names, note};
+}
+function messageGroups(rows, compact = false, focus = null) {
+  let axis = ({intended_audience:'audience',messaging_theme:'theme',seasonality:'timing',offer_type:'incentive'})[focus] || groupedBy;
+  if (!data.message_reviews) return null;
+  const selected = new Set(view.ads.flatMap(ad => ad.runs.map(run => run.name)));
+  const reviewed = rows.filter(ad => selected.has(ad.revision) && messageOf(ad));
+  if (!reviewed.length) return null;
+  const list = h('div');
+  const axes = [...messageAxes, ['products', 'Products']];
+  const buttons = axes.map(([key, title]) =>
+    h('button', {type: 'button', on: {click: () => { axis = key; if (!focus) groupedBy = key; draw(); }}}, title));
+  function draw() {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(axes[i][0] === axis)));
+    const groups = new Map();
+    for (const ad of reviewed) {
+      const review = messageOf(ad);
+      const add = (name, note) => {
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push({ad, note});
+      };
+      if (axis === 'products') {
+        const {names, note} = productsOf(review);
+        if (review.product_disagreement || review.products_status === 'review') add(note, 'Check sources');
+        else if (names.length) names.forEach(name => add(name, note));
+        else add('No product recorded', '');
+      } else {
+        const {name, note} = messageField(review, axis);
+        add(name, note);
+      }
+    }
+    const ordered = [...groups].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
+    list.replaceChildren(...(axis === 'products' ? [h('p', {class:'muted'}, 'An ad with more than one product can appear in multiple groups.')] : []), ...ordered.map(([name, members]) => h('details', {},
+      h('summary', {}, h('bdi', {}, name), ' · ', many(members.length, 'ad')),
+      h('ul', {}, members.map(({ad, note}) => h('li', {},
+        link('ad/' + ad.ad, h('bdi', {}, ad.title || ad.ad)), ' ', note && chip(note)))))));
+  }
+  draw();
+  const heading = 'What the ads say · ' + whole(reviewed.length) + ' of ' + many(rows.length, 'ad') + ' reviewed';
+  const partial = reviewed.filter(ad => !messageOf(ad).complete).length;
+  return h(compact ? 'details' : 'section', {class: 'box message-groups'},
+    h(compact ? 'summary' : 'h2', {}, heading),
+    h('p', {class: 'muted'}, partial > 0 && chip(many(partial, 'partial review'), 'gap'), messageLimits),
+    h('div', {class: 'tools', role: 'group', 'aria-label': 'Group reviewed ads by'}, buttons), list);
+}
+function messageEvidence(ad) {
+  const review = messageOf(ad);
+  if (!review) return null;
+  const rows = messageAxes.map(([key, title]) => {
+    const {name, note, evidence} = messageField(review, key);
+    return [title, [h('b', {}, name), ' ', note && chip(note),
+      ...evidence.map(({source, quote}) => h('p', {dir: 'auto'}, h('small', {}, source), quote))]];
+  });
+  const {names, note} = productsOf(review);
+  if (names.length || review.product_disagreement || review.products_status === 'review') {
+    const evidence = review.product_evidence || [];
+    rows.push(['Products or programs', [
+      names.length && names.join(' · ') || '', ' ', chip(note),
+      ...evidence.map(e => h('p', {dir:'auto'}, h('small', {}, e.product + ' · ' + e.source), e.quote)),
+      names.length && !evidence.length ? h('small', {}, 'No product citation supplied.') : null
+    ]]);
+  }
+  return h('details', {class: 'box message-evidence'},
+    h('summary', {}, 'What this ad says · ', many(review.readers, 'reader'), review.complete ? '' : ' · Partial review'),
+    h('p', {class: 'muted'}, messageLimits),
+    review.coverage_gaps?.length > 0 && h('p', {class: 'note'}, review.coverage_gaps.join(' · ')),
+    facts(rows, true),
+    h('p', {class: 'muted'}, 'Timing refers to the message in the ad. See delivery dates separately.'));
+}
+
+function corrections(ad) {
+  const rows = ad.labels.filter(l => l.state === 'sure' && data.corrections?.[l.key]?.length);
+  if (!rows.length) return null;
+  const fields = h('select', {'aria-label': 'Tag to correct'}, rows.map(l => h('option', {value: l.key}, l.title)));
+  const values = h('select', {'aria-label': 'Corrected value'});
+  const command = h('code', {tabindex: 0});
+  const render = () => {
+    command.hidden = !values.value;
+    command.textContent = values.value ? data.commands.labels + ' --correct ' +
+      ad.revision + ':' + fields.value + '=' + values.value : '';
+  };
+  const fill = () => {
+    const row = rows.find(l => l.key === fields.value);
+    const options = data.corrections[row.key].filter(([v]) => v !== row.value);
+    values.replaceChildren(h('option', {value: ''}, row.name + ' (current)'),
+      ...options.map(([v, name]) => h('option', {value: v}, name)));
+    if (row.chosen) values.add(new Option('Restore original tag', 'original'));
+    render();
+  };
+  fields.addEventListener('change', fill);
+  values.addEventListener('change', render);
+  fill();
+  return h('details', {class: 'tag-edit'}, h('summary', {}, 'Correct one tag'),
+    h('p', {class: 'muted'}, 'Choose a value and give the command to your assistant. It updates this version only. The original observation stays on file.'),
+    h('div', {}, fields, values), command);
+}
+
 function onePage(name) {
   const ad = ads.get(name);
   if (!ad) return missing();
   const pics = (ad.pics || []).filter(pic => data.pics[pic]);
-  const why = l => l.state === 'check' ? h('p', {class: 'muted'}, 'Not used yet. ' + l.why) : null;
-  const label = l => h('div', {}, h('dt', {}, l.state === 'sure' ? link('g/' + l.key, l.title) : l.title), h('dd', {}, h('b', {}, l.name), ' ',
-    l.state === 'check' && chip('Needs your check', 'gap'), l.chosen ? chip('Chosen by you', 'good') : l.agreed && chip('Confirmed by you', 'good'), why(l), l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.agreed && 'The labeller’s reason, not yours: ', l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
+  const why = l => l.state === 'check' ? h('p', {class: 'muted'},
+    hasOfferCue(l) ? 'Excluded from offer results. ' : 'Not counted. ', l.why) : null;
+  const label = l => h('div', {}, h('dt', {}, l.state === 'sure' && pages.has(l.key) ? link(toGroup(l.key, l.value), l.title) : l.title), h('dd', {},
+    hasOfferCue(l) ? ['Creative cue · ', h('b', {}, l.name), ' ', supportedOffer(l) ? chip('Eligible for offer results', 'good') : chip('Unverified terms', 'gap')]
+      : [h('b', {}, l.name), ' ', l.state === 'check' && chip('Uncertain', 'gap')],
+    l.chosen ? chip('Chosen by you', 'good') : l.agreed && chip('Confirmed by you', 'good'), why(l),
+    l.offer?.full_sentence && h('p', {dir: 'auto'}, l.offer.full_sentence),
+    l.offer?.condition && h('small', {dir: 'auto'}, 'Condition, says the label · ' + l.offer.condition),
+    l.provisional_roles?.length > 0 && h('small', {dir: 'auto'}, 'Unverified reader interpretation · ',
+      l.provisional_roles.map(item => item.role + ' ' + (item.quote ?? 'missing')).join(' · ')),
+    l.offer?.amounts?.length > 0 && h('small', {dir: 'auto'}, 'Assistant interpretation of amounts · ',
+      l.offer.amounts.map(item => item.role + ' ' + (item.quote ?? 'missing')).join(' · ')),
+    (l.offer?.not_terms || []).length > 0 && h('small', {dir: 'auto'}, 'Not a condition, says the label · ' + l.offer.not_terms.join(' · ')),
+    hasOfferCue(l) && !supportedOffer(l) && l.sentence && h('p', {dir: 'auto'}, 'Assistant interpretation · ', l.sentence),
+    l.checked_sources?.length > 0 && h('p', {class:'muted'}, 'No matching cue found. Checked ', l.checked_sources.join(', '), '.'),
+    l.original && h('p', {class: 'muted'}, 'Original tag · ' + (data.corrections[l.key]?.find(([k]) => k === l.original)?.[1] || l.original)),
+    l.original_seen?.length > 0 && h('p', {class: 'muted'}, 'Original evidence · ',
+      l.original_seen.map(([where, note]) => note + ' (' + where + ')').join(' · ')),
+    l.seen.length > 0 && ['sure', 'check'].includes(l.state) && h('p', {class: 'muted'}, l.agreed && 'The labeller’s reason, not yours: ', l.seen.map(([where, note]) => note + ' (' + where + ')').join(' · '))));
   return [h('p', {class: 'crumb'}, link('ads', '← All ads')), h('h1', {dir: 'auto'}, ad.title),
     h('p', {class: 'sub', dir: 'auto'}, [ad.ad, ad.kind, ad.campaign].filter(Boolean).join(' · ')), bar,
     h('p', {}, chip(ad.state, ad.state === 'Ready' ? 'good' : ad.state === 'Not compared' ? 'off' : 'gap'), moves(ad)),
@@ -525,11 +748,17 @@ function onePage(name) {
         ad.others && h('details', {class: 'other'}, h('summary', {}, ad.others.title), h('p', {}, ad.others.said), ad.others.rows.map(row =>
           [row.pic && data.pics[row.pic] && h('div', {class: 'pics'}, h('img', {src: data.pics[row.pic], alt: 'Picture of this ad in other placements'})), row.said.map(t => h('p', {}, t))]))),
       h('div', {},
-        h('div', {class: 'box'}, h('h2', {}, 'Results'), resultsOf(ad)), firstBox(ad),
+        h('div', {class: 'box'}, h('h2', {}, ad.versions.length > 1 ? 'Results of all versions' : 'Results'), resultsOf(ad)), runCalendar(ad.ad), firstBox(ad),
         h('div', {class: 'box'}, h('h2', {}, 'Words'), h('p', {dir: 'auto'}, h('b', {}, ad.headline || 'No headline yet')), ad.text && h('p', {class: 'post', dir: 'auto'}, ad.text),
           ad.button && h('p', {}, chip(ad.button)), ad.page && h('p', {class: 'muted'}, 'Leads to ', link(toGroup('page', ad.page), ad.page)), ad.cards.length > 0 && h('details', {}, h('summary', {}, 'Headline of each card'), h('ol', {}, ad.cards.map(c => h('li', {dir: 'auto'}, c)))),
           ad.versions.length > 0 && h('details', {}, h('summary', {}, many(ad.versions.length, 'version')), h('ol', {}, ad.versions.map(v => h('li', {dir: 'auto'}, v))))),
-        h('div', {class: 'box'}, h('h2', {}, 'Labels'), ad.labels.length ? h('dl', {class: 'facts left labels'}, ad.labels.map(label).map(row => [...row.children]))
+        messageEvidence(ad),
+        h('div', {class: 'box'}, h('h2', {}, 'Labels'), ad.labels.length ? [
+          h('p', {class: 'muted'}, 'Select a tag to see other ads in its group.'),
+          h('dl', {class: 'facts left labels'}, ad.labels.map(label).map(row => [...row.children])),
+          corrections(ad),
+          ad.observation && h('details', {}, h('summary', {}, 'Tag source'),
+            h('p', {class: 'muted'}, [ad.revision, ...Object.values(ad.observation)].filter(Boolean).join(' · ')))]
           : h('p', {}, ad.state === 'Not compared' ? 'This ad can’t have labels, because nobody can tell what people saw.' : 'No labels yet. ', ad.state !== 'Not compared' && link('labels', 'See how to add them')))))];
 }
 function grid(found) {
@@ -570,23 +799,45 @@ function sameWords() {
     text.length > 0 && [h('h3', {class: 'over'}, 'Same post text'), table('Same post text', heads, text.map(row))],
     !headline.length && !text.length && h('p', {}, 'No two ads share their words.')];
 }
+const inPlaces = places => h('p', {}, 'They ran in ' + places.slice(0, -1).join(', ') + ' and ' + places.at(-1) + '. The same ad in two places is no repeat, unless the same people see both.');
+function openingReview(record) {
+  const d=record.diversity;
+  const names=record.left+' / '+record.right;
+  const cue=(side) => {
+    const x=d.evidence?.[side];
+    if(!x)return null;
+    return [record[side], [x.detail || 'Detail missing', x.gain || 'Gain missing', x.end_ms && '0 to '+x.end_ms+' ms'].filter(Boolean).join(' · ')];
+  };
+  return h('details', {class:'pair'},
+    h('summary', {}, d.title+' · '+names+' · '+record.market+' · '+record.sound),
+    h('p',{}, d.summary+' '+d.next),
+    facts([['Look',d.visual_diversity], ['Leading promise',d.semantic_diversity.opening_promise],
+      ['Full message',d.semantic_diversity.full_message],cue('left'),cue('right')].filter(Boolean),true),
+    ...[...d.blockers,...d.quality_checks].map(t=>h('p',{class:'muted'},t)),
+    h('p',{class:'muted'},'Opening interpretation only. '+d.test_reason));
+}
 function variety() {
   const look = view.variety, titles = axis => pages.get(axis).title;
   const same = look.alike.filter(f => f.ads.length > 1);
   const number = (k, v, more) => h('dl', {class: 'stats one'}, h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more))));
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
+    data.opening_comparisons?.length > 0 && [h('h2',{},'Reviewed openings'),
+      h('p',{class:'muted'},'Current saved comparisons in this workspace, across all dates. A similar opening can have a different story later.'),
+      ...data.opening_comparisons.map(openingReview)],
     h('h2', {}, 'Do they look different?'),
-    number('Different pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
-    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), strip(f.ads)))
-      : h('p', {}, 'No two ads share nearly the same picture.'),
-    h('p', {class: 'muted'}, 'The kit compares the first picture of each ad. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
+    number('Different first pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
+    same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same first picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
+      : h('p', {}, 'No two ads share nearly the same first picture.'),
+    look.reused.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share ' + (f.pictures === 1 ? 'a picture' : f.pictures + ' pictures') + ' in their cards'), h('p', {class: 'muted'}, 'They start with different pictures, so the number above counts them apart.'), strip(f.ads))),
+    look.edges.length > 0 && h('p', {}, 'Close, but not in one group: ', look.edges.map(pair => pair.map(name => title(adOf(name))).join(' and ')).join('; ') + '. One of the two looks more like another ad, or it’s a card. See for yourself if they’re one picture. If more ads have the same picture, only one is named.'),
+    h('p', {class: 'muted'}, 'The number counts the first picture of each ad. Two ads are in one group only if each picture in it is near all the others. A plain picture, such as one flat color, is only the same if the file is. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
     h('h2', {}, 'Do they say something different?'),
-    number('Different messages', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled' : ''),
-    h('p', {class: 'muted'}, 'A message is the question an ad answers and who it speaks to.'),
-    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + ofSpend(f.share)), strip(f.ads)))
-      : h('p', {}, labelled() ? 'Every ad with clear labels has its own message.' : ['Label your ads to see this. ', link('labels', 'See how')]),
+    number('Question and audience groups', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled, so one of them may say the same' : ''),
+    h('p', {class: 'muted'}, 'These groups share a customer question and audience. Ads in one group can still make different promises. Open Check a new ad to compare specific offers, proof and execution.'),
+    look.same_message.length ? look.same_message.map(f => h('div', {class: 'box'}, h('h3', {}, f.says[0]), h('p', {class: 'muted'}, 'For ' + f.says[1] + ' · ' + many(f.ads.length, 'ad') + ' · ' + ofSpend(f.share)), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
+      : h('p', {}, labelled() ? 'Each labelled ad has a different combination of question and audience.' : ['Label your ads to see this. ', link('labels', 'See how')]),
     look.grid && grid(look.grid), view.looks.rows.length > 0 && byLook(view.looks),
-    Object.keys(data.open).length > 0 && [h('h2', {}, 'No ad for this yet'), h('div', {class: 'box'}, facts(Object.entries(data.open).map(([axis, names]) => [titles(axis), names.join(' · ')]), true)),
+    Object.keys(data.open).length > 0 && [h('h2', {}, 'No ad for this yet'), look.message_unknown > 0 && h('p', {class: 'muted'}, 'Only ads with clear labels count here.'), h('div', {class: 'box'}, facts(Object.entries(data.open).map(([axis, names]) => [titles(axis), names.join(' · ')]), true)),
       labelled() && h('p', {class: 'muted'}, 'Every page under “What they say” and “How they look” has a list of what you haven’t tried.')],
     h('div', {class: 'box'}, h('h2', {}, 'Why this matters'),
       h('p', {}, 'Meta first picks which ads could fit a person, and then ranks them. Ads that are really different give it more to pick from. Small edits of one ad give people the same thing to see.'),
@@ -595,11 +846,38 @@ function variety() {
     h('p', {}, link('briefs', 'Turn this into briefs →'))];
 }
 // One new ad with its answer, next to the ads that come closest.
-const SAME = {same: ['Same', 'gap'], new: ['Different', 'good'], unknown: ['Not known', 'off']};
+const SAME = {same: ['Same', 'gap'], near: ['Nearly the same', 'gap'], new: ['Different', 'good'], unknown: ['Not known', 'off']};
 const LOOKS = {'Another picture': '', 'Not compared': 'off'}, RUNS = {'Running': 'good', 'Not running': 'off'};
+function pairPanel(pair, index) {
+  const details = pair.rows.flatMap(row => [
+    row.reference.length && [row.about + ' · reference', row.reference.join(' / ')],
+    row.draft.length && [row.about + ' · draft', row.draft.join(' / ')]
+  ]).filter(Boolean);
+  const topics = {need: 'Question', benefit: 'Benefit', angle: 'Angle', messaging_theme: 'Theme', hook_tactic: 'Opening', headline_tactic: 'Headline'};
+  const labels = Object.entries(topics).filter(([key]) => {
+    const {reference, draft} = pair.context[key];
+    return reference || draft;
+  }).map(([key, name]) => {
+    const {reference, draft} = pair.context[key];
+    return [name, reference === draft ? draft : (reference || 'Unknown') + ' → ' + (draft || 'Unknown')];
+  });
+  const name = [pair.title, pair.title !== pair.ad && pair.ad, pair.scope].filter(Boolean).join(' · ');
+  const body = [
+    h('p', {dir: 'auto'}, h('b', {}, pair.summary)),
+    facts(pair.rows.map(row => [row.about, row.says]), true),
+    h('details', {}, h('summary', {}, 'Compare labels and evidence'),
+      h('p', {class: 'muted'}, 'Reference → your draft'),
+      labels.length > 0 && facts(labels, true),
+      pair.changes.length > 0 && h('p', {}, 'Visible changes · ', pair.changes.join(', ')),
+      details.length > 0 && facts(details, true))
+  ];
+  return index
+    ? h('details', {class: 'pair'}, h('summary', {dir: 'auto'}, 'Compare with ' + name), body)
+    : h('div', {class: 'pair'}, h('p', {class: 'muted', dir:'auto'}, 'Compared with ' + name), body);
+}
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
-    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, LOOKS[row.looks] ?? 'gap'), chip(row.says, /same (message|words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, chip(row.looks, LOOKS[row.looks] ?? 'gap'), chip(row.says, /^(The same (question, audience and reason|words)|Nearly the same words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);
@@ -607,12 +885,20 @@ function freshAd(ad) {
     h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
     h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), ad.twin && [h('h2', {}, chip(ad.twin.says, 'gap')), h('p', {}, ad.twin.why), h('p', {class: 'muted'}, 'Next to your uploaded ads:')],
       h(ad.twin ? 'h3' : 'h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
-      h('p', {}, ad.because), h('p', {}, ad.means || ad.waits), ad.last && h('p', {class: 'note'}, 'Your last check, on ' + day(ad.last.on) + ', said: ' + ad.last.title + '.'),
-      ad.facts.length > 0 && [ad.beside && h('p', {class: 'muted', dir: 'auto'}, 'Next to “' + ad.beside + '”:'), facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true)],
-      ad.notes.map(text => h('p', {class: 'note'}, text)))),
+      ...(ad.opening_comparisons || []).map(openingReview),
+      (ad.comparisons || []).map(pairPanel),
+      ad.waits && h('p', {}, ad.waits), ad.message && h('p', {class: 'note'}, ad.message),
+      h('details', {class: 'reason', open: !ad.comparisons?.length},
+        h('summary', {}, 'How the comparison works'),
+      h('p', {}, ad.because), h('p', {}, ad.means),
+      ad.decision && [h('p', {class: 'muted', dir: 'auto'}, 'Next to ' + ad.decision.beside + ':'), facts(ad.decision.checks.map(({about, says, state}) => [about, [says + ' ', SAME[state] && chip(...SAME[state])]]), true), ad.decision.next && h('p', {}, h('b', {}, 'Next: '), ad.decision.next)],
+       ad.last && h('p', {class: 'note'}, 'Your last check, on ' + day(ad.last.on) + ', said: ' + ad.last.title + '.'),
+      ad.facts.length > 0 && [ad.beside && h('p', {class: 'muted', dir: 'auto'}, 'What the labels say, next to “' + ad.beside + '”:'), facts(ad.facts.map(([name, value, state]) => [name, [value + ' ', SAME[state] && chip(...SAME[state])]]), true)],
+      ad.notes.map(text => h('p', {class: 'note'}, text))
+      ))),
     near.length > 0 && [h('h3', {}, near.length === 1 ? 'The closest ad' : 'The closest ads'), h('div', {class: 'cards'}, near), ad.more > 0 && h('p', {class: 'muted'}, 'And ' + many(ad.more, 'more ad') + ' like these.')],
-    open.length > 0 && [h('h3', {}, 'For a new idea, no ad of yours has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
-    h('p', {class: 'muted'}, 'From ' + day(ad.on) + ', next to your ' + many(ad.compared.loaded, 'uploaded ad') + '. Ads that don’t run now count too. The answer is new each time you load your ads.'));
+    open.length > 0 && [h('h3', {}, 'For a new idea, none of your ads with clear labels has this yet'), facts(open.map(([axis, names]) => [pages.get(axis).title, names.join(' · ')]), true)],
+    h('p', {class: 'muted'}, 'From ' + day(ad.on) + ', next to your ' + many(ad.compared.loaded, 'uploaded ad') + (ad.compared.place && ad.compared.elsewhere ? ' in ' + ad.compared.place + ', and ' + ad.compared.elsewhere + ' elsewhere' : '') + '. Nobody checked if the same people see both ads. Ads that don’t run now count too. The answer is new each time you load your ads.'));
 }
 function fresh() {
   const rows = data.fresh;
@@ -620,32 +906,62 @@ function fresh() {
     !rows.length && h('div', {class: 'box'}, h('h2', {}, 'No new ad yet'), h('p', {}, 'Say “Check my new ad” to your assistant, and give it the picture, the headline and the post text. It starts with this command:'), h('code', {}, data.commands.check)),
     rows.map(freshAd),
     h('div', {class: 'box'}, h('h2', {}, 'What the answers mean'),
-      facts([['Almost the same ad', 'The picture and the message are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['The same message', 'It says the same. The kit can’t tell if it looks new, and the answer says why.'], ['The same question', 'An ad answers this question too. If it’s the same idea isn’t clear, because labels are missing.'], ['New message, same look', 'You use a look you have for something else.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'Every ad of yours was checked, and none looks like it or says this.'], ['No match in 10 of 12 ads', 'No ad that could be checked says this. The others need clearer labels first.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads could be checked and none of them says or asks the same.']], true),
-      h('p', {}, 'A message is the question an ad answers, who it speaks to and the reason to care. Two ads differ if one of the three is clear on both and not the same. The answer is only as good as the labels.'),
+      facts([['Check “20%” here and “$20” there', 'The words are nearly the same, and these differ. It can be another offer or a mistake. Read both ads before you combine them or drop one.'], ['The labels disagree', 'The words are nearly the same, but their labels aren’t. The kit shows both and doesn’t choose.'], ['Same picture, other words', 'The question, the audience and the reason match. The kit didn’t check if both ads promise the same.'], ['Almost the same ad', 'The picture and the words are in one ad you have.'], ['The same idea again', 'The message is the same, and it looks alike or is made the same way.'], ['New look, same message', 'You say it in another way.'], ['The same message', 'It says the same. The kit can’t tell if it looks new, and the answer says why.'], ['The same question', 'An ad answers this question too. If it’s the same idea isn’t clear, because labels are missing.'], ['New message, same look', 'You use a look you have for something else.'], ['A test of the headline', 'You said what you test, and only that differs from an ad you have.'], ['New mix', 'You have the look and the message, but in two ads.'], ['New idea', 'Every ad of yours was checked, and none looks like it or says this.'], ['No match in 10 of 12 ads', 'No ad that could be checked says this. The others need clearer labels first.'], ['Not clear yet', 'The new ad doesn’t show which question it answers, or fewer than half of your ads could be checked and none of them says or asks the same.']], true),
+      h('p', {}, 'A shared audience or a different angle alone cannot settle whether two ads make the same promise. Check the comparison for each reference. Close wording can still hide different terms.'),
       h('p', {}, 'The kit can’t see if two video files look alike. It only knows the same file.'),
-      h('p', {class: 'muted'}, 'This compares your own ads. It isn’t a score from Meta. Meta says that ads should really differ, but not how it decides that two ads are alike. So nobody can promise how Meta will see yours. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
+      h('p', {class: 'muted'}, 'This compares your own ads by their files and labels, so it’s a first look and no proof that a promise is new or the same. It isn’t a score from Meta. Meta says that ads should really differ, but not how it decides that two ads are alike. So nobody can promise how Meta will see yours. ', h('a', {href: data.docs + 'andromeda.md'}, 'Read what Meta says'))),
     rows.length > 0 && h('p', {}, 'To check another one, say “Check my new ad” to your assistant.')];
 }
+// Only for the person who works here. Sharing a brief is on hold, so nothing on this page
+// saves or copies one.
+const GIVEN = {headline: 'Headline', text: 'Post text', button: 'Button', offer: 'Offer', proof: 'Proof', change: 'What changes', keep: 'What stays', next: 'Next', title: 'Title', message: 'Message', show: 'What people see', question: 'Question', audience: 'For', check: 'Check'};
+function approvedHere({given, pictures, left}) {
+  const said = Object.entries(given).map(([key, text]) => [GIVEN[key] ?? key, [text].flat().join(' · ')]);
+  return h('div', {class: 'give'}, h('h3', {}, 'What you approved so far'),
+    said.length ? facts(said, true) : h('p', {}, 'Nothing yet. Tell your assistant what you approve, such as “The offer is a gift card for $45”. It saves that with this command:'),
+    !said.length && h('code', {}, data.commands.approve),
+    pictures.length > 0 && h('div', {class: 'strip'}, pictures.map(row => h('img', {src: row.pic, alt: 'Approved picture of ' + row.ad}))),
+    left.map(text => h('p', {class: 'note'}, text)),
+    h('p', {class: 'muted'}, 'This stays on your computer. Sharing a brief with a designer is on hold, because a brief can hold words about your account. Tell them in your own words what to make, and don’t send this page or a brief you saved earlier.'));
+}
+const RELATED = {variation: 'Same labels as another one', angle_variation: 'Angle variation', new_reason: 'New reason to care', new_look: 'New look for a reason you know'};
 function briefs() {
   const rows = data.briefs, STATE = {chosen: ['Chosen', 'good'], suggested: ['Suggested', ''], dropped: ['Dropped', 'off']};
   const one = b => h('article', {class: 'box' + (b.status === 'dropped' ? ' off' : '')},
-    h('p', {}, chip(...STATE[b.status]), b.names.evidence && chip(b.names.evidence, b.evidence === 'own_result' ? 'good' : ''), chip(b.kind === 'new_reason' ? 'New reason to care' : 'New look for a reason you know'), h('span', {class: 'muted'}, b.id)),
+    h('p', {}, chip(...STATE[b.status]), b.names.evidence && chip(b.names.evidence, b.evidence === 'own_result' ? 'good' : ''), chip(RELATED[b.kind]), h('span', {class: 'muted'}, b.id)),
     h('h2', {}, b.title), h('p', {}, h('b', {}, b.message)),
-    h('div', {class: 'grid2'}, h('div', {}, h('h3', {}, 'What people see'), h('p', {}, b.show), h('h3', {}, 'Why this one'), h('p', {}, b.why), b.finish && b.finish.works && h('p', {}, h('b', {}, 'Works well: '), b.finish.works), strip(b.based_on)),
+    (b.changes || b.keeps) && facts([b.changes && ['What changes', b.changes], b.keeps && ['What stays', b.keeps]].filter(Boolean), true),
+    (b.beside || []).length > 0 && h('p', {class: 'note', dir: 'auto'}, 'It has the same labels as ' + b.beside.join(', ') + '. Labels only sort ads. Read both to see if the promise or the opening is really another one.'),
+    h('div', {class: 'grid2'}, h('div', {}, h('h3', {}, 'What people see'), h('p', {}, b.show), h('h3', {}, 'Why this one'), h('p', {}, b.why), b.finish && b.finish.works && h('p', {}, h('b', {}, 'Works well: '), b.finish.works), strip(b.based_on),
+        b.looked_at && b.looked_at.clear < b.looked_at.ads && h('p', {class: 'muted'}, b.looked_at.clear + ' of ' + many(b.looked_at.ads, 'ad') + ' had clear labels when this was written. The others may do it already.')),
       h('div', {}, facts([['Question', b.names.question], ['For', b.names.audience], b.names.knows && ['They are', b.names.knows], ['Theme', b.names.theme], ['Reason', b.names.angle], ['Hook', b.names.hook], ['Picture', b.names.picture_type + ', ' + b.names.visual_format.toLowerCase()], ['Format', b.names.format]].filter(Boolean), true),
         b.check.length > 0 && [h('h3', {}, 'Check before you make it'), h('ul', {}, b.check.map(t => h('li', {}, t)))])),
     b.finish && h('div', {class: 'finish'}, h('h3', {}, 'How to judge it'),
       facts([['Look at', b.finish.measure], ['When', b.finish.after], ['Good', b.finish.good], b.finish.weak && ['Not good', b.finish.weak], b.finish.between && ['In between', b.finish.between], b.finish.cost && ['Also check the cost', b.finish.cost], b.finish.result && (b.judge_by === 'result' || b.finish.cost) && ['A result is', b.finish.result], ['If it fails', b.if_it_fails]].filter(Boolean), true),
       b.finish.other && h('p', {class: 'note'}, b.finish.other),
-      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + (b.finish.open ? 'This line isn’t final before you know the length of the video.' : 'This line stays as it is, also when your averages change.'))),
+      b.finish.since && h('div', {class: 'note'}, b.finish.since.map(text => h('p', {}, text)), b.finish.renew && h('p', {}, 'Has the ad not run yet? Then you can take the numbers of today, and the first line stays below: ', h('code', {}, data.commands.renew + ' ' + b.id))),
+      h('p', {class: 'muted'}, (b.finish.from ? 'From your numbers of ' + span(...b.finish.from) + '. ' : 'You had no results yet when this was written. ') + (b.finish.open ? 'The kit doesn’t set a goal from this number any more.' : 'This line stays as it is, also when your averages change.') + (b.judge_by === 'result' ? '' : ' Your usual rate is the middle one of your ads. The one on Overview adds all ads up, so it can differ a little.')),
+      (b.earlier || []).length > 0 && h('details', {}, h('summary', {}, many(b.earlier.length, 'earlier line')), b.earlier.map(row => [h('p', {class: 'muted'}, (row.written ? 'Written on ' + day(row.written) + ', ' : '') + 'used until ' + day(row.until) + '. An ad that ran by then is judged by this one.'), facts([['When', row.after], ['Good', row.good], row.weak && ['Not good', row.weak], row.cost && ['Also check the cost', row.cost]].filter(Boolean), true)]))),
+    b.private && approvedHere(b.private),
     b.status === 'suggested' && h('p', {class: 'muted'}, 'Do you want this one? Tell your assistant: “Choose ' + b.id + '”, or “Drop ' + b.id + '”.'));
   const wait = rows.length === 0;
-  return [h('h1', {}, 'Briefs'), h('p', {class: 'sub'}, 'Ideas for new ads, from what your ads already say and what no ad says yet. You choose. Nothing gets made before that. The ones you chose come first, then the ones with the best reason.'),
+  return [h('h1', {}, 'Briefs'), h('p', {class: 'sub'}, 'Ideas for new ads, from what your ads already say and what none of the ads with clear labels says yet. You choose. Nothing gets made before that. The ones you chose come first, then the ones with the best reason.'),
     wait && (labelled() ? h('div', {class: 'box'}, h('h2', {}, 'No briefs yet'), h('p', {}, 'Say “Suggest my next briefs” to your assistant.'), h('code', {}, data.commands.briefs))
       : needLabels('Briefs come from the groups, so your ads need labels first.')),
     rows.map(one),
-    h('div', {class: 'box'}, h('h2', {}, 'After you choose'), h('p', {}, 'Give the brief to whoever makes your ads. Your assistant can write the headline and post text from it.'),
+    h('div', {class: 'box'}, h('h2', {}, 'After you choose'), h('p', {}, 'Your assistant can write the headline and post text from a chosen brief. They count as approved once you say so. Saving a brief as a file for a designer is on hold.'),
+      h('p', {class: 'muted'}, 'Looking for the page “Ad brief” from the setup? That one is about your brand and a first new ad. It doesn’t show the briefs you choose here.'),
       h('p', {}, chip('In development', 'gap'), 'Making the picture with AI. It isn’t part of the normal steps yet.'))];
+}
+// The command holds a code for this one sentence, so nobody has to type it.
+function oneOffer(row) {
+  const words = data.commands.agree + ' ' + row.answer, line = h('code', {tabindex: 0}, words), said = h('p', {class: 'muted', role: 'status'});
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(words); said.textContent = 'Copied. Give it to your assistant.'; }
+    catch { getSelection().selectAllChildren(line); said.textContent = 'Your browser didn’t copy it. The command is selected, so copy it from there.'; }
+  };
+  return [h('blockquote', {dir: 'auto'}, row.sentence), h('p', {}, 'Does the ad offer this now? Check its terms and the cited picture. Use this command only if this exact offer is correct.'),
+    line, h('p', {class: 'do'}, h('button', {type: 'button', on: {click: copy}}, 'Copy command')), said];
 }
 function labels() {
   const check = data.check, unlike = data.unlike, way = data.labeller;
@@ -659,11 +975,12 @@ function labels() {
       h('div', {class: 'box'}, h('h3', {}, 'Advanced: your own vision agent ', now(['gemini', 'hosted'])), h('p', {}, 'The same model and instructions for every ad. Good for many ads. With your Gemini API key, the kit first shows what it would send. Google may charge you.'), h('code', {}, data.commands.agent),
         h('p', {}, 'Do you host your own agent, such as in Google Cloud? It gets the same list and writes the same JSON file:'), h('code', {}, data.commands.hosted))),
     h('p', {class: 'muted'}, 'You can change it at any time. Both use the same lists and the same checks. To use one for all ads, label them again with --replace.'),
-    check.length > 0 && [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Your assistant wasn’t sure, so no group uses these yet. Look at the pictures. One answer counts for all ads in a box.'),
+    check.length > 0 && [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Nobody can count on these yet, so no group uses them. Look at the pictures. One answer counts for all ads in a box. Each offer has a box of its own, because the words around it can turn it.'),
       check.map(row => h('div', {class: 'box'}, h('h3', {}, row.title + ': ' + row.name), h('p', {class: 'muted'}, many(howManyAds(row.ads), 'ad') + ' · ' + row.why), strip(row.ads),
-        h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.key + '=' + row.value)))],
+        row.sentence ? oneOffer(row) : [h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.answer)]))],
     unlike.length > 0 && [h('h2', {}, 'Look-alike ads with different labels'), h('p', {class: 'sub'}, 'These ads look nearly the same, so this label should be the same too. For labels about words, the words are nearly the same as well. One answer settles it.'),
       unlike.map(row => h('div', {class: 'box'}, h('h3', {}, row.title), h('div', {class: 'grid2'}, row.options.map(option => h('div', {}, h('p', {}, h('b', {}, option.name), ' · ' + many(howManyAds(option.ads), 'ad')), strip(option.ads)))),
+        row.differ.length > 0 && h('p', {class: 'note', dir: 'auto'}, 'Their words differ: ' + row.differ.slice(0, 3).join('; ') + (row.differ.length > 3 ? '; and ' + (row.differ.length - 3) + ' more' : '') + '. If that is why the labels differ, keep both.'),
         h('p', {}, 'Which one is right? Tell your assistant, such as “' + row.options[0].name + ' is right for these”. It then runs:'), h('code', {}, data.commands.same + ' ' + row.id + ':' + row.key + '=' + row.options[0].value),
         h('p', {class: 'muted'}, 'Do they differ for a reason? Say “Keep both”.')))],
     h('h2', {}, 'What the labels answer'), h('div', {class: 'box'}, facts(data.pages.filter(p => !['format', 'page'].includes(p.key)).map(p => [p.title, p.question]), true)),
@@ -743,9 +1060,9 @@ const toDo = data.ads.filter(stuck).length, told = data.ads.some(ad => ad.todo.l
 const MENU = [
   ['', [['home', 'Overview']]],
   ['Your ads', [['top', 'Top ads'], ['moved', 'What moved'], ['started', 'New ads', () => view.started.ads.length], ['ads', 'All ads', () => view.ads.length], ['campaigns', 'Campaigns'], ['time', 'Over time']]],
-  ['What they say', side('say')], ['How they look', side('look')], ['More', side('more'), true],
   ['What’s next', [['variety', 'Variety check'], ['new', 'Check a new ad', data.fresh.length && (() => data.fresh.length)], ['briefs', 'Briefs', () => data.briefs.filter(b => b.status !== 'dropped').length]]],
   ['Set up', [['labels', 'Labels'], ...(told ? [['todo', 'Needs something', () => toDo]] : []), ...(data.board ? [['board', 'Compare two ads']] : [])]],
+  ['What they say', side('say')], ['How they look', side('look')], ['More', side('more'), true],
 ];
 const VIEWS = {home, top: topAds, moved, started: newAds, ads: all, campaigns, time, variety, new: fresh, briefs, labels, todo: waiting};
 const button = document.getElementById('menu-button');
@@ -770,6 +1087,8 @@ function show(again) {
   const [to, key, value] = (location.hash.slice(1) || 'home').split('/').map(part => { try { return decodeURIComponent(part); } catch { return part; } });
   if (to === 'main') return;
   const made = (to === 'g' ? (!pages.has(key) ? missing() : value ? groupOne(key, value) : groupPage(key)) : to === 'ad' ? onePage(key) : (VIEWS[to] || missing)()).flat(3).filter(Boolean);
+  if (data.message_review_notice)
+    made.splice(1, 0, h('p', {class:'note', role:'status'}, data.message_review_notice));
   const at = made.indexOf(bar);
   if (at >= 0 && to !== 'ad' && data.ads.length && !view.ads.length) made.splice(at + 1, made.length, nothing('No ad ran in these days, or none fits your choice.'));
   if (at >= 0 && bar.parentNode === main) {

@@ -12,6 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .contracts import DISPLAY_LABELS, SLUG, schemas, vocab
+from .offers import POLICY as OFFER_POLICY
 from .vision_audit import audit_unit
 from .metrics import (
     SCOPE,
@@ -218,10 +219,14 @@ def _observe(unit):
                     "confidence": None,
                     "evidence_ids": [],
                 }
+    if offer := vision["axes"].get("offer_type"):
+        offer.pop("not_terms", None)  # The other lines of the ad stay out of here.
+        offer.pop("amounts", None)  # Raw quotes stay in the private evidence.
     return dict(
         audit_version="evidence-video-v2"
         if unit["format"] == "video"
         else "evidence-v1",
+        offer_policy=OFFER_POLICY,
         observation=_pick(
             vision,
             "source",
@@ -240,6 +245,18 @@ def _observe(unit):
     )
 
 
+def _drop_offer(tags):
+    """An offer, or a “no offer”, from before the kit asked for its evidence.
+
+    The record stays as it is. It only doesn't count until somebody labels it again.
+    """
+    offer = tags.get("offer_type")
+    if not offer or offer["value"] in ("unclear", "inapplicable"):
+        return False
+    tags["offer_type"] = dict(value="unclear", confidence=None, evidence_ids=[])
+    return True
+
+
 def _check_parent(con, rid, parent):
     # An unresolved parent is allowed. Check again when its own row arrives.
     seen = {rid}
@@ -252,19 +269,21 @@ def _check_parent(con, rid, parent):
         parent = json.loads(row[0])["parent_revision_id"] if row else None
 
 
-def _unit(con, unit, batch, ready, added):
-    rid = unit["revision_id"]
-    # Extend validate_inventory's identity checks across independent uploads.
-    _append(con, "execution", unit["execution_id"], "", unit["concept_id"])
-    parts = []
-    for part in unit["parts"]:
-        file = _pick(
-            part, "media", "sha256", "width", "height", "duration_ms", "dhash64"
+def _revision_identity(unit):
+    """Use this exact identity for writes and cross-store confirmation."""
+    parts = [
+        _pick(
+            part,
+            "media",
+            "sha256",
+            "width",
+            "height",
+            "duration_ms",
+            "dhash64",
+            "asset_id",
         )
-        _append(con, "asset", part["asset_id"], "", None, identity=file)
-        if file["sha256"]:
-            _append(con, "file", file["sha256"], "", None, identity=file)
-        parts.append(dict(file, asset_id=part["asset_id"]))
+        for part in unit["parts"]
+    ]
     meta = _pick(
         unit,
         "revision_id",
@@ -282,15 +301,26 @@ def _unit(con, unit, batch, ready, added):
         part_count=len(parts),
         missing_digest=any(not p["sha256"] for p in parts),
     )
-    # Copy and hypothesis only participate in the fingerprint.
-    inserted = _append(
-        con,
-        "revision",
-        rid,
-        "",
-        meta,
-        identity=[meta, parts, unit["copy"], unit["intent"]],
-    )
+    return [meta, parts, unit["copy"], unit["intent"]]
+
+
+def revision_signature(unit):
+    return _digest(_revision_identity(unit))
+
+
+def _unit(con, unit, batch, ready, added):
+    rid = unit["revision_id"]
+    # Extend validate_inventory's identity checks across independent uploads.
+    _append(con, "execution", unit["execution_id"], "", unit["concept_id"])
+    for part in unit["parts"]:
+        file = _pick(
+            part, "media", "sha256", "width", "height", "duration_ms", "dhash64"
+        )
+        _append(con, "asset", part["asset_id"], "", None, identity=file)
+        if file["sha256"]:
+            _append(con, "file", file["sha256"], "", None, identity=file)
+    identity = _revision_identity(unit)
+    inserted = _append(con, "revision", rid, "", identity[0], identity=identity)
     if inserted:
         _check_parent(con, rid, unit["parent_revision_id"])
         added["revisions"] += inserted
@@ -579,9 +609,12 @@ def snapshot(
                     if revisions[rid]["format"] == "video"
                     else "evidence-v1"
                 )
+                offers = observation.pop("offer_policy", None)
                 if observation.pop("audit_version", None) != expected_audit:
                     revisions[rid]["flags"].append("needs_evidence_reaudit")
                 else:
+                    if offers != OFFER_POLICY and _drop_offer(observation["tags"]):
+                        revisions[rid]["flags"].append("needs_offer_reaudit")
                     revisions[rid].update(observation)
         for _, event in _latest(con, "feedback", until):
             rid = event["revision_id"]

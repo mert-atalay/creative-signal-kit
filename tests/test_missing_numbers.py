@@ -275,7 +275,8 @@ class Started(Studio):
 
     def test_an_empty_cell_proves_no_start(self):
         self.first(Impressions="1")
-        self.assertEqual(self.seat(), ["2026-10-30"])
+        # It was seen on the 25th, so the 30th isn't surely its first day either.
+        self.assertEqual(self.seat(), [])
 
 
 class Rules(TestCase):
@@ -284,8 +285,8 @@ class Rules(TestCase):
     def test_an_earlier_empty_day_leaves_the_start_open(self):
         rows = {"2026-10-05": day(None), "2026-10-06": day("5.00")}
         self.assertIsNone(days.began(rows, "2026-10-01"))
-        # Made after the first loaded day, so it can't be older than that.
-        self.assertEqual(days.began(rows, "2026-10-01", "2026-10-05"), "2026-10-06")
+        # It was made that day and people saw it, so the next day is no sure start.
+        self.assertIsNone(days.began(rows, "2026-10-01", "2026-10-05"))
         rows["2026-10-05"]["impressions"] = 0
         self.assertEqual(days.began(rows, "2026-10-01"), "2026-10-06")
 

@@ -4,10 +4,19 @@ These checks cannot establish that a model inspected a frame, read a word
 correctly or saw a complete audio track. They constrain how labels are reused.
 """
 
+import html
 import re
 from collections import Counter, defaultdict
 
-from .quotes import quotes, stand, words
+from .evidence_basis import (
+    absence,
+    coverage_refs,
+    current_policy,
+    needs_coverage,
+    valid_copy,
+)
+from .offers import offer
+from .quotes import given, quotes, stand, words
 
 VISUAL = {"pixels", "ocr"}
 AUDIO = {"sound", "speech"}
@@ -60,14 +69,18 @@ WRITTEN = {
 }
 # Labellers were asked for exact words from these versions on. Older labels stay.
 _ASKED = re.compile(r"(assistant-v([2-9]|\d\d)|evidence-v([5-9]|\d\d))(-|$)")
-# What the kit writes into a field that the ad doesn't have.
-NOTHING = {"(no headline)", "(no post text)", "(no button)"}
+# What a unit and an ad call the field that a source stands for.
+FIELD = dict(
+    headline=("headline", "headline"),
+    primary=("primary", "text"),
+    platform_cta=("cta", "button"),
+)
 
 
 def written(source, copy):
     """The text of one field, or nothing if the ad has none there."""
-    text = copy["cta" if source == "platform_cta" else source] or ""
-    return "" if text in NOTHING else text
+    key, field = FIELD[source]
+    return given(field, copy[key])
 
 
 def _invented(pieces, anchor, copy):
@@ -105,6 +118,25 @@ def unquoted(vision, copy):
         if bare and not proven:
             found.setdefault(name, bare[0])
     return found
+
+
+def _cut_off(text):
+    """Check for an unfinished claim inside quotation marks or brackets."""
+    return bool(
+        re.search(
+            r"""(?:…|\.{3,})[\s"'»›”’）)\]}」』.!?。！？]*$""", html.unescape(text)
+        )
+    )
+
+
+def not_checked(gaps):
+    """Why a “none” doesn't count, with what it left out."""
+    from .problems import listed
+
+    return (
+        f"It says that there is none, but not that somebody looked at {listed(gaps)}."
+        " So nobody knows."
+    )
 
 
 def _coverage(part, intervals):
@@ -329,8 +361,22 @@ def audit_unit(unit, minimum):
     eligible, issues, segments = {}, {}, []
     asked = vision and _ASKED.match(vision.get("prompt_version") or "")
     bare = unquoted(vision, unit["copy"]) if asked else {}
+    promise = offer(unit)
+    descriptive, states, checked, unseen = {}, {}, {}, {}
+    scoped = current_policy(vision)
+    supplied = dict(
+        unit.get("copy", {}), parts=unit["parts"], completeness=unit["completeness"]
+    )
     for name, tag in vision.get("axes", {}).items():
         problem = _tag_issue(tag, anchors, minimum)
+        if needs_coverage(name, tag["value"], vision) and (
+            scoped or unit["completeness"] == "full"
+        ):
+            ids, gaps = coverage_refs(name, tag, supplied, vision, minimum)
+            if gaps or not ids:
+                problem, unseen[name] = "incomplete_review", gaps
+            elif not problem:
+                checked[name] = ids
         if not problem and name in bare:
             problem = "needs_quote"
         if not problem and unit["completeness"] != "full":
@@ -338,6 +384,26 @@ def audit_unit(unit, minimum):
         if not problem:
             evidence = [anchors[k] for k in tag["evidence_ids"]]
             problem = _axis_issue(name, tag["value"], evidence, bool(videos), gap)
+            if scoped and not problem:
+                if any(
+                    e["source"] in WRITTEN
+                    and not valid_copy(e, unit["copy"], excerpt=name in DECIDING)
+                    for e in evidence
+                ):
+                    problem = "needs_quote"
+                elif name in {
+                    "need",
+                    "angle",
+                    "benefit",
+                    "intended_audience",
+                    "proof_type",
+                    "messaging_theme",
+                } and all(
+                    e["source"] in WRITTEN
+                    and _cut_off(written(e["source"], unit["copy"]))
+                    for e in evidence
+                ):
+                    problem = "incomplete_review"
             if (
                 not problem
                 and name == "sound_off"
@@ -358,10 +424,25 @@ def audit_unit(unit, minimum):
                 ]
                 if not early or _axis_issue(name, tag["value"], early, True, gap):
                     problem = "needs_opening"
+        if not problem:
+            if name == "offer_type" and promise and promise["doubt"]:
+                if promise["mentioned"]:
+                    descriptive[name] = tag["value"]
+                problem = "offer_needs_check"
+            else:
+                eligible[name] = descriptive[name] = tag["value"]
         if problem:
             issues[name] = problem
-        else:
-            eligible[name] = tag["value"]
+        if name == "offer_type" and problem == "low_confidence":
+            if promise and promise["mentioned"]:  # The words are in the ad.
+                descriptive[name] = tag["value"]
+        states[name] = (
+            "unknown"
+            if name not in descriptive
+            else "absent"
+            if absence(name, tag["value"])
+            else "present"
+        )
 
     counts = Counter(issues.values())
     for s in vision.get("segments", []):
@@ -408,6 +489,10 @@ def audit_unit(unit, minimum):
         "warnings": warnings,
         "withheld_axes": sorted(issues),
         "eligible_axes": eligible,
+        "descriptive_axes": descriptive,
+        "evidence_states": states,
+        "checked_sources": checked,
+        "unchecked_sources": unseen,
         "axis_issues": issues,
         "segments": segments,
         "coverage": coverage,

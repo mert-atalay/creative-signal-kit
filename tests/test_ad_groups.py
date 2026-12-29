@@ -16,6 +16,7 @@ BRAND = dict(
     },
     audiences=["first_timers", "regulars"],
     themes=["orientation", "materials"],
+    locations={"harbour": {}, "hillside": {}},
     audience_labels={"first_timers": "People who never touched clay"},
     theme_labels={"orientation": "Orientation"},
 )
@@ -25,6 +26,9 @@ def day(spend="10.00", impressions=1000, clicks=20, leads=None, **more):
     return dict(
         spend=spend, impressions=impressions, clicks=clicks, leads=leads, **more
     )
+
+
+PHOTO = 0x324D4D8E4C4D4C30
 
 
 def ad(n, days, *, labels=None, look=None, running=True, **more):
@@ -310,9 +314,9 @@ class Groups(TestCase):
 class Variety(TestCase):
     def test_nearly_the_same_picture_counts_once(self):
         ads = [
-            ad(1, [day("50.00")], labels={}, look=0b0),
-            ad(2, [day("30.00")], labels={}, look=0b111111),  # Another place name.
-            ad(3, [day("20.00")], labels={}, look=0b11111111111),  # Another photo.
+            ad(1, [day("50.00")], labels={}, look=PHOTO),
+            ad(2, [day("30.00")], labels={}, look=PHOTO ^ 0x3F),  # Another place name.
+            ad(3, [day("20.00")], labels={}, look=PHOTO ^ 0x7FF00000),  # Another photo.
         ]
         found = groups.variety(ads, BRAND, GUIDE)
         self.assertEqual(found["pictures"], 2)
@@ -320,7 +324,8 @@ class Variety(TestCase):
         self.assertEqual(found["alike"][0]["share"], 0.8)
 
     def test_a_row_of_small_steps_does_not_tie_two_pictures_together(self):
-        looks = [0, 0xFF, 0xFFFF]  # Each 8 from the one before it.
+        # Each 8 from the one before it.
+        looks = [PHOTO, PHOTO ^ 0xFF, PHOTO ^ 0xFFFF]
         ads = [ad(n, [day()], labels={}, look=k) for n, k in enumerate(looks, 1)]
         self.assertEqual(groups.variety(ads, BRAND, GUIDE)["pictures"], 2)
 

@@ -108,26 +108,29 @@ class Goals(Case):
         self.assertEqual(self.shown()["judge_by"], "click")
 
 
-class Open(Case):
-    def test_a_target_for_the_middle_of_a_video_is_provisional(self):
-        self.load()
-        self.label()
-        self.give(judge_by="watch", format="video", evidence="own_gap")
-        finish = self.shown()["finish"]
-        self.assertIn("provisional", finish["good"])
-        self.assertTrue(finish["open"])
+class Middle(Case):
+    """Plays at the middle of a video set no goal since 1.7.0."""
 
-    def test_one_from_before_isn_t_called_fixed_either(self):
+    def test_a_new_brief_cannot_be_judged_by_it(self):
         self.load()
         self.label()
-        self.give(judge_by="watch", format="video", evidence="own_gap")
+        with self.assertRaisesRegex(ValueError, "Choose judge_by from"):
+            self.give(judge_by="watch", format="video", evidence="own_gap")
+        self.assertEqual(self.data()["briefs"], [])
+
+    def test_one_from_before_shows_no_goal(self):
+        self.load()
+        self.label()
+        self.give(judge_by="stop", format="video", evidence="own_gap")
         path = self.workspace / "ads/briefs.json"
         saved = json.loads(path.read_text("utf8"))
-        saved["briefs"][-1]["finish"].pop("open", None)
+        saved["briefs"][-1]["judge_by"] = "watch"
+        saved["briefs"][-1]["finish"]["good"] = "50% or more. Your usual is 40%."
         path.write_text(json.dumps(saved), encoding="utf8")
         brand, *_ = load_workspace(self.workspace)
-        found = shown(self.workspace, brand, {}, {})
-        self.assertTrue(found[-1]["finish"]["open"])
+        finish = shown(self.workspace, brand, {}, {}, [], None)[-1]["finish"]
+        self.assertTrue(finish["open"])
+        self.assertNotRegex(finish["good"], r"\d%")
 
 
 class NextResult(Case):

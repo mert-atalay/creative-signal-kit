@@ -28,6 +28,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Come in, hang up your coat and pick an apron. We’ll show you the rest.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -100,7 +117,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -184,6 +204,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Come in, hang up your coat and pick an apron. We’ll show you the rest.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -256,7 +293,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -340,6 +380,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Aprons are on the hook by the door. Clay washes out of most clothes.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -412,7 +469,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -496,6 +556,57 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Centre the clay, open it, then pull up the wall. One step at a time.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“See the studio”"
+   },
+   {
+    "id": "look-2",
+    "source": "pixels",
+    "part": 2,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "The same pot, a little taller"
+   },
+   {
+    "id": "look-3",
+    "source": "pixels",
+    "part": 3,
+    "box": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "note": "The same pot, finished"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
+   },
+   {
+    "surface": "picture",
+    "part": 2,
+    "state": "inspected"
+   },
+   {
+    "surface": "picture",
+    "part": 3,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -568,7 +679,12 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look",
+     "look-2",
+     "look-3"
     ]
    },
    "seasonality": {
@@ -662,6 +778,36 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Eight weeks of clay work start with one slow turn of the wheel.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   },
+   {
+    "id": "silence",
+    "source": "sound",
+    "part": 1,
+    "start_ms": 0,
+    "end_ms": 12000,
+    "note": "The clip has no sound"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
+   },
+   {
+    "surface": "sound",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -734,7 +880,11 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look",
+     "silence"
     ]
    },
    "seasonality": {
@@ -820,6 +970,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Every class is small enough for the teacher to reach your wheel.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“See the studio”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -892,7 +1059,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -976,6 +1146,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Stoneware forgives a slow start. Porcelain shows every fingerprint.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -1048,7 +1235,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -1132,6 +1322,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“It holds its shape while you learn to pull a handle.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -1204,7 +1411,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -1288,6 +1498,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Grog is ground, fired clay. It helps a tall wall stand up.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“See the studio”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -1360,7 +1587,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -1444,6 +1674,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“Go slowly, use less water and let it rest between pulls.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“Explore classes”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -1516,7 +1763,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {
@@ -1600,6 +1850,23 @@
     "id": "button",
     "source": "platform_cta",
     "note": "The button under the ad"
+   },
+   {
+    "id": "all-text",
+    "source": "primary",
+    "note": "“A wall of test tiles shows each glaze on each clay.”"
+   },
+   {
+    "id": "all-button",
+    "source": "platform_cta",
+    "note": "“See the studio”"
+   }
+  ],
+  "inspection": [
+   {
+    "surface": "picture",
+    "part": 1,
+    "state": "inspected"
    }
   ],
   "axes": {
@@ -1672,7 +1939,10 @@
     "value": "none",
     "confidence": 0.9,
     "evidence_ids": [
-     "words"
+     "words",
+     "all-text",
+     "all-button",
+     "look"
     ]
    },
    "seasonality": {

@@ -59,7 +59,9 @@ function card(key){
  const status=u.tag_status==='tagged'?by(u.observation.source)+' tags':by(u.tag_status);
  const top=el('div','spread',el('span','kicker',by(u.location)+' · '+by(u.status)),el('span',u.tag_status==='tagged'?'muted':'chip warning',status));
  const tail=u.comparisons[0]?.diagnosis;
- const action=tail?({shared_part:'Shared file',controlled_headline:'Headline test',controlled_visual:'Visual test',shared_opening:'Same opening',same_idea_signals:'Common angle'}[tail.pattern]||'Compare ads')+' · '+u.eligible_peers+' eligible':u.observation?'Check evidence':'How to tag this ad';
+ const openings=data.opening_coverage?.pairs.filter(v=>[v.left,v.right].includes(key))||[];
+ const measured=openings.filter(row=>row.diversity.status==='assessed');
+ const action=measured.length===1?measured[0].diversity.title:openings.length?('Review openings · '+measured.length+' / '+openings.length):tail?({shared_part:'Shared file',controlled_headline:'Headline test',controlled_visual:'Visual test',shared_opening:'Same opening',same_idea_signals:'Common angle'}[tail.pattern]||'Compare ads')+' · '+u.eligible_peers+' eligible':u.observation?'Check evidence':'How to tag this ad';
  return el('article','card'+(isOn?' chosen':''),pic,tick,el('div','pad',top,btn(u.headline,()=>inspectAd(key),'title'),tags,btn(action+'  ↗',()=>inspectAd(key,true),'link')))
 }
 function draw(){
@@ -101,7 +103,9 @@ function comparison(pair){
  const other=names[pair.revision_id],d=pair.diagnosis;
  const line=el('div','line');if(other.covers[0])line.append(image(other.covers[0],other.headline));
  line.append(el('div','',btn(other.headline,()=>inspectAd(pair.revision_id),'link'),note(by(other.location)+' · '+by(other.format))));
- const panel=el('section','pair',line,el('p','',el('strong','',d.reason)),el('p','',d.action));
+ const panel=el('section','pair',line);
+ if(!pair.diversity)panel.append(el('p','',el('strong','',d.reason)),el('p','',d.action));
+ else panel.append(note('File and label check · '+d.reason));
  if(d.shared_part_count)panel.append(note('Same file · '+d.shared_parts.map(p=>(pair.reverse?[p[1],p[0]]:p).join(' ↔ ')).join(', ')+' (part numbers)'));
  const detail=fold('See what changed');
  for (const [lens,s] of Object.entries(d.lenses)){
@@ -198,6 +202,51 @@ function planner(key){
  redraw();return block
 }
 
+function openingPanel(key){
+ const cov=data.opening_coverage;
+ if(!cov)return [];
+ const pairs=cov.pairs.filter(r=>[r.left,r.right].includes(key)).sort((a,b)=>Number(b.diversity.status==='assessed')-Number(a.diversity.status==='assessed'));
+ const closest=cov.nearest_by_view[key];
+ const list=el('section','',el('h3','','Opening comparisons'));
+ if(!pairs.length){list.append(note('No eligible comparison. Opening variety remains unknown.'));return [list]}
+ const similar=cov.similar_peers[key];
+ for (const [field,title] of [['visual','Visual'],['message','Message']]){
+  const peer=closest[field], matching=similar[field==='visual'?'visual':'promise'];
+  if(peer)list.append(note(title+' search · '),btn(peer.peer,()=>inspectAd(peer.peer,true),'link'));
+  else if(matching.length)list.append(note(title+' matches · '+matching.join(', ')+' · unranked'));
+ }
+ list.append(note('Search points to candidates. The visible opening is assessed separately.'));
+ for(const [i,{left,right,diversity:d}] of pairs.entries()){
+  const peer=left===key?right:left;
+  const f=fold(d.title+' · '+peer);
+  f.open=i===0;
+  f.append(el('p','',d.summary),el('strong','',d.next));
+  const detail=fold('Check opening evidence');
+  detail.append(note('Look · '+by(d.visual_diversity)+' / Leading promise · '+by(d.semantic_diversity.opening_promise)),
+    note('Full message · '+by(d.semantic_diversity.full_message)+' / '+by(d.basis)+' / '+by(d.sound)));
+  for(const [part,id]of [['left',left],['right',right]]){
+   const cue=d.evidence[part];
+   if(cue)detail.append(el('strong','',id),el('p','',cue.detail||'No visible detail recorded.'),
+   note((cue.gain||'No benefit established.')+(cue.end_ms?' · 0 to '+cue.end_ms+' ms':'')));
+  }
+  detail.append(note('These are suggested readings. The kit checks which version of the ad they describe.'));
+  for(const issue of [...d.blockers,...d.quality_checks])detail.append(note(issue));
+  f.append(detail,btn('See '+peer,()=>inspectAd(peer,true),'link'));
+  list.append(f)
+ }
+ return [list]
+}
+function coveragePanel(c){
+ const value=x=>x??'Unknown';
+ const box=el('section','tip',el('div','kicker','Opening coverage · full snapshot'),
+  el('h3','',c.assessed+' of '+c.eligible_pairs+' eligible pairs assessed'),
+  note(c.revisions+' ad versions · Visual families '+value(c.visual_families)+' / Promises '+value(c.promise_families)+' / Combinations '+value(c.combinations)));
+ if(c.recombinations.length)box.append(note('A familiar look and a familiar promise paired differently · '+c.recombinations.join(', ')));
+ for(const [kind,n] of Object.entries(c.classes))box.append(chip(by(kind)+' · '+n,'key'));
+ box.append(note(c.coverage_note));
+ if(c.unresolved_connections)box.append(note('Check overlapping similarities. Matching a common ad does not join two other ads.'));
+ $('filters').before(box)
+}
 function inspectAd(key,expand=false){
  const u=names[key],d=$('detail');d.dataset.revision=key;
  const left=el('section','left'),right=el('section','right');
@@ -220,11 +269,12 @@ function inspectAd(key,expand=false){
  if(!u.eligible_peers)related.append(note('No eligible peers in this snapshot. Novelty is unknown.'));
  if(u.eligible_peers>4)related.append(note('Showing four examples. Use the complete batch for a full review.'));
  for(const pair of u.comparisons)related.append(comparison(pair));
- right.append(related,el('h3','','Evidence behind the tags'),evidence(u));
+ right.append(...openingPanel(key),related,el('h3','','Evidence behind the tags'),evidence(u));
  d.replaceChildren(left,right);
  if(!$('inspect').open)$('inspect').showModal();
  $('inspect').scrollTop=0
 }
+if(data.opening_coverage)coveragePanel(data.opening_coverage);
 $('close').onclick=()=>$('inspect').close();
 $('brand').textContent=data.brand;
 $('mode').textContent=data.simulated?'Fictional demo':'Private snapshot';

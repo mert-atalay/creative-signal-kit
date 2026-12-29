@@ -13,6 +13,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import kit
+from full_reading import looked_at
 from src.creative_signal.assistant_labels import code_of, job, save_labels
 from src.creative_signal.board import snapshot
 from src.creative_signal.contracts import ROOT, read, schemas, vocab
@@ -38,6 +39,7 @@ def written(unit):
             {k: v for k, v in e.items() if v is not None} for e in vision["evidence"]
         ],
         axes=said(vision["axes"]),
+        inspection=vision["inspection"],
         segments=[
             dict(part=s["part"], tags=said(s["tags"])) for s in vision["segments"]
         ],
@@ -114,7 +116,7 @@ class SaveLabels(TestCase):
         )
         # A guess with an honest number reaches a person. An empty label doesn't.
         self.assertIn("give your best answer with an honest confidence", steps)
-        self.assertIn("Under 80% it waits for a person", steps)
+        self.assertIn("Under 80% it stays out of that group", steps)
         self.assertIn("never by how someone looks", steps)
 
     def test_the_job_never_shows_what_could_sway_a_label(self):
@@ -163,7 +165,7 @@ class SaveLabels(TestCase):
             vision, seen = unit["vision"], self.seen[unit["revision_id"]]
             self.assertEqual(vision["source"], "model")
             self.assertEqual(vision["model_ref"], "assistant-claude")
-            self.assertEqual(vision["prompt_version"], "assistant-v2")
+            self.assertEqual(vision["prompt_version"], "assistant-v8")
             self.assertEqual(vision["taxonomy_version"], self.tax["version"])
             for part in ("evidence", "axes", "segments"):
                 self.assertEqual(vision[part], seen[part])
@@ -256,6 +258,23 @@ class SaveLabels(TestCase):
     def test_the_level_of_the_brand_decides_what_is_held_back(self):
         for tag in self.labels["field"]["axes"].values():
             tag["confidence"] = 0.7
+        # Isolate the brand confidence floor. Both absence claims need full coverage.
+        copy = self.units["field"]["copy"]
+        rows = [
+            dict(id=f"all-{source}", source=source, note=f"“{copy[key]}”")
+            for source, key in (
+                ("headline", "headline"),
+                ("primary", "primary"),
+                ("platform_cta", "cta"),
+            )
+        ]
+        rows.append(dict(id="all-pixels", source="pixels", note="The whole picture"))
+        self.labels["field"]["evidence"] += rows
+        for axis in ("offer_type", "seasonality"):
+            self.labels["field"]["axes"][axis]["evidence_ids"] = [
+                row["id"] for row in rows
+            ]
+        self.labels["field"]["inspection"] = looked_at(self.units["field"]["parts"])
         labels = {"field": self.labels["field"]}
         for level, held in ((0.6, False), (0.8, True)):
             self.brand["policy"]["minimum_confidence"] = level

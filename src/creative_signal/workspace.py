@@ -24,6 +24,17 @@ DEFAULT = {
 METRIC_NAMES = {"outbound_ctr_pct": "Outbound click-through rate"}
 # What a team wants to do first. It decides the first button on the workspace page.
 START = ("new_ad", "compare_ads")
+# These describe how to get started. They never select a provider or grant access.
+REVIEW_LEVELS = {
+    "easy": "Use your assistant to compare two PNGs. No extra key needed. "
+    "For an offline example with prepared answers, see docs/levels.md.",
+    "advanced": "Use US Vertex AI for approved pairs of PNGs. Check your project, "
+    "access and spending limit in docs/levels.md. For repeat reviews, follow "
+    "docs/always-on.md to keep a queue ready without idle model calls.",
+    "agentic": "Add the optional Hermes assistant to Advanced for a suggested next "
+    "test. Set up US Vertex AI and a spending limit first. Follow docs/levels.md "
+    "and docs/always-on.md. Hermes runs only on jobs that request it.",
+}
 # What people call the reporting fields. Files and commands keep the field names.
 SPLIT_NAMES = {
     "revision_id": "ad version",
@@ -95,6 +106,8 @@ def profile(answers, brand, tax, brief):
     )
     if answers.get("start_with"):
         result["start_with"] = answers["start_with"]
+    if answers.get("review_level"):
+        result["review_level"] = answers["review_level"]
     validate_profile(result, brand, tax, brief)
     return result
 
@@ -134,6 +147,7 @@ def validate_profile(cfg, brand, tax, brief):
     )
     # Optional, so a workspace from before the question existed still opens.
     shape["properties"]["start_with"] = enum(START)
+    shape["properties"]["review_level"] = enum(REVIEW_LEVELS)
     validate(cfg, shape)
     _safe_strings(cfg)
     for k, options in [("theme", brand["themes"]), ("audience", brand["audiences"])]:
@@ -363,6 +377,7 @@ def summary(brand, tax, cfg, brief, criteria):
         workspace=brand["workspace_id"],
         taxonomy=tax["version"],
         start_with=cfg.get("start_with"),
+        review_level=cfg.get("review_level", "easy"),
         focus={
             **{
                 k: cfg[k]

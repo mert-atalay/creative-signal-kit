@@ -29,6 +29,7 @@ from .ad_groups import labels, sums
 from .contracts import NOT_SORTED, read
 from .intake import mp4, now
 from .learning import write_current
+from .result_writer import result_writer
 from .shapes import same_picture
 from .sheet_cells import MARKED
 from .metrics import COLUMNS, GROUP_FIELDS
@@ -69,6 +70,11 @@ class Plan(State):
     alike: set = field(default_factory=set)  # Pictures saved again, by their look.
     replaced: int = 0
     older: int = 0
+    older_than: str = ""  # The day on which the numbers that stay were read.
+    moved: dict = field(default_factory=dict)  # Files with a wrong day, and both days.
+    stays: dict = field(
+        default_factory=dict
+    )  # Files whose later day stays, and that day.
     read_on: str = ""
     counted: str = ""  # What the results were before, if they count another thing now.
     goal: str = ""  # The good cost of what was counted before.
@@ -78,6 +84,7 @@ class Plan(State):
     words_from: str = ""  # When an ads.csv that was here before was read first.
     status_from: str = ""  # The same for who runs, if --read-on says something else.
     asked: dict = field(default_factory=dict)  # Ads nobody can say it for, with why.
+    corrected_timezone: bool = False
     code: str = ""
 
     def key(self, name):
@@ -96,6 +103,40 @@ class Built:
 
 def _dump(value):
     return json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False) + "\n"
+
+
+class FileGone(ValueError):
+    """A saved picture isn't there any more, or it isn't the recorded one."""
+
+
+BIGGEST = 100_000_000  # Bytes of one picture. The import takes far smaller ones.
+
+
+def verified(folder, part):
+    """The bytes of a saved picture, only if they are exactly the recorded ones.
+
+    Whoever shows or compares a picture uses these bytes. Opening the file a second time
+    could give another one.
+    """
+    path = Path(folder) / part["file"]
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise FileGone("The file isn’t there any more.")
+        with path.open("rb") as file:
+            raw = file.read(BIGGEST + 1)
+    except OSError:
+        raise FileGone("The file can’t be read.") from None
+    if len(raw) > BIGGEST or hashlib.sha256(raw).hexdigest() != part["sha256"]:
+        raise FileGone("The file isn’t the one that was loaded.")
+    return raw
+
+
+def _is(path, digest):
+    """If a file has this fingerprint."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest() == digest
 
 
 class Store:
@@ -127,19 +168,60 @@ class Store:
     def _keep(self, source, part):
         """Copy a picture under its fingerprint, whole or not at all."""
         target = self.media / part["file"]
-        if target.exists():
+        if target.exists() and _is(target, part["sha256"]):
             return
         with tempfile.TemporaryDirectory(dir=self.root, prefix=".copy-") as folder:
             copy = Path(folder) / "file"
             shutil.copyfile(source, copy)
-            with copy.open("rb") as file:
-                same = hashlib.file_digest(file, "sha256").hexdigest() == part["sha256"]
-            check(same, "A picture changed while it was being saved. Run it again.")
+            check(
+                _is(copy, part["sha256"]),
+                "A picture changed while it was being saved. Run it again.",
+            )
             os.replace(copy, target)
+
+    def preserve_readings(self, before, after):
+        """Private audit evidence only. Never import these files as fresh labels."""
+        active = {v["n"]: v.get("vision") for v in after["versions"]}
+        for v in before["versions"]:
+            if not v.get("vision") or active.get(v["n"]) == v["vision"]:
+                continue
+            source = {
+                k: v.get(k)
+                for k in ("headline", "text", "button", "cards", "parts", "host")
+            }
+            original = dict(
+                revision=f"{before['ad']}-v{v['n']}",
+                source_sha256=hashlib.sha256(_dump(source).encode()).hexdigest(),
+                vision=v["vision"],
+            )
+            folder = self.root / "reading-history"
+            check(not folder.is_symlink(), "Keep reading history in this workspace.")
+            folder.mkdir(mode=0o700, exist_ok=True)
+            raw = _dump(original)
+            target = folder / (hashlib.sha256(raw.encode()).hexdigest() + ".json")
+            check(
+                not target.is_symlink()
+                and (
+                    not target.exists()
+                    or (target.is_file() and target.read_bytes() == raw.encode())
+                ),
+                "The archived reading changed. Check the private copy before replacing it.",
+            )
+            if not target.exists():
+                write_current(target, raw)
 
     def commit(self, planned):
         for folder in (self.root, self.media, self.root / "records"):
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with result_writer(self.root):
+            self._commit(planned)
+
+    def _commit(self, planned):
+        # Preserve a replaced reading even if the change came from a manual export fix.
+        prior = self.load()
+        for name, record in planned.records.items():
+            if name in prior.records:
+                self.preserve_readings(prior.records[name], record)
         # The names come first. A stopped import then gives every ad the same name.
         write_current(self.root / "ids.json", _dump(planned.ids))
         write_current(self.root / "settings.json", _dump(planned.settings))
@@ -294,8 +376,11 @@ class _Planner:
         return parts, problems
 
     def _path(self, part):
+        """A file with exactly this picture, or None."""
         kept = self.store.media / part["file"]
-        return kept if kept.exists() else self.plan.files.get(part["sha256"])
+        if _is(kept, part["sha256"]):
+            return kept
+        return self.plan.files.get(part["sha256"])
 
     def _same_part(self, new, old, source):
         if not new or not old or new["sha256"] in (old["sha256"], source):
@@ -303,7 +388,10 @@ class _Planner:
         if new["media"] != "image" or old["media"] != "image":
             return False
         shape = new["width"] * old["height"] / (new["height"] * old["width"])
-        if abs(shape - 1) > 0.02 or not looks_same(self._path(new), self._path(old)):
+        both = self._path(new), self._path(old)
+        if None in both:  # Without the old picture nobody can say that they are one.
+            return False
+        if abs(shape - 1) > 0.02 or not looks_same(*both):
             return False
         self.plan.alike.add(self.now)
         return True
@@ -427,7 +515,7 @@ class _Planner:
             why = f"its rows say {listed([f'“{word}”' for word in said.values()])}"
         elif found is None:
             why = f"“{said[None]}” is no status the kit knows"
-        elif same and self.day_only:
+        elif same and (self.day_only or record.get("unsure")):
             # Two files of one day. Without a time, nobody knows which came last.
             if record.get("unsure") or record["running"] not in (None, found):
                 why = f"two files from {day} don’t agree"
@@ -780,7 +868,35 @@ class _Planner:
                 for mark in ("unknown", "said", "looks"):
                     day.pop(mark, None)
 
-    def results(self, rows, read_on):
+    def move(self, rows, was, now):
+        """The day of a file was wrong, and somebody says the right one.
+
+        `_wrong_days` made sure that no other file has that day or one in between.
+        """
+        said = {}
+        for row in rows:
+            told = said.setdefault(row["id"], set())
+            told |= {k for k, value in row.items() if value}
+            told |= {"others"} if row["single"] or row["others"] else set()
+        right = lambda day: now if day == was else day
+        for ident, told in said.items():
+            record = self.plan.records.get(self.plan.ids["ads"].get(ident))
+            if not record:
+                continue
+            for owner in (record, *record["versions"]):
+                days = owner.get("said_on", {})
+                days.update({k: right(day) for k, day in days.items() if k in told})
+            if "status_on" in record and record.get("status_by") != "person":
+                record["status_on"] = right(record["status_on"])
+            for version in record["versions"]:
+                if days := _looks(version):
+                    self._seen_on(version, sorted({*map(right, days)}))
+                for owner in (version, version["source"]):
+                    if owner.get("page_on") and not version.get("linked"):
+                        owner["page_on"] = right(owner["page_on"])
+
+    def results(self, rows, read_on, was=""):
+        """`was` is the wrong day on which this same file counted as read."""
         check(
             all(r["day"] <= read_on for r in rows),
             "Some results are for days after the day they were read. Check the dates"
@@ -798,6 +914,12 @@ class _Planner:
             if not record["versions"]:
                 record["versions"].append(_new_version(1, read_on))
             old = record["days"].get(row["day"], {})
+            for version in record["versions"] if was else ():
+                # Only the results have this ad, so its one version starts with them.
+                if not version["last_seen"] and version["first_seen"] == was:
+                    version["first_seen"] = read_on
+            if was and old:
+                old = record["days"][row["day"]] = _moved(old, row, was, read_on)
             # Each number has the day of the last file with its column. An older file
             # still counts for a column that the newer ones don't have.
             newer = {
@@ -820,7 +942,10 @@ class _Planner:
                 for k in old and day
                 if k not in ("zero", "unknown", "said") and day[k] != old[k]
             }
-            self.plan.older += bool(differs - newer)
+            if differs - newer:
+                self.plan.older += 1
+                than = max(_said(old, k) for k in differs - newer)
+                self.plan.older_than = max(self.plan.older_than, than)
             if not newer:
                 continue
             self.plan.replaced += bool(differs & newer)
@@ -883,6 +1008,20 @@ def _said(day, key):
     )
 
 
+def _moved(day, row, was, now):
+    """A saved day whose numbers this file gave, with the right day of that file."""
+    same = lambda k: row[k] is None or row[k] == day.get(k)
+    looks = {k: _said(day, k) for k in COUNTED}
+    for key in COUNTED:
+        if key in row and looks[key] == was and (key == "video" or same(key)):
+            looks[key] = now
+    day = {k: v for k, v in day.items() if k != "looks"}
+    day["read_on"] = max(looks.values()) or now
+    if others := {k: on for k, on in looks.items() if on != _said(day, k)}:
+        day["looks"] = others
+    return day
+
+
 def _only(newer, day, old):
     """An older file for a day. Only what no newer file had is from it."""
     saved = {k: v for k, v in old.items() if k not in ("looks", "video")}
@@ -940,6 +1079,116 @@ def filled(records, brand):
     return records
 
 
+ANY = "?"  # Days on which an older kit read some file, without saying which one.
+
+
+def _file_kind(digest, lists):
+    """A list of ads and an export of results have separate observation dates."""
+    return "ads" if digest in lists or digest == "?ads" else "results"
+
+
+def _recover_reads(settings, records):
+    """Recover dated observations even when the file that supplied them is unknown.
+
+    An older workspace kept the last date per file. A date for a result cannot
+    account for seeing the ad on that date, or vice versa. Also check workspaces
+    that have already been brought forward with only part of their history.
+    """
+    history = settings.setdefault("read_history", {})
+    lists = settings.get("listed", {})
+    for digest, day in settings["read"].items():
+        history.setdefault(digest, [day])
+    seen = {"ads": set(), "results": set()}
+    for record in records.values():
+        for version in record["versions"]:
+            seen["ads"].update(_looks(version))
+        for day in record["days"].values():
+            seen["results"].add(day["read_on"])
+            seen["results"].update(filter(None, day.get("looks", {}).values()))
+    for digest, dates in history.items():
+        if digest == ANY:
+            continue
+        seen[_file_kind(digest, lists)].difference_update(dates)
+    for kind, dates in seen.items():
+        if dates:
+            key = "?" + kind
+            history[key] = sorted(dates.union(history.get(key, ())))
+    return history
+
+
+def _wrong_days(folder, settings, marks, said):
+    """The files in the folder that came in with another day than somebody says now.
+
+    That day only replaces the last one if no other file, and no other time that this
+    file came in, has that day or one in between.
+    Otherwise nobody can tell which file said what, so then nothing changes. A list of
+    ads alone can be a new look with the same words. The same results next to it make it
+    the same export, also after somebody copied it.
+    """
+    known, lists = settings["read"], settings.get("listed", {})
+    history = settings["read_history"]
+    ours = {name: folder.digests[name] for name in said if folder.digests.get(name)}
+    untouched = all(
+        marks.get(digest) == folder.marks.get(name, "") for name, digest in ours.items()
+    )
+    if not untouched and not folder.results:
+        return {}
+    wrong, latest = {}, max((known[digest] for digest in ours.values()), default="")
+    for name, digest in ours.items():
+        if known[digest] < min(latest, said[name]):
+            continue  # It came in before the other one, so the day isn't about it.
+        first, last = sorted((known[digest], said[name]))
+        others = (
+            day
+            for other, days in history.items()
+            if other == ANY or _file_kind(other, lists) == name
+            for day in days
+            # Its own day that is wrong, or that is right already, hides nothing.
+            if other != digest or day not in (known[digest], said[name])
+        )
+        check(
+            first == last or not any(first <= day <= last for day in others),
+            f"{name}.csv counts as read on {known[digest]}. You loaded other files for"
+            f" the days from {first} to {last} too, so the kit can’t tell which file said"
+            " what. Nothing was changed. If a day is wrong, export these days again"
+            " today, and load that without --read-on.",
+        )
+        if first != last:
+            wrong[name] = known[digest]
+    return wrong
+
+
+def _timezone(planned, folder, requested):
+    """Keep day boundaries fixed. Only an implicit UTC default may be corrected."""
+    from .run_calendar import reporting_zone
+
+    settings = planned.settings
+    previous = reporting_zone(settings.get("timezone", "UTC"))
+    zone = previous if requested is None else reporting_zone(requested)
+    if previous != zone and first_loaded(planned.records):
+        # Require the original, complete results export. A new or partial file may
+        # contain days from a different account timezone and must not redate history.
+        rows = {(planned.ids["ads"].get(r["id"]), r["day"]) for r in folder.results}
+        dates = {
+            (name, key)
+            for name, record in planned.records.items()
+            for key in record["days"]
+        }
+        check(
+            previous == "UTC"
+            and settings.get("timezone_inferred") is True
+            and folder.digests.get("results") in settings.get("read", {})
+            and dates == rows,
+            "The reporting timezone differs from saved results. Use the original timezone or a separate workspace.",
+        )
+        planned.corrected_timezone = True
+    if requested is not None:
+        settings.pop("timezone_inferred", None)
+    elif "timezone" not in settings:
+        settings["timezone_inferred"] = True
+    settings["timezone"] = zone
+
+
 def plan(
     store,
     folder,
@@ -954,13 +1203,17 @@ def plan(
     attribution=None,
     none=False,
     same=None,
+    said=False,
 ):
     """`none` means that the person wants no leads or purchases counted.
+
+    `said` means that they named the day of these files, so it isn't only when they came.
 
     `same` is what they said of pictures that look different: yes, no or some names.
     """
     work = _Planner(store, brand, today)
     planned, settings = work.plan, work.plan.settings
+    _timezone(planned, folder, timezone)
     each = read_on if isinstance(read_on, dict) else {}
     read_on = None if each else read_on
     try:
@@ -972,26 +1225,43 @@ def plan(
     work.corrected_on = read_on or today
     # A file that was here before is as old as it was then, however often it's used.
     known, seen = settings.setdefault("read", {}), {}
+    history = _recover_reads(settings, planned.records)
     marks = settings.pop("marks", {})
+    fresh = said and any(digest not in known for digest in folder.digests.values())
+    wrong = _wrong_days(folder, settings, marks, each) if said and not fresh else {}
     for name in ("ads", "results"):
         digest = folder.digests.get(name)
         seen[name] = read_on or each.get(name) or known.get(digest, today)
-        if name in each and marks.get(digest) == folder.marks.get(name, ""):
-            # Nobody touched it since it came in, so load-ads knows no newer day.
-            seen[name] = min(seen[name], known[digest])
+        untouched = marks.get(digest) == folder.marks.get(name, "")
+        if name in each and name not in wrong and untouched:
+            # Nobody touched it since it came in, so load-ads knows no other day. A day
+            # that somebody says is about the new file next to it.
+            if said and seen[name] < known[digest]:
+                planned.stays[f"{name}.csv"] = known[digest]
+            seen[name] = known[digest]
         if name == "ads" and digest in known and not read_on and not each:
             work.again = True
         if name == "ads" and digest:
-            # --read-on is about the numbers too. The same file knows no newer status.
-            first = settings.setdefault("listed", {})
-            if digest not in first or each:
-                first[digest] = seen[name] if each else known.get(digest, seen[name])
-            work.status_on = min(first[digest], seen[name])
+            # A dated, newly supplied ad list is a fresh status observation,
+            # even when its bytes match an earlier export. Updating results
+            # beside an untouched list cannot refresh that status.
+            listed_on = settings.setdefault("listed", {})
+            previous = listed_on.get(digest, known.get(digest, seen[name]))
+            observed = bool(each or read_on) and not untouched
+            if name in wrong:
+                listed_on[digest] = seen[name]
+            elif observed:
+                listed_on[digest] = max(previous, seen[name])
+            else:
+                listed_on[digest] = previous
+            work.status_on = min(listed_on[digest], seen[name])
             work.day_only = bool(read_on)
             if work.status_on < seen[name]:
                 planned.status_from = work.status_on
-        if digest:
-            known[digest] = seen[name]
+        if digest:  # An earlier day that somebody adds doesn't hide the later one.
+            days = {*history.get(digest, ())} - {wrong.get(name)}
+            history[digest] = sorted(days | {seen[name]})
+            known[digest] = history[digest][-1]
     planned.read_on = seen["results"]
     if work.again and seen["ads"] < seen["results"]:
         planned.words_from = seen["ads"]
@@ -1008,7 +1278,6 @@ def plan(
             " currency in its own workspace.",
         )
         settings["currency"] = code
-    settings["timezone"] = timezone or settings.get("timezone", "UTC")
     named = settings.get("result")
     check(
         folder.result or not folder.leads or not named,
@@ -1029,9 +1298,12 @@ def plan(
     history = {}
     for row in folder.ads:
         history.setdefault(row["id"], []).append(work.answer(row, "ads.csv"))
+    if "ads" in wrong:
+        work.move(folder.ads, wrong["ads"], seen["ads"])
     for rows in history.values():
         work.ad(rows, seen["ads"])
-    work.results(folder.results, seen["results"])
+    work.results(folder.results, seen["results"], wrong.get("results", ""))
+    planned.moved = {f"{name}.csv": (was, seen[name]) for name, was in wrong.items()}
     work.order()
     stop(work.wrong)
     for record in planned.records.values():
@@ -1047,9 +1319,14 @@ def plan(
     text = _dump([planned.ids, planned.settings, planned.records])
     # The code stands for what the person looked at. Their two answers come after it.
     planned.code = hashlib.sha256(text.encode()).hexdigest()[:16]
-    settings["marks"] = marks | {
-        digest: folder.marks[name] for name, digest in folder.digests.items()
-    }
+    # Only the last input of each kind can still be untouched. Copies of a
+    # previous export can preserve its original timestamp as well as its bytes.
+    lists = settings.get("listed", {})
+    settings["marks"] = {
+        digest: mark
+        for digest, mark in marks.items()
+        if _file_kind(digest, lists) not in folder.digests
+    } | {digest: folder.marks[name] for name, digest in folder.digests.items()}
     for name in planned.here if permission else ():
         for version in planned.records[name]["versions"]:
             version["permission"] = version["permission"] or "documented"

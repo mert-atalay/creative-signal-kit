@@ -40,7 +40,9 @@ def build(home):
     """A finished workspace in this folder."""
     onboard(home, read(HERE / "studio.json"))
     ads = shutil.copytree(HERE / "my-ads", home.with_name("my-ads"))
-    with patch.object(ad_import, "_today", return_value=READ_ON):
+    # Every date on the page is a fixed one, so the page is the same on each day.
+    day = lambda module: patch.object(module, "_today", return_value=READ_ON)
+    with day(ad_import), day(ad_briefs):
         look = ad_import.add_ads(home, ads)
         ad_import.add_ads(home, ads, confirm=look["confirmation"])
         save_topics(home, read(HERE / "topics.json"))
@@ -69,6 +71,9 @@ def page():
         brief.pop("on", None)
     for ad in data["fresh"]:
         ad["on"] = READ_ON
+    for ad in data["ads"]:
+        if ad.get("observation"):
+            ad["observation"]["observed_at"] = READ_ON
     data = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     data = re.sub(re.escape(str(home)), SHOWN, data)
     for sign in "<>&":

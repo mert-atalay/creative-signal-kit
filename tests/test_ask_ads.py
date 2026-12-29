@@ -8,7 +8,7 @@ from unittest import TestCase
 
 from src.creative_signal import ad_questions as questions
 import test_many_ads as many
-from test_ad_groups import BRAND, GUIDE, ad, day
+from test_ad_groups import BRAND, GUIDE, PHOTO, ad, day
 
 
 def week(first, count=7, **values):
@@ -253,7 +253,7 @@ class Choice(Ask):
             self.ask("ad", ads, ad="ad-002-v3")
 
     def test_ads_without_results_can_still_be_compared(self):
-        ads = [ad(1, [], look=0b1, name="Pot"), ad(2, [], look=0b1, name="Mug")]
+        ads = [ad(1, [], look=PHOTO, name="Pot"), ad(2, [], look=PHOTO, name="Mug")]
         self.assertIn("2 ads have 1 different picture", self.ask("alike", ads)["say"])
         self.assertIn("Label your ads", self.ask("make", ads)["say"])
         with self.assertRaisesRegex(ValueError, "no results yet"):
@@ -339,7 +339,7 @@ class Movement(Ask):
             "2 ads started in these days. 1 of them has enough spend to judge, and 1"
             " costs your average or less per result.",
         )
-        self.assertEqual(found["may_have_run_before"], 5)
+        self.assertEqual(found["start_not_known"], 5)
         self.assertEqual(
             self.ask("new")["say"],
             "The kit can’t be sure that any ad started in these days.",
@@ -449,8 +449,8 @@ class Words(Ask):
 
     def test_alike(self):
         ads = [
-            running(1, "20.00", 1, look=0b1, name="One"),
-            running(2, "20.00", 1, look=0b1, name="Two"),
+            running(1, "20.00", 1, look=PHOTO, name="One"),
+            running(2, "20.00", 1, look=PHOTO, name="Two"),
             running(3, "20.00", 1, look=(1 << 63) - 1, name="Three"),
         ]
         for one, words in zip(ads, ("A mug", "A mug", "A bowl")):
@@ -577,12 +577,14 @@ class OneAd(Ask):
                     half=1400,
                     three_quarters=840,
                     end=280,
+                    days={key: sorted(plays) for key in questions.WATCHED},
+                    rate_days=sorted(plays),
                 )
             ],
         )
         self.assertIn(
-            "Wheel was watched for 3 seconds 4,200 times. Of those, 1,400 got to the"
-            " middle and 280 to the end.",
+            "Meta counted 4,200 plays of Wheel at 3 seconds, 1,400 at the middle and 280"
+            " at the end.",
             found["say"],
         )
 

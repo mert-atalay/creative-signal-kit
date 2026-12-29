@@ -21,7 +21,8 @@ class _Preview(Exception):
 
 
 class _BoundObserver:
-    def __init__(self, client, expected, before):
+    def __init__(self, client, expected, before, capture=None):
+        self.capture = capture
         self.client, self.expected, self.before = client, expected, before
 
     def observe(self, **inputs):
@@ -32,6 +33,10 @@ class _BoundObserver:
             raise _Preview(fingerprint)
         check(self.expected == fingerprint, "Request changed since preview")
         usage = self.before()
+        if self.capture is not None:
+            return self.client.observe(
+                **inputs, usage=usage, response_received=self.capture
+            )
         return self.client.observe(**inputs, usage=usage)
 
 
@@ -74,6 +79,7 @@ def tag_batch(
     confirm=None,
     share_glossary=False,
     share_labels=False,
+    review_fields=False,
 ):
     client = gemini.GeminiObserver(model)
     alias = gemini.model_ref(model)
@@ -140,12 +146,12 @@ def tag_batch(
         + ("-labels" if share_labels else "")
     )
 
-    def annotate(unit, expected=None, before=None):
+    def annotate(unit, expected=None, before=None, capture=None):
         return annotate_unit(
             unit=unit,
             brand=brand,
             taxonomy=tax,
-            observer=_BoundObserver(client, expected, before),
+            observer=_BoundObserver(client, expected, before, capture),
             media=bound_media(unit, queue[unit["revision_id"]]),
             model_ref=alias,
             prompt_version=version,
@@ -170,6 +176,8 @@ def tag_batch(
         planned_calls=len(queue),
         max_calls=MAX_CALLS,
     )
+    if review_fields:
+        plan["review_fields"] = True
     dry = not allow_upload and confirm is None
     if not 0 < len(queue) <= MAX_CALLS:
         check(dry, "Preview a smaller eligible selection first")
@@ -245,8 +253,14 @@ def tag_batch(
             record_receipt()
             return usage[-1]
 
+        # Retain at most one response in memory. A failed record stays failed and
+        # is never written into the master batch, even when some tags stand alone.
+        captured = []
         try:
-            unit["vision"] = annotate(unit, requests[key], start)
+            unit["vision"] = annotate(
+                unit, requests[key], start, captured.append if review_fields else None
+            )
+            captured.clear()
             updated["as_of"] = now()
             validate_inventory(brand, tax, updated)
             _checkpoint(output / "batch.json", updated)
@@ -261,6 +275,49 @@ def tag_batch(
                 next="Check batch.json and provider activity before previewing the remaining ads.",
             )
             record_receipt()
+            if review_fields and len(captured) == 1 and unit.get("vision") is None:
+                from .field_recovery import review_attempt
+
+                try:
+                    sidecar = review_attempt(
+                        client=client,
+                        brand=brand,
+                        taxonomy=tax,
+                        unit=unit,
+                        media=bound_media(unit, queue[key]),
+                        response=captured.pop(),
+                        request_sha256=requests[key],
+                        locale=locale,
+                        share_labels=share_labels,
+                        share_glossary=share_glossary,
+                    )
+                    check(
+                        not sidecar["whole_record_valid"], "Inconsistent observation."
+                    )
+                    _checkpoint(output / "field-review.json", sidecar)
+                    receipt["field_review"] = {
+                        "file": "field-review.json",
+                        "sha256": sha256(
+                            (output / "field-review.json").read_bytes()
+                        ).hexdigest(),
+                        "state": sidecar["state"],
+                        "eligible_count": len(sidecar["eligible"]),
+                        "commercial_approval": False,
+                    }
+                except (
+                    OSError,
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    RuntimeError,
+                    OverflowError,
+                    AttributeError,
+                ):
+                    receipt["field_review"] = {
+                        "state": "unverified",
+                        "eligible_count": 0,
+                    }
+                record_receipt()
             return receipt
         receipt["completed"].append(key)
         receipt["in_flight"] = None

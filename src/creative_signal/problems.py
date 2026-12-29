@@ -80,13 +80,15 @@ def _place(error, data, schema):
     return ", ".join(words)
 
 
-def _problem(error, null):
+def _problem(error, null, unlisted=()):
     rule, value = error.validator_value, error.instance
     match error.validator:
         case "additionalProperties":
             allowed = error.schema.get("properties", {})
             n = len(value.keys() - allowed.keys())
             what = "1 field that doesn't" if n == 1 else f"{n} fields that don't"
+            # Say what this command asked for, not every field of the contract.
+            allowed = {key: allowed[key] for key in allowed if key not in unlisted}
             can = f"can have {listed(allowed)}" if allowed else "can't have any"
             return f"has {what} belong. It {can}."
         case "enum":
@@ -124,8 +126,12 @@ def _problem(error, null):
     return "doesn't have the right format."
 
 
-def describe(error, data, schema):
-    """One sentence for the first problem a validator found."""
+def describe(error, data, schema, unlisted=()):
+    """One sentence for the first problem a validator found.
+
+    `unlisted` are fields that this command didn't ask for. They stay valid, but naming
+    them would send someone to work that nobody needs.
+    """
     error, null = _inside(error)
     place = _place(error, data, schema)
     if error.validator == "required":
@@ -136,4 +142,4 @@ def describe(error, data, schema):
         return f"A name in {place or 'this group'} {_problem(error, null)}"
     if place.startswith("entry"):
         place = place.capitalize()
-    return f"{place or 'This'} {_problem(error, null)}"
+    return f"{place or 'This'} {_problem(error, null, unlisted)}"

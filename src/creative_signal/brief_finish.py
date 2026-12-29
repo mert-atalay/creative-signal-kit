@@ -7,25 +7,34 @@ person's own ads and keeps it with the brief, so nobody moves it after the ad ra
 from decimal import Decimal
 from statistics import median
 
-from .ad_days import LESS, MORE, loaded, named, only
-from .ad_groups import axes, sums, total, whole
-from .ad_status import few, money, of
-from .ad_steps import ENOUGH, PEERS, STEPS, STRONG, WEAK, rates
+from .ad_days import LESS, MORE, loaded, named, only, within
+from .ad_groups import axes, percent, sums, total, whole
+from .ad_status import few, money, of, quick_look
+from .ad_status import rule as rule_of
+from .ad_steps import ENOUGH, PEERS, STRONG, WEAK, rates
 from .ads_data import many, titles
 from .problems import listed
 
 # What speaks for an idea, the best reason first.
 EVIDENCE = {
     "own_result": "It builds on what works for you",
-    "own_gap": "None of your ads does this yet",
+    "own_gap": "Not seen in your ads yet",
     "research": "Your customers say so",
     "competitor": "Another brand does it",
 }
 MEASURES = dict(
     stop="How many people watch 3 seconds, of all times it was shown",
-    watch="How many watch to the middle, of those who watched 3 seconds",
     click="Click rate",
     result="Cost per result",
+)
+# A brief from before 1.7.0 can ask for this one. Meta counts plays at both points, and
+# not the same people, so nothing good or bad can come from the two.
+WATCH = dict(
+    measure="Plays at the middle of the video",
+    good="The kit doesn’t say any more. Plays at 3 seconds and at the middle are two"
+    " separate counts, so together they set no goal. Judge this ad by its clicks or its"
+    " results.",
+    open=True,
 )
 DAYS = 8  # A week or less is a quick look, on the page too.
 # A group gets a hint after what five results cost. One new ad needs more than that:
@@ -43,7 +52,7 @@ SHARED = dict(
 
 
 def _percent(rate):
-    return f"{rate * 100:.2f}%"
+    return percent(rate, 2)
 
 
 def _cost(rule):
@@ -72,7 +81,8 @@ def _counts(rule, result):
         name=result.get("name", "leads"),
         rule=result.get("rule", ""),
         currency=rule["currency"],
-        amount=f"{_cost(rule)[0]:.2f}",
+        # The same digits as in the sentence, also if it's less than a cent.
+        amount=money(_cost(rule)[0], dict(currency="")).replace(",", ""),
     )
 
 
@@ -83,8 +93,9 @@ def _said(counts):
 def now_counts(brief, settings):
     """The saved line for the page, with a warning if another result counts today."""
     finish = brief["finish"]
-    if brief["judge_by"] == "watch":  # Also a line from before 1.6.1.
-        finish = finish | dict(open=True)
+    if brief["judge_by"] == "watch":
+        kept = ("after", "works", "from", "cost", "counts")
+        finish = WATCH | {key: finish[key] for key in kept if key in finish}
     if brief["judge_by"] != "result" and "cost" not in finish:
         return finish
     result = settings.get("result") or {}
@@ -110,6 +121,73 @@ def now_counts(brief, settings):
     return finish | dict(other=other)
 
 
+def rests_on(brief, ads):
+    """The versions behind a line. A name such as ad-001 can mean another one later."""
+    found = []
+    for name in brief["based_on"]:
+        ad, version = named(ads, name)
+        found.append(f"{ad['ad']}-v{(version or whole(ad)[-1])['n']}")
+    return found
+
+
+def _rested_on(brief, ads):
+    """The same for a line from before 1.7.0. The newest version of its days counted."""
+    span, found = brief["finish"].get("from"), []
+    then = within(ads, *span) if span else ads
+    newest = {ad["ad"]: ad["versions"][-1]["n"] for ad in then}
+    for name in brief["based_on"]:
+        whole_ad = name in newest and "-v" not in name
+        found.append(f"{name}-v{newest[name]}" if whole_ad else name)
+    return found
+
+
+# What a person judges an ad by. If one of these differs, the line rests on old numbers.
+SAYS = {"after": "When", "good": "Good", "weak": "Not good", "cost": "Cost"}
+
+
+def _differs(was, now):
+    """What a line would say today, or nothing if that's the same."""
+    return "".join(
+        f" {title}: {now[key]}"
+        for key, title in SAYS.items()
+        if now.get(key) and now[key] != was.get(key)
+    )
+
+
+def since(brief, ads, rule, settings, brand, guide):
+    """What changed since a line was written. The line itself stays as it is."""
+    if brief["judge_by"] == "watch":
+        return []  # It has no goal that could change. WATCH says so.
+    was, said, result = brief["finish"], [], settings.get("result")
+    rests = was.get("rests_on") or _rested_on(brief, ads)
+    same = brief | dict(based_on=rests)
+    ending = " The brief keeps its first line."
+    if span := was.get("from"):
+        then = within(ads, *span)
+        old = rule_of(then, settings, quick_look(then))
+        if brief["judge_by"] == "result" and not old:
+            return [f"The results of these days are gone from your numbers.{ending}"]
+        if more := _differs(was, line(same, then, old, result)):
+            said.append(
+                "The numbers of these days are different now, or your own limits are."
+                f" For the same days, the kit would say today:{more}{ending}"
+            )
+        if was.get("works"):
+            proof = support(same, then, old, brand, guide)
+            if message := _change_in_support(was, proof, then, old):
+                said.append(message + ("" if said else ending))
+    today = loaded(ads)
+    if today and (not span or [*today] != [*span]) and not said:
+        if brief["judge_by"] == "result" and not rule:
+            return said
+        if more := _differs(was, line(same, ads, rule, result)):
+            said.append(
+                f"Your results now go from {today[0]} to {today[1]}. With them, the kit"
+                f" would say:{more}{ending}"
+            )
+    return said
+
+
 def line(brief, ads, rule, result=None):
     """When to look at the new ad, and which numbers are good and weak then."""
     step = brief["judge_by"]
@@ -129,8 +207,6 @@ def line(brief, ads, rule, result=None):
     if rule:
         found["counts"] = _counts(rule, result)
         found["result"] = _said(found["counts"])
-    if step == "watch":
-        found["open"] = True
     if "weak" in found:
         found["between"] = (
             "Wait or test it again. With few results, luck can decide, and also a"
@@ -141,12 +217,6 @@ def line(brief, ads, rule, result=None):
 
 
 def _rate(brief, ads, step):
-    if step == "watch":  # How long the new video gets is open.
-        return dict(
-            good="More than your other videos of about the same length. This is"
-            " provisional. Write down the number once you know how long the video is,"
-            " before it runs."
-        )
     goals = [ad["goal"] for ad in _based_on(brief, ads) if ad["goal"]]
     found = rates(ads, step, brief["format"], goals[0] if goals else "")
     if not found:
@@ -195,9 +265,9 @@ def _title(ad, ads):
 def faults(brief, ads, rule, brand, guide):
     """What the assistant says about the evidence and the measure has to be true."""
     said, step = [], brief.get("judge_by")
-    if step in STEPS[:2] and brief.get("format", "video") != "video":
+    if step == "stop" and brief.get("format", "video") != "video":
         said.append(
-            f"Only a video can be judged by {step}. Choose judge_by from: click, result."
+            "Only a video can be judged by stop. Choose judge_by from: click, result."
         )
     if step == "result" and not rule:
         said.append("No result counts or came yet. Choose judge_by from: click.")
@@ -248,12 +318,63 @@ def _unproven(brief, ads, rule):
     )
 
 
-def works(brief, ads, rule, brand, guide):
-    """What works well and speaks for the brief, in words, or None.
+def _supported(text, selected, row):
+    """Persist the source and unrounded inputs separately from the display copy."""
+    basis = {
+        key: row[key]
+        for key in ("exact", "paid", "results", "days", "known", "unknown", "blank")
+    }
+    return dict(works=text, evidence_v1=dict(selected=selected, basis=basis))
 
-    That is an ad it's based on. If all of them are too early to judge, or about
-    average, it can be a group that one of them and the brief are in.
-    """
+
+def _original_rate(selected, ads, rule):
+    """What the originally selected revision costs on the corrected days."""
+    if selected["kind"] != "revision" or not rule:
+        return ""
+    name = f"{selected['ad']}-v{selected['version']}"
+    original = _based_on(dict(based_on=[name]), ads)
+    if not original:
+        return ""
+    row = total([sums(original[0]["daily"].values())])
+    if row["each"] is None:
+        return ""
+    return f" The original ad now costs {money(row['each'], rule)} per result."
+
+
+def _change_in_support(was, proof, ads, rule):
+    """Compare the actual facts for the pinned period. A rename changes none of them."""
+    if not proof:
+        return (
+            "By the numbers of today, what this builds on doesn’t work clearly"
+            " better than usual in those days."
+        )
+    saved = was.get("evidence_v1")
+    current = proof["evidence_v1"]
+    if saved == current:
+        return ""
+    if not saved:
+        reason = "The older brief did not record the exact source of its result."
+    elif saved["selected"] != current["selected"]:
+        reason = "The result now comes from a different ad or group."
+    else:
+        reason = "The spend, results or coverage behind this line changed."
+    earlier = ""
+    if saved and saved["selected"] != current["selected"]:
+        earlier = _original_rate(saved["selected"], ads, rule)
+    return (
+        f"{reason} It was “{was['works']}”{earlier}"
+        f" For the same days, the kit would say today: “{proof['works']}”"
+    )
+
+
+def works(brief, ads, rule, brand, guide):
+    """The same explanation used by the brief writer and its evidence checks."""
+    found = support(brief, ads, rule, brand, guide)
+    return found and found["works"]
+
+
+def support(brief, ads, rule, brand, guide):
+    """A qualifying revision, or the strongest group shared with the brief."""
     if brief.get("evidence") != "own_result":
         return None
     based = _based_on(brief, ads)
@@ -262,9 +383,16 @@ def works(brief, ads, rule, brand, guide):
     cost = lambda row: f"{money(row['each'], rule)} per result."
     good = [(ad, row) for ad, row in rows if state(row) == "good"]
     if good:
-        ad, row = max(good, key=lambda pair: Decimal(pair[1]["spend"]))
+        ad, row = min(
+            good, key=lambda pair: (-Decimal(pair[1]["exact"]), pair[0]["ad"])
+        )
         ran = f", from {min(ad['daily'])} to {max(ad['daily'])}" * ("version" in ad)
-        return f"{_title(ad, ads)}{ran}: {cost(row)}"
+        selected = dict(
+            kind="revision",
+            ad=ad["ad"].partition("-v")[0],
+            version=ad["versions"][-1]["n"],
+        )
+        return _supported(f"{_title(ad, ads)}{ran}: {cost(row)}", selected, row)
     if any(state(row) == "costly" for _, row in rows):
         return None  # What it's based on does badly, so a group is no proof.
     mine = {version["name"] for ad in based for version in ad["versions"]}
@@ -272,7 +400,7 @@ def works(brief, ads, rule, brand, guide):
     bases = {ad["ad"].partition("-v")[0] for ad in based}
     seen = [*based, *(ad for ad in ads if ad["ad"] not in bases)]
     shared = [
-        (page["title"], group)
+        (page, group)
         for page in axes(seen, brand, guide)
         for group in page["groups"]
         if group["value"]
@@ -282,9 +410,24 @@ def works(brief, ads, rule, brand, guide):
     ]
     if not shared:
         return None
-    title, group = max(shared, key=lambda pair: Decimal(pair[1]["spend"]))
+    page, group = min(
+        shared, key=lambda p: (-Decimal(p[1]["exact"]), p[0]["key"], p[1]["value"])
+    )
+    members = set(group["ads"])
+    selected = dict(
+        kind="group",
+        axis=page["key"],
+        value=group["value"],
+        revisions=sorted(
+            f"{ad['ad'].partition('-v')[0]}-v{v['n']}"
+            for ad in seen
+            for v in ad["versions"]
+            if v["name"] in members and v["sums"]["days"]
+        ),
+    )
     count = many(group["count"], "ad")
-    return f"{count} with {group['name']} ({title}): {cost(group)}"
+    text = f"{count} with {group['name']} ({page['title']}): {cost(group)}"
+    return _supported(text, selected, group)
 
 
 def order(brief):

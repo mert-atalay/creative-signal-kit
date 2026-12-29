@@ -2,23 +2,24 @@
 
 # See what your Meta ads say, and what to make next.
 
-Say “Load my ads” to Claude Code or Codex. Creative Signal Kit puts your ads on one page with their pictures, words and results. Your assistant labels what each ad says and how it looks, and the page groups them by theme, hook, audience and more. Each group says if it works well, costs more, or if it’s too early to say. Then the page shows where your ads are too alike and suggests briefs for new ones. You choose which to make. Before you publish a new ad, the kit tells you if it’s really different from the ones you have.
+Say **“Load my ads”** to Claude Code or Codex. See the ads, what they promise and how each group performed. Then compare a new idea with what ran and turn the most useful difference into a test.
 
 <h2 align="center"><a href="https://mert-atalay.github.io/creative-signal-kit/">Try the live demo →</a></h2>
 <p align="center">Fictional ads and results. No installation, account or API key required.</p>
 
 ![My ads for a made-up pottery studio. The menu on the left opens the overview, the message themes, one group, what to change first in one ad, the new ads week by week, which message works with which look, a new ad that was checked, and the briefs.](docs/walkthrough.gif)
 
-| In the menu | What you find there |
-|---|---|
-| **Themes, questions, audiences** | What your ads say and to whom, with the spend, results and cost of each group |
-| **Hooks, headlines, formats** | What makes someone stop, how the ads look, and what you haven’t tried yet |
-| **What moved, new ads** | What changed in the days you choose, and how many of your new ads did well |
-| **Variety check** | Ads that look or say almost the same, and which message works with which look |
-| **Check a new ad** | The closest ads you already have, and if the new one has a new look, a new message, or neither |
-| **Briefs** | Ideas for new ads, the best reason first, each with how to tell later if it worked. You choose what gets made |
+## Choose how to review two ads
 
-[Open this example yourself](https://mert-atalay.github.io/creative-signal-kit/my-ads.html), or [read how it works](docs/many-ads.md).
+| Level | What you get | Start here |
+|---|---|---|
+| **Easy** · recommended first | Your assistant compares two PNGs and explains what to test. The example works offline. | [Try Easy](docs/levels.md#easy) |
+| **Advanced** | Your US Vertex AI project reads and tags each ad, finds similar work and offers a second opinion. Keep the queue ready for frequent reviews. | [Set up Advanced](docs/levels.md#advanced) |
+| **Agentic** · optional | Ask [your assistant](docs/agent-advice.md) to choose a next test after a saved review, or add Hermes to a local Advanced run. | [Install and check Hermes](docs/always-on.md) |
+
+[Choose in onboarding](docs/onboarding.md) or [keep a worker ready](docs/always-on.md#keep-the-queue-ready). All three use the same evidence and comparison rules. The idle queue makes no model calls.
+
+**Comparing a set of ads?** Try [evidence-first review](docs/evidence-first.md). It reads each opening alone, saves the proposed benefit with a source excerpt and then compares the two ads. The report separates a change in appearance from a change in what the customer gets. [Field review](docs/tag-batch.md#inspect-independent-fields) can keep usable observations visible when a portfolio record fails validation.
 
 ## What you need
 
@@ -37,14 +38,9 @@ You can also use one of the [five core Markdown skills](skills/README.md#five-co
 
 ## Two ways to label your ads
 
-Labels put your ads in groups, so it matters who makes them. The kit asks you once, and you can change it later.
+Bulk labels in **My ads** use a separate setting. Choose your assistant for **Easy**, or a Gemini API key or hosted vision agent for **Advanced**. Hermes helps plan a test after a pair review. It does not replace the label reader. [See the full board](https://mert-atalay.github.io/creative-signal-kit/my-ads.html).
 
-| | You need | Good for |
-|---|---|---|
-| **Easy: your AI assistant** | Claude Code, Codex or another assistant that can open your pictures. No extra key. | Getting started, and up to a few dozen ads |
-| **Advanced: your own vision agent** | A Gemini API key, or an agent you host yourself, such as in Google Cloud | Many ads, with the same model and instructions each time |
-
-Both use the same lists and the same checks, and neither sees your results. If two ads that look alike get different labels, the kit shows you, and you settle it once. The Gemini way was only tested with simulated replies so far. To an agent you host, you pass one file and bring one back. [How to choose](docs/many-ads.md#two-ways-to-label)
+In **My ads**, inspect the evidence for each label, flag reader disagreements and see when an ad actually ran. [Check a new ad](docs/many-ads.md) explains changes in the look, offer, proof and audience for each match. The optional [Gemini route](docs/gemini.md) separates confirmed absence from missing evidence. A discount can still be a [creative cue](docs/vision.md#amount-evidence) while a missing minimum keeps it out of offer results. [Gemini Decision 2](docs/decision-offers.md) is an optional second opinion for one still. If a term is unresolved, [read the relevant lines again](docs/offer-reread.md). In My ads, [compare the audience, message, invitation and incentive](docs/message-review.md), then check the timing cue against the delivery calendar.
 
 ## Why variety?
 
@@ -70,11 +66,9 @@ The ad is made up. The labels and quotes are from [a real AI reply](examples/vis
 
 ## Ask your assistant
 
-Open this project in your assistant or install the plugin. Paste the following into a fresh conversation.
+Open the project or install the plugin. Say **“Load my ads”**. Try the [review desk](docs/review-desk.md) for [blind opening checks](docs/opening.md), [corrected evidence](docs/evidence-context.md), and optional Vertex, BigQuery and Hermes workflows.
 
-> Load my ads
-
-After that, say “Label my ads”, and then “Suggest my next briefs”. Ask “Which ads should I stop?” or “What changed?” at any time. When you have a new ad, say “Check my new ad”. To look around first, paste this instead.
+Then say “Label my ads”, and then “Suggest my next briefs”. Ask “Which ads should I stop?” or “What changed?” at any time. When you have a new ad, say “Check my new ad”. To separate a new promise from a new layout, [compare two pictures](docs/creative-pair.md) or [check saved ads](docs/many-ads.md#compare-the-ads-directly). After a test, [link its exact ad and results to the brief](docs/brief-results.md). Your next brief can use that history. To look around first, paste this instead.
 
 > Start Creative Signal Kit with the fictional bag ads. Show me how the decision changes when we count qualified inquiries. Check each campaign separately. Give me one test for the next brief and explain what to hold constant.
 
@@ -84,7 +78,12 @@ On this page, click the green **Code** button, then **Download ZIP**. Extract it
 
 ```sh
 uv run --locked kit.py launch
+uv run --locked python tools/review_walkthrough.py private/walkthrough
 ```
+
+## For teams
+
+A saved comparison works without Hermes. A proposal can fail while the review remains readable. Reopen the [original and current evidence](docs/review-desk.md#what-is-sent-and-kept). Check [held amounts and measured usage](docs/settlement.md) separately. The optional [hosted worker](docs/hosted.md) has an offline demonstration. It remains a pilot. Read the [recovery and upgrade notes](docs/hosted.md#checkpoint-compatibility) before deploying it privately.
 
 ## What it can’t tell you
 

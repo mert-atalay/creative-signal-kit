@@ -153,7 +153,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "The everyday carry.",
+            "note": "“The everyday carry.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -162,7 +162,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "A clean silhouette for the commute. Look closer at the Field bag.",
+            "note": "“A clean silhouette for the commute. Look closer at the Field bag.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -171,7 +171,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "Explore the bag",
+            "note": "“Explore the bag”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -254,7 +254,10 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1"
             ]
           },
           "story_structure": {
@@ -306,7 +309,14 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,
@@ -457,7 +467,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "From bike lane to desk.",
+            "note": "“From bike lane to desk.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -466,7 +476,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "For people who ride to work. What do you carry on your morning route?",
+            "note": "“For people who ride to work. What do you carry on your morning route?”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -475,7 +485,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "Explore the bag",
+            "note": "“Explore the bag”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -558,7 +568,10 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1"
             ]
           },
           "story_structure": {
@@ -610,7 +623,14 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,
@@ -863,7 +883,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "What if the pull breaks?",
+            "note": "“What if the pull breaks?”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -872,7 +892,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "Replaceable zipper pulls. Look closely at the part you can change.",
+            "note": "“Replaceable zipper pulls. Look closely at the part you can change.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -881,7 +901,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "See the part",
+            "note": "“See the part”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -973,7 +993,11 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1",
+              "card-2"
             ]
           },
           "story_structure": {
@@ -1025,7 +1049,19 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          },
+          {
+            "surface": "picture",
+            "part": 2,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,
@@ -1276,7 +1312,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "What’s in your bag?",
+            "note": "“What’s in your bag?”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1285,7 +1321,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "A notebook, a bottle, headphones. See a weekday packing layout.",
+            "note": "“A notebook, a bottle, headphones. See a weekday packing layout.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1294,7 +1330,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "Explore the bag",
+            "note": "“Explore the bag”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1386,7 +1422,11 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1",
+              "card-2"
             ]
           },
           "story_structure": {
@@ -1438,7 +1478,19 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          },
+          {
+            "surface": "picture",
+            "part": 2,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,
@@ -1591,7 +1643,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "Change the pull.",
+            "note": "“Change the pull.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1600,7 +1652,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "A small detail worth a second look. Replaceable zipper pulls.",
+            "note": "“A small detail worth a second look. Replaceable zipper pulls.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1609,7 +1661,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "See the part",
+            "note": "“See the part”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -1692,7 +1744,10 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1"
             ]
           },
           "story_structure": {
@@ -1744,7 +1799,14 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,
@@ -1995,7 +2057,7 @@
           {
             "id": "headline",
             "source": "headline",
-            "note": "Choose your colour.",
+            "note": "“Choose your colour.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -2004,7 +2066,7 @@
           {
             "id": "promise",
             "source": "primary",
-            "note": "Blue or green? Compare the bags side by side.",
+            "note": "“Blue or green? Compare the bags side by side.”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -2013,7 +2075,7 @@
           {
             "id": "button",
             "source": "platform_cta",
-            "note": "Explore the bag",
+            "note": "“Explore the bag”",
             "part": null,
             "box": null,
             "start_ms": null,
@@ -2105,7 +2167,11 @@
             "value": "none",
             "confidence": 0.95,
             "evidence_ids": [
-              "promise"
+              "headline",
+              "promise",
+              "button",
+              "card-1",
+              "card-2"
             ]
           },
           "story_structure": {
@@ -2157,7 +2223,19 @@
             "evidence_ids": [],
             "confidence": null
           }
-        }
+        },
+        "inspection": [
+          {
+            "surface": "picture",
+            "part": 1,
+            "state": "inspected"
+          },
+          {
+            "surface": "picture",
+            "part": 2,
+            "state": "inspected"
+          }
+        ]
       },
       "vectors": {
         "visual": null,

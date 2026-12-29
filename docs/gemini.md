@@ -40,6 +40,12 @@ The workspace writing packet includes the selected audience and theme display na
 
 These switches are independent. Neither identifies the brief's target choices. Keep the same settings across repeated trials. The commands below use the standalone profile flags and show their data boundaries.
 
+### Optional Decisions API check
+
+For a separate reading of an already labelled still, use [review_offers](decision-offers.md). This makes no request by default. It sends no previous labels or performance to the second reader. A disagreement can withhold support only in the returned review. The stored label remains unchanged.
+
+The generation request uses a compact response shape to avoid exceeding the provider’s decoding limits. The original detailed constraints still apply locally before the label can be used.
+
 ## Before sending anything
 
 1. Confirm permission to send the exact content for this purpose. Review your provider account's terms, retention and billing settings. Remove private metadata, signed links and unnecessary personal information **before** preparing a revision. The adapter sends the original bytes, including embedded metadata and audio.
@@ -70,6 +76,31 @@ The CLI accepts up to 15,000,000 raw bytes in total. The adapter caps the entire
 
 The adapter asks for named rows to keep the [structured output schema](https://ai.google.dev/gemini-api/docs/structured-output) small. It rejects repeated names and reconstructs the kit's tag maps. The host checks the full vocabulary, evidence references, timing and coverage. These checks cannot establish whether an observation is true. Video processing can miss short overlays and speech. Verify claims, labels, time spans and audio against the original. See the [vision review guide](vision.md).
 
+## How an offer reaches the report
+
+When the vocabulary includes `offer_type`, the compact request also describes an `offer_context` object. An incentive needs `offers_now`, `condition`, `full_sentence`, `source_kind`, `ending`, `not_terms` and [`amounts`](vision.md#amount-evidence). Use the same role and evidence references as in the assistant workflow. Include the button even when it contains no number. The reply also has `inspection`: for each picture and sound, if the model looked at all of it. For a missing or inapplicable incentive the model can supply null. The decoder attaches the details to the one offer tag before the normal checks run. A malformed response stops the request. An uncertain claim can stay out of its offer group while other supported tags remain useful.
+
+Use `receipt.json` to distinguish preview, attempted and completed revisions. The supplied demo and offline tests do not establish live performance or billing.
+
+## How evidence is used
+
+A tag can be present, absent after inspection, or unknown. A blank answer stays unknown. The importer never supplies missing confidence. For an explicit negative such as `none` or `evergreen` it checks the underlying evidence against the relevant text fields and media. A headline classification only uses the headline. A no-offer assessment also needs coverage of the supplied button and of every picture or card. The importer never adds the evidence of another tag to fill a gap. A video needs visual and audio evidence through the required interval. These checks establish annotation coverage. They cannot prove that a model inspected every frame.
+
+A text poster can use its own observed layout and subject as visual evidence. We keep classifications separate from availability. A quoted past discount can be useful in **Offer mentions with unverified terms** without contributing spend to discount results. Incomplete terms stay out of the offer group even if the guessed category looks plausible. A human correction to ordinary labels cannot make those terms true.
+
+The adapter records missing or out-of-vocabulary values as unknown for the affected fields. Duplicated field names, dangling evidence IDs and broken media identity still invalidate the response. Other providers must supply a valid canonical observation.
+
+## What a successful request means
+
+We exercised the Developer API with `gemini-3.1-flash-lite` on fictional English ads. The integration tests also use simulated replies so the suite can run offline. A successful API call only means the model responded. Use the receipt to check which responses passed validation. Then check how many individual labels have evidence.
+
+- When Gemini adds an image part to a whole-ad headline, post or platform button, the adapter keeps the original text source. It never treats those words as on-image evidence.
+- An optional region using a thousand-point grid or mixed scales is omitted because its bounds are uncertain. The part reference stays. An image-based offer that needs that region stays unresolved.
+- A tag without supporting evidence or confidence becomes `unclear`. This includes a frame tag supported by the post text instead of the picture. Other supported fields can still be grouped. No confidence, location or citation is invented.
+- An empty inventory, duplicate field names, foreign references or invalid media coverage still stops the response. Check the saved receipt before continuing with a different item. Avoid repeating a request that may already have been processed.
+
+If the metadata check rejects a key, check which environment supplies `GEMINI_API_KEY`. Use a key restricted to the Gemini API on the intended project. Keep the key out of chat, source files, browser pages and arguments. A successful metadata read does not verify the project’s quota or billing status.
+
 ## Write a draft
 
 ```sh
@@ -89,7 +120,7 @@ Python callers should pass `GeminiObserver(model)` to `provider.annotate_unit` w
 
 ## Label definitions and prompt versions
 
-The [tagging skill](../skills/evidence-tagging/SKILL.md) uses the active vocabulary. The `evidence-v5` tagging recipe includes definitions for the active angle choices in Compact and Full. It also asks for the ad’s exact words in quotation marks. For the customer question, the audience and the reason to care, the kit looks those words up in the ad and holds back a label that made them up. Labels from `evidence-v4` stay as they are. Only the selected IDs are allowed. Strategy sends its complete built-in guide, with fixed values listed once. The provider grammar names the fields and the kit validates every returned choice against the complete local contract. A custom version receives its IDs without an automatic guide. [Check the profile differences](taxonomy.md#choose-the-smallest-useful-set).
+The [tagging skill](../skills/evidence-tagging/SKILL.md) uses the active vocabulary. The `evidence-v5` tagging recipe includes definitions for the active angle choices in Compact and Full. It also asks for the ad’s exact words in quotation marks. For the customer question, the audience and the reason to care, the kit looks those words up in the ad and holds back a label that made them up. An offer waits for a person, because this recipe doesn’t ask if the reader can get it now. That also covers labels you saved before. Only the selected IDs are allowed. Strategy sends its complete built-in guide, with fixed values listed once. The provider grammar names the fields and the kit validates every returned choice against the complete local contract. A custom version receives its IDs without an automatic guide. [Check the profile differences](taxonomy.md#choose-the-smallest-useful-set).
 
 With `strategy-v1` or `strategy-v2`, tagging includes the [generic field definitions](../config/strategy-guide.json). The same guide is used for the model comparison harness. Account-specific display names and need descriptions remain opt-in. Check token limits, vocabulary choice and estimated charges before authorizing a batch. No live result is assumed.
 

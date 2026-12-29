@@ -7,6 +7,8 @@ description: Try the fictional ad comparison, set up a brand or resume a local C
 
 Read the [assistant guide](../../docs/assistant-guide.md) and [agent quickstart](../../docs/agent-quickstart.md) relative to this file. Use the quickstart’s command prefix and fresh, absolute paths for outputs outside the kit and plugin cache. Keep the work local. Never ask for credentials, account IDs, personal records or uploads.
 
+**Reviewing two PNGs regularly?** Offer [Easy, Advanced or Agentic](../../docs/levels.md). Start with Easy. Advanced can keep a queue ready. Agentic adds [optional Hermes](../../docs/always-on.md) to suggest a test for selected jobs. Record a preference only. Inspect existing tasks before repeating any work. Do not start a service, transmit data or spend from this choice.
+
 **Just exploring?** Open the [fictional case](../../examples/index.html) locally. Compare the two Northport stills in the [worked case](../../docs/case.md). They drew similar click rates. A larger share of inquiries qualified for the detail ad, which cost less per qualified inquiry. Check the qualification rule and follow-up window before proposing a test. Several creative elements changed together, so the cause remains open. Keep examples out of real history.
 
 **Already set up?** Run only the status check below on the supplied workspace. Check [history compatibility](../../docs/history-upgrades.md) before changing settings.
@@ -19,11 +21,13 @@ python kit.py --workspace private/my-brand load-ads
 
 Put the questions under `ask` in one short message. Add `--confirm` only after their yes to the numbers, and `--permission yes` only if they may use the pictures. They paste a Meta token in the file the kit names, never in the chat. Never ask for it, and never open, print or copy the token file.
 
+**“Compare these ads”, with a few pictures and nothing loaded?** Follow [these steps](../../AGENTS.md#compare-these-ads) with `compare-ads FOLDER`. It needs no workspace and no results.
+
 **“Check my new ad”?** Follow [these steps](../../AGENTS.md#check-my-new-ad) with `check-ad`. It compares an ad they haven’t published yet with the ones they loaded. Don’t promise how Meta will see it.
 
 **A question about their loaded ads,** such as “Which ads should I stop?” or “What changed?”? Follow [these steps](../../AGENTS.md#ask-my-ads) with `ask-ads`. The kit works out every number. Don’t add any up yourself.
 
-**“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Ask once how they want to label: with you, or with their own vision agent. Briefs come first, and the person chooses. Don’t make a picture or a template unless they ask for one after that.
+**“Label my ads” or “Suggest my next briefs”?** Follow [the steps in AGENTS.md](../../AGENTS.md#label-my-ads) with `save-labels` and `next-briefs`. Ask once how they want to label: with you, or with their own vision agent. Briefs come first, and the person chooses. A chosen one keeps the words they approve. Sharing it with a designer is on hold. Don’t make a picture or a template unless they ask for one after that.
 
 **New brand?** Ask this first and wait for the answer.
 

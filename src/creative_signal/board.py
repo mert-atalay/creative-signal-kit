@@ -29,12 +29,15 @@ def _covers(paths, eligible, units, page=""):
     result, refused = {}, []
     size = 0
     for place, path in enumerate(paths, 1):
-        path = Path(path)
+        b = path if isinstance(path, bytes) else None  # Somebody read it already.
+        path = None if b else Path(path)
         check(
-            path.is_file() and path.stat().st_size <= 25_000_000,
+            len(b) <= 25_000_000
+            if b
+            else path.is_file() and path.stat().st_size <= 25_000_000,
             f"Picture {place} is over 25 MB or isn't a file.",
         )
-        b = path.read_bytes()
+        b = b or path.read_bytes()
         h = hashlib.sha256(b).hexdigest()
         if h not in eligible:
             why = picture_problem(h, units, page)

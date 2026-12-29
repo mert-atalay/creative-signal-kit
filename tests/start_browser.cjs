@@ -24,6 +24,14 @@ async function blank(browser, width, folder) {
   const {page, errors} = await open(browser, width);
   const said = () => page.innerText("#alert"), step = () => page.innerText("#counter");
   const next = () => page.click("#next");
+  const level = () => page.locator("#review_level :checked").inputValue();
+  assert.equal(await level(), "easy");
+  await page.getByRole("radio", {name:"Advanced", exact:true}).check();
+  assert.match(await page.innerText("#reviewHelp"), /Vertex AI/);
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await level(), "agentic");
+  assert.match(await page.innerText("#reviewHelp"), /Hermes/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await next();
   assert.equal(await said(), "Choose what you want to do first.");
   await page.getByLabel("Compare ads you already ran").check();
@@ -61,6 +69,7 @@ async function blank(browser, width, folder) {
   assert.equal(await page.locator("#first_split").innerText(), "Ad version");
   await next();
   const text = await page.innerText("form");
+  assert.match(text, /Agentic/);
   for (const words of ["Compare ads you already ran", "Ad version", "Only one question",
     "The first button opens the form for your two ads"]) assert.ok(text.includes(words), words);
   assert.ok(!text.includes("one-page brief"));
@@ -76,9 +85,13 @@ async function blank(browser, width, folder) {
   await (await download).saveAs(answers);
   const saved = JSON.parse(await readFile(answers, "utf8"));
   assert.equal(saved.start_with, "new_ad");
+  assert.equal(saved.review_level, "agentic");
+  assert.deepEqual(saved.integrations, []);
   assert.deepEqual(saved.palette, []);
   execFileSync(process.env.PYTHON || "python", ["kit.py", "onboard", home, "--answers", answers], {cwd: resolve(__dirname, "..")});
   await page.goto(pathToFileURL(join(home, "index.html")).href);
+  await page.locator("summary").filter({hasText:"Agentic"}).click();
+  assert.match(await page.innerText("main"), /docs\/always-on\.md/);
   assert.match(await page.innerText("main"), /Only one customer question/);
   await page.locator("section.key a").first().click();
   assert.match(await page.innerText("h1"), /Which coffee should I choose/);
@@ -126,6 +139,7 @@ async function run(browser, width) {
   await page.click("#next");
   const answers = JSON.parse(await readFile(await (await download).path(), "utf8"));
   assert.equal(answers.start_with,"new_ad");
+  assert.equal(answers.review_level,"easy");
   assert.equal(answers.tag_mode,"strategy");
   assert.ok(answers.integrations.includes("watch"));
   assert.equal(answers.report_by[0],"mechanism");

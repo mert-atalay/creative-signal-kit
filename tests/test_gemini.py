@@ -33,9 +33,12 @@ def wire_reply(unit):
 
     vision = unit["vision"]
     segments = [dict(s, tags=rows(s["tags"])) for s in vision["segments"]]
-    return dict(
+    found = dict(
         evidence=vision["evidence"], segments=segments, axes=rows(vision["axes"])
     )
+    if "inspection" in vision:
+        found["inspection"] = vision["inspection"]
+    return found
 
 
 class GeminiTests(TestCase):
@@ -128,7 +131,7 @@ class GeminiTests(TestCase):
             self.tag((image(),))
         self.tls.assert_not_called()
 
-    def test_reject_extra_fields_duplicates_wrong_vocabulary_and_wrong_evidence(self):
+    def test_local_tag_omissions_and_invalid_values_preserve_valid_peers(self):
         for problem in ("scope", "duplicate", "missing", "enum", "evidence"):
             result = wire_reply(deepcopy(self.units[0]))
             if problem == "scope":
@@ -141,8 +144,21 @@ class GeminiTests(TestCase):
                 result["axes"][0]["value"] = "other-value"
             if problem == "evidence":
                 result["axes"][0]["evidence_ids"] = ["unknown"]
-            with self.subTest(problem=problem), self.assertRaises(ValueError):
-                self.tag((image(),), result=result)
+            with self.subTest(problem=problem):
+                if problem in ("enum", "missing"):
+                    saved = self.tag((image(),), result=result)
+                    expected = deepcopy(self.units[0]["vision"]["axes"])
+                    name = list(expected)[0 if problem == "enum" else -1]
+                    expected[name] = dict(
+                        value="unclear", confidence=None, evidence_ids=[]
+                    )
+                    self.assertEqual(saved["axes"], expected)
+                    self.assertEqual(
+                        saved["segments"], self.units[0]["vision"]["segments"]
+                    )
+                else:
+                    with self.assertRaises(ValueError):
+                        self.tag((image(),), result=result)
 
     def test_draft_is_text_only(self):
         self.response.read.return_value = message("Draft output")

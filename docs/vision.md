@@ -17,7 +17,7 @@ The numbers tell you which ad did better, but not what was in it. The vision age
 | **With a coding assistant.** It [labels many ads and saves them](#let-an-assistant-label-many-ads) with one command. | The kit on your computer, and an assistant that can open your pictures, such as Claude Code or Codex | No |
 | **With Gemini.** [Preview and label several ads](tag-batch.md). | The kit on your computer, and a Gemini API key | Yes |
 
-Leave the results out of every one of them. Knowing which ad won can sway the labels. The Gemini route hasn’t been tried with a real Gemini account yet, only with simulated replies.
+Leave the results out of every one of them. Knowing which ad won can sway the labels. The Developer API has been tested on fictional ads with Gemini 3.1 Flash-Lite. Live responses can omit evidence. Review the credited tags and unresolved fields separately.
 
 ### Bring a chat’s answer into the kit
 
@@ -30,7 +30,7 @@ The [campaign form](first-campaign.md#2--prepare-the-two-ads) takes two ads. For
 
 The kit doesn’t use the other labels until you look at the ad and pick. The record keeps your pick and what the chat said. The form asks before it uses an answer that names the other ad, has several quotes this ad doesn’t, or never quotes this ad’s headline or post copy.
 
-The form can’t check words the chat says it saw in the picture, so look at those yourself. A label can pass every check and still be wrong.
+**An offer doesn’t count here.** “Free trial” also stands in “No free trial available”, and a condition can stand in another line. A table has no place for that, so the form keeps what you pick as a note. That also goes for “none”. To count offers, use [labels for ads you loaded](many-ads.md#labels-you-check). The form can’t check words the chat says it saw in the picture, so look at those yourself. A label can pass every check and still be wrong.
 
 ### Let an assistant label many ads
 
@@ -63,7 +63,8 @@ python kit.py --workspace private/my-brand match private/labelled.json private/d
 The first run of `match` saves nothing. It lists what it found. If that’s right, run it again with `--confirm` and the code it shows. For ads that already have results in the batch, the reply gives the `board` command instead.
 
 - Every label has to point to a spot in the picture or a line of the ad’s words.
-- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order. An amount is one word with its sign, so “20%” isn’t “$20”, and “$1” isn’t “$1,000”.
+- The customer question, the audience and the reason to care need the ad’s exact words in quotation marks, unless they point to the picture. The kit looks up every quote. It counts if its whole words stand in the field that the label names, in the same order. An amount is one word with its sign, so “20%” isn’t “$20”, and “$1” isn’t “$1,000”. An offer also needs the whole sentence that states it, and a clear yes that the reader can get it now. The labels name its conditions, and under `not_terms` every other line of the headline, the post text and the picture that doesn’t limit it. If a line isn’t in either, the offer is only a mention. Copy only the sentence with the offer, not the one after it. The kit compares words and doesn’t read their meaning. So it can’t notice a label that calls the wrong line a condition, or a missing amount such as “over kr”. Look at the whole sentence before you rely on an offer.
+- Under `inspection`, the labels say for each picture and sound if it was looked at in full. An offer, and “no offer”, only count if all of it was. The kit can’t check if that is true. It can only see that nothing was left out.
 - Each ad has a `code` for its words and pictures. The labels bring it back, so labels for an earlier version of the ad are refused.
 - If the assistant isn’t sure, it gives its best answer and says how sure it is. Labels below 80% sure, or the level in your `brand.json`, are saved but not used until a person has looked.
 - It leaves out what nothing in the ad points to. The kit saves that as unclear.
@@ -73,6 +74,8 @@ The first run of `match` saves nothing. It lists what it found. If that’s righ
 You don’t need an API key. The pictures and words go to the company behind your assistant, so ask first if you’re not sure about the rights. An ad whose rights are unknown shows up without its picture. Once you know you may use the picture, tell the assistant, and it can note that in the batch.
 
 An assistant can be sure and still be wrong, so look at the spots it points to.
+
+The [review desk](review-desk.md) has a separate, optional Vertex adapter for two authorized PNGs. This does not connect an existing batch to an arbitrary hosted agent.
 
 ### Bring your own vision agent
 
@@ -175,3 +178,34 @@ Use the same taxonomy file when preparing, tagging, comparing, evaluating and ex
 ## Strategy field definitions
 
 [Strategy](taxonomy.md) sends the reviewed generic field rubric alongside the vocabulary. Single-ad tagging, batch tagging and the benchmark use the same instructions. Changing the reserved taxonomy requires a new version. A custom version needs its own reviewed definitions. The optional need and display-name dictionaries remain separate. A richer vocabulary increases prompt length and may increase cost or disagreement. Record coverage and disagreement by field before applying the labels to production.
+
+## Creative cues and commercial evidence
+
+The local label exposes `creative_offer` for an observed current incentive and `commercially_supported` for whether its terms can enter offer results. The latter must be true before a second opinion can corroborate the terms. No second reader can supply an amount that the ad lacks. A role, such as saving or minimum, is the reader’s interpretation. Product policy and permissions remain separate. Missing evidence stays visible. Use an exact quote and re-read only the disputed source where possible.
+
+Ordinary typography such as “-20%”, “50%*”, or “20%-Rabatt” can support an offer. Capture any qualifying footnote too. A number elsewhere in the ad cannot replace an incomplete amount. A short unit at the end of a qualification can be ambiguous. Keep it out of attributed results until the source supports it. The kit cannot guarantee that every phrase was transcribed or interpreted correctly.
+
+## Amount evidence
+
+For an incentive, give `amounts` on the assistant’s `offer_type` label or in Gemini’s `offer_context`. The fields below accompany the normal label, evidence and inspection records. For the fictional line “Save 20+% on orders over USD 85” cited as `body`, with the button “Shop now”, use these details.
+
+```json
+{
+  "full_sentence": "Save 20+% on orders over USD 85",
+  "condition": "on orders over USD 85",
+  "offers_now": "yes",
+  "ending": "complete",
+  "source_kind": "text",
+  "amounts": [
+    {"role": "saving", "quote": "20+%", "evidence_id": "body"},
+    {"role": "minimum", "quote": "USD 85", "evidence_id": "body"}
+  ],
+  "not_terms": ["Shop now"]
+}
+```
+
+Each evidence ID must belong to the offer and identify the actual source. A saving belongs to the main claim. A minimum belongs to the condition. Use `price` for a listed price, `range` for both endpoints together, `quantity` for an item count and `context` for dates or unrelated numbers in the claim. Keep the original writing, including grouping and decimal marks. Use `restriction` for any nonnumeric limit within the claim, or alongside a numeric offer. If a standalone restriction ends in a short ambiguous unit, cite the complete restriction too. Use that role only after checking it has no missing price. Give one citation per occurrence, even if the saving and minimum both say USD 20. Give the complete condition separately. Account for every other line, including a nonnumeric button.
+
+When a required figure is missing, use a null quote for that role. Never borrow another number. A genuine unpriced offer such as “Free design check” uses `amounts: []`. Older incentives that omit this field stay visible without counting until a new reading supplies evidence. No offer observed requires the existing coverage checks.
+
+The kit checks literal evidence and scope. It cannot prove that a transcription is accurate, that the chosen role is correct in every language, or that an offer is still valid. Unsupported formats should stay open for a fresh reading. Do not remove a condition to make a label count.

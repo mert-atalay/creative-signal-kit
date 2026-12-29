@@ -2,6 +2,14 @@
 
 Start with a decision your team needs to make. For a pottery studio, that might be whether the next ad should show the route from the entrance or how to choose clay. Both might feature the same studio. They answer different questions.
 
+## How would you like to review two PNGs?
+
+Start with **Easy** if you already have an assistant. Choose **Advanced** for repeat reviews in a US Vertex AI project. Choose **Agentic** if you also want Hermes to check the changed fields and suggest one next test. For repeat work in either cloud mode, [keep a worker ready](always-on.md#keep-the-queue-ready). It checks for work on your machine and makes no idle model calls.
+
+The first screen and the terminal interview save an optional `review_level` of `easy`, `advanced` or `agentic`. Skipping it means Easy. [See what each level needs](levels.md) and [install Hermes separately](always-on.md). Saving a choice starts no services, changes no bulk labels, and authorizes no upload or charge.
+
+The [local assistant handoff](agent-advice.md) works on a saved Easy or Advanced review. A team can also [host the core review](hosted.md) separately. Never put private customer assets in a walkthrough.
+
 ## Pick a setup path
 
 - **Browser.** Open [start.html](../examples/start.html) on your device. Try the fictional case or start blank. The page first asks if you’re making a new ad or comparing ads you already ran. Then it asks about your customers, brand rules and first test. The last screen shows what you entered. Download the JSON before closing the tab. There is no autosave, network request or automatic connection. Save the file to a private path and follow the command below.

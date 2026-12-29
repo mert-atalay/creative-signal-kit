@@ -15,6 +15,63 @@ _GUIDE = "\n\nUse these field definitions for ambiguous choices.\n"
 _SAVE = "\n## Save the labels\n"
 
 
+# Shared by the assistant and the observer. These distinctions explain the
+# existing strategy choices without changing the published taxonomy.
+BENEFIT_GUIDE = (
+    "Name the main gain for the customer. Quote the exact words or point to the"
+    " part and action that show it. Separate the gain from the feature, proof and"
+    " CTA. Keep the same gain across formats and visual styles. Use access when"
+    " the gain is a new chance to obtain something or participate. Use functional"
+    " when using it enables a task or improves performance. If access is only the"
+    " means, choose the promised outcome. Choose knowledge for understanding,"
+    " emotional for a stated feeling, social for connection or recognition,"
+    " convenience for less time or effort, economic for saving money or resources,"
+    " and continuity for keeping something valued in use. Use unclear for tied"
+    " gains or missing evidence. Use none only after checking the whole ad and"
+    " finding no gain."
+)
+
+
+# Additional instructions belong to the versioned request, not to the published
+# taxonomy. Use plain language so smaller profiles never receive unavailable IDs.
+_DIRECTION = {
+    "intended_audience": "Identify who is addressed, independently of the speaker.",
+    "messaging_theme": "Find the recurring topic. Separate problem, motivation and evidence.",
+    "angle": "Ask what the viewer gains. Distinguish a named barrier being resolved, reassuring guidance and an explanation of the steps. A price tells what someone pays. Value weighs the gain against that cost. Comparison requires a choice between alternatives.",
+    "hook_tactic": "Anchor to the first card or observed opening. A thumbnail cannot establish a video's opening. A written headline can use a different tactic.",
+    "headline_tactic": "Use only the supplied headline. Leave a missing headline unknown.",
+    "benefit": BENEFIT_GUIDE,
+    "seasonality": "Use timing in the creative only.",
+    "offer_type": "Distinguish a regular price from an added incentive.",
+    "proof_type": "Distinguish policy, feature, steps and demonstration. Repetition adds no proof.",
+}
+
+
+def guidance(fields):
+    return " ".join(
+        f"{name}: {rule}" for name, rule in _DIRECTION.items() if name in fields
+    )
+
+
+OFFER_GUIDE = (
+    " offers_now: yes for an incentive available here, no for denied, expired,"
+    " future or third-party offers, unclear for gaps. Copy full_sentence and"
+    " condition (one limit per line, else null). Give source_kind text/image/both,"
+    " ending complete/cut_off/unclear. Cite each source. OCR and speech notes hold"
+    " only ad words. Include part and box for OCR. Copy all unrelated lines,"
+    " including buttons, in not_terms. Never put restrictions there."
+    " amounts: one entry per occurrence, with its own evidence_id, role and exact"
+    " quote including unit, both range ends and + or %. Missing value: null quote."
+    " Use [] for unpriced claims without inline limits. Roles: saving, minimum"
+    " (also in condition), price, range, quantity, context (e.g. dates), restriction"
+    " (inline nonnumeric limits and those on priced offers). Never borrow digits."
+)
+INSPECTED = (
+    " In inspection mark each picture and each video's sound separately."
+    " Use inspected only after a complete check, required even for none."
+)
+
+
 def definition_scope(taxonomy):
     if taxonomy["version"] in STRATEGY:
         return "strategy"
@@ -65,6 +122,16 @@ def instructions(taxonomy):
     base, guide = skill.partition(_SAVE)[0], field_guide(taxonomy)
     if not guide:
         return base
+    # The interactive questions are headings for people. The transport already
+    # names each field and needs only its rule and vocabulary.
+    for section in ("axes", "frames"):
+        for field in guide.get(section, {}).values():
+            field.pop("question", None)
+    if "benefit" in guide["axes"]:
+        # The shared paragraph already defines each benefit. Keep the published
+        # tie-break rule. The schema and compact_choices supply the exact IDs.
+        guide["axes"]["benefit"].pop("values")
+    base += "\n" + guidance(guide["axes"])
     return base + _GUIDE + json.dumps(guide, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -124,7 +191,7 @@ def annotate_unit(
     full = schemas(brand, taxonomy)["vision"]
     model = deepcopy(full)
     fields = ["evidence", "segments", "axes"]
-    model["properties"] = {k: model["properties"][k] for k in fields}
+    model["properties"] = {k: model["properties"][k] for k in [*fields, "inspection"]}
     model["required"] = fields
     text = {k: unit["copy"][k] for k in ["headline", "primary", "cta"]}
     text.update(

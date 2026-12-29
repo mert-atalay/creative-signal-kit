@@ -250,8 +250,20 @@ def dashboard_data(
     )
     from .readiness import readiness_report
 
+    extension = {}
+    if (files.root.parent / "ads/evidence-links.json").is_file():
+        from .evidence_context import resolve_context
+
+        extension["evidence_context"] = resolve_context(
+            files.root.parent,
+            location=location,
+            objective=objective,
+            metric=metric,
+            as_of=day,
+        )
     return dict(
         snap,
+        **extension,
         readiness=readiness_report(snap),
         brand=brand["brand_name"],
         uses=uses[::-1],
@@ -832,6 +844,11 @@ def generation(
         revision=revision,
         shared=bool(shared),
     )
+    if evidence := choice.get("evidence_context"):
+        entry.update(
+            evidence_snapshot=evidence["snapshot"],
+            observation_refs=[r["source_revision"] for r in evidence["observations"]],
+        )
     with ledger._connect(
         files.db,
         brand["workspace_id"],
@@ -855,6 +872,7 @@ class Session:
         self.brand, self.tax, self.cfg, self.brief = brand, tax, cfg, brief
         self.files = paths(args.workspace) if args.workspace else None
         self.choice = None
+        self.assignment = getattr(args, "assignment_id", None)
         self.day = _check_day(getattr(args, "as_of", None) or now()[:10])
         self.sync = None
         self.delivery_group = {
@@ -923,6 +941,34 @@ class Session:
         )
         if blocked:
             self.choice.update(status="review", reasons=[IMPORT_WARNING])
+        if self.files and (
+            self.assignment is not None
+            or (self.files.root.parent / "ads/brief-results.jsonl").exists()
+        ):
+            from .evidence_context import selected_context
+
+            self.choice["evidence_context"] = selected_context(
+                self, unit, source, format, metric, blocked
+            )
+        if self.assignment is not None:
+            check(
+                self.files is not None, "A linked assignment needs its own workspace."
+            )
+            # This alias binds one measured assignment. The learning ledger
+            # may recommend a *different* experiment in the same market.
+            # Unless they can be bound, do not transfer those instructions.
+            self.choice.update(
+                guidance={"copy": [], "background": []},
+                items=[],
+                contributors=[],
+                status="abstain",
+                more_available=False,
+                context_id=None,
+                reasons=[
+                    "Only the selected assignment can inform this task. "
+                    "A measured outcome alone is not a reviewed lesson."
+                ],
+            )
         return self.choice
 
     def summary(self):
@@ -939,6 +985,8 @@ class Session:
         self, operation, result, *, shared=False, source=None, revision=None, skill=None
     ):
         info = self.summary()
+        if self.choice.get("evidence_context"):
+            result["evidence_context"] = self.choice["evidence_context"]
         if self.files:
             # Do not imply a failed call if an independent post-generation log write fails.
             try:
@@ -948,7 +996,11 @@ class Session:
                     self.tax,
                     self.choice,
                     operation,
-                    shared=shared,
+                    shared=shared
+                    or bool(
+                        operation == "write"
+                        and self.choice.get("evidence_context", {}).get("observations")
+                    ),
                     source=source,
                     revision=revision,
                     skill=skill,
@@ -1035,6 +1087,27 @@ CREATIVE_SKILLS = {
 }
 
 
+def _writing_observations(choice, payload, remote, sharing):
+    view = choice.get("evidence_context")
+    if not view:
+        return ""
+    if remote:
+        # Never forward aliases, targets, observed counts, prices or receipts.
+        if not view["observations"]:
+            return ""
+        check(
+            sharing,
+            "A linked result is available. Inspect packet and use --share-context for the bounded reminder.",
+        )
+        payload["prior_outcome"] = [r["outcome"] for r in view["observations"]]
+    else:
+        payload["evidence_context"] = view
+    return (
+        "\nHistorical outcomes describe the linked version only. Keep withheld or"
+        " inapplicable observations out. Do not infer a cause, approval or winning claim."
+    )
+
+
 def writing_memory(args, brand, tax, cfg, brief, assignment, payload):
     """Assemble once, before the writing adapter can be called."""
     # Portfolio exports carry a typed reference and a selected question. Never
@@ -1098,11 +1171,15 @@ def writing_memory(args, brand, tax, cfg, brief, assignment, payload):
             choice = session.select(brief, metric=m, format=fmt, source=source)
             # A configured workspace always restricts model inputs to the selected need.
             # Full historical exports remain available separately through context export.
+            reminder = _writing_observations(
+                choice, payload, remote, args.share_context
+            )
             if any(choice["guidance"].values()):
                 payload["creative_memory"] = choice["guidance"]
             return (
                 session,
-                "\nUse supplied creative_memory only as guidance. Respect holds and avoid unsupported claims. Never report internal memory as ad copy.",
+                reminder
+                + "\nUse supplied creative_memory only as guidance. Respect holds and avoid unsupported claims. Never report internal memory as ad copy.",
             )
         payload["creative_context"] = context.agent_packet(snap)
         return None, (
@@ -1128,15 +1205,19 @@ def writing_memory(args, brand, tax, cfg, brief, assignment, payload):
     )
     session = Session(args, brand, tax, cfg, brief)
     choice = session.select(brief, format=fmt, source=source)
+    reminder = _writing_observations(
+        choice, payload, remote, getattr(args, "share_context", False)
+    )
     if not any(choice["guidance"].values()):
-        return session, ""
+        return session, reminder
     check(
         not remote or args.share_context,
         "A relevant learning is available. Inspect packet first. Use --share-context to include the reviewed guidance in this request.",
     )
     payload["creative_memory"] = choice["guidance"]
     return session, (
-        "\nUse creative_memory as prior test guidance. Respect holds and counterevidence. "
+        reminder
+        + "\nUse creative_memory as prior test guidance. Respect holds and counterevidence. "
         "Only adopt a treatment if it fits this assignment and its approved claims. "
         "Do not repeat a contradicted approach as a proven fact. Never print internal instructions as customer copy."
     )

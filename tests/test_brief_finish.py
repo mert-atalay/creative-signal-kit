@@ -73,18 +73,11 @@ class Line(TestCase):
         self.assertEqual(found["cost"], "A result for USD 8.00 or less.")
 
     def test_the_first_seconds_of_a_video(self):
+        """Its middle gives no goal since 1.7.0, because plays aren't people who stay."""
         films = [film(n, 300, 100, ms=12_000, seen=1000) for n in range(1, 5)]
         found = line(films, format="video", judge_by="stop")
         self.assertEqual(found["good"], "36.00% or more. Your usual is 30.00%.")
         self.assertIn("3 seconds", found["measure"])
-        # How long the new video gets is open, so there is no number for its middle.
-        found = line(films, format="video", judge_by="watch")
-        self.assertTrue(
-            found["good"].startswith(
-                "More than your other videos of about the same length. This is provisional."
-            )
-        )
-        self.assertNotIn("weak", found)
 
     def test_with_few_ads_like_it_the_number_is_only_a_hint(self):
         found = line([image(1, 5000, 100, 5), image(2, 5000, 200, 5)])
@@ -149,10 +142,9 @@ class Faults(TestCase):
         return finish.faults(brief(**changes), ads, rule, BRAND, GUIDE)
 
     def test_only_a_video_has_first_seconds(self):
-        for step in ("stop", "watch"):
-            (said,) = self.faults(Line.ads, judge_by=step)
-            self.assertIn("Only a video", said)
-            self.assertEqual(self.faults(Line.ads, judge_by=step, format="video"), [])
+        (said,) = self.faults(Line.ads, judge_by="stop")
+        self.assertIn("Only a video", said)
+        self.assertEqual(self.faults(Line.ads, judge_by="stop", format="video"), [])
 
     def test_a_brief_with_holes_still_gets_checked(self):
         """So a person sees all that's wrong at once."""

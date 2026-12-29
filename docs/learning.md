@@ -2,6 +2,8 @@
 
 A designer needs to know which idea to keep, which one failed and whether the lesson applies here. The kit connects the exact creative version to the results, a reviewer's decision and the guidance considered the next time someone drafts an ad.
 
+Results from a CSV never become a lesson by themselves. [My ads](many-ads.md) shows what happened, and that needs only an export. A lesson here needs a planned test, its cutoff date and a person who reviewed the outcome.
+
 [Open the offline example](../examples/learning/index.html) after extracting the project. The example contains fictional observations and simulated reviewer decisions.
 
 ![Learning dashboard showing next tests and reviewed outcomes](learning-preview.png)

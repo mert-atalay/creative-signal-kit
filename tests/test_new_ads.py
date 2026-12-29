@@ -2,137 +2,17 @@
 
 import json
 import os
-from unittest import TestCase
+from shutil import which
+from unittest import skipUnless
 from unittest.mock import patch
 
 import ads_folder as made
-import codes
 import test_loaded_labels as loaded
-import test_next_briefs as briefs
 from PIL import Image, ImageDraw, ImageOps
+from new_case import LONG, NEW, Case, Loaded, scene
+from new_case import Base  # noqa: F401  Other tests take it from here.
 from src.creative_signal import gemini
-
-NEW = "Bring a friend and share one wheel for the afternoon."
-LONG = "Stoneware forgives a slow start while porcelain shows every single fingerprint you leave."
-
-
-def scene(path, kind, *, size=(600, 600), sign=None):
-    """Four drawings that nobody would mix up. `sign` puts another word on one."""
-    image = Image.new("RGB", (600, 600), "#F6ECD8")
-    draw = ImageDraw.Draw(image)
-    if kind == "door":
-        draw.rectangle((0, 0, 600, 600), fill="#BCD3D6")
-        draw.rectangle((190, 90, 410, 560), fill="#183E38")
-        draw.ellipse((360, 330, 390, 360), fill="#D9A066")
-    elif kind == "stripes":
-        for n in range(0, 600, 120):
-            draw.rectangle((n, 0, n + 55, 600), fill="#763F2D")
-    elif kind == "rings":
-        for n, color in enumerate(("#8FA98F", "#F6ECD8", "#183E38", "#D9958A")):
-            draw.ellipse((40 + n * 65, 40 + n * 65, 560 - n * 65, 560 - n * 65), color)
-    else:
-        for n in range(6):
-            draw.rectangle((n * 100, 500 - n * 90, n * 100 + 99, 600), fill="#D9A066")
-    if sign:
-        draw.rectangle((30, 20, 170, 70), fill=sign)
-    if size != (600, 600):
-        # The same picture in a taller frame, as for stories.
-        tall = Image.new("RGB", size, "#BCD3D6")
-        tall.paste(image, ((size[0] - 600) // 2, (size[1] - 600) // 2))
-        image = tall
-    path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(path)
-    return path
-
-
-class Loaded(TestCase):
-    """A workspace without any ads."""
-
-    run_kit, confirm, data = (
-        getattr(briefs.many.Command, name) for name in ("run_kit", "confirm", "data")
-    )
-
-    def setUp(self):
-        briefs.many.Command.setUp(self)
-        brand = json.loads((self.workspace / "brand.json").read_text("utf8"))
-        self.audience, self.theme = brand["audiences"][0], brand["themes"][0]
-
-
-class Base(Loaded):
-    """What puts labels on ads, without any test."""
-
-    def axes(self, sure=0.9, unsure=(), **changes):
-        values = {
-            **briefs.OLD,
-            "intended_audience": self.audience,
-            "messaging_theme": self.theme,
-            "hook_tactic": "question",
-            **changes,
-        }
-        return {
-            key: dict(
-                value=value,
-                confidence=0.3 if key in unsure else sure,
-                evidence_ids=["words", "look"],
-            )
-            for key, value in values.items()
-            if value
-        }
-
-    def file(self, found):
-        path = self.home / "answer.json"
-        box = [0, 0, 1, 1]
-        seen = [
-            dict(id="words", source="headline", note="The headline"),
-            dict(id="look", source="pixels", part=1, box=box, note="The picture"),
-        ]
-        parts = [dict(part=1, tags={})]
-        labels = {
-            k: dict(evidence=seen, axes=v, segments=parts) for k, v in found.items()
-        }
-        return codes.add(self.workspace, path, labels)
-
-    def write_labels(self, found):
-        self.run_kit("save-labels", "--with", "assistant")
-        path = self.file(found)
-        return self.run_kit("save-labels", "--labels", path, "--assistant", "claude")
-
-
-class Case(Base):
-    """Two ads that ran: a door for beginners, and stripes for people who know clay."""
-
-    def setUp(self):
-        super().setUp()
-        media = self.ads / "media"
-        words = [
-            ("Your first class starts here.", "Hang up your coat and pick an apron.")
-        ]
-        words.append(("Stoneware or porcelain?", LONG))
-        rows = [
-            made.ad(n, Headline=head, **{"Post text": text})
-            for n, (head, text) in enumerate(words, 1)
-        ]
-        made.write(self.ads, rows, made.days(1) + made.days(2, spend="4.00"))
-        scene(media / "ad-1.png", "door")
-        scene(media / "ad-2.png", "stripes")
-        self.confirm()
-        first = dict(need="first_visit", angle="how_it_works")
-        self.write_labels({"ad-001": self.axes(**first), "ad-002": self.axes()})
-
-    def new(self, kind="rings", *more, name="new.png", headline=NEW, text=NEW, **how):
-        path = scene(self.home / name, kind, **how)
-        words = ("--headline", headline, "--text", text, "--permission", "yes")
-        return self.run_kit("check-ad", path, *words, *more)
-
-    def answer(self, ident="new-001", **axes):
-        path = self.file({ident: self.axes(**axes)})
-        return self.run_kit(
-            "check-ad", ident, "--labels", path, "--assistant", "claude"
-        )
-
-    def fresh(self):
-        return self.data()["fresh"]
-
+from test_new_ad_answer import LABELS
 
 class Answers(Case):
     def test_a_copy_is_found_at_once_without_labels(self):
@@ -142,7 +22,8 @@ class Answers(Case):
             headline="Your first class starts here!",
             text="Hang up your coat and pick an apron.",
         )
-        self.assertEqual(done["answer"], "Almost the same ad")
+        # The new one has a red sign on it, so nobody should take it for nothing new.
+        self.assertEqual(done["answer"], "Almost the same ad. Look at both pictures")
         self.assertEqual([row["ad"] for row in done["closest"]], ["ad-001"])
         self.assertNotIn("to_label", done)
         self.assertFalse(done["network"])
@@ -158,7 +39,8 @@ class Answers(Case):
             fields,
             {
                 *("need", "intended_audience", "messaging_theme", "angle"),
-                *("hook_tactic", "asset_type", "visual_format"),
+                *("hook_tactic", "asset_type", "visual_format", "proof_type"),
+                *("benefit", "offer_type", "headline_tactic", "seasonality"),
             },
         )
         # A label for the frames has no place in this list, so nobody has to give one.
@@ -187,14 +69,14 @@ class Answers(Case):
     def test_each_answer(self):
         second = dict(need="choose_clay", angle="comparison")
         other = dict(visual_format="side_by_side", asset_type="graphic")
-        fifth = dict(need="first_visit", angle="objection")
+        fifth = dict(need="first_visit", angle="objection", intended_audience="returning_makers")
         for title, kind, axes, ads in (
             ("New idea", "rings", fifth, []),
             ("The same idea again", "rings", second, ["ad-002"]),
             ("New look, same message", "rings", second | other, ["ad-002"]),
             ("New message, same look", "stripes", fifth, ["ad-002"]),
             ("New mix", "door", second | other, ["ad-001", "ad-002"]),
-            ("Almost the same ad", "stripes", second, ["ad-002"]),
+            (LABELS, "stripes", second, ["ad-002"]),
         ):
             with self.subTest(title):
                 done = self.new(kind)
@@ -205,20 +87,24 @@ class Answers(Case):
                 self.assertEqual(found, ads)
                 self.run_kit("check-ad", "--remove", done["ad"])
 
-    def test_another_reason_for_the_same_people_is_a_new_message(self):
+    def test_another_reason_alone_does_not_establish_a_new_message(self):
         self.new()
         done = self.answer(need="choose_clay", angle="objection")
-        self.assertEqual(done["answer"], "New idea")
+        self.assertEqual(done["answer"], "The same question. The rest isn’t clear")
+        self.assertEqual(done["comparisons"][0]["message"], "question")
+        self.assertEqual(done["comparisons"], self.fresh()[0]["comparisons"])
 
     def test_nearly_the_same_words_say_the_same_whatever_the_labels_are(self):
         self.new(headline="Stoneware or porcelain?", text=LONG.replace("slow", "bad"))
         done = self.answer(need="first_visit", visual_format="side_by_side")
-        self.assertEqual(done["answer"], "New look, same message")
+        # Words and labels don't agree here, and neither of them wins.
+        said = "“bad” here and “slow” in “Made-up ad 2”. Their labels disagree too"
+        self.assertIn(said, done["answer"])
         self.assertIn("words are nearly the same", done["because"])
 
     def test_an_unsure_label_makes_nothing_new(self):
         self.new()
-        done = self.answer(need="first_visit", angle="objection", unsure=["need"])
+        done = self.answer(need="first_visit", angle="objection", intended_audience="returning_makers", unsure=["need"])
         self.assertEqual(done["answer"], "One step left")
         (row,) = done["ask"]
         self.assertEqual(row["label"], "Customer questions")
@@ -254,12 +140,12 @@ class Answers(Case):
         """Someone who wants a new idea should get a direction, not only a no."""
         self.new("stripes")
         done = self.answer(need="choose_clay", angle="comparison")
-        self.assertEqual(done["answer"], "Almost the same ad")
+        self.assertEqual(done["answer"], LABELS)
         open_ = done["no_ad_covers"]
         self.assertEqual({*open_}, {"Audiences", "Themes", "Image or video"})
         self.assertEqual(open_["Image or video"], ["Carousel", "Video"])
         self.new("rings", name="other.png", headline="Come and try.", text="Now.")
-        done = self.answer("new-002", need="first_visit", angle="objection")
+        done = self.answer("new-002", need="first_visit", angle="objection", intended_audience="returning_makers")
         self.assertEqual(done["answer"], "New idea")
         self.assertNotIn("no_ad_covers", done)
 
@@ -274,7 +160,7 @@ class Answers(Case):
         made.write(self.ads, rows, [day for n in range(3, 7) for day in made.days(n)])
         self.confirm()
         self.new("door", sign="#00FF00")
-        done = self.answer(need="first_visit", angle="objection")
+        done = self.answer(need="first_visit", angle="objection", intended_audience="returning_makers")
         self.assertEqual(done["answer"], "Not clear yet")
         self.assertIn("Only 2 of 6 loaded ads", done["because"])
         self.assertIn("save-labels", done["then"])
@@ -317,7 +203,7 @@ class Answers(Case):
         scene(self.ads / "media/ad-3.png", "stairs")
         self.confirm()
         self.new()
-        done = self.answer(need="first_visit", angle="objection")
+        done = self.answer(need="first_visit", angle="objection", intended_audience="returning_makers")
         self.assertEqual(done["answer"], "No match in 2 of 3 ads")
         self.assertIn("1 couldn’t be checked: Made-up ad 3.", done["because"])
 
@@ -331,6 +217,7 @@ class Answers(Case):
 
 
 class Video(Case):
+    @skipUnless(which("ffmpeg") and which("ffprobe"), "Needs ffmpeg and ffprobe")
     def test_of_a_video_the_kit_only_knows_the_file(self):
         path = made.clip(self.home / "new.mp4")
         words = ("--headline", NEW, "--text", NEW, "--permission", "yes")
@@ -338,6 +225,17 @@ class Video(Case):
         self.assertIn("No ad uses this video file", done["because"])
         self.assertIn("same video file", " ".join(done["notes"]))
         self.assertEqual(self.fresh()[0]["art"], "Video")
+
+    def test_a5_without_ffprobe_it_says_what_to_install(self):
+        """This runs everywhere, because it takes the program away itself."""
+        path, empty = self.home / "new.mp4", self.home / "no-programs"
+        path.write_bytes(b"made-up clip")
+        empty.mkdir()
+        words = ("--headline", NEW, "--text", NEW, "--permission", "yes")
+        with patch.dict(os.environ, PATH=str(empty)):
+            with self.assertRaisesRegex(ValueError, "that ffprobe is installed"):
+                self.run_kit("check-ad", path, *words)
+        self.assertEqual(self.fresh(), [])
 
 
 class Several(Case):
@@ -376,7 +274,7 @@ class Keeping(Case):
 
     def test_the_page_shows_the_answer_next_to_the_closest_ad(self):
         self.new("stripes")
-        self.answer(need="first_visit", angle="objection")
+        self.answer(need="first_visit", angle="objection", intended_audience="returning_makers")
         (row,) = self.fresh()
         self.assertEqual(
             (row["id"], row["title"]), ("new-001", "New message, same look")
@@ -388,15 +286,16 @@ class Keeping(Case):
         )
         named = {name: state for name, _, state in row["facts"]}
         self.assertEqual(named["Question"], "new")
-        self.assertEqual(named["For"], "same")
+        self.assertEqual(named["For"], "new")
 
     def test_a_better_picture_and_new_words_take_the_place_of_the_old_ones(self):
         self.new("stripes")
         self.answer()
-        self.assertEqual(self.fresh()[0]["title"], "Almost the same ad")
+        self.assertEqual(self.fresh()[0]["title"], LABELS)
         better = scene(self.home / "better.png", "rings")
         done = self.run_kit(
-            "check-ad", "new-001", better, "--headline", "Pull up a stool."
+            "check-ad", "new-001", better, "--headline", "Pull up a stool.",
+            "--permission", "yes",
         )
         self.assertEqual(done["answer"], "One step left")
         self.assertEqual(done["to_label"][0]["headline"], "Pull up a stool.")
@@ -406,7 +305,7 @@ class Keeping(Case):
 
     def test_checking_again_uses_the_ads_you_have_now(self):
         self.new("stairs")
-        self.answer(need="first_visit", angle="objection")
+        self.answer(need="first_visit", angle="objection", intended_audience="returning_makers")
         self.assertEqual(self.fresh()[0]["title"], "New idea")
         rows = [made.ad(n) for n in (1, 2)] + [
             made.ad(3, Headline=NEW, **{"Post text": NEW})
@@ -475,7 +374,7 @@ class Keeping(Case):
     def test_one_file_can_hold_the_labels_of_several_new_ads(self):
         self.new()
         self.new("stairs", headline="Another one", text=LONG)
-        axes = self.axes(need="first_visit", angle="objection")
+        axes = self.axes(need="first_visit", angle="objection", intended_audience="returning_makers")
         path = self.file({"new-001": axes, "new-002": self.axes()})
         words = ("--labels", path, "--assistant", "claude")
         done = self.run_kit("check-ad", "new-001", *words)
@@ -533,6 +432,3 @@ class OwnAgent(Case):
         record = json.loads((self.workspace / "ads/new/new-001.json").read_text("utf8"))
         self.assertEqual(record["vision"]["axes"]["need"]["value"], "choose_clay")
         self.assertEqual(done["new_ads"][0]["ad"], "new-001")
-
-
-del Loaded, Case

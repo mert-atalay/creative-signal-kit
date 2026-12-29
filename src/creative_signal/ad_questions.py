@@ -61,9 +61,16 @@ LUCK = "With few results, luck alone can move a cost. Say how many results there
 # The weakest step in a sentence, with its number at the front.
 WEAKEST = dict(
     stop="{} of the times it was shown, someone watched 3 seconds.",
-    watch="{} of those who watched 3 seconds got to the middle.",
     click="{} of the times it was shown, someone went to your page.",
     result="{} of the clicks became a result.",
+)
+EARLIER = "The ad has changed since, so this says nothing about how it is now."
+PLAYS = (
+    "The numbers under watched are five separate counts of plays. Someone who jumps"
+    " ahead counts at the later point only. So they don’t say how many people stayed or"
+    " left, and no advice comes from them. Give the dates under days for each count."
+    " The 3-second rate uses only rate_days, when both counts were reported and"
+    " plays did not exceed impressions."
 )
 WATCHED = ("shown", "three_seconds", "quarter", "half", "three_quarters", "end")
 FIRST = ("messaging_theme", "need")  # What people mean by a message comes first.
@@ -120,7 +127,7 @@ class _Answer:
         self.by = {ad["ad"]: ad for ad in self.shown}
         self.before = {}  # What running() found for a changed ad: all of it, and now.
         self.rules, whole = list(RULES), self.numbers(self.all)
-        without = Decimal(self.all["spend"]) - Decimal(self.all["paid"])
+        without = Decimal(self.all["exact"]) - Decimal(self.all["paid"])
         if self.all["results"] is not None and without >= Decimal("0.01"):
             whole["spend_without_results"] = self.money(without)
             self.rules.append(
@@ -425,7 +432,7 @@ def _real(day):
 def _took(at, rows):
     """What some ads took together, so nobody has to add it up."""
     rows = [row for _, row, _ in rows]
-    spend = sum(Decimal(row["spend"]) for row in rows)
+    spend = sum(Decimal(row["exact"]) for row in rows)
     took = least(spend, sum(row["blank"] for row in rows), at.money)
     if took is None:
         return "an unknown amount"
@@ -650,13 +657,13 @@ def _changed(at):
     then = f"in the {many(length(now), 'day')} before"
     if length(now) == 1:
         then = "on the day before"
-    change = was and round((spent / was - 1) * 100)
+    change = was and percent(abs(spent - was) / was)
     if new["blank"] or old["blank"]:
         known = [at.spent(row) or "not known" for row in (new, old)]
         said = f"The spend for {_days(*now)} is {known[0]}, and {then} {known[1]}."
         said += " Some days have no number for it, so the kit doesn’t compare them."
-    elif change:
-        said += f", {abs(change)}% {'more' if change > 0 else 'less'} than {then}"
+    elif change and change != "0%":
+        said += f", {change} {'more' if spent > was else 'less'} than {then}"
         said += f" ({at.money(was)})."
     else:
         said += f", and {then} {at.money(was)}."
@@ -723,13 +730,29 @@ def _new(at):
         say=said,
         ads=[at.line(row["ad"], row) | dict(started=row["began"]) for row in rows],
         weeks=weeks,
-        may_have_run_before=len(found["unsure"]),
+        start_not_known=len(found["unsure"]),
     )
 
 
-def _weakest(at, name):
+def _read(at, name):
+    """The steps of one ad, or of the version of it that the name or today asks for."""
+    if re.search(r"-v\d+$", name):
+        return ad_steps.steps(at.among(name), name)
+    over = bool(at.first) and at.last < at.loaded[1]
+    return ad_steps.advice(at.shown, name, at.kind, over)
+
+
+def _step_name(at, name, found):
+    """The ad or the version that these steps are about, and what people call it."""
+    if not found.get("version"):
+        return name, at.title[name]
+    version = found["version"]
+    return f"{name}-v{version}", f"{at.title[name]}, version {version}"
+
+
+def _weakest(at, name, found=None):
     """The step where an ad does clearly worse than the person's other ads."""
-    found = ad_steps.steps(at.among(name), name)
+    found = found or _read(at, name)
     row = next((r for r in found["steps"] if r["key"] == found["first"]), None)
     if not row:
         return None
@@ -742,35 +765,77 @@ def _weakest(at, name):
     )
 
 
+def _playback(found):
+    return dict(
+        zip(WATCHED, found["watched"]),
+        days=dict(zip(WATCHED, found["watched_days"])),
+        rate_days=found["stop_days"],
+    )
+
+
 def _watched(at):
-    """How far people watched each video, the most spend first."""
+    """How often each video was played at five points, the most spend first."""
     films = [ad for ad in at.shown if ad["kind"] == "video"]
     rows = []
     for ad in sorted(films, key=lambda ad: -at.sums(ad)["spend"]):
-        if seen := ad_steps.steps(at.shown, ad["ad"])["watched"]:
-            named = dict(ad=ad["ad"], name=at.title[ad["ad"]])
-            rows.append(named | dict(zip(WATCHED, seen)))
+        found = _read(at, ad["ad"])
+        if found["watched"]:
+            named = dict(zip(("ad", "name"), _step_name(at, ad["ad"], found)))
+            rows.append(named | _playback(found))
     return rows[:20]
 
 
+def _before(at, ad, now):
+    """If an earlier version had a weak step, and why it's no advice any more."""
+    for version in reversed(whole(ad)[: now["version"] - 1]):
+        one = at.version(ad, version)
+        was = one and ad_steps.steps(at.among(one["ad"]), one["ad"])
+        if was and was["first"]:
+            state = {row["key"]: row["state"] for row in now["steps"]}
+            films = [v["format"] == "video" for v in (version, whole(ad)[-1])]
+            if was["first"] not in state and films == [True, False]:
+                continue  # A picture has no first seconds to be weak.
+            clear = state.get(was["first"]) in ("usual", "strong")
+            who = "that runs now" if ad["running"] else "that came after it"
+            why = "doesn’t have it" if clear else "has too few numbers to say"
+            if not clear and at.first and [at.first, at.last] != [*at.loaded]:
+                why = "has too few numbers in these days"
+            title = at.title[ad["ad"]]
+            step = ad_steps.SAID[was["first"]]["title"]
+            return (
+                f" {title} had a weak step before it changed ({step}). The version"
+                f" {who} {why}."
+            )
+    return ""
+
+
 def _lose(at):
-    found, compared = [], 0
+    found, compared, changed = [], 0, ""
     for ad in sorted(at.shown, key=lambda ad: -at.sums(ad)["spend"]):
-        rows = ad_steps.steps(at.shown, ad["ad"])["steps"]
-        compared += any(row["usual"] is not None for row in rows)
-        if weak := _weakest(at, ad["ad"]):
-            found.append(dict(ad=ad["ad"], name=at.title[ad["ad"]], **weak))
+        now = _read(at, ad["ad"])
+        compared += any(row["usual"] is not None for row in now["steps"])
+        weak = _weakest(at, ad["ad"], now)
+        if weak:
+            name, title = _step_name(at, ad["ad"], now)
+            line = dict(ad=name, name=title, **weak)
+            if now["past"]:
+                line["earlier_version"] = EARLIER
+            found.append(line)
+        elif now["version"]:
+            changed += _before(at, ad, now)
     films = _watched(at)
     if not compared:
         said = (
             "There aren’t enough other ads to compare with yet. It takes three others"
         )
         said += " with the same goal and of the same kind."
-        if films and all(films[0][key] for key in ("three_seconds", "half", "end")):
+        if films and len({tuple(d) for d in films[0]["days"].values()}) > 1:
+            said += " Video counts cover different days. See the dates for each count."
+        elif films and all(films[0][key] is not None for key in ("three_seconds", "half", "end")):
             film = films[0]
-            said += f" {film['name']} was watched for 3 seconds"
-            said += f" {film['three_seconds']:,} times. Of those, {film['half']:,} got"
-            said += f" to the middle and {film['end']:,} to the end."
+            said += f" Meta counted {film['three_seconds']:,} plays of {film['name']}"
+            said += f" at 3 seconds, {film['half']:,} at the middle and"
+            said += f" {film['end']:,} at the end."
     elif not found:
         said = (
             f"No ad has a step that is clearly weaker than usual. {compared} could be"
@@ -784,12 +849,17 @@ def _lose(at):
         steps = [row["title"] for row in ad_steps.SAID.values()]
         counts = [f"{step}: {at_step.count(step)}" for step in steps if step in at_step]
         said += f" {', '.join(counts)}."
+        if past := [row["name"] for row in found if "earlier_version" in row]:
+            said += f" These days are about an earlier version: {', '.join(past)}."
     return dict(
-        say=said,
+        say=said + changed,
         ads=found,
         not_compared=len(at.shown) - compared,
         **(dict(watched=films) if films else {}),
-        notes=["A weak step is the first place to look. It isn’t a proven cause."],
+        notes=[
+            "A weak step is the first place to look. It isn’t a proven cause.",
+            *([PLAYS] if films else []),
+        ],
     )
 
 
@@ -897,6 +967,13 @@ def _alike(at):
     if look["messages"]:
         said += f" and {many(look['messages'], 'different message')}"
     said += "."
+    if look["message_unknown"]:
+        have = "has" if look["message_unknown"] == 1 else "have"
+        said += (
+            f" The messages are those of {look['ads'] - look['message_unknown']} ads."
+            f" {look['message_unknown']} {have} no clear labels for the question and the"
+            " audience, so nobody can tell if one of them says the same."
+        )
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
     group = lambda row, **more: dict(
@@ -919,12 +996,27 @@ def _alike(at):
     ]
     return dict(
         say=said,
-        same_picture=[group(row) for row in look["alike"]],
-        same_message=[group(row, says=row["says"]) for row in look["same_message"]],
+        same_picture=[group(row, places=row["places"]) for row in look["alike"]],
+        # Close to each other, but each looks more like another ad.
+        nearly_the_same_picture=[at.ads_named(pair) for pair in look["edges"]],
+        same_cards=[
+            dict(ads=at.ads_named(row["ads"]), pictures=row["pictures"])
+            for row in look["reused"]
+        ],
+        same_message=[
+            group(row, says=row["says"], places=row["places"])
+            for row in look["same_message"]
+        ],
         same_headline=same(words["headline"]),
         same_text=same(words["text"]),
         no_picture=look["no_picture"],
-        notes=["This compares the person’s own ads. It isn’t a score from Meta."],
+        without_clear_labels=look["message_unknown"],
+        notes=[
+            "same_picture compares the first picture of each ad. same_cards is about all"
+            " pictures of a carousel.",
+            "The same ad in two places is no repeat, unless the same people see both.",
+            "This compares the person’s own ads. It isn’t a score from Meta.",
+        ],
     )
 
 
@@ -1002,8 +1094,8 @@ def _newest(at, name):
 
 def _one(at):
     name = _find(at)
-    line, weak, lately = at.line(name), _weakest(at, name), _lately(at, name)
-    found = ad_steps.steps(at.among(name), name)
+    line, found, lately = at.line(name), _read(at, name), _lately(at, name)
+    weak, version = _weakest(at, name, found), found.get("version")
     counted = at.counted and f"{at.counted}, of those who clicked"
     steps = [
         dict(
@@ -1016,8 +1108,12 @@ def _one(at):
         )
         for row in found["steps"]
     ]
-    said = f"{line['name']}: {line['status']}. {line['why']}" if line["status"] else ""
-    said = said or f"{line['name']}: {at.open_days() or no_status(at.shown)}"
+    # The numbers of the whole ad are true. They're no word about how it is now.
+    called = line["name"] + (", all versions together" if version else "")
+    said = f"{called}: {line['status']}. {line['why']}" if line["status"] else ""
+    said = said or f"{called}: {at.open_days() or no_status(at.shown)}"
+    if gone := [d for d, row in at.by[name]["daily"].items() if row["spend"] is None]:
+        said += f" There is no number for spend for {_each_day(gone)}."
     if gone := [day for day, row in at.by[name]["daily"].items() if row.get("unknown")]:
         said += f" There is no number of results for {_each_day(gone)}."
     base, versions = re.sub(r"-v\d+$", "", name), []
@@ -1029,6 +1125,8 @@ def _one(at):
                 f" {_each_day(around)} {'isn’t' if len(around) == 1 else 'aren’t'} in"
             )
             said += " it, because nobody can tell which version ran then."
+        if name != f"{base}-v{whole(at.by[base])[-1]['n']}":
+            said += f" {EARLIER}"
     elif len(whole(at.by[name])) > 1:
         found_ = [at.version(at.by[name], version) for version in whole(at.by[name])]
         versions = [at.line(one["ad"]) for one in found_ if one]
@@ -1038,12 +1136,20 @@ def _one(at):
         if found["first"] == "result" and at.counted:
             what = what.replace("a result.", f"a result ({at.counted}).")
         others = OTHERS.get(at.by[name]["kind"], "ads of this kind")
-        said += f" The weakest step is {weak['step']}. {what} With your other {others}"
+        of_it = f" of version {version}" if version else ""
+        said += f" The weakest step{of_it} is {weak['step']}. {what} With your other"
+        said += f" {others}"
         said += f" it’s usually {weak['usual']}."
     elif any(row["usual"] for row in steps):
-        said += " No step is clearly weaker than usual."
+        whose = f"No step of version {version}" if version else "No step"
+        said += f" {whose} is clearly weaker than usual."
+    elif version and not any(row["state"] == "few" for row in found["steps"]):
+        said += f" Version {version} has too few numbers of its own"
+        said += " in these days." if at.first else " so far."
     else:
         said += " There aren’t enough other ads to compare its steps with."
+    if found.get("past"):
+        said += f" {EARLIER}"
     if (
         lately
         and lately["now"]["cost_per_result"]
@@ -1061,10 +1167,13 @@ def _one(at):
         ad=line,
         **(dict(versions=versions) if versions else {}),
         change_first=weak,
+        **(dict(steps_of=f"{name}-v{version}") if version else {}),
         steps=steps,
+        **(dict(watched=_playback(found)) if found["watched"] else {}),
         lately=lately,
         notes=[
             *_namesake(at, name),
+            *([PLAYS] if found["watched"] else []),
             "Change one thing at a time. Otherwise nobody can tell what helped.",
             LUCK,
         ],

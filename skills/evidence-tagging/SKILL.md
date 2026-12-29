@@ -52,3 +52,13 @@ In the kit's folder, one command lists the ads and later saves your answer. Use 
 3. Label one ad at a time. Finish it before you open the next, so that one ad doesn't shape another.
 4. If something in the ad points to a choice but you aren't sure, give your best answer with an honest confidence. A person looks at the low ones. Leave out what nothing in the ad points to, and what doesn't apply. The kit saves that as unclear. Write a JSON file and repeat the command with `--labels FILE --assistant NAME --output NEW-BATCH`. Several files are fine. If something is wrong, nothing is saved and every problem is listed.
 5. Show the ads with one of the commands under `see_them` in the reply. Without results, that's the [portfolio](../../docs/portfolio.md). With results, a new ad goes through `match` first. It shows what it found and saves the [board](../../docs/board.md) only after the person agrees and you repeat it with `--confirm`. Tell the person how many ads have labels, which labels were held back and why. If the reply has `look_alikes`, ads that look nearly the same got different labels. Ask the person once per row, and run the command of their answer.
+
+## Check an incentive
+
+If the supplied schema supports amounts, report every material quantity with its role, exact printed value and the ID of its own cited evidence. Keep every range endpoint, currency mark, percentage and qualifier. Separate savings from order minimums, dates and item counts. Use a null quote for a missing value. For an inline nonnumeric restriction, give the full phrase as a restriction. Use [] only when no entries are needed. Include the button in your check. Keep restrictions attached to their actual claim, card and moment. A shared logo does not connect two different scenes. Leave ambiguous evidence unresolved.
+
+## Resolve uncertainty at its source
+
+A visible promotion and a fully supported current offer are different observations. Read the original before judging either. An ordinary selling price alone gives no discount. Distinguish a saving, the price paid, an order minimum and a number included only as context. Preserve the printed unit and qualifying marks.
+
+For an incomplete reading, revisit the actual source and account for every line including the button. Use a separate quotation for each restriction. When a minimum is mentioned but the amount is absent, leave the value missing. Do not fill it from another price or a date. Keep other labels and spend intact. Preserve the earlier reading privately before replacing any evidence.
