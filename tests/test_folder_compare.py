@@ -788,9 +788,16 @@ class Words(Folder):
         self.assertIn("für 5 €", said)
 
     def one_file(self, written, listed):
+        # A previous spelling can be a separate file on this filesystem.
+        self.folder = Path(self.enterContext(TemporaryDirectory(dir=self.home)))
         self.draw(A, C)
         (self.folder / written).write_bytes(PNG[B])
-        if not (self.folder / listed).exists():
+        # The kit normalizes Unicode itself. Only case aliases depend on the disk.
+        if (
+            unicodedata.normalize("NFC", written)
+            != unicodedata.normalize("NFC", listed)
+            and not (self.folder / listed).exists()
+        ):
             self.skipTest("Here these are two files")
         self.table([(A, *FLASK[A]), (listed, *FLASK[B]), (C, *FLASK[C])])
 

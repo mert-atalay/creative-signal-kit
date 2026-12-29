@@ -1,0 +1,9 @@
+# Preserve the bytes of checked-in code, manifests, pricing and demo fixtures on every OS.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp4 binary
+*.pptx binary
+*.woff2 binary

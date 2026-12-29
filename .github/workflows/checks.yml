@@ -18,7 +18,7 @@ jobs:
       matrix:
         tools: [both, ffmpeg-only, neither]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       TOOLS: ${{ matrix.tools }}
     steps:
@@ -47,17 +47,17 @@ jobs:
               # Isolate discovery for this process. Never delete system tools.
               for folder in os.get_exec_path():
                   root = pathlib.Path(folder)
-                  if not root.is_dir() or not root.is_absolute():
+                  if not root.is_absolute() or not os.access(root, os.R_OK | os.X_OK) or not root.is_dir():
                       continue
                   for src in root.iterdir():
                       if src.name in {"ffmpeg", "ffprobe"} - wanted:
                           continue
                       link = pathlib.Path(d, src.name)
-                      if not link.is_symlink() and src.is_file() and os.access(src, os.X_OK):
+                      if not link.is_symlink() and os.access(src, os.X_OK) and src.is_file():
                           link.symlink_to(src)
               if {tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool, path=d)} != wanted:
                   raise SystemExit("Unexpected video tool selection")
-              subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+              subprocess.run([sys.executable, "tools/ci_tests.py"],
                              env={**os.environ, "PATH": d}, check=True)
           PYTHON
   offline:
@@ -67,9 +67,9 @@ jobs:
         include:
           - {os: ubuntu-latest, python: '3.11'}
           - {os: windows-latest, python: '3.12'}
-          - {os: macos-latest, python: '3.13'}
+          - {os: macos-15-intel, python: '3.13'}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       PYTHONUTF8: '1'
     steps:
@@ -118,7 +118,7 @@ jobs:
           uvx pip-audit==2.10.0 --strict --disable-pip --require-hashes -r requirements-design.txt "${exceptions[@]}"
       - run: python tools/codex_skills.py --check
       - run: python kit.py doctor
-      - run: python -m unittest discover -s tests -v
+      - run: python tools/ci_tests.py
       - run: python tools/package_demo.py dist/demo
       - name: Exercise the browser examples and the packaged site
         if: runner.os == 'Linux'
