@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 
 from .evidence_basis import (
     absence,
+    card_headline,
     coverage_refs,
     current_policy,
     needs_coverage,
@@ -85,7 +86,11 @@ def written(source, copy):
 
 def _invented(pieces, anchor, copy):
     """The first of these quotes that the field doesn't have, or None."""
-    field = words(written(anchor["source"], copy))
+    field = words(
+        card_headline(copy, anchor["part"])
+        if anchor["source"] == "headline" and anchor.get("part")
+        else written(anchor["source"], copy)
+    )
     return next((piece for piece in pieces if not stand(piece, field)), None)
 
 
@@ -178,6 +183,10 @@ def _tag_issue(tag, anchors, minimum):
     return None
 
 
+def _opening_copy(anchor):
+    return anchor["source"] in {"headline", "primary"} and anchor.get("part") in (None, 1)
+
+
 def _axis_issue(name, value, evidence, video, gap):
     sources = {e["source"] for e in evidence}
     if name == "headline_tactic" and "headline" not in sources:
@@ -187,14 +196,14 @@ def _axis_issue(name, value, evidence, video, gap):
     if name in CONTENT_AXES and not sources & CONTENT:
         return "needs_content"
     if name == "hook_tactic" and not any(
-        e["source"] in {"headline", "primary"} or e["part"] == 1 for e in evidence
+        _opening_copy(e) or e["part"] == 1 for e in evidence
     ):
         return "needs_opening"
     if name == "opening_channel":
         opening = {
             e["source"]
             for e in evidence
-            if e["part"] == 1 or e["source"] in {"headline", "primary"}
+            if e["part"] == 1 or _opening_copy(e)
         }
         channels = {
             "visual": {"pixels"},
@@ -420,7 +429,7 @@ def audit_unit(unit, minimum):
                 early = [
                     e
                     for e in evidence
-                    if e["source"] in {"headline", "primary"} or _in_opening(e, first)
+                    if _opening_copy(e) or _in_opening(e, first)
                 ]
                 if not early or _axis_issue(name, tag["value"], early, True, gap):
                     problem = "needs_opening"

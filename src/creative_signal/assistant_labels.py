@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .chat_labels import unclear
 from .contracts import DISPLAY_LABELS, NOT_SORTED, schemas, vocab
+from .evidence_basis import card_digest
 from .intake import now
 from .offers import offer
 from .provider import INSPECTED, OFFER_GUIDE, field_guide, guidance
@@ -98,7 +99,8 @@ SOURCES = {
     " also start_ms and end_ms.",
     "ocr": "Words inside a picture or video. Give their part and a box. In a video, also"
     " start_ms and end_ms.",
-    "headline": "The headline.",
+    "headline": "The main headline has no part. For a headline from cards, supply"
+    " its one-based part number and quote that card’s exact words.",
     "primary": "The text above the ad.",
     "platform_cta": "The button, listed here as cta.",
     "speech": "Spoken words in a video. Give their part, start_ms and end_ms.",
@@ -143,6 +145,8 @@ PROOF = {
 def code_of(unit):
     """A short code for the words and pictures of an ad. Labels for others don't fit."""
     said = [unit["copy"][key] for key in ("headline", "primary", "cta")]
+    if unit["copy"].get("cards"):
+        said.append(unit["copy"]["cards"])
     said.append([part["sha256"] for part in unit["parts"]])
     return sha256(json.dumps(said).encode()).hexdigest()[:8]
 
@@ -294,6 +298,8 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
                 **{k: unit["copy"][k] for k in ("headline", "primary", "cta")},
             )
         )
+        if cards := unit["copy"].get("cards"):
+            ads[-1]["cards"] = cards
         if unit["format"] == "video":
             ads[-1]["duration_ms"] = unit["parts"][0]["duration_ms"]
         elif any(p["media"] == "video" for p in unit["parts"]):
@@ -302,6 +308,11 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
                 for p in unit["parts"]
             ]
     steps = []
+    if any(ad.get("cards") for ad in ads):
+        steps.append(
+            "Read every exported headline in cards in file order. For no offer or evergreen,"
+            " cite each nonempty card headline in full using source headline and its part number."
+        )
     if any(ad["rights"] == "unknown" for ad in ads):
         steps.append(
             "Ask the person before you open files whose rights are unknown. Opening a"
@@ -530,6 +541,8 @@ def save_labels(
                 observed_at=stamp,
                 locale=locale,
             )
+            if binding := card_digest(unit["copy"].get("cards")):
+                unit["vision"]["card_digest"] = binding
             try:
                 verify_unit(unit, ts(stamp))
             except ValueError as exc:

@@ -1641,12 +1641,33 @@ class Answer(Folder):
             self.harmless(found["answer"])
 
     def test_a_file_name_stays_a_name(self):
-        name = "x<b>_*[1](y).png"
+        # Include Markdown metacharacters that are legal on every filesystem.
+        name = "x_![1](y).png"
         self.draw(A, C)
         (self.folder / name).write_bytes(PNG[B])
         self.table([(A, *FLASK[A]), (name, *FLASK[B]), (C, *FLASK[C])])
         job = self.packet()
         for answer in (job["answer"], self.review(self.reply(job))["answer"]):
+            self.harmless(answer)
+            self.assertIn(name, visible(answer))
+
+    def test_file_name_with_html_in_both_renderers(self):
+        from src.creative_signal import folder_compare
+
+        # Windows cannot create files containing <, > or *. Use a real packet
+        # and change only its display names before rendering both answers.
+        self.put()
+        job = self.packet()
+        name = "x<b>_*[1](y).png"
+        for row in job["ads"] + job["pairs"]:
+            for key in ("file", "left", "right"):
+                if row.get(key) == B:
+                    row[key] = name
+        for lines in (
+            folder_compare._files_say(job),
+            folder_compare._answer(job, self.reply(job)),
+        ):
+            answer = "\n".join(lines)
             self.harmless(answer)
             self.assertIn(name, visible(answer))
 

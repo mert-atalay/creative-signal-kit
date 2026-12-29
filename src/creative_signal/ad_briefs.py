@@ -13,7 +13,7 @@ from pathlib import Path
 from .ad_days import holes, loaded, over_time, periods
 from .ad_ideas import by_look
 from .ad_groups import FORMATS, axes, choices, coverage, known, naming, share_said
-from .ad_groups import variety
+from .ad_groups import CLICK_GAPS, click_numbers, variety
 from .ad_status import cents, explain, moved, quick_look, rule
 from .ad_store import _dump
 from .ad_status import of as status
@@ -168,7 +168,7 @@ def listed(workspace, *, assignment=None):
                 **known(group),
                 **share_said(group["share"], blank),
                 cost_per_result=cents(group["each"]),
-                click_rate=group["ctr"] and round(group["ctr"], 5),
+                **click_numbers(group, group["ctr"] and round(group["ctr"], 5)),
                 which=[first.get(name, name) for name in group["ads"][:10]],
                 status=(status(group, now) or {}).get("name"),
             )
@@ -185,6 +185,12 @@ def listed(workspace, *, assignment=None):
 
     path = Path(workspace) / "ads/to-brief.json"
     notes = [_unlabelled(ads)]
+    if any(
+        "click_rate_on_paired_days" in group
+        for page in groups.values()
+        for group in page
+    ):
+        notes.append(CLICK_GAPS)
     if blank:
         notes.append(
             f"{many(blank, 'ad day has', 'ad days have')} no number for spend. So the"

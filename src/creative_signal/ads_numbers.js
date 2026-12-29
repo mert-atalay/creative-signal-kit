@@ -581,7 +581,11 @@ const numbers = (() => {
         found[key][1] += base;
       }
     }
-    return { found, hidden: days.some((day) => day.unknown) };
+    const hidden = {
+      click: days.some((day) => day.clicks === null || day.impressions === null),
+      result: days.some((day) => day.unknown || day.clicks === null),
+    };
+    return { found, hidden };
   }
 
   // The numbers of an ad from the days when it was of this kind.
@@ -614,11 +618,10 @@ const numbers = (() => {
       if (!base || (key === 'stop' && !ad.film)) continue;
       const rates = alike
         .filter((one) => one.found[key][1] >= ENOUGH[key])
-        .filter((one) => key !== 'result' || !one.hidden)
-
+        .filter((one) => !one.hidden[key])
         .map((one) => one.found[key][0] / one.found[key][1]);
       const usual = rates.length >= PEERS ? middle(rates) : null;
-      const open = key === 'result' && mine.hidden;
+      const open = mine.hidden[key];
       let state = open ? 'open' : usual === null ? 'few' : 'none';
       if (state === 'none' && usual) state = stateOf(got, base, usual);
       rows.push({ key, got, base, rate: open ? null : got / base, usual, others: rates.length, state });
@@ -651,7 +654,7 @@ const numbers = (() => {
   // If people do go on from this ad's page after two other ads or more.
   function works(ad, alike) {
     const rate = (one) => one.found.result[0] / one.found.result[1];
-    const enough = (one) => one.found.result[1] >= ENOUGH.result && !one.hidden;
+    const enough = (one) => one.found.result[1] >= ENOUGH.result && !one.hidden.result;
     const all = alike.filter(enough);
     const there = (run) => run.kind === ad.kind && run.page === ad.page;
     const here = (ad.page ? alike : [])

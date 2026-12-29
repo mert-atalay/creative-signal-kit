@@ -38,6 +38,8 @@ const theSpend = () => view.total.blank ? 'the known spend' : 'spend';
 const ofSpend = n => n === null ? noShare('share of spend not known', 'nothing spent') : share(n) + ' of ' + theSpend();
 const start = text => text[0].toUpperCase() + text.slice(1);
 const rate = n => n === null ? '–' : numbers.percent(n, 2);
+const missingClicksOrViews = row => row.unseen || row.unclicked;
+const clickRate = row => rate(row.ctr) + (missingClicksOrViews(row) && row.ctr !== null ? ' (partial)' : '');
 // A day without its number can hide some, so the rest is the least it can be.
 const least = (n, gone, say) => !gone ? say(n) : Number(n) ? 'At least ' + say(n) : 'Not known';
 const spent = (row, short) => least(row.spend, row.blank, n => money(n, short));
@@ -68,7 +70,7 @@ const SORTS = [
   ['spend', 'Spend', row => row.blank && !Number(row.spend) ? null : Number(row.spend), 'down'],
   ['results', data.counted || 'Results', row => row.results, 'down'],
   ['each', 'Cost per result', row => row.each === null ? null : Number(row.each), 'up'],
-  ['ctr', 'Click rate', row => row.ctr, 'down'],
+  ['ctr', 'Click rate', row => missingClicksOrViews(row) ? null : row.ctr, 'down'],
 ].filter(([key]) => data.counted || !['results', 'each'].includes(key));
 function sorted(rows, key, of = row => row) {
   const [, , value, way] = SORTS.find(([name]) => name === key) || SORTS[0];
@@ -97,7 +99,7 @@ const columns = row => [
   ['Spend', spent(row)],
   data.counted && [data.counted, count(row)],
   data.counted && ['Cost per result', cost(row)],
-  ['Click rate', rate(row.ctr)],
+  ['Click rate', clickRate(row)],
 ].filter(Boolean);
 function meter(part) {
   if (part === null) return null;
@@ -148,7 +150,7 @@ const versus = (now, before) => [
   ['Spend', spent(now, true), unsure('blank', now, before) || was(amount(now.spend), amount(before.spend), n => money(n, true))],
   data.counted && [data.counted, count(now), unsure('unknown', now, before) || was(now.results, before.results, whole)],
   data.counted && ['Cost per result', cost(now), was(amount(now.each), amount(before.each), n => money(n))],
-  ['Click rate', rate(now.ctr), was(now.ctr, before.ctr, rate, true)],
+  ['Click rate', clickRate(now), unsure('unseen', now, before) || unsure('unclicked', now, before) || was(now.ctr, before.ctr, rate, true)],
 ].filter(Boolean);
 const CHANGE = {new: 'New', up: 'Spend up', down: 'Spend down', off: 'Not running'};
 function moves(ad) {
@@ -308,7 +310,8 @@ function home() {
       ['Spend', spent(all, true), view.span ? many(daysIn(view.span), 'day') : ''],
       data.counted && [data.counted, count(all), all.unknown ? many(all.unknown, 'ad day') + ' without a number' : ''],
       data.counted && ['Cost per result', cost(all), all.each === null && all.results ? 'Open, because days are missing' : ''],
-      ['Click rate', rate(all.ctr), all.unclicked && !all.clicks ? 'Clicks not known' : clicked(all) + ' clicks']]),
+      ['Click rate', rate(all.ctr), (all.unclicked && !all.clicks ? 'Clicks not known' : clicked(all) + ' clicks') +
+        (missingClicksOrViews(all) ? ' · Incomplete rate. Only days with impressions and clicks count.' : '')]]),
       ['Running now', ...runsNow(inView())]]),
     view.before && h('p', {class: 'muted'}, 'Next to ' + span(view.before.first, view.before.last) + ', the ' + many(daysIn(view.span), 'day') + ' before.'),
     pick.days !== 'all' && !view.before && h('p', {class: 'muted'}, notBefore()),
@@ -350,7 +353,7 @@ function topAds() {
       now && pick.days === 'all' && ' Choose the last 7 days above to see which ads moved to another place.')];
 }
 function moved() {
-  const found = view.moved, numbersOf = row => [spent(row), ...(data.counted ? [count(row), cost(row)] : []), rate(row.ctr)];
+  const found = view.moved, numbersOf = row => [spent(row), ...(data.counted ? [count(row), cost(row)] : []), clickRate(row)];
   const heads = ['Spend', ...(data.counted ? [data.counted, 'Cost per result'] : []), 'Click rate'];
   const name = ad => h('a', {href: '#ad/' + ad.ad, dir: 'auto', class: 'with'}, h('span', {class: 'thumb'}, art([ad.ad])), ad.title);
   const pair = (a, b) => [h('span', {class: 'was'}, a), ' → ', h('b', {}, b)];
@@ -417,7 +420,7 @@ function time() {
     [...data.notes, ...openSpend()].map(text => h('p', {class: 'note'}, text)), charts(),
     table('Numbers per ' + by, [by === 'day' ? 'Day' : 'Week', 'Spend', ...(data.counted ? [data.counted, 'Cost per result'] : []), 'Clicks', 'Click rate'],
       view.time.rows.map(row => [span(row.first, row.last) + (short(row) ? ' (' + many(row.days, 'day') + ')' : ''),
-        ...(!row.there ? ['No numbers', ...(data.counted ? ['–', '–'] : []), '–', '–'] : [spent(row), ...(data.counted ? [count(row), cost(row)] : []), clicked(row), rate(row.ctr)])]))];
+        ...(!row.there ? ['No numbers', ...(data.counted ? ['–', '–'] : []), '–', '–'] : [spent(row), ...(data.counted ? [count(row), cost(row)] : []), clicked(row), clickRate(row)])]))];
 }
 // Older labels describe the cue through offer_status and descriptive_value.
 function hasOfferCue(label) {

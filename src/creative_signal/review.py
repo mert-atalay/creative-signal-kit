@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 from .contracts import DISPLAY_LABELS, brand_schema, schemas
 from .problems import describe, listed
 from .vision_audit import audit_unit
+from .evidence_basis import card_digest, valid_copy
 from .diversity import signature, explain
 from .look_alike import plain
 
@@ -149,6 +150,7 @@ def verify_unit(u, now):
         [p["part"] for p in u["parts"]] == list(range(1, len(u["parts"]) + 1)),
         "Parts must be numbered in sequence",
     )
+    check(len(u["copy"].get("cards", [])) <= len(parts), "Too many card headlines.")
     if u["format"] == "carousel":
         check(len(parts) >= 2, "Carousel must have multiple parts")
     else:
@@ -175,6 +177,10 @@ def verify_unit(u, now):
     vision = u["vision"]
     if not vision:
         return
+    check(
+        vision.get("card_digest") == card_digest(u["copy"].get("cards")),
+        "The card headlines changed. Read this ad again.",
+    )
     check(ts(vision["observed_at"]) <= now, "Future observation")
     anchors = {}
     for i, e in enumerate(vision["evidence"], 1):
@@ -183,7 +189,12 @@ def verify_unit(u, now):
         anchors[e["id"]] = e
         p = parts.get(e["part"])
         check(e["part"] is None or p, f"{place}: this ad has no part {e['part']}.")
-        if source in ("pixels", "ocr", "speech", "sound"):
+        if source == "headline" and p:
+            check(
+                valid_copy(e, u["copy"]),
+                f"{place}: quote the exported card headline for this part.",
+            )
+        elif source in ("pixels", "ocr", "speech", "sound"):
             check(p, f"{place}: {source} needs a part number.")
         else:
             check(
@@ -197,7 +208,8 @@ def verify_unit(u, now):
             )
         if source in ("speech", "sound"):
             check(p["media"] == "video", f"{place}: {source} needs a video.")
-        timing(e, p, place, bool(p and p["media"] == "video"))
+        timed = None if source == "headline" else p
+        timing(e, timed, place, bool(timed and timed["media"] == "video"))
 
     def verify_tags(tags, where, seg=None):
         for name, x in tags.items():

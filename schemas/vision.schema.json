@@ -1242,6 +1242,10 @@
       "minItems": 0,
       "maxItems": 256,
       "uniqueItems": false
+    },
+    "card_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "required": [

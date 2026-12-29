@@ -27,6 +27,7 @@ from .ad_days import back, began
 from .ad_folder import PICTURES, stop
 from .ad_groups import labels, sums
 from .contracts import NOT_SORTED, read
+from .evidence_basis import card_digest
 from .intake import mp4, now
 from .learning import write_current
 from .result_writer import result_writer
@@ -1621,6 +1622,7 @@ def _unit(record, version, brand, status, last):
         copy=dict(
             primary=version["text"],
             headline=version["headline"],
+            **({"cards": version["cards"]} if any(version.get("cards", ())) else {}),
             cta=version["button"],
             host=brand["locations"][market]["host"]
             if version["host"] == "none"
@@ -1696,6 +1698,10 @@ def built(state, brand, today, *, taxonomy=None):
     )
     for record in records.values():
         for version in record["versions"]:
+            reading = version.get("vision")
+            if reading and reading.get("card_digest") != card_digest(version.get("cards")):
+                # A legacy reading never received these headlines. Preserve it on disk.
+                version["vision"] = None
             if (
                 taxonomy
                 and (version["vision"] or {}).get("taxonomy_version", taxonomy)

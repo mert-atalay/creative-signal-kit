@@ -6,6 +6,7 @@ from typing import Protocol
 
 from .contracts import DISPLAY_LABELS, ROOT, STRATEGY, longer_list, read, schemas
 from .review import check, policy, ts, validate, verify_unit
+from .evidence_basis import card_digest
 
 BUILT_INS = {"focus-v1": "focus", "signals-v1": "taxonomy"} | dict.fromkeys(
     STRATEGY, "strategy"
@@ -194,6 +195,8 @@ def annotate_unit(
     model["properties"] = {k: model["properties"][k] for k in [*fields, "inspection"]}
     model["required"] = fields
     text = {k: unit["copy"][k] for k in ["headline", "primary", "cta"]}
+    if cards := unit["copy"].get("cards"):
+        text["cards"] = list(cards)
     text.update(
         locale=locale,
         format=unit["format"],
@@ -223,6 +226,8 @@ def annotate_unit(
         observed_at=observed_at,
         locale=locale,
     )
+    if binding := card_digest(unit["copy"].get("cards")):
+        bound["card_digest"] = binding
     validate(bound, full)
     verify_unit({**unit, "vision": bound}, ts(observed_at))
     return bound

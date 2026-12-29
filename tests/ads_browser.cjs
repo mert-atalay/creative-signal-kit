@@ -652,6 +652,8 @@ change("results.csv", results)
       for (const to of all) assert.doesNotMatch(await read(to), /\d% of spend|\b0% of|Share of spend \d|null|NaN|undefined/, to);
       assert.match(await read(""), /Spend At least USD [\d,]+ .* Class bookings At least \d+ .* Click rate [\d.]+% At least [\d,]+ clicks/);
       assert.match(await read(""), /29 ad days have no number for spend\. So the spend is at least what you see\./);
+      assert.match(await read(""), /Incomplete rate\. Only days with impressions and clicks count\./);
+      assert.match(await read(""), /Click rate [\d.]+% \(partial\) Not compared/);
       const mug = await page.evaluate(() => data.ads.find(ad => ad.title === "Mug").ad);
       const door = await page.evaluate(() => data.ads.find(ad => ad.title === "Door").ad);
       assert.match(await read("ad/" + mug), /Spend Not known Class bookings Not known Cost per result – Click rate – Impressions Not known/);

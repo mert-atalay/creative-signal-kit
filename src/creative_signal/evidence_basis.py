@@ -1,7 +1,10 @@
 """Link explicit observations to the relevant material without creating evidence."""
 
 import html
+import json
 import re
+from hashlib import sha256
+
 from .quotes import covers, given, left_out, locate, quotes, stand, words
 
 COPY = {
@@ -22,6 +25,18 @@ NEGATIVES = {
     "headline_tactic": "none",
     "seasonality": "evergreen",
 }
+
+
+def card_digest(cards):
+    """Bind an imported reading to the ordered, separately exported headlines."""
+    if cards and any(cards):
+        return sha256(json.dumps(cards).encode()).hexdigest()
+    return None
+
+
+def card_headline(copy, n):
+    cards = copy.get("cards", ())
+    return cards[n - 1] if n and 1 <= n <= len(cards) else ""
 
 
 def absence(name, value):
@@ -59,6 +74,8 @@ def valid_copy(anchor, copy, *, excerpt=False):
     """A quote from the wrong field does not establish that a source was read."""
     key, slot = COPY[anchor["source"]]
     text = given(slot, copy.get(key))
+    if anchor["source"] == "headline" and anchor.get("part"):
+        text = card_headline(copy, anchor["part"])
     # A bare note must itself be a literal passage. Otherwise all([]) makes
     # any original prose count even when it never appeared in the source.
     quoted = quotes(anchor["note"])
@@ -177,7 +194,7 @@ def coverage_refs(name, tag, text, vision, minimum=0):
         if source == "platform_cta" and name not in ("offer_type", "seasonality"):
             continue
         field = given(slot, text.get(key))
-        said = [e for e in own if e["source"] == source]
+        said = [e for e in own if e["source"] == source and not e.get("part")]
         if not field:
             if name == "headline_tactic":
                 gaps.append("the headline")
@@ -187,6 +204,15 @@ def coverage_refs(name, tag, text, vision, minimum=0):
             used |= {e["id"]: None for e in said}
         else:
             gaps.append(CALLED[source])
+    if offer or name == "seasonality":
+        for n, title in enumerate(text.get("cards", ()), 1):
+            if not title:
+                continue
+            cited = [e for e in own if e["source"] == "headline" and e.get("part") == n]
+            if _all_of_it([e["note"] for e in cited], title):
+                used |= {e["id"]: None for e in cited}
+            else:
+                gaps.append(f"the headline of card {n}")
     if name == "headline_tactic":
         return list(used), gaps
 

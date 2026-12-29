@@ -300,6 +300,24 @@ def known(row, money=lambda value: value):
     )
 
 
+CLICK_GAPS = (
+    "Some days lack impressions or outbound clicks. The full click rate is unknown"
+    " for affected rows. click_rate_on_paired_days uses only days with both numbers."
+    " Leave these partial rates out of comparisons."
+)
+
+
+def click_numbers(row, rate):
+    """Keep the rate for paired days separate from a complete rate."""
+    missing = dict(
+        days_without_impressions=row["unseen"], days_without_clicks=row["unclicked"]
+    )
+    gaps = {key: days for key, days in missing.items() if days}
+    if not gaps:
+        return dict(click_rate=rate)
+    return dict(click_rate=None, click_rate_on_paired_days=rate, **gaps)
+
+
 def share_said(part, blank):
     """A share for an answer. It says if it's only a share of the spend that is known."""
     if part is None or not blank:

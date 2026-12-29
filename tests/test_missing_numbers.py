@@ -563,6 +563,18 @@ class Preview(Studio):
                 self.assertNotIn("at least 0", say)
                 self.assertNotIn("at least USD 0", say)
 
+    def test_briefs_keep_incomplete_click_rates_out_of_comparisons(self):
+        self.cells("Impressions", "one_ad")
+        self.load()
+        self.label()
+        job = self.run_kit("next-briefs")
+        groups = [group for page in job["groups"].values() for group in page]
+        missing = [g for g in groups if g.get("days_without_impressions")]
+        self.assertTrue(missing)
+        self.assertTrue(all(g["click_rate"] is None for g in missing))
+        self.assertTrue(any(g["click_rate"] is not None for g in groups))
+        self.assertIn("click rate", " ".join(job["notes"]))
+
     def test_clicks_count_without_the_impressions_of_that_day(self):
         """Only the click rate needs both. The clicks themselves are known."""
         for where, after in (("everywhere", ""), ("after", "2026-10-20")):

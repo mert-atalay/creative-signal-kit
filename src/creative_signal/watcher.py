@@ -180,9 +180,12 @@ def watch(log, queue, interval, allow_upload, sleep, *, check_hermes=False):
             )
             private(stamp)
             current = available()
-            if state["hermes"] != current:
+            changed = state["hermes"] != current
+            if changed:
                 state["hermes"] = current
                 state["probe"] = "not_run"
+            if changed or os.utime not in os.supports_follow_symlinks:
+                # Replace the stamp atomically if touching it could follow a link.
                 output(stamp, encode(state).encode())
             else:
                 os.utime(stamp, None, follow_symlinks=False)

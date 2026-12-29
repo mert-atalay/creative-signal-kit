@@ -13,7 +13,7 @@ import re
 from hashlib import sha256
 from unicodedata import category
 
-from .evidence_basis import CALLED, COPY, VISUAL, uninspected
+from .evidence_basis import CALLED, COPY, VISUAL, card_headline, uninspected
 from .offer_amounts import _places as _amount_places, check_amounts
 from .quotes import (
     given,
@@ -56,7 +56,9 @@ def _stands(said, text):
     )
 
 
-def _field(source, copy):
+def _field(source, copy, part=None):
+    if source == "headline" and part:
+        return _clean(card_headline(copy, part))
     key, slot = COPY[source]
     return _clean(given(slot, copy.get(key)))
 
@@ -117,6 +119,7 @@ def _spots(cited):
 def _in_text(said, copy):
     """The whole sentences of the headline and the post text that hold these words."""
     texts = [_field(source, copy) for source in ("headline", "primary")]
+    texts.extend(_clean(title) for title in copy.get("cards", ()))
     found = [sentence_around(_clean(said), text) for text in texts if said and text]
     return [*{_signs(one): one for one in found if one}.values()]
 
@@ -184,6 +187,10 @@ def _wrapped_claim(unit, tag, cited):
 def _sources(vision, copy, covered=()):
     """Every text that an offer can depend on, with what to call it."""
     rows = [(CALLED[key], _field(key, copy)) for key in ("headline", "primary")]
+    rows.extend(
+        (f"the headline of card {n}", _clean(title))
+        for n, title in enumerate(copy.get("cards", ()), 1)
+    )
     button = _field("platform_cta", copy)
     if button:
         rows.append((CALLED["platform_cta"], button))
@@ -320,7 +327,7 @@ def _amount_gap(tag, claim, limits, cited, copy, wrapped):
     for e in cited:
         source = e["source"]
         if source in COPY:
-            sources[e["id"]] = list(kept(_field(source, copy)))
+            sources[e["id"]] = list(kept(_field(source, copy, e.get("part"))))
         elif source in NOTED:
             if source == "ocr" and related and e["id"] not in related:
                 continue
@@ -387,7 +394,7 @@ def _unproven(said, kind, limits, cited, copy):
     for e in cited:
         if e["source"] not in COPY:
             continue
-        field = _field(e["source"], copy)
+        field = _field(e["source"], copy, e.get("part"))
         pieces = [_clean(piece) for piece in quotes(e["note"])]
         if any(not _holds(piece, field) for piece in pieces):
             return "The quoted words aren’t in the cited field."
@@ -424,6 +431,13 @@ def _loose_condition(tag, limits, cited, unit):
     for limit in limits:
         if any(_stands(limit, _field(source, copy)) for source in COPY):
             continue
+        if any(
+            e["source"] == "headline" and e.get("part")
+            and _states(said, title := _field("headline", copy, e["part"]))
+            and _stands(limit, title)
+            for e in cited
+        ):
+            continue
         if kind == "text":
             return (
                 "The condition it gives isn’t in the ad’s words. If it’s in the picture,"
@@ -453,6 +467,7 @@ def _incomplete(tag, limits, cited, copy):
     if ending == "complete":
         return None
     texts = [_field(source, copy) for source in COPY if source != "platform_cta"]
+    texts.extend(_clean(title) for title in copy.get("cards", ()))
     texts += [
         _clean(piece)
         for e in cited
@@ -538,7 +553,7 @@ def offer(unit):
     mentioned = bool(wrapped) or bool(said) and any(
         _stands(_clean(said), text)
         for text in (
-            *(_field(e["source"], copy) for e in cited if e["source"] in COPY),
+            *(_field(e["source"], copy, e.get("part")) for e in cited if e["source"] in COPY),
             *(_clean(unmarked(e["note"])[1]) for e in cited if e["source"] == "ocr"),
         )
     )
@@ -607,5 +622,7 @@ def key(unit):
         sorted(looked),
         sorted(notes),
     ]
+    if copy.get("cards"):
+        identity.append(copy["cards"])
     raw = json.dumps(identity, separators=(",", ":")).encode()
     return sha256(raw).hexdigest()[:12]

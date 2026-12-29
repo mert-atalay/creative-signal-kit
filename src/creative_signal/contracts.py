@@ -318,6 +318,9 @@ def schemas(brand, tax):
         vision=nullable(vision),
         vectors=obj(visual=vector, message=vector, joint=vector),
     )
+    # Older batches have no exported card headlines or evidence binding.
+    unit["properties"]["copy"]["properties"]["cards"] = arr({"type": "string"}, 1, 128)
+    vision["properties"]["card_digest"] = DIGEST
     batch = doc(
         "Scoped creative batch",
         obj(

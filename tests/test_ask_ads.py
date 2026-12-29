@@ -484,6 +484,42 @@ class Words(Ask):
 
 
 class OneAd(Ask):
+    def test_missing_impressions_leave_the_click_comparison_open(self):
+        ads = [
+            ad(n, [], daily=week(1, 14, impressions=300, clicks=15, leads=0))
+            for n in range(1, 5)
+        ]
+        ads[0]["daily"]["2026-10-08"].update(impressions=None, clicks=190)
+        ads[0]["daily"]["2026-10-09"].update(impressions=0, clicks=0)
+        found = self.ask("ad", ads, ad="ad-001")
+        for row in (found["all"], found["ad"], found["lately"]["now"]):
+            self.assertIsNone(row["click_rate"])
+            self.assertEqual(row["click_rate_on_paired_days"], "5.00%")
+            self.assertEqual(row["days_without_impressions"], 1)
+        self.assertEqual(found["lately"]["before"]["click_rate"], "5.00%")
+        self.assertIn("impressions", found["say"])
+        self.assertIn("Oct 8", found["say"])
+        self.assertIn("190 reported clicks", found["say"])
+        self.assertNotIn("No step", found["say"])
+        click, result = found["steps"]
+        self.assertEqual(click["state"], "A number is missing")
+        self.assertIsNone(click["rate"])
+        self.assertEqual(result["rate"], "0.00%")
+        peer = self.ask("ad", ads, ad="ad-002")
+        self.assertIsNone(peer["steps"][0]["usual"])
+        clean = self.ask("ad", ads, ad="ad-001", days=6)
+        self.assertEqual(clean["steps"][0]["state"], "As usual")
+        self.assertEqual(clean["ad"]["click_rate"], "5.00%")
+
+    def test_missing_clicks_in_the_earlier_period_are_flagged(self):
+        one = running(1, "10", 1)
+        one["daily"]["2026-10-05"]["clicks"] = None
+        found = self.ask("changed", [one], days=7)
+        self.assertIsNone(found["before"]["click_rate"])
+        self.assertEqual(found["before"]["days_without_clicks"], 1)
+        self.assertEqual(found["now"]["click_rate"], "2.00%")
+        self.assertIn("click rate", " ".join(found["rules"]))
+
     def test_one_ad_with_its_weakest_step(self):
         ads = [
             ad(

@@ -212,6 +212,12 @@ def _request(instructions, schema, media, text, *, prompt_version=PROMPT_VERSION
     )
     if prompt_version == PROMPT_VERSION:
         prompt += LOCAL_EVIDENCE if "need_definitions" in text else COMPACT_EVIDENCE
+    if text.get("cards"):
+        prompt += (
+            "\nFor the exported headlines in cards only, use source headline and the"
+            " one-based card number in part. For none or evergreen quote each nonempty"
+            " headline in full. The main headline still has null part."
+        )
     return _encode(prompt, parts, wire), wire
 
 
@@ -421,7 +427,7 @@ def _observation(result, schema, text):
         part, source, box = anchor["part"], anchor["source"], anchor["box"]
         if source in {"headline", "primary", "platform_cta"} and box is None:
             # Extra coordinates on a text field do not make it visual evidence.
-            if part in media:
+            if part in media and not (source == "headline" and text.get("cards")):
                 anchor["part"] = None
             if anchor["start_ms"] == 0 and anchor["end_ms"] in timed:
                 anchor["start_ms"] = anchor["end_ms"] = None

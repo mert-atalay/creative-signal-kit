@@ -528,7 +528,7 @@
   ]
  },
  "ad-003": {
-  "code": "61384ce2",
+  "code": "720f26f8",
   "evidence": [
    {
     "id": "words",
@@ -590,6 +590,24 @@
      1
     ],
     "note": "The same pot, finished"
+   },
+   {
+    "id": "title-1",
+    "source": "headline",
+    "part": 1,
+    "note": "“Centre the clay”"
+   },
+   {
+    "id": "title-2",
+    "source": "headline",
+    "part": 2,
+    "note": "“Open it up”"
+   },
+   {
+    "id": "title-3",
+    "source": "headline",
+    "part": 3,
+    "note": "“Pull the wall”"
    }
   ],
   "inspection": [
@@ -684,7 +702,10 @@
      "all-button",
      "look",
      "look-2",
-     "look-3"
+     "look-3",
+     "title-1",
+     "title-2",
+     "title-3"
     ]
    },
    "seasonality": {

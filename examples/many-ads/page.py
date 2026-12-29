@@ -5,7 +5,6 @@ assistant gave, choose a brief and check two new ads. Needs ffprobe, which comes
 """
 
 import json
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -16,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.creative_signal import ad_briefs, ad_import, new_ads  # noqa: E402
+from src.creative_signal import ad_briefs, ad_import, new_ads, pages  # noqa: E402
 from src.creative_signal.contracts import read  # noqa: E402
 from src.creative_signal.load_ads import save_topics  # noqa: E402
 from src.creative_signal.onboard import onboard  # noqa: E402
@@ -60,13 +59,14 @@ def build(home):
 
 def page():
     """My ads as one file that opens on its own, without the pages around it."""
-    with TemporaryDirectory() as folder:
+    # Give commands the example folder before any system-specific quoting or JSON escaping.
+    with TemporaryDirectory() as folder, patch.object(pages, "typed", return_value=SHOWN):
         home = build(Path(folder).resolve() / "my-brand")
         text = (home / "ads/index.html").read_text(encoding="utf8")
     start, rest = text.split('id="data">', 1)
     data, end = rest.split("</script>", 1)
     data = json.loads(data)
-    data.update(home="index.html", board="", sheet="", example=True)
+    data.update(home="index.html", board="", sheet="", example=True, windows=False)
     for brief in data["briefs"]:
         brief.pop("on", None)
     for ad in data["fresh"]:
@@ -75,7 +75,6 @@ def page():
         if ad.get("observation"):
             ad["observation"]["observed_at"] = READ_ON
     data = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    data = re.sub(re.escape(str(home)), SHOWN, data)
     for sign in "<>&":
         data = data.replace(sign, f"\\u{ord(sign):04x}")
     return f'{start}id="data">{data}</script>{end}'

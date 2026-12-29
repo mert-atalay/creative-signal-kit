@@ -22,6 +22,8 @@ An ad for a Saturday pottery class asks for applications. The customer may need 
 
 Each message field takes `[code, source, excerpt]`. For example, `["booking", "text", "Book a tune-up."]` cites a service message. Use one continuous source passage, including key conditions. The kit resolves canonically equivalent Unicode spelling to the original excerpt and its offset. A button such as “Apply now” cannot prove that a program is accepting applications. Substantive words repeated in the post can still be evidence.
 
+A carousel can have a separate headline under each image. Read every nonempty headline in `cards` and list its position in `inspection.cards`. Positions start at 1, including blank slots. If only the second card has a headline, use `"cards": [2]` in the inspection. Cite its words as `["discount", "card:2", "Save 25% by October 23"]`. Inspect the media separately. An unread headline keeps absence claims open. Recheck older carousels whose review omitted these headlines.
+
 A profile can extend the short action list for your language. Here is a fictional repair shop profile.
 
 ```json

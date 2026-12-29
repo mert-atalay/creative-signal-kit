@@ -225,6 +225,16 @@ def prepare(ads, vocabulary_config=None, *, scope=""):
             all(type(item[f]) is str for f in ("text", "headline", "button")),
             "Supply the known fields, using an empty string for a missing one.",
         )
+        cards = a.get("cards", [])
+        require(
+            type(cards) is list
+            and len(cards) <= len(media)
+            and all(type(title) is str for title in cards),
+            "Check the ordered card headlines against the supplied media.",
+        )
+        if any(cards):
+            # Retain empty positions so a headline can never slide to another card.
+            item["cards"] = cards
         if "video_parts" in a:
             video = a["video_parts"]
             require(
@@ -266,6 +276,12 @@ def prepare(ads, vocabulary_config=None, *, scope=""):
         instructions=RULES,
         ads=src,
     )
+    if any("cards" in item for item in src.values()):
+        payload["response_guide"] += (
+            " Read each nonempty card headline separately from its image. "
+            "List the headline numbers you read in inspection.cards, starting at 1. "
+            "Use card:2 for an exact quote from the second card headline."
+        )
     return dict(payload, binding=digest(payload))
 
 
@@ -284,6 +300,8 @@ def _coverage(ad, vote):
         gaps.append("Incomplete source.")
     if vote["reviewed"] != "full":
         gaps.append("Reader marked this ad partial.")
+    headlines = {n for n, title in enumerate(ad.get("cards", ()), 1) if title}
+    titles_read = set()
     inspection = vote.get("inspection")
     if inspection is None:
         # Existing single-still readers attested to one complete image via reviewed=full.
@@ -292,8 +310,9 @@ def _coverage(ad, vote):
         heard = set()
     else:
         require(
-            isinstance(inspection, dict) and set(inspection) <= {"parts", "audio"},
-            "Use parts and audio for inspection.",
+            isinstance(inspection, dict)
+            and set(inspection) <= {"parts", "audio", "cards"},
+            "Use parts, audio and card headlines for inspection.",
         )
 
         def numbers(field, allowed):
@@ -308,6 +327,13 @@ def _coverage(ad, vote):
 
         seen = numbers("parts", parts)
         heard = numbers("audio", video)
+        titles_read = numbers("cards", headlines)
+    if headlines - titles_read:
+        gaps.append(
+            "Missing card headline inspection for "
+            + ", ".join(map(str, sorted(headlines - titles_read)))
+            + "."
+        )
     if parts - seen:
         gaps.append(
             "Missing media inspection for "
@@ -320,7 +346,7 @@ def _coverage(ad, vote):
             + ", ".join(map(str, sorted(video - heard)))
             + "."
         )
-    return gaps, seen, heard
+    return gaps, seen, heard, titles_read
 
 
 def _passage(raw, excerpt):
@@ -371,8 +397,13 @@ def _cue(axis, value, ad, options, complete, actions, coverage):
             return None
     if token in actions["other"] or (token in actions["inquiry"] and not inquiry):
         return None
-    if src in ("text", "headline", "button"):
-        matched = _passage(ad[src], excerpt)
+    _, seen, heard, titles_read = coverage
+    card = re.fullmatch(r"card:([1-9][0-9]?|100)", src)
+    if card and int(card[1]) not in titles_read:
+        return None
+    if card or src in ("text", "headline", "button"):
+        raw = ad["cards"][int(card[1]) - 1] if card else ad[src]
+        matched = _passage(raw, excerpt)
         if not matched:
             return None
         i, exact = matched
@@ -381,7 +412,6 @@ def _cue(axis, value, ad, options, complete, actions, coverage):
     if not ref:
         return None
     n = int(ref[2])
-    _, seen, heard = coverage
     if (
         n not in seen
         or (ref[1] == "visual" and axis != "theme")
@@ -561,6 +591,8 @@ def _source(store, brand, tax, ads, config=None):
             permission="documented",
             media=[p["sha256"] for p in parts],
         )
+        if v.get("cards"):
+            rows[name]["cards"] = v["cards"]
         if v["format"] in ("carousel", "sequence"):
             rows[name]["video_parts"] = [
                 n
@@ -836,9 +868,13 @@ def execute(args):
                         empty,
                         reviewed="partial",
                         programs=[],
-                        inspection=dict(parts=[], audio=[]),
+                        inspection=dict(
+                            parts=[],
+                            audio=[],
+                            **({"cards": []} if "cards" in ad else {}),
+                        ),
                     )
-                    for k in plan["ads"]
+                    for k, ad in plan["ads"].items()
                 },
             ),
         )

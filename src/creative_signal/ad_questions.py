@@ -13,7 +13,7 @@ from . import ad_ideas, ad_steps
 from .ad_days import back, between, fitting, holes, kit_names, length, loaded, named
 from .ad_days import only, periods, unsorted, within
 from .ad_groups import PAGES, axes, known, least, percent, share, share_said, sums
-from .ad_groups import total, variety, whole
+from .ad_groups import CLICK_GAPS, click_numbers, total, variety, whole
 from .ad_status import blocked, explain, few, money, moved, of, quick_look, rule
 from .ad_status import no_status, started, verdict, whose
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
@@ -126,7 +126,8 @@ class _Answer:
         self.all = total(self.sums(ad) for ad in self.shown)
         self.by = {ad["ad"]: ad for ad in self.shown}
         self.before = {}  # What running() found for a changed ad: all of it, and now.
-        self.rules, whole = list(RULES), self.numbers(self.all)
+        self.rules = list(RULES)
+        whole = self.numbers(self.all)
         without = Decimal(self.all["exact"]) - Decimal(self.all["paid"])
         if self.all["results"] is not None and without >= Decimal("0.01"):
             whole["spend_without_results"] = self.money(without)
@@ -228,9 +229,11 @@ class _Answer:
         return least(row["spend"], row["blank"], self.money)
 
     def numbers(self, row):
+        if (row["unseen"] or row["unclicked"]) and CLICK_GAPS not in self.rules:
+            self.rules.append(CLICK_GAPS)
         return known(row, self.money) | dict(
             cost_per_result=self.money(row["each"]),
-            click_rate=percent(row["ctr"], 2),
+            **click_numbers(row, percent(row["ctr"], 2)),
         )
 
     def share(self, *rows):
@@ -813,7 +816,9 @@ def _lose(at):
     found, compared, changed = [], 0, ""
     for ad in sorted(at.shown, key=lambda ad: -at.sums(ad)["spend"]):
         now = _read(at, ad["ad"])
-        compared += any(row["usual"] is not None for row in now["steps"])
+        compared += any(
+            row["usual"] is not None and row["state"] != "open" for row in now["steps"]
+        )
         weak = _weakest(at, ad["ad"], now)
         if weak:
             name, title = _step_name(at, ad["ad"], now)
@@ -831,7 +836,9 @@ def _lose(at):
         said += " with the same goal and of the same kind."
         if films and len({tuple(d) for d in films[0]["days"].values()}) > 1:
             said += " Video counts cover different days. See the dates for each count."
-        elif films and all(films[0][key] is not None for key in ("three_seconds", "half", "end")):
+        elif films and all(
+            films[0][key] is not None for key in ("three_seconds", "half", "end")
+        ):
             film = films[0]
             said += f" Meta counted {film['three_seconds']:,} plays of {film['name']}"
             said += f" at 3 seconds, {film['half']:,} at the middle and"
@@ -1116,6 +1123,18 @@ def _one(at):
         said += f" There is no number for spend for {_each_day(gone)}."
     if gone := [day for day, row in at.by[name]["daily"].items() if row.get("unknown")]:
         said += f" There is no number of results for {_each_day(gone)}."
+    if "click_rate_on_paired_days" in line:
+        daily = at.by[name]["daily"]
+        said += " The click rate is incomplete."
+        for field in ("impressions", "clicks"):
+            missing = sorted(d for d, row in daily.items() if row[field] is None)
+            if missing:
+                said += f" Missing {field} on {_each_day(missing)}."
+        unpaired = sum(
+            row["clicks"] or 0 for row in daily.values() if row["impressions"] is None
+        )
+        if unpaired:
+            said += f" The partial rate leaves out {many(unpaired, 'reported click')}."
     base, versions = re.sub(r"-v\d+$", "", name), []
     if base != name:
         first, last = at.span
@@ -1140,6 +1159,10 @@ def _one(at):
         said += f" The weakest step{of_it} is {weak['step']}. {what} With your other"
         said += f" {others}"
         said += f" it’s usually {weak['usual']}."
+    elif any(
+        row["state"] == "open" and row["key"] == "click" for row in found["steps"]
+    ):
+        said += " The click step can’t be compared."
     elif any(row["usual"] for row in steps):
         whose = f"No step of version {version}" if version else "No step"
         said += f" {whose} is clearly weaker than usual."

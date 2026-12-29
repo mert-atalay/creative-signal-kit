@@ -69,10 +69,13 @@ def counts(daily):
     A day counts for a step only if both of its numbers are there.
     """
     found = {key: [0, 0] for key in STEPS}
-    hidden = False
+    hidden = set()
     for day in daily.values():
         plays = _paired_plays(day)
-        hidden = hidden or bool(day.get("unknown"))
+        if day["clicks"] is None or day["impressions"] is None:
+            hidden.add("click")
+        if day.get("unknown") or day["clicks"] is None:
+            hidden.add("result")
         for key, got, base in (
             ("stop", plays, day["impressions"]),
             ("click", day["clicks"], day["impressions"]),
@@ -129,7 +132,7 @@ def rates(ads, step, kind, goal):
             continue
         numbers, hidden = _as(ad, kind)
         got, base = numbers[step]
-        if base >= ENOUGH[step] and not (step == "result" and hidden):
+        if base >= ENOUGH[step] and step not in hidden:
             rates.append(got / base)
     return rates
 
@@ -154,10 +157,10 @@ def steps(ads, name):
         rates = [
             theirs[key][0] / theirs[key][1]
             for one, theirs, open_ in alike
-            if theirs[key][1] >= ENOUGH[key] and not (key == "result" and open_)
+            if theirs[key][1] >= ENOUGH[key] and key not in open_
         ]
         usual = median(rates) if len(rates) >= PEERS else None
-        open_ = key == "result" and hidden
+        open_ = key in hidden
         state = "open" if open_ else "few" if usual is None else ""
         if not state:
             state = _state(got, base, usual) if usual else "none"
@@ -216,10 +219,12 @@ def _works(ad, alike, kind):
     here, everywhere = [], []
     for one, theirs, open_ in alike:
         got, base = theirs["result"]
-        if base >= ENOUGH["result"] and not open_:
+        if base >= ENOUGH["result"] and "result" not in open_:
             everywhere.append(got / base)
-        found, open_ = counts(part(one, there)) if page else (None, True)
-        if not open_ and found["result"][1] >= ENOUGH["result"]:
+        if not page:
+            continue
+        found, open_ = counts(part(one, there))
+        if "result" not in open_ and found["result"][1] >= ENOUGH["result"]:
             here.append(found["result"][0] / found["result"][1])
     return len(here) >= 2 and median(here) > WEAK * median(everywhere)
 

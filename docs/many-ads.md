@@ -40,6 +40,7 @@ The assistant shows which results your account has, such as website leads or pur
 - **Ads Manager can show more.** It can also count people who only saw the ad. Choose the 7-day click column there to compare.
 - **No number isn’t zero.** Meta leaves zeros out. The kit writes 0 only if Meta’s own totals prove it. If they can’t, it shows you the totals and asks if Ads Manager says the same. Until then that ad has no cost per result.
 - **A number that nobody gave is never 0.** If some days have no number, the rest is “at least” that much. If all of them have none, it’s “Not known”. A share then counts only the known spend, and an ad or a group with a day missing has no share. A share is always a part of all the spend you chose, also on days that belong to no version of an edited ad.
+- **A partial click rate covers fewer days.** If impressions or outbound clicks are missing, the report shows the rate for days with both values separately. The full rate stays unknown. Incomplete rates cannot set the benchmark.
 - **One open day leaves the ad out of the average.** If a day has no number of results, or no spend, nobody knows the ad’s true cost. So the page names the days that are missing. Load them again, or [choose days](#choose-the-days-and-the-ads) without them.
 - **The last days can still rise.** Someone can click today and become a lead next week.
 
@@ -195,6 +196,8 @@ Both get the same lists and the same checks, and neither sees your results. Nobo
 There are 42 hooks, 34 visual formats and many more labels to choose from, each with a plain sentence. [See them all](../examples/labels.html). A workspace that `load-ads` made gets this list. An older one keeps its own list, and leaves out the pages its list can’t fill.
 
 **The exact words.** The customer question, the audience and the reason to care decide which ads are alike. So a label for one of them has to quote the ad’s own words, or point to the picture. The kit looks up every quote in the ad, as whole words in their order, and an amount with its sign. If one isn’t there, the label waits for you.
+
+**Check carousel headlines separately.** If your export includes `Card headlines`, keep them in order and separate them with `|`. Use an empty slot for a card without a headline. For example, `|Save 25% by October 23` puts the offer on the second card. In `save-labels`, cite the full title with source `headline` and its card number in `part`. Leave `part` empty for the main headline. Reread older carousels that were labelled without these titles. Their original readings stay on disk.
 
 **Labels belong to one version.** Each ad in the list has a short code for its words and pictures, and the answer has to bring it back. If the ad changed in between, the kit refuses the old labels. If you correct an ad, its labels and your yes to them go away too.
 
