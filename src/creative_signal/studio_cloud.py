@@ -1,7 +1,7 @@
 """One explicit customer project, US Vertex AI and optional temporary BigQuery search."""
 
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
 import http.client
 import os
 import math
@@ -9,35 +9,31 @@ import re
 import subprocess
 import ssl
 from .operations import RateLimited, require, decode, digest, encode, now
+from .review_models import (
+    PRIMARY as MODEL,
+    COMPACT,
+    DECISION,
+    EMBED,
+    RATE_DIGEST,
+    RATE_PATH,
+    RATES,
+    load_sheet,
+)
 
-MODEL = "gemini-3.8-flash"
-COMPACT = "gemini-3.1-flash-lite"
 COMPACT_STEPS = ("label-left", "label-right", "opening", "reading")
-DECISION = "gemini-decision-2"
-EMBED = "gemini-embedding-2"
+STANDARD_STEPS = ("first-left", "first-right", "agent-request", "agent-reply")
+LANES = ("visual", "message", "joint")
+EMBED_STEPS = tuple(f"{side}-{lane}" for side in ("left", "right") for lane in LANES)
 VERTEX = "aiplatform.us.rep.googleapis.com"
 WAREHOUSE = "bigquery.googleapis.com"
-# The reviewed release pins the price sheet. No clock rollover or workspace file
-# can silently authorize new prices, regions or a longer exposure.
-from .contracts import ROOT
-
-RATE_PATH = ROOT / "config/review-prices.json"
-RATE_DIGEST = "ac6a77822fcb2e10ae0fb83e121cb6b807bf9b2b64d7a5daaf19db37df5dfdbe"
 
 
 def rate_sheet():
-    raw = RATE_PATH.read_bytes()
-    require(
-        digest(raw) == RATE_DIGEST,
-        "Review and pin the new rate sheet before cloud work.",
-    )
-    return decode(raw)
+    """Recheck the local file against this release, independent of the clock."""
+    return load_sheet(RATE_PATH, RATE_DIGEST)
 
 
-RATES = rate_sheet()
 VALID_UNTIL = RATES["review_before_utc"]
-INPUT = RATES["models"][MODEL]["input"]
-OUTPUT = RATES["models"][MODEL]["output"]
 DECISION_RATE = RATES["models"][DECISION]["input"]
 EMBED_RATE = RATES["models"][EMBED]["input"]
 SEARCH_BYTES = 16 * 1024 * 1024
@@ -351,17 +347,40 @@ def limits(p, advanced, judge, hermes, *, evidence_first=False, compact_reader=F
     if hermes:
         actions += ["agent-request", "agent-reply"]
     d = {k: ALLOW[k] for k in actions}
+    if compact_reader:
+        # The two isolated first reads and optional agent still use the primary.
+        for k in COMPACT_STEPS:
+            d[k] = RATES["models"][COMPACT]["ceiling_micro_usd"]
     if evidence_first:
         # Each isolated opening sends only one image. Reserve the pinned label ceiling.
         d.update({"first-" + s: ALLOW["label-" + s] for s in ("left", "right")})
-    d.update(
-        {
-            f"{side}-{lane}": EMBED_CEILING
-            for side in ("left", "right")
-            for lane in ("visual", "message", "joint")
-        }
-    )
+    d.update(dict.fromkeys(EMBED_STEPS, EMBED_CEILING))
     return d
+
+
+def model_for_step(plan, step):
+    """A reader, judge, vector or query cannot use another step's reservation."""
+    if step in COMPACT_STEPS or step in STANDARD_STEPS:
+        return reader_for(plan, step)
+    if step in EMBED_STEPS:
+        return EMBED
+    if step == "opinion":
+        return DECISION
+    if step == "warehouse":
+        return "warehouse"
+    raise ValueError("Unsupported review step.")
+
+
+def generation_units(model, inp, out):
+    require(model in (MODEL, COMPACT), "Select a supported reader.")
+    rates = RATES["models"][model]
+    return [(inp, rates["input"]), (out, rates["output"])]
+
+
+def micro_usd(units):
+    """Round up once per step, identically in preflight and the usage receipt."""
+    cost = sum(Decimal(str(rate)) * count for count, rate in units)
+    return int(cost.to_integral_value(rounding=ROUND_CEILING))
 
 
 def bound(body, model):
@@ -399,16 +418,18 @@ def bound(body, model):
         "Unsupported request size.",
     )
     if model == EMBED:
-        return math.ceil(EMBED_RATE * n) + 80
+        return micro_usd([(n, EMBED_RATE)]) + 80
     if model == DECISION:
         require(body["model"] == DECISION, "Decision model mismatch.")
-        return math.ceil(DECISION_RATE * n) + 80
+        return micro_usd([(n, DECISION_RATE)]) + 80
     cfg = body["generationConfig"]
     require(
-        cfg.get("candidateCount", 1) == 1 and 0 < cfg["maxOutputTokens"] <= 3200,
+        cfg.get("candidateCount", 1) == 1
+        and type(cfg.get("maxOutputTokens")) is int
+        and 0 < cfg["maxOutputTokens"] <= 3200,
         "Bound the generated response.",
     )
-    return math.ceil(INPUT * n + OUTPUT * cfg["maxOutputTokens"]) + 100
+    return micro_usd(generation_units(model, n, cfg["maxOutputTokens"])) + 100
 
 
 def generate_config(body, max_tokens=2100, *, model=MODEL):
@@ -459,19 +480,19 @@ def within_reserve(value, model, allowance):
             and re.fullmatch("[0-9]{1,19}", str(billed)) is not None
             and 0 <= int(billed) <= SEARCH_BYTES
         )
+    if model not in (MODEL, COMPACT, DECISION, EMBED):
+        return False
     u = value.get("usage" if model == DECISION else "usageMetadata", {})
     if not isinstance(u, dict):
         return False
     if model == DECISION:
         inp = u.get("total_input_tokens", u.get("total_tokens"))
         total = u.get("total_tokens", inp)
-        rate = DECISION_RATE
     else:
         inp = u.get(
             "promptTokenCount", u.get("totalTokenCount") if model == EMBED else None
         )
         total = u.get("totalTokenCount")
-        rate = EMBED_RATE if model == EMBED else INPUT
     if total is None and inp is None:
         return not any(
             k in u
@@ -495,7 +516,10 @@ def within_reserve(value, model, allowance):
             > total - inp
         ):
             return False
-    return math.ceil(rate * inp + OUTPUT * (total - inp)) <= allowance
+        return micro_usd(generation_units(model, inp, total - inp)) <= allowance
+    # For input-only models, a different total is not a supported usage record.
+    rate = DECISION_RATE if model == DECISION else EMBED_RATE
+    return total == inp and micro_usd([(total, rate)]) <= allowance
 
 
 class Cloud:
@@ -512,15 +536,10 @@ class Cloud:
 
     def dispatch(self, k, body, model):
         p = self.profile
-        if (
-            model in (MODEL, COMPACT)
-            or k in COMPACT_STEPS
-            or k in ("first-left", "first-right")
-        ):
-            require(
-                model == reader_for(self.plan, k),
-                "Reader does not match the approved step.",
-            )
+        require(
+            k in self.limits and model == model_for_step(self.plan, k),
+            "Reader does not match the approved step.",
+        )
         warehouse = model == "warehouse"
         if warehouse:
             require(
@@ -627,9 +646,6 @@ def vector(response):
     norm = math.hypot(*v)
     require(0 < norm < math.inf, "Invalid vector length.")
     return [x / norm for x in v]
-
-
-LANES = ("visual", "message", "joint")
 
 
 def embeddings(cloud, parts):

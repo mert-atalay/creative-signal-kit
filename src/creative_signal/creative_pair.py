@@ -16,8 +16,8 @@ from . import (
 )
 from .benchmark import digest
 from .review import check
+from .review_models import COMPACT as MODEL
 
-MODEL = "gemini-3.1-flash-lite"
 SIDES = ("left", "right")
 CHOICES = pair_review.DECISIONS
 RUBRIC = {

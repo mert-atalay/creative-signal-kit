@@ -4,7 +4,6 @@ Only the operator can attest to a provider statement. Estimates never authorize
 a claim, revive an uncertain request or serve as an invoice.
 """
 
-from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 import re
 import time
@@ -62,18 +61,9 @@ def _estimate(step, model, raw, limit):
     if not isinstance(raw, dict) or not cloud.within_reserve(raw, model, limit):
         return None
     if model in (cloud.MODEL, cloud.COMPACT):
-        if model == cloud.COMPACT and step not in cloud.COMPACT_STEPS:
+        if step not in (*cloud.COMPACT_STEPS, *cloud.STANDARD_STEPS):
             return None
-        if step not in (
-            "opening",
-            "first-left",
-            "first-right",
-            "label-left",
-            "label-right",
-            "reading",
-            "agent-request",
-            "agent-reply",
-        ):
+        if model == cloud.COMPACT and step not in cloud.COMPACT_STEPS:
             return None
         usage = raw.get("usageMetadata", {})
         inp, count = usage.get("promptTokenCount"), usage.get("totalTokenCount")
@@ -87,10 +77,8 @@ def _estimate(step, model, raw, limit):
             or inp + output + usage.get("thoughtsTokenCount", 0) != count
         ):
             return None
-        units = [(inp, cloud.INPUT), (count - inp, cloud.OUTPUT)]
-    elif model == cloud.EMBED and re.fullmatch(
-        r"(left|right)-(visual|message|joint)", step
-    ):
+        units = cloud.generation_units(model, inp, count - inp)
+    elif model == cloud.EMBED and step in cloud.EMBED_STEPS:
         usage = raw.get("usageMetadata", {})
         count = usage.get("totalTokenCount")
         if usage.get("promptTokenCount", count) != count:
@@ -103,8 +91,7 @@ def _estimate(step, model, raw, limit):
         return None  # A query's scan count is not a complete price.
     if not all(type(count) is int and count > 0 for count, _ in units):
         return None
-    cost = sum(Decimal(str(rate)) * count for count, rate in units)
-    amount = int(cost.to_integral_value(rounding=ROUND_CEILING))
+    amount = cloud.micro_usd(units)
     if not 0 < amount <= limit:
         return None
     return {
@@ -112,12 +99,8 @@ def _estimate(step, model, raw, limit):
         "model": model,
         "units": units,
         "price_sheet": cloud.RATE_DIGEST,
-        # No lower model price is assumed. Keep the reviewed Flash upper bound.
-        **(
-            {"rate_model": cloud.MODEL, "estimate_basis": "conservative_upper"}
-            if model == cloud.COMPACT
-            else {}
-        ),
+        "rate_model": model,
+        "estimate_basis": "model_rate",
     }
 
 
@@ -268,7 +251,7 @@ def summary(log, run=None):
             held_usd=(reserved - confirmed - estimated) / 1e6,
             unresolved=sum(s["status"] in ("in_doubt", "late_review") for s in steps),
             **({"steps": steps} if row is not None else {}),
-            note="Remaining workspace capacity is not permission. Estimates are not invoices. Flash-Lite estimates use the higher pinned Flash bounds. "
+            note="Remaining workspace capacity is not permission. Estimates are not invoices. Each estimate retains the rate and model used at the time. "
             "Reconcile only an exact provider statement line. Never repeat an uncertain request.",
         )
 

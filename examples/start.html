@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-QNO10yma2S8a3Q8hZqr/BPNyDczgOeLtsQEaA/BqatA='; script-src 'sha256-MDa2QZz+JPMQLBDCkJT9FkBWTdaNDtsnAVb8mwQCd+Q='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-TWodcD0+aSFk76clEr792L+xyrjzMaB7X9K240hLR8s='; script-src 'sha256-+xPL5CgY3gWrcIr+RdvvXFacSddaxffxAKFgyLvt4mM='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -60,7 +60,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--sea);width:18px;height
 .first label{display:flex;gap:11px;border:1px solid #aebfb5;border-radius:12px;padding:15px;font-weight:400;color:var(--muted)}
 .first label:has(:checked){border-color:var(--sea);box-shadow:0 0 0 1px var(--sea);background:#f1f8e8}
 .first b{display:block;color:var(--ink);font-weight:650;margin-bottom:3px}
-.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px}
 .levels label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;border:1px solid #aebfb5;border-radius:9px;cursor:pointer}
 .levels label:has(:checked){border-color:var(--sea);background:#f1f8e8;box-shadow:0 0 0 1px var(--sea)}
 .levels small{display:block;font-size:13px}
@@ -134,9 +134,15 @@ a{color:#075b47}
           <div class="levels">
             <label><input type="radio" name="review_level" value="easy" aria-label="Easy" aria-describedby="easyTool" checked><span>Easy<small id="easyTool">Your assistant</small></span></label>
             <label><input type="radio" name="review_level" value="advanced" aria-label="Advanced" aria-describedby="advancedTool"><span>Advanced<small id="advancedTool">US Vertex AI</small></span></label>
-            <label><input type="radio" name="review_level" value="agentic" aria-label="Agentic" aria-describedby="agenticTool"><span>Agentic<small id="agenticTool">Advanced + Hermes</small></span></label>
           </div>
           <p class="hint" id="reviewHelp" role="status"></p>
+          <details id="reviewOptions" hidden>
+            <summary>Optional test suggestion</summary>
+            <div class="choices">
+              <label><input type="checkbox" id="withHermes" aria-describedby="hermesHelp" disabled>Use Hermes for a test suggestion</label>
+            </div>
+            <p class="hint" id="hermesHelp">This saves the Agentic preference. Hermes needs a separate installation. You decide which jobs use it.</p>
+          </details>
           <p class="hint">This saves a preference only. Nothing connects, uploads or starts.</p>
         </fieldset>
         <label>What would you change in your next ad? <small>Optional</small>
@@ -343,13 +349,21 @@ const palette = () => value("palette").split(/[,\s]+/).filter(Boolean);
 const checked = id => Array.from(get(id).querySelectorAll(":checked"), el => el.value);
 const display = id => get(id).selectedOptions[0]?.textContent || "";
 const start = () => get("start_with").querySelector(":checked");
-const level = () => get("review_level").querySelector(":checked");
+const reviewMode = () => get("review_level").querySelector("input[type=radio]:checked").value;
+const level = () => reviewMode() === "advanced" && get("withHermes").checked ? "agentic" : reviewMode();
 function reviewHelp() {
+  const easy = reviewMode() === "easy";
+  get("reviewOptions").hidden = easy;
+  get("withHermes").disabled = easy;
+  if (easy) {
+    get("withHermes").checked = false;
+    get("reviewOptions").open = false;
+  }
   get("reviewHelp").textContent = {
-    easy: "Ask your assistant to compare the ads. No extra key needed. The offline demo uses prepared answers.",
-    advanced: "Use Vertex AI with a spending limit. For repeat reviews, keep the queue ready. It makes no model calls while idle.",
-    agentic: "Hermes checks what changed and suggests a test. Install it separately and choose which jobs use it."
-  }[level().value];
+    easy: "Your assistant compares the ads. No extra API key needed.",
+    advanced: "Use Vertex AI to tag and compare the ads. Set a spending limit before your first review.",
+    agentic: "Vertex AI compares the ads. Hermes can suggest what to test next."
+  }[level()];
 }
 get("review_level").addEventListener("change", reviewHelp);
 reviewHelp();
@@ -504,7 +518,7 @@ function answers() {
   const name = value("brand_name");
   const result = {
     ...(start() && {start_with: start().value}),
-    review_level: level().value,
+    review_level: level(),
     workspace_id: sample && name === example.brand_name ? example.workspace_id : slug(name, "brand"),
     brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
     mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
@@ -532,7 +546,7 @@ function review() {
   document.querySelectorAll("[data-start]").forEach(p => p.hidden = p.dataset.start !== a.start_with);
   const rows = [
     ["First step", start()?.closest("label").querySelector("b").textContent], ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
-    ["Pair reviews", level().getAttribute("aria-label") + " · preference only"],
+    ["Pair reviews", {easy:"Easy", advanced:"Advanced", agentic:"Advanced with Hermes (Agentic)"}[a.review_level] + " · preference only"],
     ["Decision", a.decision], ["Question", a.needs[a.need]],
     ["Audience", a.audience && display("audience")], ["Theme", a.theme && display("theme")],
     ["Message", a.message], ["First ad", [display("objective"), display("placement"), a.allowed_ctas[0]].join(" · ")],
@@ -581,7 +595,12 @@ get("switch").onclick = () => {
     for (const [key, text] of Object.entries(example)) {
       const field = get(key);
       if (!field) continue;
-      if (field.tagName === "FIELDSET") {
+      if (key === "review_level") {
+        const agentic = text === "agentic";
+        const mode = agentic ? "advanced" : text;
+        field.querySelectorAll("input[type=radio]").forEach(box => box.checked = box.value === mode);
+        get("withHermes").checked = agentic;
+      } else if (field.tagName === "FIELDSET") {
         field.querySelectorAll("input").forEach(box => box.checked = text.includes(box.value));
       } else if (key === "needs") field.value = Object.values(text).join("\n");
       else if (Array.isArray(text)) field.value = text.join(key === "palette" ? ", " : "\n");

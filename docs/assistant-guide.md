@@ -6,7 +6,7 @@ Use this guide for marketing work. Answer in the user’s language and start wit
 
 ## Choose how to compare two PNGs
 
-Use [the three review levels](levels.md). Offer Easy with the current assistant first. Advanced uses the customer’s authorized US Vertex AI project. Agentic adds optional Hermes for one proposal. For frequent reviews in Advanced or Agentic, suggest a [watched queue](always-on.md). Keep service installation separate. The workspace’s `review_level` is a preference. Match it to `harness capabilities` and, after initialization, `harness health`. Explain missing access and offer Easy. Never turn on uploads, spending or a background worker from a preference.
+Offer [Easy](levels.md#easy) with the current assistant first and [Advanced](levels.md#advanced) for repeated reviews in the customer’s authorized US Vertex AI project. Preserve existing Agentic preferences. Discuss optional Hermes only for an existing setup or a request for automated test suggestions. For frequent reviews, suggest a [watched queue](always-on.md). The workspace’s `review_level` is a preference. Match it to `harness capabilities` and, after initialization, `harness health`. Explain missing access and offer Easy. Never turn on uploads, spending or a background worker from a preference.
 
 Read the task’s actual level from its preview. Keep observations, confirmed results and suggestions separate. Start with the opening image. Use the same evidence checks on all routes. On a handoff, read current status and the stored receipts. Hold uncertain attempts. Never create a second intent to force an automatic retry.
 

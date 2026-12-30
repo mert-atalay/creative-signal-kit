@@ -225,6 +225,24 @@ class Onboarding(TestCase):
             onboard(self.out, self.answers)
         self.assertEqual(list(self.out.iterdir()), [])
 
+    def test_first_prompt_keeps_the_optional_extension_out_of_the_main_choice(self):
+        from src.creative_signal.onboard import _collect, _questions
+
+        question = _questions({}, {})["review_level"]
+        for typed in ("easy", "advanced", "agentic"):
+            with (
+                self.subTest(typed=typed),
+                patch("builtins.input", return_value=typed),
+                patch("sys.stderr", io.StringIO()) as screen,
+            ):
+                result = _collect({"review_level": question}, None)
+                self.assertEqual(result["review_level"], typed)
+                message = screen.getvalue().lower()
+                self.assertIn("easy", message)
+                self.assertIn("advanced", message)
+                self.assertNotIn("agentic", message)
+                self.assertNotIn("hermes", message)
+
     def test_prompt_retries_and_optional_defaults(self):
         replies = [
             "a new one",

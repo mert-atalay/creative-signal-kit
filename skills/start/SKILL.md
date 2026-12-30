@@ -7,7 +7,7 @@ description: Try the fictional ad comparison, set up a brand or resume a local C
 
 Read the [assistant guide](../../docs/assistant-guide.md) and [agent quickstart](../../docs/agent-quickstart.md) relative to this file. Use the quickstart’s command prefix and fresh, absolute paths for outputs outside the kit and plugin cache. Keep the work local. Never ask for credentials, account IDs, personal records or uploads.
 
-**Reviewing two PNGs regularly?** Offer [Easy, Advanced or Agentic](../../docs/levels.md). Start with Easy. Advanced can keep a queue ready. Agentic adds [optional Hermes](../../docs/always-on.md) to suggest a test for selected jobs. Record a preference only. Inspect existing tasks before repeating any work. Do not start a service, transmit data or spend from this choice.
+**Reviewing two PNGs?** Start with [Easy](../../docs/levels.md#easy) using the current assistant. Offer [Advanced](../../docs/levels.md#advanced) for repeat reviews in an approved US Vertex AI project. Only discuss [optional Hermes](../../docs/always-on.md) for an existing Agentic preference or when asked about automated test suggestions. Inspect existing tasks before repeating work. Saving a preference never starts a service, transmits data or authorizes spending.
 
 **Just exploring?** Open the [fictional case](../../examples/index.html) locally. Compare the two Northport stills in the [worked case](../../docs/case.md). They drew similar click rates. A larger share of inquiries qualified for the detail ad, which cost less per qualified inquiry. Check the qualification rule and follow-up window before proposing a test. Several creative elements changed together, so the cause remains open. Keep examples out of real history.
 

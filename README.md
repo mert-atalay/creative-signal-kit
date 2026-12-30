@@ -2,24 +2,21 @@
 
 # See what your Meta ads say, and what to make next.
 
-Say **“Load my ads”** to Claude Code or Codex. See the ads, what they promise and how each group performed. Then compare a new idea with what ran and turn the most useful difference into a test.
+**Which bag ad deserves another test?** In our [fictional example](docs/case.md), the full bag and the close-up drew almost identical click rates, 1.76% and 1.74%. A qualified inquiry cost USD 11.91 for the full bag and USD 8.53 for the close-up. That’s **28% less** in this sample, but it’s too early to call a winner. Try changing just the close-up’s headline next.
+
+Creative Signal Kit helps you compare ads before launch, see which messages brought qualified inquiries and use those results in your next brief.
 
 <h2 align="center"><a href="https://mert-atalay.github.io/creative-signal-kit/">Try the live demo →</a></h2>
 <p align="center">Fictional ads and results. No installation, account or API key required.</p>
 
-![My ads for a made-up pottery studio. The menu on the left opens the overview, the message themes, one group, what to change first in one ad, the new ads week by week, which message works with which look, a new ad that was checked, and the briefs.](docs/walkthrough.gif)
-
 ## Choose how to review two ads
 
-| Level | What you get | Start here |
-|---|---|---|
-| **Easy** · recommended first | Your assistant compares two PNGs and explains what to test. The example works offline. | [Try Easy](docs/levels.md#easy) |
-| **Advanced** | Your US Vertex AI project reads and tags each ad, finds similar work and offers a second opinion. Keep the queue ready for frequent reviews. | [Set up Advanced](docs/levels.md#advanced) |
-| **Agentic** · optional | Ask [your assistant](docs/agent-advice.md) to choose a next test after a saved review, or add Hermes to a local Advanced run. | [Install and check Hermes](docs/always-on.md) |
+- **[Easy](docs/levels.md#easy)** · Start here. Give Claude Code or Codex two PNGs and their copy. Ask what looks different, what each ad promises and what to test. No extra model key needed. [Try the offline example](#run-locally) with prepared readings.
+- **[Advanced](docs/levels.md#advanced)** · For repeated comparisons, use your own US Vertex AI project to tag ads and find similar work. Check permissions and set a spending limit first.
 
-[Choose in onboarding](docs/onboarding.md) or [keep a worker ready](docs/always-on.md#keep-the-queue-ready). All three use the same evidence and comparison rules. The idle queue makes no model calls.
+Already running ads? Open the project in [Claude Code or Codex](docs/agent-quickstart.md) and say **“Load my ads”**. Once your ads are labelled, say **“Check my new ad”** and give it the draft image, headline and post text.
 
-**Comparing a set of ads?** Try [evidence-first review](docs/evidence-first.md). It reads each opening alone, saves the proposed benefit with a source excerpt and then compares the two ads. The report separates a change in appearance from a change in what the customer gets. [Field review](docs/tag-batch.md#inspect-independent-fields) can keep usable observations visible when a portfolio record fails validation.
+![My ads for a made-up pottery studio. The menu on the left opens the overview, the message themes, one group, what to change first in one ad, the new ads week by week, which message works with which look, a new ad that was checked, and the briefs.](docs/walkthrough.gif)
 
 ## What you need
 
@@ -38,7 +35,7 @@ You can also use one of the [five core Markdown skills](skills/README.md#five-co
 
 ## Two ways to label your ads
 
-Bulk labels in **My ads** use a separate setting. Choose your assistant for **Easy**, or a Gemini API key or hosted vision agent for **Advanced**. Hermes helps plan a test after a pair review. It does not replace the label reader. [See the full board](https://mert-atalay.github.io/creative-signal-kit/my-ads.html).
+Bulk labels in **My ads** use a separate setting. Choose your assistant for **Easy**, or a Gemini API key or hosted vision agent for **Advanced**. [See the full board](https://mert-atalay.github.io/creative-signal-kit/my-ads.html).
 
 In **My ads**, inspect the evidence for each label, flag reader disagreements and see when an ad actually ran. [Check a new ad](docs/many-ads.md) explains changes in the look, offer, proof and audience for each match. The optional [Gemini route](docs/gemini.md) separates confirmed absence from missing evidence. A discount can still be a [creative cue](docs/vision.md#amount-evidence) while a missing minimum keeps it out of offer results. [Gemini Decision 2](docs/decision-offers.md) is an optional second opinion for one still. If a term is unresolved, [read the relevant lines again](docs/offer-reread.md). In My ads, [compare the audience, message, invitation and incentive](docs/message-review.md), then check the timing cue against the delivery calendar.
 
@@ -48,13 +45,9 @@ Meta’s ad system first [picks which ads could fit a person](https://engineerin
 
 ## Before you call an ad the winner
 
-| What you see first | What changes the decision |
-|---|---|
-| **Clicks vs. qualified inquiries** · Outbound click rates are nearly tied at 1.76% and 1.74%. | The close-up costs **28% less per qualified inquiry**, USD 8.53 versus USD 11.91. |
-| **A real gap vs. luck** · 28% less looks like a clear winner. | It’s too early to say. Two identical ads would show a gap that big about **8 times in 100**. The share that qualified, 67% versus 48%, is the safer difference. Luck does that less than 1 time in 100. |
-| **Combined vs. by campaign** · The whole-bag ad looks cheaper overall, USD 13.77 versus USD 16.15. | The close-up costs less in **both** campaigns, USD 21.00 versus USD 33.60 and USD 8.40 versus USD 12.00. Most of the whole bag’s budget went to returning visitors, who cost less to win. |
+The [fictional bag ads](docs/case.md) ran 13–26 April 2026, with results through 2 May. If their true cost per qualified inquiry were equal, a gap this big would still appear about **8 times in 100**. The clearer difference is the share of inquiries that qualified, 67% for the close-up and 48% for the full bag. [Check your own two ads](https://mert-atalay.github.io/creative-signal-kit/#check).
 
-Two separate made-up [worked examples](docs/case.md), 13–26 April 2026, reported through 2 May. [Check your own two ads](https://mert-atalay.github.io/creative-signal-kit/#check) in the browser, or open the [campaign breakdown](https://mert-atalay.github.io/creative-signal-kit/board/groups.html).
+In a [separate campaign breakdown](https://mert-atalay.github.io/creative-signal-kit/board/groups.html), the full bag looks cheaper overall, USD 13.77 versus USD 16.15. Yet the close-up costs less in both campaigns. Most of the full bag’s spend went to returning visitors, who cost less to win.
 
 ## What did the AI see, and where?
 
@@ -66,9 +59,7 @@ The ad is made up. The labels and quotes are from [a real AI reply](examples/vis
 
 ## Ask your assistant
 
-Open the project or install the plugin. Say **“Load my ads”**. Try the [review desk](docs/review-desk.md) for [blind opening checks](docs/opening.md), [corrected evidence](docs/evidence-context.md), and optional Vertex, BigQuery and Hermes workflows.
-
-Then say “Label my ads”, and then “Suggest my next briefs”. Ask “Which ads should I stop?” or “What changed?” at any time. When you have a new ad, say “Check my new ad”. To separate a new promise from a new layout, [compare two pictures](docs/creative-pair.md) or [check saved ads](docs/many-ads.md#compare-the-ads-directly). After a test, [link its exact ad and results to the brief](docs/brief-results.md). Your next brief can use that history. To look around first, paste this instead.
+Use the [review desk](docs/review-desk.md) to compare [first impressions](docs/opening.md) before seeing the full ad. [Correct the evidence](docs/evidence-context.md) if the reader missed a detail. After loading your ads, say “Label my ads”, then “Suggest my next briefs”. Ask “Which ads should I stop?” or “What changed?” at any time. To separate a new promise from a new layout, [compare two pictures](docs/creative-pair.md) or [check saved ads](docs/many-ads.md#compare-the-ads-directly). After a test, [link its exact ad and results to the brief](docs/brief-results.md). Your next brief can use that history. To look around first, paste this instead.
 
 > Start Creative Signal Kit with the fictional bag ads. Show me how the decision changes when we count qualified inquiries. Check each campaign separately. Give me one test for the next brief and explain what to hold constant.
 
@@ -83,7 +74,16 @@ uv run --locked python tools/review_walkthrough.py private/walkthrough
 
 ## For teams
 
-A saved comparison works without Hermes. A proposal can fail while the review remains readable. Reopen the [original and current evidence](docs/review-desk.md#what-is-sent-and-kept). Check [held amounts and measured usage](docs/settlement.md) separately. The optional [hosted worker](docs/hosted.md) has an offline demonstration. It remains a pilot. Read the [recovery and upgrade notes](docs/hosted.md#checkpoint-compatibility) before deploying it privately.
+[Choose a preference in onboarding](docs/onboarding.md) or [keep a review queue ready](docs/always-on.md#keep-the-queue-ready). An idle queue makes no model calls. For a larger set, [review each opening separately](docs/evidence-first.md) or [check individual fields](docs/tag-batch.md#inspect-independent-fields).
+
+<details>
+<summary>Optional test suggestions and team setup</summary>
+
+Your [existing assistant](docs/agent-advice.md) can suggest a next test from a saved review. For selected Advanced jobs, [install and check Hermes](docs/always-on.md) to add an automatic suggestion. This optional [Agentic setting](docs/levels.md#agentic) leaves the original comparison intact, even if the suggestion fails.
+
+Reopen the [original and current evidence](docs/review-desk.md#what-is-sent-and-kept). Check [held amounts and measured usage](docs/settlement.md) separately. The optional [hosted worker](docs/hosted.md) has an offline demonstration. It remains a pilot. Read the [recovery and upgrade notes](docs/hosted.md#checkpoint-compatibility) before deploying it privately.
+
+</details>
 
 ## What it can’t tell you
 

@@ -4,7 +4,7 @@ A team can submit one approved pair and retrieve its result after a laptop close
 
 **Scope.** One trusted team, one brand and one budget per bucket. This is a bounded integration for an operator-run pilot. It does not supply a browser sign-in, customer portal, ad account sync or automatic financial reconciliation. Keep [Easy and local review](levels.md) available independently. The optional service has offline contract tests. Test identity, provider access and operator recovery in your own project before using real ads.
 
-For an [evidence-first pair](evidence-first.md) pass `--evidence-first` when preparing the grant. `--compact-reader` also requires that option. The selected route is part of the immutable grant. The preview lists the models and upper bound before any dispatch. Existing grants never acquire new steps. Separate hosted jobs have independent receipt stores. Reuse across different hosted grants is intentionally disabled.
+For an [evidence-first pair](evidence-first.md) pass `--evidence-first` when preparing the grant. `--compact-reader` also requires that option. The selected route is part of the immutable grant. The preview lists the models and upper bound before any dispatch. The [per-step rates](settlement.md) are the same as in a local Advanced run. Resolve pending jobs under their original version before updating both services together. Never replace an existing account record to refresh a limit or expiry. Existing grants never acquire new steps. Separate hosted jobs have independent receipt stores. Reuse across different hosted grants is intentionally disabled.
 
 ## Try it without an account
 

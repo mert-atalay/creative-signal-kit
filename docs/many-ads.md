@@ -323,7 +323,9 @@ The detailed test view lists which words or pictures changed. With `--testing pi
 
 **Where it runs counts.** If your workspace has several places, say which one with `--market`. Then the answer is about your ads there, and an ad that ran somewhere else is only named. Without it, the answer covers all of them, and a repeat comes with a note about that. For now the kit takes your word for the place. It can’t see if the same people get both ads.
 
-**Two new ads can be alike too.** If another ad you checked is nearly the same, the answer starts with that. The two only count as one idea if no word differs and no label disagrees. Each pair is compared once, so both ads say the same about each other. If two new ads only share their words, a note says that.
+**Two drafts can share a picture without sharing a message.** Check the first line for the other draft’s name. “Same picture” means the files match. “Nearly the same picture” means the images look very close. A shared layout alone does not trigger this warning. Compare what each draft promises before counting a new concept. The separate answer about loaded ads covers only the ads you imported.
+
+Both drafts show the match. Drafts assigned to different markets are kept separate. If the words alone match, a note says so.
 
 **The answer is always today’s.** It’s worked out again each time you load ads or labels. If your last check said something else, the page shows that with its date. It compares with all the ads you uploaded, also those that don’t run now, and says for each close one if it runs.
 

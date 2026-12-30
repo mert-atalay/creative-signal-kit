@@ -99,6 +99,23 @@ class EntryChecks(TestCase):
             [int(tags["og:image:width"]), int(tags["og:image:height"])],
         )
 
+    def test_first_read_shows_a_decision_before_setup(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        first = readme.split("Try the live demo", 1)[0]
+        for words in (
+            "fictional",
+            "1.76%",
+            "1.74%",
+            "qualified inquiry",
+            "USD 11.91",
+            "USD 8.53",
+            "too early",
+        ):
+            self.assertIn(words, first)
+        self.assertNotRegex(readme.split("## What you need")[0], r"Hermes|Agentic")
+        self.assertIn("docs/always-on.md", readme)
+        self.assertIn("docs/levels.md#easy", readme)
+
     def test_guide_coverage_and_first_screen(self):
         readme = (ROOT / "README.md").read_text(encoding="utf8")
         self.assertLess(len(readme.splitlines()), 100)

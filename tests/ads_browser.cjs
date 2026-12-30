@@ -44,6 +44,20 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
     }
 
+    // Same fingerprint chain as test_look_alike.Views. The middle pair is close
+    // but split across two groups. Only the data changes, leaving script checks intact.
+    const splitPage = join(home, "two-groups.html");
+    const report = await readFile(join(brand, "ads/index.html"), "utf8");
+    await writeFile(splitPage, report.replace(/(<script type="application\/json" id="data">)(.*?)(<\/script>)/s, (_, start, json, end) => {
+      const sample = JSON.parse(json);
+      const marks = ["324d4d8e-4c4d4c30", "324d4d8e-4c4d4ccf", "324d4d8e-4c4db3cf", "324d4d8e-4cb2b3cf"];
+      const ads = ["Seat", "Two clays", "Mug", "Vase"].map(title => sample.ads.find(ad => ad.title === title));
+      ads.forEach((ad, i) => { ad.runs[0][1] = marks[i]; });
+      ads[1].title = "Clay <b>set</b>";
+      ads[2].title = "Mug & bowl";
+      return start + JSON.stringify(sample).replaceAll("<", "\\u003c") + end;
+    }));
+
     const table = async name => {
       const [head, ...lines] = (await readFile(join(folder, name), "utf8")).replace("\ufeff", "").trim().split(/\r?\n/);
       const cells = line => (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(cell => cell.replace(/,$/, "").replace(/^"|"$/g, ""));
@@ -335,6 +349,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       await go("Labels");
       assert.match(await main.innerText(), /Hooks: Result first[^]*save-labels --agree hook_tactic=result_first/);
       await go("Variety check");
+      assert.doesNotMatch(await main.innerText(), /Close, but not in one group/);
       assert.match(await main.innerText(), /Do they look different\?[^]*Do they say something different\?[^]*How do I choose the clay for my project\?[^]*No ad for this yet[^]*Gift givers/);
       const table = main.getByRole("region", {name: "Who gets which answer"});
       assert.deepEqual(await table.locator("thead th").allInnerTexts(), ["Question", "First time visitors", "Returning makers", "Gift givers"]);
@@ -444,6 +459,11 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(await page.innerText("#caption"), /Campaign Choose your clay|Campaign First class/);
       await page.getByRole("link", {name: "My ads"}).click();
       await heading("My ads");
+
+      await page.goto(pathToFileURL(splitPage).href);
+      await go("Variety check");
+      assert.equal(await main.locator("h1").innerText(), "Variety check");
+      assert.ok((await main.innerText()).includes("Close, but not in one group: Clay <b>set</b> and Mug & bowl."));
       assert.deepEqual(errors, []);
       await page.close();
     }

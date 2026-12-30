@@ -1,12 +1,13 @@
 {
-  "version": "review-us-2026-12-28",
-  "review_before_utc": "2027-01-31T00:00:00+00:00",
-  "basis": "Conservative USD bounds per million tokens for standard US online calls. Local estimates only.",
+  "version": "review-us-2026-12-29",
+  "review_before_utc": "2027-04-01T00:00:00+00:00",
+  "basis": "Conservative USD per million tokens for US online PNG and text requests. Flash uses the standard rate effective January 2027. Embedding covers the higher image price. No promotional credits.",
   "source": "https://cloud.google.com/model-garden/pricing",
   "models": {
-    "gemini-3.8-flash": {"input": 1.65, "output": 8.25},
-    "gemini-decision-2": {"input": 0.11},
-    "gemini-embedding-2": {"input": 0.50}
+    "gemini-3.8-flash": {"role": "primary", "input": 1.65, "output": 8.25},
+    "gemini-3.1-flash-lite": {"role": "compact", "input": 0.275, "output": 1.65, "ceiling_micro_usd": 11000},
+    "gemini-decision-2": {"role": "decision", "input": 0.11},
+    "gemini-embedding-2": {"role": "embedding", "input": 0.50}
   },
   "ceilings_micro_usd": {
     "opening": 55000, "reading": 55000, "label-left": 52000, "label-right": 52000,

@@ -107,8 +107,8 @@ def _questions(taxonomies, placements):
             arr(enum(CONNECTORS), unique=True),
         ),
         "review_level": (
-            "Review two PNGs with your assistant (Easy), US Vertex AI (Advanced), "
-            "or Advanced with optional Hermes (Agentic). Blank for Easy. "
+            "Review two PNGs with your assistant (Easy) or US Vertex AI (Advanced). "
+            "Blank for Easy. See docs/levels.md for optional settings. "
             "This preference does not connect or authorize anything",
             enum(REVIEW_LEVELS),
         ),
@@ -118,7 +118,9 @@ def _questions(taxonomies, placements):
 def _interactive_value(name, prompt, schema):
     options = schema.get("items", schema).get("enum")
     if options:
-        prompt += " (" + ", ".join(options) + ")"
+        # Agentic is an Advanced add-on. Keep it valid in files and piped interviews.
+        shown = ("easy", "advanced") if name == "review_level" else options
+        prompt += " (" + ", ".join(shown) + ")"
     print(prompt + " > ", file=sys.stderr, end="", flush=True)
     line = input().strip()
     if not line and name in OPTIONAL:

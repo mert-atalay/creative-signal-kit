@@ -4,11 +4,19 @@ Start with a decision your team needs to make. For a pottery studio, that might 
 
 ## How would you like to review two PNGs?
 
-Start with **Easy** if you already have an assistant. Choose **Advanced** for repeat reviews in a US Vertex AI project. Choose **Agentic** if you also want Hermes to check the changed fields and suggest one next test. For repeat work in either cloud mode, [keep a worker ready](always-on.md#keep-the-queue-ready). It checks for work on your machine and makes no idle model calls.
+- **Easy** uses the assistant you already have. It’s the default and needs no extra API key.
+- **Advanced** uses your US Vertex AI project for repeated comparisons. Set up access and a spending limit before sending a job.
 
-The first screen and the terminal interview save an optional `review_level` of `easy`, `advanced` or `agentic`. Skipping it means Easy. [See what each level needs](levels.md) and [install Hermes separately](always-on.md). Saving a choice starts no services, changes no bulk labels, and authorizes no upload or charge.
+[See the review options](levels.md). Saving a `review_level` preference starts no services, changes no bulk labels and authorizes no upload or charge. Your [assistant can suggest a test](agent-advice.md) after either review.
 
-The [local assistant handoff](agent-advice.md) works on a saved Easy or Advanced review. A team can also [host the core review](hosted.md) separately. Never put private customer assets in a walkthrough.
+<details>
+<summary>Optional test suggestions and repeated reviews</summary>
+
+In the browser, choose **Advanced**, open **Optional test suggestion** and select **Use Hermes for a test suggestion**. The file saves `review_level` as `agentic`. The terminal interview still accepts `agentic` as well as `easy` and `advanced`. [Install Hermes separately](always-on.md) and select the jobs that should use it. Turning it off leaves the original comparison available.
+
+For repeat work, [keep a worker ready](always-on.md#keep-the-queue-ready). It checks the queue locally and makes no model calls while idle. Teams can also [host the core review](hosted.md) separately.
+
+</details>
 
 ## Pick a setup path
 

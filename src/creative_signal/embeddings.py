@@ -11,8 +11,8 @@ from http.client import HTTPException, HTTPSConnection
 from PIL import Image, ImageOps
 
 from .review import check
+from .review_models import EMBED as MODEL
 
-MODEL = "gemini-embedding-2"
 DIMENSIONS = 3072
 MAX_MEDIA_BYTES = 10 * 1024 * 1024
 _MAX_RESPONSE = 256 * 1024

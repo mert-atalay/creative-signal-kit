@@ -123,6 +123,7 @@ def recipe():
             "decision_offers",
             "embeddings",
             "studio_cloud",
+            "review_models",
             "studio_run",
             "studio_read",
             "hermes_bridge",
@@ -346,7 +347,7 @@ def preview(log, plan):
                                 *studio_cloud.COMPACT_STEPS,
                             )
                         },
-                        estimate_basis="Flash-Lite steps use conservative Flash upper bounds.",
+                        estimate_basis="Flash-Lite has a separate rate for the four label and comparison steps.",
                     )
                     if plan.get("compact_reader")
                     else {}

@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 import shutil
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -42,6 +43,35 @@ class Storage(unittest.TestCase):
             self.store.get("../other")
         self.assertEqual(FactStore(self.path).get(self.key), data)
         self.assertIsNone(FactStore(self.d / "other").get(self.key))
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS temporary directories")
+    def test_mac_temporary_aliases_share_one_store(self):
+        for base in ("/tmp", "/var/tmp"):
+            with self.subTest(base=base), tempfile.TemporaryDirectory(dir=base) as d:
+                root = Path(base) / Path(d).name / "store"
+                store = FactStore(root)
+                store.put(self.key, ["sample"])
+                canonical = FactStore(root.resolve())
+                self.assertEqual(store.path, canonical.path)
+                self.assertEqual(store.binding, canonical.binding)
+                self.assertEqual(canonical.get(self.key), ["sample"])
+                self.assertFalse(FactStore(root).put(self.key, ["sample"]))
+
+    def test_links_cannot_redirect_creation_or_reads(self):
+        alias = self.d / "shortcut"
+        other = self.d / "other"
+        other.mkdir(mode=0o700)
+        try:
+            alias.symlink_to(self.path, target_is_directory=True)
+            (other / "facts.sqlite").symlink_to(self.store.path)
+        except OSError:
+            self.skipTest("Cannot create symbolic links.")
+        self.store.put(self.key, ["original"])
+        for place in (alias, alias / "child", other):
+            with self.subTest(place=place), self.assertRaises(ValueError):
+                FactStore(place)
+        self.assertFalse((self.path / "child").exists())
+        self.assertEqual(self.store.get(self.key), ["original"])
 
     def test_two_writers(self):
         with ThreadPoolExecutor(4) as pool:

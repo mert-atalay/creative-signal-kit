@@ -15,7 +15,8 @@ async function open(browser, width) {
     if (/^https?:/.test(request.url())) errors.push("Unexpected network request");
   });
   page.setDefaultTimeout(5000);
-  await page.goto(pathToFileURL(resolve(__dirname, "../examples/start.html")).href);
+  const root = process.env.DEMO_ROOT || resolve(__dirname, "../examples");
+  await page.goto(pathToFileURL(resolve(root, "start.html")).href);
   return {page, errors};
 }
 
@@ -26,10 +27,27 @@ async function blank(browser, width, folder) {
   const next = () => page.click("#next");
   const level = () => page.locator("#review_level :checked").inputValue();
   assert.equal(await level(), "easy");
+  const addOn = page.getByRole("checkbox", {name:"Use Hermes for a test suggestion"});
+  const setup = page.locator("#review_level");
+  assert.equal(await setup.getByRole("radio").count(), 2);
+  assert.doesNotMatch(await setup.innerText(), /Hermes|Agentic/);
   await page.getByRole("radio", {name:"Advanced", exact:true}).check();
   assert.match(await page.innerText("#reviewHelp"), /Vertex AI/);
+  assert.doesNotMatch(await setup.innerText(), /Hermes|Agentic/);
+  await setup.locator("summary").click();
+  assert.equal(await addOn.isChecked(), false);
+  await addOn.focus();
+  await page.keyboard.press("Space");
+  assert.match(await page.innerText("#reviewHelp"), /Hermes/);
+  await page.getByRole("radio", {name:"Advanced", exact:true}).focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await level(), "easy");
+  assert.doesNotMatch(await setup.innerText(), /Hermes|Agentic/);
   await page.keyboard.press("ArrowRight");
-  assert.equal(await level(), "agentic");
+  assert.equal(await level(), "advanced");
+  await setup.locator("summary").click();
+  assert.equal(await addOn.isChecked(), false);
+  await addOn.check();
   assert.match(await page.innerText("#reviewHelp"), /Hermes/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await next();

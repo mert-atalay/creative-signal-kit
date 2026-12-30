@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import time
 
 from .operations import Ledger, decode, digest, encode, private, require, table_exists
@@ -22,6 +23,15 @@ class FactStore:
 
     def __init__(self, root):
         root = Path(root).absolute()
+        # Only map the two system aliases used for macOS temporary directories.
+        # A caller's own links must never redirect even the initial mkdir.
+        if sys.platform == "darwin":
+            for alias in (Path("/tmp"), Path("/var")):
+                target = Path("/private") / alias.name
+                if root.is_relative_to(alias) and alias.resolve() == target:
+                    root = target / root.relative_to(alias)
+                    break
+        require(root.resolve() == root, "Check private files and links.")
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         private(root, True)
         self.path = root / "facts.sqlite"

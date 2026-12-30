@@ -832,7 +832,7 @@ function variety() {
     same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same first picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
       : h('p', {}, 'No two ads share nearly the same first picture.'),
     look.reused.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share ' + (f.pictures === 1 ? 'a picture' : f.pictures + ' pictures') + ' in their cards'), h('p', {class: 'muted'}, 'They start with different pictures, so the number above counts them apart.'), strip(f.ads))),
-    look.edges.length > 0 && h('p', {}, 'Close, but not in one group: ', look.edges.map(pair => pair.map(name => title(adOf(name))).join(' and ')).join('; ') + '. One of the two looks more like another ad, or it’s a card. See for yourself if they’re one picture. If more ads have the same picture, only one is named.'),
+    look.edges.length > 0 && h('p', {}, 'Close, but not in one group: ', look.edges.map(pair => pair.map(name => adOf(name).title).join(' and ')).join('; ') + '. One of the two looks more like another ad, or it’s a card. See for yourself if they’re one picture. If more ads have the same picture, only one is named.'),
     h('p', {class: 'muted'}, 'The number counts the first picture of each ad. Two ads are in one group only if each picture in it is near all the others. A plain picture, such as one flat color, is only the same if the file is. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set.'),
     h('h2', {}, 'Do they say something different?'),
     number('Question and audience groups', look.messages ? whole(look.messages) + ' in ' + many(look.ads - look.message_unknown, 'ad') : '–', look.message_unknown ? look.message_unknown + ' not clear or not labelled, so one of them may say the same' : ''),
@@ -884,10 +884,13 @@ function freshAd(ad) {
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);
+  const draftNotes = [ad.twin, ad.picture_reuse].filter(Boolean);
   return h('article', {class: 'box'}, h('div', {class: 'fresh'},
     h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
-    h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')), ad.twin && [h('h2', {}, chip(ad.twin.says, 'gap')), h('p', {}, ad.twin.why), h('p', {class: 'muted'}, 'Next to your uploaded ads:')],
-      h(ad.twin ? 'h3' : 'h2', {}, chip(ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
+    h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')),
+      draftNotes.map(note => [h('h2', {}, chip(note.says, 'gap')), h('p', {}, note.why)]),
+      draftNotes.length > 0 && h('p', {class: 'muted'}, 'Next to your uploaded ads:'),
+      h(draftNotes.length ? 'h3' : 'h2', {}, chip(ad.loaded_title ?? ad.title, ad.kind)), ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
       ...(ad.opening_comparisons || []).map(openingReview),
       (ad.comparisons || []).map(pairPanel),
       ad.waits && h('p', {}, ad.waits), ad.message && h('p', {class: 'note'}, ad.message),

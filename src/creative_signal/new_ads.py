@@ -937,6 +937,7 @@ class _Desk:
         found = _labels(new, self.brand, self.tax)
         result = self._against(new, found)
         result["twins"], result["same_words"] = [], []
+        pictures = {"file": [], "same": []}
         peers = []
         mine = self.place(new)
         for other in self.drafts.saved():
@@ -959,8 +960,15 @@ class _Desk:
                 clash = _clash(_values(found), theirs) if first["words"] else []
                 twin["clash"] = self.clash(clash, other["id"])
                 result["twins"].append(dict(twin, close=first["looks"] in CLOSE))
-            elif any(row["words"] for row in one["closest"]):
-                result["same_words"].append((other["id"], _differ(new, other)))
+            else:
+                # Preserve visual reuse even if the drafts cannot be called twins.
+                # Layout, a possible resize and a single shared card are weaker signals.
+                match = one["rows"][0]["looks"]
+                if match in pictures:
+                    pictures[match].append(other["id"])
+                if any(row["words"] for row in one["closest"]):
+                    result["same_words"].append((other["id"], _differ(new, other)))
+        result["picture_reuse"] = _picture_reuse(result, pictures)
         self.remember()
         # Keep a concrete reference even when no close match was found.
         fallback = max(result["rows"], key=_relevance, default=None)
@@ -1053,6 +1061,15 @@ def _here(result):
     return f" in {words(result['place'])}" if apart else ""
 
 
+def _draft_match(result):
+    return result["twins"] or result["picture_reuse"]
+
+
+def _no_loaded_match(result):
+    """A negative about imported ads must not contradict a draft match."""
+    return ("No loaded ad" if _draft_match(result) else "No ad") + _here(result)
+
+
 def _named_there(desk, row):
     """An ad with the place it ran in."""
     where = desk.versions[row["ad"]][1].get("market")
@@ -1095,6 +1112,7 @@ def _opening_lead(result):
             "testing",
             "test",
             "twins",
+            "picture_reuse",
             "offers",
             "same_words",
             "swapped",
@@ -1118,7 +1136,7 @@ def _opening_lead(result):
     return [item for item in readings if main["ad"] in (item["left"], item["right"])]
 
 
-def headline(result, desk):
+def _loaded_headline(result, desk):
     """The answer in a few words. It never claims more than what was compared."""
     if reviewed := _opening_lead(result):
         return (
@@ -1165,6 +1183,8 @@ def _headline(result, desk):
             if row["words"] and row["clash"] and row["differ"]:
                 delta = _first(row["differ"], f"“{desk.titles[row['ad']]}”")
                 return f"Similar copy. Check {delta}. Their labels disagree too"
+    if key == "new" and _draft_match(result):
+        return f"No message match among loaded ads{here}"
     if key == "new" and (result["elsewhere"] or result["unsure"]):
         return f"New{here}"
     if key == "new" and result["perhaps"]:
@@ -1197,9 +1217,10 @@ def _kind_of(result):
         return ""  # They want these two to be alike.
     if _only_elsewhere(result) or _swapped(result):
         return ""
-    if result["elsewhere"] or result["unsure"] or result["perhaps"]:
-        if result["key"] == "new":  # Not in every place, or nobody can tell yet.
-            return ""
+    if result["key"] == "new" and (
+        _draft_match(result) or result["elsewhere"] or result["unsure"] or result["perhaps"]
+    ):
+        return ""
     if main and result["key"] not in UNDECIDED and (main["differ"] or main["clash"]):
         return "gap"
     return ANSWERS[result["key"]][1]
@@ -1234,6 +1255,8 @@ def means(result):
             "The words are the same, but the kit sees a change in the picture. It can be"
             " as small as a price. If you test that on purpose, keep both."
         )
+    if key in ("new", "nomatch") and _draft_match(result):
+        return "Compare the drafts before counting a new idea."
     if key == "new" and (result["elsewhere"] or result["unsure"]):
         return (
             f"It adds something your ads{_here(result)} don’t have yet. That doesn’t mean"
@@ -1294,6 +1317,35 @@ def _twin_line(twin):
     ends = [f"check {_first(twin['differ'], name)}"] if twin["differ"] else []
     ends += ["their labels disagree"] if twin["clash"] else []
     return f"{start} {name}, but {', and '.join(ends)}"
+
+
+def _picture_reuse(result, pictures):
+    """Picture-only matches are independent of the message and offer checks."""
+    exact, near = pictures["file"], pictures["same"]
+    if not (exact or near):
+        return None
+    subject = "video file" if result["video"] else "picture"
+    if result["cards"] > 1:
+        subject = "cards"
+    lines = []
+    if exact:
+        lines.append(f"Same {subject} as {_some(exact)}")
+    if near:
+        lines.append(f"Nearly the same {subject} as {_some(near)}")
+    return dict(
+        ads=exact + near,
+        says=". ".join(lines),
+        why="A shared visual can support different messages. Check what each draft promises.",
+    )
+
+
+def headline(result, desk):
+    """The CLI has one answer line. The page shows the draft notice above the title."""
+    title = _loaded_headline(result, desk)
+    reuse = result["picture_reuse"]
+    if reuse and result["key"] in ("new", "nomatch"):
+        return f"{reuse['says']}. {title}"
+    return title
 
 
 def twin_of(result):
@@ -1372,7 +1424,7 @@ def _seen_of(result, called):
     if result["draft_missing"]:
         return "The new ad’s saved picture is missing or was changed."
     close = [row for row in result["closest"] if row["looks"] in CLOSE]
-    no_ad = f"No ad{_here(result)}"
+    no_ad = _no_loaded_match(result)
     if not close:
         if result["lost"]:
             return "The picture comparison is incomplete."
@@ -1454,9 +1506,10 @@ def because(desk, result):
     elif key in NO_MATCH:
         whom = " for these people" if MESSAGE[1] in result["used"] else ""
         why = " for this reason" if "angle" in result["used"] else ""
-        message = f"No ad{_here(result)} answers this question{whom}{why}."
+        no_ad = _no_loaded_match(result)
+        message = f"{no_ad} answers this question{whom}{why}."
         if left := _left(desk, result):
-            message = f"No ad{_here(result)} that could be checked says this. {left}"
+            message = f"{no_ad} that could be checked says this. {left}"
     elif key in HALF:
         message = _shared(result["closest"], called)
     if key == "another" and not look and result["films"]:
@@ -2432,6 +2485,8 @@ def _then(desk, new, result, twin):
         )
         if twin:
             text += " Start with twin, because it is about another new ad."
+        if result["picture_reuse"]:
+            text += " Name the draft in picture_reuse. Compare its promise separately."
         main = result["main"]
         change = result["change"] or {}
         if change.get("differ") and result["test"] == "clean":
@@ -2614,6 +2669,7 @@ def report(desk, new, result, last=None):
         direct_review=direct,
         opening_review=[s + " --opening-only" for s in direct],
         twin=twin,
+        picture_reuse=result["picture_reuse"],
         answer=headline(result, desk),
         because=because(desk, result),
         means=means(result),
@@ -2766,6 +2822,7 @@ def _line(desk, new):
     return dict(
         ad=new["id"],
         twin=twin and twin["says"],
+        picture_reuse=(result["picture_reuse"] or {}).get("says"),
         answer=headline(result, desk),
         because=because(desk, result),
         last_check=last_check(new, result, desk),
@@ -2880,6 +2937,14 @@ def shown(workspace):
                 permission=new["permission"],
                 draft_missing=result["draft_missing"],
                 twin=twin_of(result),
+                **(
+                    dict(
+                        picture_reuse=result["picture_reuse"],
+                        loaded_title=_loaded_headline(result, desk),
+                    )
+                    if result["picture_reuse"]
+                    else {}
+                ),
                 title=headline(result, desk),
                 kind=_kind_of(result),
                 because=because(desk, result),

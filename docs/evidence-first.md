@@ -19,7 +19,7 @@ Use the same flags for enqueue under the existing upload controls. Omit `--compa
 | Labels and proposed benefit per ad | Gemini 3.8 Flash | Gemini 3.1 Flash-Lite |
 | Benefit, grid and execution comparison | Gemini 3.8 Flash | Gemini 3.1 Flash-Lite |
 
-The preset adds two independent first reads. Preview accounts for up to 12 requests including six embeddings, before optional integrations. A selected judge adds one separate opinion. The upper bound uses conservative rates. It is not an invoice. If a call is interrupted, inspect the status and the [billing hold](settlement.md) before any further action. The kit never silently changes providers or substitutes a result for an uncertain attempt.
+The preset adds two independent first reads. Preview accounts for up to 12 requests including six embeddings, before optional integrations. A selected judge adds one separate opinion. For one standard US pair with two PNGs and six embeddings, the [reviewed ceilings](settlement.md) are USD 0.348 for evidence first and USD 0.178 with the compact reader. These examples exclude the judge, warehouse search and optional agent. The preview shows the maximum reservation for your exact options. The provider determines the actual charge. If a call is interrupted, inspect the status and the [billing hold](settlement.md) before any further action. The kit never silently changes providers or substitutes a result for an uncertain attempt.
 
 ## Inspect the answer
 

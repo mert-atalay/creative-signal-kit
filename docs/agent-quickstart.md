@@ -33,17 +33,17 @@ For a persistent task with a local board, [open the review desk](review-desk.md)
 
 ## First conversation
 
-For recurring reviews, try this instead of the one-off sample.
-
-> Help me choose Easy, Advanced or Agentic for two PNG ads. Check the local setup first. If I already have a job, show its status and the next safe step. Keep uploads and background services off while we explore.
-
-[Compare the options](levels.md) · [Optional Hermes and queue setup](always-on.md)
-
 For a first look at performance, try this.
 
 > Start Creative Signal Kit with the fictional bag ads. Show me why the click rate and qualified inquiries tell different stories. Pick one change for the next test and tell me what to hold constant. Stay offline and leave my files alone.
 
-The assistant can open the [tour](../examples/index.html) directly. If it cannot open local pages, it should provide a local link and explain the result using the [worked case](case.md).
+For your own two PNGs, try this.
+
+> Start with Easy and show me how to compare these ads. If we already have an Advanced workspace, check the job status before starting anything. Keep uploads and background services off.
+
+[Compare the options](levels.md) · [Optional queue and test suggestions](always-on.md)
+
+For the fictional example, the assistant can open the [tour](../examples/index.html) directly. If it cannot open local pages, it should provide a local link and explain the result using the [worked case](case.md).
 
 | I want to… | Claude Code plugin | Codex plugin | Codex checkout |
 |---|---|---|---|

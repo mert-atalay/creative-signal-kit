@@ -1,16 +1,15 @@
 # Which review should I use?
 
-Start with **Easy**. Move to Advanced for repeated work in a Google Cloud project. Add Hermes when you want a proposed next experiment. All three compare two PNGs and use the [same four possible conclusions](opening.md). An unclear opening stays unresolved.
+Use **Easy** to compare two PNGs and their copy with your assistant. The prepared example works offline. Choose **Advanced** to automate repeated pair reviews with US Vertex AI. Both use the [same four possible conclusions](opening.md). An unclear opening stays unresolved.
 
-| | Easy | Advanced | Agentic |
-|---|---|---|---|
-| Who reads the two ads? | Your chosen assistant | Gemini on US Vertex AI | The same Gemini route |
-| What do I get? | The opening, full message and what to test | Also per-ad tags, visual, text and combined similarity, optional Decision 2 | Also a proposal from Hermes, which can inspect changed fields |
-| What do I set up? | Kit and assistant. The prepared demo needs no assistant. | Authorized project, gcloud, service identity, total USD limit | Advanced plus a separate Hermes SDK |
-| Can I keep a queue ready? | Yes, waits for the two readings | Recommended for regular jobs | Recommended for regular jobs |
-| Does idle time use model calls? | No | No | No |
+| | Easy | Advanced |
+|---|---|---|
+| Who reads the ads? | Your assistant, or prepared readings in the demo | Gemini on US Vertex AI |
+| What do I get? | The opening, full message and what to test | Also per-ad tags, visual, text and combined similarity, and an optional second opinion |
+| What do I set up? | Kit and assistant | Authorized project, gcloud, service identity and total USD limit |
+| Can a worker stay ready? | Yes. It waits for the two readings. | Yes. Recommended for regular jobs. |
 
-[Brand setup](onboarding.md) saves a preference. The actual preview has a `level`, the inputs and any cost limit. Choosing Agentic does not install Hermes. Cloud work requires a separate upload decision for a specific job and an enabled worker or explicit resume. Keep private workspaces outside the source folder. An assistant you choose may use its own provider.
+An idle queue makes no model calls. [Brand setup](onboarding.md) saves your preference. The preview shows the inputs, review method and spending limit. Cloud work requires a separate upload decision for the job and an enabled worker or explicit resume. Keep private workspaces outside the source folder. Your assistant may use its own provider.
 
 ## Easy
 
@@ -36,6 +35,8 @@ Use an approved private workspace. The [cloud setup](review-desk.md#optional-adv
 For a set of repeated ads use `--advanced --evidence-first`. Add `--compact-reader` to opt into a smaller model for labels and comparisons. The two isolated opening observations still use the main visual reader. [Which model saw what, and why a lead may stay unresolved](evidence-first.md).
 
 ## Agentic
+
+This optional Advanced setting keeps the name `agentic` for existing workspaces. Selecting it does not install Hermes. With `--hermes`, the two extra steps reserve up to USD 0.16 per pair under the current review table. The comparison itself uses the same readers.
 
 For help with a saved review on any level, use [a local assistant form](agent-advice.md). It works with no extra model key in the kit. The result is a proposed test selected from the options supported by this review.
 

@@ -122,6 +122,8 @@ def _files():
             "studio_run.py",
             "studio_read.py",
             "studio_cloud.py",
+            "review_models.py",
+            "fact_store.py",
             "opening.py",
             "evidence_context.py",
             "operations.py",
