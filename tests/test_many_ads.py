@@ -5,6 +5,7 @@ import io
 import json
 import shutil
 from contextlib import redirect_stderr
+from functools import cache
 from html import unescape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +15,7 @@ from unittest.mock import patch
 import ads_folder as made
 import codes
 import kit
+from src.creative_signal import ad_import
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.onboard import onboard
 
@@ -90,8 +92,11 @@ class Command(TestCase):
             return kit.execute(kit.parser().parse_args(args))
 
     def confirm(self, *options):
-        code = self.run_kit("add-ads", self.ads, *options)["confirmation"]
-        return self.run_kit("add-ads", self.ads, *options, "--confirm", code)
+        # This fixture represents a single import on one account day. Keep
+        # the first date per zone until confirmation, even across midnight.
+        with patch.object(ad_import, "_today", cache(ad_import._today)):
+            code = self.run_kit("add-ads", self.ads, *options)["confirmation"]
+            return self.run_kit("add-ads", self.ads, *options, "--confirm", code)
 
     def page(self, name="ads/index.html"):
         return unescape((self.workspace / name).read_text(encoding="utf8"))
