@@ -174,6 +174,20 @@ class OtherPairs(Silent):
 
 
 class ManyAds(Silent):
+    closest = None
+
+    def setUp(self):
+        super().setUp()
+        self.closest = self.numbers(MUG)
+
+    def see_all(self, ident=NEW, **seen):
+        """The whole answer: it also says which ad comes closest, as the docs ask for."""
+        if not self.closest:
+            return super().see_all(ident, **seen)  # Only looks for the number of an ad.
+        found = super().see_all(ident, **seen, comes_close=self.closest)
+        self.assertEqual(found["found_by"]["comes_close"], [MUG])
+        return found
+
     def test_the_same_photo_and_a_new_look_need_another_look(self):
         seen = self.numbers(MUG)
         for whole, silent in (("different", "old"), ("same", "both")):

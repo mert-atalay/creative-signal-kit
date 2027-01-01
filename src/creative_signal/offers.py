@@ -63,12 +63,19 @@ _LIMITS = re.compile(
     rf"|\bminimum\s{_BUYS}\b|\bwhen you (?:buy|order|spend)\s\D{{0,8}}{_SOME}"
     rf"|\b(?:buy|order)\s{_SOME}\w*\sor\smore\b"
     rf"|\b(?:minimum|at least|over|above|more than)\s(?:[$€£¥₺₹]|{_CODE}\s)\s?\d"
-    r"|\b(?:members|subscribers|students|new customers|online|in[- ]store) only\b"
+    rf"|\bmin(?:\.|imum)?\s{_BUYS}|{_SUM}\s(?:minimum|min)\b|\bspend\s(?:over\s|at least\s)?{_SUM}"
+    r"|\b(?:members|subscribers|students|new customers|online|in[- ]store|first (?:order|purchase)"
+    r"|today|this week(?:end)?) only\b|^\W*new customers\W*$|\bwhile (?:stocks?|supplies) lasts?\b"
     r"|\bfor (?:our )?(?:members|subscribers|students|new customers|first[- ]time \w+)\b"
     r"|\b(?:your|a|the|on) first (?:order|purchase)\b"
     r"|\b(?:until|till|ends?|expires?|valid)\s(?:(?:on|until|through|this)\s)?(?:\d|midnight\b"
     r"|tonight\b|tomorrow\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"
     r"|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\s\d)"
+    # “Monday through Friday” are the hours of a shop.
+    r"|(?<!day )\b(?:through|thru|before)\s(?:tonight\b|tomorrow\b"
+    r"|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"
+    r"|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\s\d)"
+    r"|\bcode\s(?-i:[A-Z][A-Z0-9]{2,})\b"
     r"|\b(?:with|use)(?: the)? code\b|\bmindest(?:bestell|einkauf)\w*|\bachat minimum\b"
     r"|\b(?:pedido|compra|ordine|acquisto)\sm[ií]nim[oa]\b|\b(?:en az|asgari)\s\D{0,3}\d",
     re.I,
@@ -78,13 +85,16 @@ _ADDS_NOTHING = frozenset(
     "a an the of on in at to up and or our your you all any every each this that is are be"
     " it get take enjoy now just extra off save saving savings discount discounts sale offer"
     " deal price free bis zu auf alle der die das und jusqu à sur tout tous les et hasta en"
-    " todo todos y fino su tutto tutti e tot op van de en korting".split()
+    " todo todos y fino su tutto tutti e tot op van de en korting"
+    " shop book learn more see come by for with here".split()  # Also the words of a button.
 )
 # “Spring sale” is a name. “Members sale” says who it's for.
 _SALE = re.compile(
-    r"\b(?!member|student|subscriber|customer|online|store|app\b|club|vip)[^\W\d_]+\ssale\b",
+    r"\b(?!exclud|except|not?\b|member|student|subscriber|customer|online|store|app\b|club|vip)[^\W\d_]+\ssale\b",
     re.I,
 )
+# Without a saving or a sale in the offer, such as for a free trial, this is about the sale.
+_SALE_ENDS = re.compile(r"\bsale\s(?:ends?|expires?)\b", re.I)
 
 
 def _clean(text):
@@ -622,7 +632,9 @@ def _sums(text):
 
 def _without(line, pieces):
     """A line without these words of the ad, such as a condition that the label has."""
-    for piece in pieces:
+    # “Orders over $100” is the same condition as “on orders over $100”.
+    short = [re.sub(r"^(?:on|with|for)\s", "", piece, flags=re.I) for piece in pieces]
+    for piece in [*pieces, *short]:
         for start, end in reversed([*locate(piece, line, any_case=True)]):
             line = line[:start] + " " + line[end:]
     return line
@@ -637,24 +649,38 @@ def _plain_words(text):
 
 
 _PLACE = re.compile(
-    r"\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\b"
+    r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))"
+    r"\s(?:free\s)?([^\W_]+)",
+    re.I,
 )
 
 
-def _says_more(line, shown, known):
+def _places(text, words_):
+    """Which one of these things a text means, such as the tenth class."""
+    found = _PLACE.findall(text.casefold())
+    return {place for place, thing in found if _plain_words(thing) & words_}
+
+
+def _ways(text):
+    """Its amounts, each with what it is. “Save $20” and “it costs $20” aren't the same."""
+    saved = _sums(" · ".join(map(" ".join, _SAVING.findall(text))))
+    return {(amount, amount in saved or amount[1]) for amount in _sums(text)}
+
+
+def _says_more(line, shown, known, offered):
     """If a line says the offer again and has something that the label doesn't have.
 
     “30% off with your first order” isn't only “30% off”. No list can hold every condition,
-    so any other word is a reason to ask.
+    so any other word is a reason to ask. `offered` are its amounts without the condition:
+    a price that is as high as the minimum order isn't the offer again.
     """
-    again = bool(_sums(line) & known)
+    again = bool(_ways(line) & offered)
     told_, here = _plain_words(shown), _plain_words(line)
     if not again and _GIVES.search(line) and _GIVES.search(shown):
         gives = _plain_words(" ".join(_GIVES.findall(f"{line} {shown}")))
-        again = bool(here & told_ - gives - _ADDS_NOTHING)
+        shared = here & told_ - gives - _ADDS_NOTHING
         # “Your tenth class is free too” is another gift than “Your first class is free”.
-        places = [set(_PLACE.findall(text.casefold())) for text in (shown, line)]
-        again &= not all(places) or bool(places[0] & places[1])
+        again = bool(shared) and _places(shown, shared) == _places(line, shared)
     if not again:
         return False
     rest = re.sub(_SUM, lambda m: " " if _sums(m[0]) <= known else m[0], line, flags=re.I)
@@ -675,6 +701,9 @@ def _aside(tag):
     prices = sorted(number for number, percent in known if not percent)
     for low, high in combinations(prices, 2):  # “Was $30, now $24” is also “20% off”.
         known |= {(round(high - low, 2), False), (round(100 - 100 * low / high), True)}
+    about_sale = bool(known) or re.search(r"\bsale\b", every, re.I)
+    offered = _ways(_without(shown, limits))
+    offered |= {(amount, True) for amount in known - _sums(every)}  # The same, worked out.
     others, terms = [], []
     for line in map(_clean, tag.get("not_terms") or ()):
         if line.casefold().rstrip(" .!") in shown.casefold():
@@ -684,9 +713,13 @@ def _aside(tag):
             others.append(quote)
         # “Free shipping on orders over $75” limits itself and nothing else. And a limit
         # that the label has already is in the offer.
-        elif _LIMITS.search(_without(line, limits)) and not _GIVES.search(line):
+        elif (
+            _LIMITS.search(_without(line, limits))
+            and not _GIVES.search(line)
+            and not (_SALE_ENDS.search(line) and not about_sale)
+        ):
             terms.append(quote)
-        elif _says_more(_without(line, limits), every, known):
+        elif _says_more(_without(line, limits), every, known, offered):
             terms.append(quote)
     said = []
     if others:

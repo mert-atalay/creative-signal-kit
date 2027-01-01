@@ -480,6 +480,10 @@ def answer(desk, new, result, lineup=None):
             for name in [n for n in result["references"] if n not in done][:1]:
                 says = f"Read it next to {name} too. {why}"
                 lead = Step(says, _read(desk, new, name))
+    if kind == "distinct_concept" and not lead and lineup and lineup["unnamed"]:
+        # Somebody has to say which ads come closest. The same photo is such an answer too.
+        if not lineup["open_sheets"] and not lineup["same_photo"]:
+            lead = Step(NO_CLOSEST, desk.command(f"check-ad {new['id']} --look-at-all"))
     if lead:
         kind = None
     new_idea = kind == "distinct_concept"
@@ -750,6 +754,8 @@ def _todo(desk, new, result, rows, lineup):
     left = [n for n in result["references"] if n not in known and desk.readable(n)]
     if left and not done:
         says = f"Read it next to {left[0]}. Nothing looks close, so it’s only a start."
+        if lineup and lineup["comes_close"]:
+            says = f"Read it next to {left[0]}, because nobody can read the ads that look close."
         return Step(says, _read(desk, new, left[0]))
     if lineup and lineup["unnamed"] and not closest:
         return Step(NO_CLOSEST, sheets)

@@ -454,10 +454,11 @@ def _together(data, projection, one_photo):
 
 def _told(data, projection, one_photo):
     """The reading with one answer. Without the openings, the whole ads give it."""
-    from .draft_answer import CLASSES
+    from .draft_answer import CLASSES, SAME_PHOTO
 
     reading = _together(data, projection, one_photo)
-    if data["first"] is None:
+    # If the sheets and this reading don't agree, the openings have no answer either.
+    if data["first"] is None or reading["basis"] == SAME_PHOTO:
         says = f"{CLASSES[reading['kind']][1]} " if reading["kind"] else ""
         answer = f"{reading['title']}. {says}{reading['basis']}"
         projection = projection | dict(answer=answer)

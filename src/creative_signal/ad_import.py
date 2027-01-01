@@ -1209,7 +1209,7 @@ ASK_ONCE = (
     " the first few rows matter most. After a yes to all of them run yes_to_all, or else"
     " if_yes of the rows they agree to. If one ad doesn’t fit its group, run the yes first"
     " and then save-labels --correct AD:LABEL=VALUE, with the value unclear if they don’t"
-    " know. For a row that they can’t tell at all, run if_unknown. It then stays open, and"
+    " know. For a row that they can’t tell at all, run if_unknown. It will stay open, and"
     " nobody asks for it again."
 )
 AT_ONCE, FEW = 12, 5  # Nobody answers fifty rows.

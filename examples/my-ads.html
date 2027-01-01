@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-cWNJTRRcOIOeXd5EWmuxB7r7eOsNqKUlj6D5vEdnBiU='; script-src 'sha256-9c60IglC41wVmelGWfr6L8Bt6Uy8gRuJRuzP+//Jy6c='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'sha256-cWNJTRRcOIOeXd5EWmuxB7r7eOsNqKUlj6D5vEdnBiU='; script-src 'sha256-6QhakPHg6hkQ/v2jwXMuRk2wTE8heszcX71kGBlBeqc='; base-uri 'none'; form-action 'none'">
 <title>My ads · Kilnleaf Studio</title><style>*{box-sizing:border-box}[hidden]{display:none!important}
 :root{--ink:#163a35;--quiet:#4b665f;--line:#d9e3da;--paper:#fffefa;--ground:#f5f5ef;--dark:#123831;--lime:#bef378;--bar:#3f8a63}
 body{margin:0;background:var(--ground);color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;display:grid;grid-template:auto 1fr/236px minmax(0,1fr);min-height:100vh}
@@ -2706,7 +2706,7 @@ function toCheck(rows) {
   const soon = now.slice(12), later = rows.filter(row => !now.includes(row));
   const box = row => h('div', {class: 'box'}, h('h3', {}, row.title + ': ' + row.name), h('p', {class: 'muted'}, many(howManyAds(row.ads), 'ad') + ' · ' + row.why), strip(row.ads),
     row.sentence ? oneOffer(row) : [h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.yes)],
-    h('p', {class: 'muted'}, 'Can’t you tell either? Say “I don’t know”. It then stays open and nobody asks again:'), h('code', {}, data.commands.unknown + ' ' + row.yes));
+    h('details', {}, h('summary', {}, 'You can’t tell?'), h('p', {class: 'muted'}, 'Say “I don’t know”. It then stays open and nobody asks again:'), h('code', {}, data.commands.unknown + ' ' + row.yes)));
   const plain = first.filter(row => row.key !== 'offer_type');  // A yes to an offer is about its own terms.
   return [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Nobody can count on these yet, so no group uses them. Look at the pictures. One answer counts for all ads in a box. Each offer has a box of its own, because the words around it can turn it.'),
     plain.length > 1 && h('div', {class: 'box'}, h('h3', {}, 'One answer for all of them'), h('p', {}, 'Are these ' + plain.length + ' labels right, or nearly all? Say “All of these are right” to your assistant. It then runs:'), h('code', {}, data.commands.agree + ' ' + plain.map(row => row.yes).join(' ')),
