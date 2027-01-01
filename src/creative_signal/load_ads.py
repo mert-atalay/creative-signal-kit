@@ -1344,12 +1344,12 @@ def list_topics(workspace):
         ads=rows,
         in_use=used if used["needs"] else {},
         write=SHAPE,
-        next=(f"{FILMS} " if any({"see_it", "stills"} & {*row} for row in rows) else "")
+        next=(f"{IN_A_FILM} " if any({"see_it", "stills"} & {*row} for row in rows) else "")
         + _next_topics(workspace, used),
     )
 
 
-FILMS = (
+IN_A_FILM = (
     "What a video says and shows isn’t in this list. Open its stills too, or play it. If it"
     " has none yet, run see_it."
 )
