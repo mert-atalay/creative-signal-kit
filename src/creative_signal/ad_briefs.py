@@ -573,6 +573,12 @@ def _picked(briefs, name):
     return brief
 
 
+def _film(name, ads):
+    """If this ad shows a video now."""
+    version = next(ad["versions"][-1] for ad in ads if ad["ad"] == name)
+    return any(part and part["media"] == "video" for part in version["parts"])
+
+
 def approve(workspace, file):
     """Keep the words and pictures a person approved, next to a brief. Private."""
     from .ad_import import load, refresh
@@ -592,7 +598,13 @@ def approve(workspace, file):
                 if picture not in there:
                     said.append(f"There is no {picture} to take a picture from.")
                 elif not one:
-                    said.append(f"{picture} has no picture.")
+                    film = _film(picture, ads)
+                    said.append(
+                        f"{picture} is a video, and a brief only takes pictures. Name an ad"
+                        " with a picture, or leave pictures out."
+                        if film
+                        else f"{picture} has no picture."
+                    )
             text = " ".join(str(value) for value in given.values()).casefold()
             said += [
                 f"The brand doesn’t use “{term}”."

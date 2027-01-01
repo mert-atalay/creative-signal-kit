@@ -23,7 +23,7 @@ from .ad_folder import AD_COLUMNS, read_folder
 from .ad_groups import PAGES, READ, choices, coverage, known, plain_guide, to_check
 from .ad_groups import ASKED_FIRST, EDITABLE, MESSAGE, unlike, waiting
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
-from .ad_store import revision, status_day, verified
+from .ad_store import other_places, revision, status_day, verified
 from .ad_status import WEEK, cents, explain, no_status, quick_look, rule
 from .ads_data import campaigns, plain_name, titles
 from .ads_html import WHY, many, render_ads, todo
@@ -1040,6 +1040,8 @@ def label_ads(
             )
         if _from_catalog(state, brand, listed["to_label"]):
             listed["next"] += " " + FIELDS_ONLY
+        if _shown_elsewhere(store, state, brand, listed["to_label"]):
+            listed["next"] += " " + ELSEWHERE
         listed["not_ready"] = not_ready
         listed["next"] += " " + NOT_READY if not_ready else ""
         if _show_films(workspace, batch, listed["to_label"]):
@@ -1127,6 +1129,27 @@ def _from_catalog(state, brand, rows):
         if row["ad"] in found:
             row["from_catalog"] = found[row["ad"]]
     return any("from_catalog" in row for row in rows)
+
+
+ELSEWHERE = (
+    "Under other_places are pictures that an ad shows in stories or other places. Label"
+    " only files. Open the others too, and tell the person if one of them promises"
+    " something else or has a condition of the offer. No label covers that."
+)
+
+
+def _shown_elsewhere(store, state, brand, rows):
+    """Name the other pictures of each ad. True if there are any."""
+    found = {
+        revision(record, version): [str(store.media / part["file"]) for part in parts]
+        for record in filled(state.records, brand).values()
+        for version in record["versions"]
+        if (parts := other_places(version))
+    }
+    for row in rows:
+        if row["ad"] in found:
+            row["other_places"] = found[row["ad"]]
+    return any("other_places" in row for row in rows)
 
 
 NOT_READY = (

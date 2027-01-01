@@ -162,7 +162,7 @@ def uneven(goal=None):
             "cheap",
             "Little spend at a low cost",
             f"A result cost {cheap}, but the ad got less than half of what an ad gets"
-            " here on average.",
+            " here on average. An ad that began later isn’t in this list.",
         ),
         (
             "dear",
@@ -454,10 +454,13 @@ def _uneven(ads, rule):
     if not spent:
         return
     total_spend, number = sum(spent), len(spent)
+    start = min((day for ad in ads for day in ad["daily"]), default="")
     cheap, dear = [], []
     for ad, row in rows:
         paid = millionths(row["exact"])
         if paid * 2 * number < total_spend:
+            if (ad["began"] or "") > start:
+                continue  # It had fewer days to spend in.
             state = of(row, rule, ad["ad"], ignore_minimum=True)
             if state and state["key"] == "good":
                 cheap.append(ad)

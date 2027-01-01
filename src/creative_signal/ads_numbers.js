@@ -756,11 +756,13 @@ const numbers = (() => {
     if (!positive.length) return [];
     const all = positive.reduce((sum, row) => sum + row.spent, 0n);
     const count = BigInt(positive.length);
+    const start = Math.min(...ads.flatMap((ad) => ad.days.map((day) => day.at)));
     const cheap = [], dear = [];
     for (const row of rows) {
       const share = row.spent * count;
       const little = share * 2n < all;
       if (!little && share < all) continue;
+      if (little && (row.ad.began ?? start) > start) continue; // It had fewer days to spend in.
       const state = statusOf(row, rule, names, row.ad.ad, little);
       if (little && state.key === 'good') cheap.push(row.ad);
       if (!little && state.key === 'costly') dear.push(row.ad);

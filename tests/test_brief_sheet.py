@@ -99,6 +99,12 @@ class Kept(Chosen):
         self.assertEqual([row["ad"] for row in found["pictures"]], ["ad-001"])
         self.assertEqual(found["left"], [])
 
+    def test_a_video_is_named_as_one(self):
+        """Before, the refusal said that the video has no picture, which helps nobody."""
+        film = "ad-004"  # The studio’s only video.
+        with self.assertRaisesRegex(ValueError, f"{film} is a video, and a brief only"):
+            self.approve(pictures=[film])
+
     def test_what_nobody_gave_is_not_filled_in(self):
         self.assertEqual(self.private(), dict(given={}, pictures=[], left=[]))
 

@@ -14,7 +14,7 @@ import json
 from PIL import Image, ImageDraw, ImageOps
 
 from . import film, in_order, near_words
-from .ad_store import verified
+from .ad_store import other_places, verified
 from .contracts import read
 from .intake import now
 from .review import check
@@ -41,6 +41,10 @@ INSTRUCTIONS = (
 SAME_FILE = (
     "They have this very picture, so they are on no sheet and need no look. If nothing else"
     " comes close, leave comes_close empty."
+)
+ELSEWHERE = (
+    "The sheets show these ads only as they look in the feed. In stories or other places"
+    " they may have another picture, and the kit only compares those as files."
 )
 NO_STILLS = "Nobody made stills of this video yet"
 HINTS = dict(
@@ -244,6 +248,8 @@ def make(desk, new):
         sheets.append(
             dict(sheet=n, file=str(path), numbers=[start + 1, start + len(rows)])
         )
+    shown = {row["ad"] for picture in pictures for row in picture["ads"]}
+    elsewhere = [n for n in desk.versions if n in shown and other_places(desk.versions[n][1])]
     before = _before(new) or {}
     seen = {*before.get("seen", ())}
     open_ = _open_sheets(pictures, seen)
@@ -267,6 +273,7 @@ def make(desk, new):
         pictures=len(pictures),
         not_on_a_sheet=left,
         **(dict(same_file=dict(ads=same, says=SAME_FILE)) if same else {}),
+        **(dict(other_places=dict(ads=elsewhere, says=ELSEWHERE)) if elsewhere else {}),
         **films,
         instructions=INSTRUCTIONS,
         write=dict(

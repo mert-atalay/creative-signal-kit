@@ -1448,6 +1448,15 @@ def _different(version):
     return [other for other in version.get("others", []) if other["same"] is False]
 
 
+def other_places(version):
+    """The saved pictures of other placements that are, or may be, another picture."""
+    return [
+        other["part"]
+        for other in version.get("others", [])
+        if other["same"] is not True and other["part"] and version["permission"] == "documented"
+    ]
+
+
 def _told(version, other):
     """What a person said about these two pictures. Nothing if one has changed."""
     first = next((p for p in version["parts"] if p), None)

@@ -179,6 +179,21 @@ class Changes(TestCase):
         lists = {row["key"]: row["ads"] for row in status.moved(ads, None, two)["lists"]}
         self.assertNotIn("up", lists)
 
+    def test_an_ad_that_began_later_did_not_get_little_spend(self):
+        """It spends as much on each day as the others. It only had fewer days."""
+        rows = lambda first, count: {
+            f"2026-10-{first + n:02d}": day(40, 1000, 20, 5 if first > 1 else 2)
+            for n in range(count)
+        }
+        ads = [ad(1, [], daily=rows(1, 30)), ad(2, [], daily=rows(1, 30)), ad(3, [], daily=rows(21, 10))]
+        rule = status.rule(ads, {})
+        lists = {row["key"]: row["ads"] for row in status.moved(ads, rule, None)["lists"]}
+        self.assertEqual(ads[2]["began"], "2026-10-21")
+        self.assertNotIn("cheap", lists)
+        ads[2]["began"] = None  # If it ran all the time, it did get little.
+        lists = {row["key"]: row["ads"] for row in status.moved(ads, rule, None)["lists"]}
+        self.assertEqual([row["ad"] for row in lists["cheap"]], ["ad-003"])
+
     def kinds(self, *pairs):
         """Spend per day in the first and in the second week, for each ad."""
         ads = [
