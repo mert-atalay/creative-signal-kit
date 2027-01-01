@@ -2,6 +2,7 @@
 
 import unittest
 
+from src.creative_signal import claims
 from src.creative_signal.claims import found
 
 
@@ -28,6 +29,21 @@ class English(unittest.TestCase):
 
     def test_a_complimentary_visit_is_free(self):
         self.assertEqual(kinds("Complimentary first visit"), [("discount", "Complimentary")])
+
+    def test_a_saving_without_an_amount_is_a_discount(self):
+        for text in ("Save on colorful bundles", "Save big this week", "Save when you buy two"):
+            self.assertEqual(kinds(text)[0][0], "discount", text)
+        for text in ("Save on time.", "Save your seat", "Save more space"):
+            self.assertEqual(kinds(text), [], text)
+
+    def test_what_a_part_is_worth_is_not_the_other_offer(self):
+        """“Value: $380” is what one part is worth. It isn’t what the closest ad sells for."""
+        new = dict(headline="Save $80 on the full course.", text="Glaze kit (value $380) inside.")
+        near = dict(headline="Save $60 on the full course.", text="Glaze kit inside.")
+        (row,) = claims._next_to(new, near, "Course", "")
+        self.assertEqual(row["words"], "Save $80")
+        new["headline"] = "The full course."
+        self.assertEqual([*claims._next_to(new, near, "Course", "")], [])
 
     def test_half_the_cost_needs_a_proof(self):
         self.assertEqual(kinds("Half the cost of a café")[0][0], "promise")

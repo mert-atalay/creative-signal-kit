@@ -63,6 +63,10 @@ TEST = {
 # The promise is new, but nobody sees that at first. So it's still a close variation.
 # The same file with the same words. Nobody has to read it, and nothing can be closer.
 COPY = "The picture file and the words are the same."
+AGAIN = (
+    "Don’t load it as a new ad, because people would see the same one twice. For a test,"
+    " change one thing people see at once, and check it again."
+)
 COPIED = ", and nobody has to, because the files settle it."
 LATE = dict(
     says="It starts like an ad you have.",
@@ -310,6 +314,7 @@ def pairs(desk, new, result, lineup=None):
             ad=other, kind=kind, basis=said, why=why, read=True, late=late, apart=apart,
             hides=hides, clash=clash, split=split, opened=bool(entry["opened"]),
             could=_could(entry, apart), order=(entry["left"], entry["right"]),
+            changed=entry["diversity"].get("changed") or [],
         )
     for same in _by_file(result):
         # A fact about the files. No reading of this pair or of another one is closer.
@@ -327,6 +332,7 @@ def pairs(desk, new, result, lineup=None):
             split=False,
             opened=bool(row.get("opened")),
             could="close_variation",
+            changed=[],
         )
     order = [*CLASSES]
     # An ad that also promises the same is closer than one that only starts the same way.
@@ -433,18 +439,49 @@ def _keep(desk, kind, near, said=""):
     if kind not in KEEP:
         return "What makes it different, in the picture and in the promise."
     said = said or f"Keep {KEEP[kind]}."
-    for row in near:
-        if row["ad"] not in desk.versions:
-            continue
-        version = desk.versions[row["ad"]][1]
-        own = status(total([version["sums"]]), desk.rule, row["ad"])
-        if own and own["key"] == "good":
-            return f"{said} “{row['title']}” works well by itself."
-        if own and own["key"] == "costly":
-            return (
-                f"{said} But “{row['title']}” costs more than your other ads, so look at"
-                " both before you build on it."
-            )
+    did = {row["ad"]: _did(desk, row) for row in near}
+    good = next((row["title"] for row in near if did[row["ad"]] == "good"), None)
+    costly = next((row["title"] for row in near if did[row["ad"]] == "costly"), None)
+    if good and costly:
+        return (
+            f"{said} “{good}” works well by itself, and “{costly}” costs more than your other"
+            " ads. So what both share isn’t what makes the difference."
+        )
+    if good:
+        return f"{said} “{good}” works well by itself."
+    if costly:
+        return (
+            f"{said} But “{costly}” costs more than your other ads, so look at both before"
+            " you build on it."
+        )
+    return said
+
+
+def _did(desk, row):
+    """How a loaded ad did by itself, or None if nobody can tell or it never ran."""
+    if row["ad"] not in desk.versions:
+        return None
+    version = desk.versions[row["ad"]][1]
+    own = status(total([version["sums"]]), desk.rule, row["ad"])
+    return own and own["key"]
+
+
+# What else can differ when only the look should. Each is a part that people read.
+_WORDS = dict(headline="the headline", text="the post text", button="the button")
+
+
+def _test(desk, kind, near):
+    """The next test, next to the closest ad or the one of them that works well."""
+    good = [row for row in near if _did(desk, row) == "good"]
+    beside = (good or near)[0]
+    said = TEST[kind].format(ad=f"“{beside['title']}”")
+    also = [_WORDS[key] for key in beside["changed"] if key in _WORDS]
+    if kind == "visual_refresh" and also:
+        said = said.replace(
+            " Only the look should differ.",
+            f" Now {listed(also)} {'differs' if len(also) == 1 else 'differ'} too. Use the"
+            " same words in both, or the result is about the whole ad and not about the look.",
+        )
     return said
 
 
@@ -543,7 +580,7 @@ def answer(desk, new, result, lineup=None):
         unseen=[gap["says"] for gap in unseen],
         change=CHANGE.get(kind, ""),
         keep=_keep(desk, kind, near) if kind else "",
-        test=TEST[kind].format(ad=f"“{near[0]['title']}”") if kind else todo.says,
+        test=AGAIN if copies else _test(desk, kind, near) if kind else todo.says,
         todo=todo.says if kind else "",
         run=todo.run,
         looked="",

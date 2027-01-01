@@ -1,5 +1,7 @@
 """My ads shows a still of a video if somebody made its stills. All of it is made up."""
 
+import base64
+import json
 from hashlib import sha256
 
 import films
@@ -39,6 +41,21 @@ class Still(pottery.Studio):
         self.assertTrue(pics[one].startswith("data:image/jpeg;base64,"))
         self.assertTrue(ad["still"])
         self.assertEqual(ad["kind"], "Video")
+
+    def test_the_board_shows_the_same_still(self):
+        """Before, each video there was an empty box, also if My ads had its still."""
+
+        def covers():
+            refresh(self.workspace)
+            html = (self.workspace / "ads/board.html").read_text("utf8")
+            _, _, rest = html.partition('"names":')
+            names, _ = json.JSONDecoder().raw_decode(rest.lstrip())
+            return next(row["covers"] for row in names.values() if row["format"] == "video")
+
+        self.assertEqual(covers(), [None])
+        self.run_kit("check-ad", "ad-004", "--in-order")
+        (still,) = covers()
+        self.assertTrue(base64.b64decode(still).startswith(b"\xff\xd8"))
 
     def test_a_picture_is_no_still(self):
         ad, _ = self.ad("ad-002")

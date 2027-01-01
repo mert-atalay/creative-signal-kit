@@ -175,6 +175,9 @@ CUES = (
     ),
     ("promise", r"\bsans (?:aucune )?douleur\b|\bschmerz(?:frei|los)\w*|\bağrısız\b"),
     ("discount", rf"\bsave\s(?:up to\s|over\s)?(?:{_AMOUNT}|{_PERCENT})"),
+    # Without an amount it still promises a saving. “Save on time” or “save on space” isn’t one.
+    ("discount", r"\bsave\s(?:big\b|more\s(?:on|when|with)\b"
+     r"|on\s(?!(?:time|space|energy|water|storage|effort)\b)|when\syou\b)"),
     ("discount", rf"(?:{_PERCENT}|{_AMOUNT})\s(?:off|discount|cheaper|less)\b"),
     ("discount", rf"\b(?:extra|additional)\s{_PERCENT}"),
     ("discount", r"\bcomplimentary\b"),
@@ -472,12 +475,19 @@ def _dates(name, text, today):
             )
 
 
+_WORTH = re.compile(
+    r"\b(?:value[ds]?(?:\sat)?|worth|valeur|wert|valor|valore|waarde|değer[i]?)\W*$", re.I
+)
+
+
 def _offers(texts):
     """The amounts and discounts in an ad's own words, each with its sentence."""
     rows = {}
     for text in texts.values():
         for kind, start, end in found(text):
-            if kind in ("price", "discount"):
+            # “Full exam (value $380)” is what a part of it is worth, and not the price.
+            worth = kind == "price" and _WORTH.search(text[:start])
+            if kind in ("price", "discount") and not worth:
                 said = text[start:end]
                 rows.setdefault(tuple(words(said)), (said, _around(text, start, end)))
     return rows

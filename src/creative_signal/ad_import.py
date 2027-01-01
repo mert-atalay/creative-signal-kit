@@ -244,7 +244,7 @@ def _board(
     if not names:
         page.unlink(missing_ok=True)
         return None
-    pictures = {}
+    pictures, stills, kept = {}, {}, in_order.Kept(store.root.parent)
     files = {
         part["sha256"]: part
         for ad in result.ads
@@ -257,6 +257,9 @@ def _board(
         if unit["checks"]["rights"] == "documented":
             for part in unit["parts"]:
                 file = files.get(part["sha256"])
+                if part["media"] == "video" and file and len(stills) < PICTURES:
+                    if copy := _still(kept, file):
+                        stills[name] = copy.partition("base64,")[2]
                 if part["media"] != "image" or not file:
                     continue
                 if part["sha256"] in pictures or len(pictures) == PICTURES:
@@ -275,7 +278,7 @@ def _board(
             result=named,
             quick=quick,
             early=early,
-            loaded=_names(store, result.ads),
+            loaded=dict(_names(store, result.ads), stills=stills),
             # Only an existing test history has advice. Don't start one here: that
             # would lock the customer questions before anyone wrote them.
             advice=advice(result.batch)

@@ -37,5 +37,34 @@ class Badges(draft_case.Draft):
         self.assertEqual(entry["full"]["promise"], "same")
 
 
+class NextTest(draft_case.Draft):
+    """The advice names the ad that works well, and everything that differs."""
+
+    def told(self, **status):
+        from src.creative_signal import draft_answer
+
+        keep = draft_answer._did
+        draft_answer._did = lambda desk, row: status.get(row["title"])
+        self.addCleanup(setattr, draft_answer, "_did", keep)
+        return self.answered("new-001")
+
+    def test_the_words_that_differ_are_named(self):
+        self.whole("new-001", MUG, promise="same", template="different")
+        said = self.different()["test"]
+        self.assertIn("“Mug”", said)
+        self.assertIn("the headline", said)
+        self.assertNotIn("Only the look should differ", said)
+
+    def test_the_ad_that_works_well_is_the_one_to_run_it_next_to(self):
+        for name in (MUG, VASE):
+            self.whole("new-001", name, promise="same", template="different")
+        said = self.told(Mug="costly", Vase="good")
+        self.assertIn("next to “Vase”", said["test"])
+        self.assertIn("“Vase” works well by itself", said["keep"])
+        self.assertIn("“Mug” costs more", said["keep"])
+        said = self.told(Mug="costly")
+        self.assertIn("But “Mug” costs more", said["keep"])
+
+
 if __name__ == "__main__":
     unittest.main()

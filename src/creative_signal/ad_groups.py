@@ -809,7 +809,12 @@ def tokens(*texts):
     This only finds texts that are nearly the same. It leaves out every sign, so 20% and
     $20 look alike here. `differences` in quotes.py tells what isn't the same.
     """
-    return re.findall(r"\w+", " ".join(texts).casefold())
+    # “5 280 $”, “5,280 $” and “5280 $” are one amount.
+    said = _THOUSANDS.sub(lambda hit: re.sub(r"\D", "", hit[0]), " ".join(texts))
+    return re.findall(r"\w+", said.casefold())
+
+
+_THOUSANDS = re.compile(r"(?<![\w.,])\d{1,3}(?:[ \u00a0\u202f.,’']\d{3})+(?![\w]|[.,]\d)")
 
 
 def same_words(one, two):

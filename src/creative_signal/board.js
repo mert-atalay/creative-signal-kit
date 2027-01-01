@@ -276,7 +276,7 @@ function card(item, i, ceiling) {
   const pic = el(
     'div',
     'picture',
-    u.covers[0] ? photo(u.covers[0], u.headline) : el('span', 'muted', 'No picture to show'),
+    u.covers[0] ? photo(u.covers[0], u.headline) : el('span', 'muted', u.format === 'video' ? 'Video without a still' : 'No picture to show'),
   );
   const rank = s.now[metric] == null ? '—' : '#' + String(i + 1).padStart(2, '0');
   pic.append(

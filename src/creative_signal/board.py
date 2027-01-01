@@ -248,6 +248,11 @@ def _named(value, brand, loaded):
     for key, title in loaded["titles"].items():
         if title and key in value["names"]:
             value["names"][key]["title"] = title
+    # A video has no picture of its own. My ads shows the same still of it.
+    for key, still in loaded.get("stills", {}).items():
+        shown = value["names"].get(key, {}).get("covers")
+        if shown and not shown[0]:
+            shown[0] = still
     value["labels"] = {"need": brand["needs"]}
     value["axes"] = loaded["axes"]
     campaigns, adsets = loaded["campaigns"], loaded["adsets"]
