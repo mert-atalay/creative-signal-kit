@@ -711,7 +711,7 @@ Then tell me the ad account’s timezone, the number of ads, the first and last 
 |---|---|
 | **You didn’t say if you may use a picture** | The ad counts as ready, but its picture stays hidden. If you may use every picture in the folder, add `--permission yes`. A `no` in the file stays a no. |
 | **An ad runs in several placements** | Its results stay together, for all placements. |
-| **Other pictures for stories and other places** | It’s one ad, however many shapes it has. My ads shows the feed picture and lists the others. If one clearly isn’t the same picture in another shape, nobody can tell which one people saw, so the ad isn’t compared. The assistant asks once if they’re versions of the same ad idea. If you say yes, the kit compares it, and remembers that until a picture changes. If the kit isn’t sure, it says so and shows them all. |
+| **Other pictures for stories and other places** | It’s one ad, however many shapes it has. My ads shows the feed picture and lists the others. If one clearly isn’t the same picture in another shape, nobody can tell which one people saw, so the ad isn’t compared. The assistant asks once if they’re versions of the same ad idea. If you say yes, the kit compares it, and remembers that until a picture changes. If the kit isn’t sure, it says so and shows them all. Whoever labels that ad or looks at all your pictures is told to open the others too, because no label covers them. |
 | **Other words in stories or other places** | Write `by placement`. The ad shows in My ads and its spend counts, but it isn’t compared. |
 | **Carousel** | It needs every card, in order. Labels use the post text and the ad’s own headline. |
 | **Video** | It needs the MP4. A still never stands in for it. |
