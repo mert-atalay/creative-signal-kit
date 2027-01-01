@@ -14,6 +14,7 @@ from .vision_audit import audit_unit
 from .evidence_basis import card_digest, valid_copy
 from .diversity import signature, explain
 from .look_alike import plain
+from .shapes import eight_bits
 
 
 def check(condition, reason):
@@ -125,7 +126,7 @@ def fingerprint(path):
                 "Expected a single image under the pixel limit",
             )
             fixed = ImageOps.exif_transpose(im)
-            small = fixed.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+            small = eight_bits(fixed).convert("L").resize((9, 8), Image.Resampling.LANCZOS)
             bits = sum(
                 (small.getpixel((x, y)) > small.getpixel((x + 1, y))) << (8 * y + x)
                 for y in range(8)

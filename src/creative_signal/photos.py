@@ -13,6 +13,8 @@ from heapq import nlargest
 
 from PIL import Image, ImageOps
 
+from .shapes import eight_bits
+
 VERSION = "photo-v1"  # Change this when the same two pictures can get another answer.
 WIDE = 96  # The width that every picture gets first.
 ROUGH, FINE = 8, 16  # Squares in a row. The first is for a quick look at every place.
@@ -94,7 +96,7 @@ class Photo:
 
     def __init__(self, image):
         high = min(4 * WIDE, max(24, round(WIDE * image.height / image.width)))
-        small = image.convert("L").resize((WIDE, high), Image.Resampling.BOX)
+        small = eight_bits(image).convert("L").resize((WIDE, high), Image.Resampling.BOX)
         self.image = small.point([value // 2 for value in range(256)])
         self.parts, self.places = [], {}
         for image in (self.image, ImageOps.mirror(self.image)):

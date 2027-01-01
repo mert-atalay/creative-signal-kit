@@ -12,7 +12,7 @@ from shutil import which
 from PIL import Image, ImageDraw, ImageOps
 
 from .look_alike import mark, near, plain
-from .shapes import one_shape, opened, same_design
+from .shapes import eight_bits, one_shape, opened, same_design
 
 FIRST = 3000  # The first seconds of a video, in milliseconds.
 OPENING = (0, 500, 1000, 2000, FIRST)
@@ -79,7 +79,7 @@ def sheet(stills):
     for place, (ms, raw) in enumerate(stills):
         x, y = place % ACROSS * CELL, place // ACROSS * (CELL + MARGIN)
         with Image.open(BytesIO(raw)) as source:
-            image = ImageOps.exif_transpose(source).convert("RGB")
+            image = eight_bits(ImageOps.exif_transpose(source)).convert("RGB")
             image.thumbnail((CELL - 12, CELL - 12))
         page.paste(
             image, (x + (CELL - image.width) // 2, y + (CELL - image.height) // 2)

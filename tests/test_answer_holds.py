@@ -113,6 +113,8 @@ class TwoNewAds(Silent):
     def setUp(self):
         super().setUp()
         self.other = self.add(self.plain("plate.png", "#8FA98F"), "A plate for two")
+        # A new ad is only new next to the loaded ones, so somebody read one of those.
+        self.read(NEW, VASE, "different", "different", SIDES["old"])
 
     def both(self, look):
         """Only new-001 shows its promise. The card of each, and the row of the pair."""

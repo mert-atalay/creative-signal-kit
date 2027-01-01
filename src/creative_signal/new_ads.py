@@ -1009,6 +1009,7 @@ class _Desk:
         found = _labels(new, self.brand, self.tax)
         result = self._against(new, found)
         result["twins"], result["same_words"] = [], []
+        result["every"] = result["rows"]
         pictures, one_photo = {"file": [], "same": []}, []
         peers, rows = [], list(result["rows"])
         by_name = {row["ad"]: row for row in rows}
@@ -1047,6 +1048,9 @@ class _Desk:
         result["picture_reuse"] = _picture_reuse(result, pictures)
         result["draft_pictures"] = [*pictures["file"], *pictures["same"]]
         result["one_photo"] = [*one_photo, *result["one_photo"]]
+        shared = [row for row in rows if row["looks"] in ("cards", "order")]
+        shared.sort(key=lambda row: (row["looks"] == "order", row["shared"]), reverse=True)
+        result["same_card"] = [row["ad"] for row in shared]
         self.remember()
         result.update(self._start(new, rows))
         # Keep a concrete reference even when no close match was found.
@@ -1055,17 +1059,19 @@ class _Desk:
         # Labels can be open or wrong. Rare words still find the same product or offer.
         loaded = [row["ad"] for row in ranked]
         named = near_words.order(new, {ad: self.versions[ad][1] for ad in loaded})
+        # Of many ads with one card or one background, the closest words come first.
+        place = {name: n for n, name in enumerate(named)}
+        for way in draft_answer.DESIGN:
+            key = "one_photo" if way == "maybe_photo" else way
+            names = [*dict.fromkeys(map(self.current, result[key]))]
+            if len(names) > draft_answer.ENOUGH:
+                result[key] = sorted(names, key=lambda ad: place.get(ad, len(place)))
         result["references"] = direct_candidates(result, named)
         ranked = [*dict.fromkeys([*named, *loaded])]
+        linked = self._read_with(new)
+        _seen_looks(rows, linked)
         _judge(self, new, result)
         result["comparisons"] = _comparisons(self, new, found, result, fallback, peers)
-        from .pair_review import opening_history
-
-        if not hasattr(self, "_openings"):
-            self._openings = opening_history(
-                self.workspace, desk=self, include_evidence=True
-            )
-        linked = [s for s in self._openings if new["id"] in (s["left"], s["right"])]
         result["read"] = linked
         linked = [_plain(s) for s in linked]
         if linked:
@@ -1076,21 +1082,29 @@ class _Desk:
                     pair["opening_comparisons"] = exact
         result["lineup"] = lineup.found(self, new)
         # Each way to find a close ad keeps its own list. Reading it is another step.
-        result["leads"] = draft_answer.leads(result, result["lineup"])
+        result["leads"] = draft_answer.leads(self, result, result["lineup"])
         known_ = {*self.versions, *(other["id"] for other in self.drafts.saved())}
         seen = result["lineup"] or {}
-        alike = [row["ad"] for row in seen.get("same_photo", ())] + result["one_photo"]
+        photo = [row["ad"] for row in seen.get("same_photo", ())]
+        # Many ads with one background are one design, and a few of them are enough.
+        few = lambda names: names[: draft_answer.ENOUGH]
+        alike = few(result["one_photo"])
         nearest = [row["ad"] for row in seen.get("comes_close", ())]
-        files = result["leads"]["same_file"]
+        files = [*result["leads"]["same_file"], *few(result["same_card"])]
         layouts = [row["ad"] for row in seen.get("same_layout", ())]
         starts = [row["ad"] for row in result["same_start"] or ()]
+        # What somebody named who saw all the pictures comes first.
         result["references"] = [
             name
             for name in dict.fromkeys(
-                [
-                    *(*files[:2], *starts[:2], *alike[:2], *nearest, *layouts[:1]),
-                    *(*result["references"], *starts, *alike, *layouts),
-                ]
+                map(
+                    self.current,
+                    [
+                        *(*photo[:1], *nearest, *photo, *files[:2], *starts[:2]),
+                        *(*alike[:2], *layouts[:1], *result["references"]),
+                        *(*files, *starts, *alike, *layouts),
+                    ],
+                )
             )
             if name in known_
         ]
@@ -1111,6 +1125,28 @@ class _Desk:
         # The command for that next step. A page has no use for it.
         result["run_next"] = (result["answer"] or {}).pop("run", "")
         return result
+
+    def _read_with(self, new):
+        """What somebody read about this ad and another one."""
+        from .pair_review import opening_history
+
+        if not hasattr(self, "_openings"):
+            self._openings = opening_history(
+                self.workspace, desk=self, include_evidence=True
+            )
+        return [s for s in self._openings if new["id"] in (s["left"], s["right"])]
+
+    def current(self, name):
+        """The version of an ad that somebody can read. A reading of an older one is over.
+
+        An older version stays only if the newest one no longer has its picture.
+        """
+        from .pair_review import _only_look
+
+        if name not in self.versions:
+            return name
+        newest = self.versions[name][0]["versions"][-1]["name"]
+        return name if newest == name or _only_look(self, name) else newest
 
     def _start(self, new, rows):
         """Which ads people see start in the same way, and what somebody read in order."""
@@ -1782,8 +1818,26 @@ def _same_text(field, mine, theirs):
     return "same" if one == two else "new"
 
 
+def _seen_looks(rows, read):
+    """Where the files can't tell if two pictures differ, a reader of both can."""
+    for row in rows:
+        row["seen"] = None
+        if row["looks"] != "perhaps" and not row["photo"]:
+            continue
+        said = set()
+        for entry in read:
+            if row["ad"] in (entry["left"], entry["right"]):
+                said.add(entry["diversity"]["visual_diversity"] if entry["opened"] else "")
+                said.add((entry.get("full") or {}).get("template", ""))
+        alike, other = bool(said & {"similar", "same"}), "different" in said
+        if alike != other:
+            row["seen"] = "near" if alike else "new"
+
+
 def _picture(row):
     """If the picture is the same, nearly the same, another one, or if nobody can tell."""
+    if row.get("seen"):
+        return row["seen"]
     if row["looks"] in ("file", "same"):
         return "same" if row["exact"][0] else "near"
     return "unknown" if row["looks"] in ("size", "perhaps", "unseen") else "new"
@@ -1811,6 +1865,10 @@ def _visual(desk, found, row, version, cards):
         said = "The resemblance is uncertain"
     if row["photo"]:
         said = "It may show the same photo, cut or with other words"
+    if row.get("seen"):
+        said = "A reader saw the same look in both"
+        if row["seen"] == "new":
+            said = "A reader saw two different looks"
     if row["looks"] == "alike":
         said = "The design looks alike, with another picture"
     if row["looks"] == "cards":
@@ -2259,6 +2317,13 @@ def _as_test(result, states, changed):
         if result["change"]["refiled"]:
             said += " The picture is another file, and the kit sees no change in it."
         return said
+    if meant == "picture" and _look_first(result):
+        return (
+            "You said you test the picture. The two may show the same photo, so somebody"
+            " has to look at both."
+        )
+    if meant == "picture" and states["picture"] == "near" and result["change"]["row"]["seen"]:
+        return "You said you test the picture, but a reader saw the same look in both."
     if meant and meant not in changed:
         how = "isn’t known for both" if meant in unknown else "is the same in both"
         return f"You said you test the {TESTS[meant]}, but it {how}."
@@ -2289,9 +2354,21 @@ def _as_test(result, states, changed):
     return "More than one thing differs, or isn’t known. So it can’t test one of them."
 
 
+def _look_first(result):
+    """If nobody can say from the files that the picture of a test is another one."""
+    change = result["change"]
+    unclear = change["row"]["looks"] == "perhaps" or change["row"]["photo"]
+    return bool(unclear and change["states"]["picture"] == "unknown")
+
+
 def _next(result, row, other, called):
     """One step. An answer about a repeat needs it most."""
     meant, main = result["testing"], result["main"]
+    if meant == "picture" and _look_first(result):
+        return (
+            f"Look at both pictures, and read the two next to each other: this one and"
+            f" {called}. The reading then says if the picture is another one."
+        )
     if result["test"] == "artwork":
         return "Check both pictures and their wording before choosing what to test."
     if result["test"] == "clean":
@@ -2834,6 +2911,7 @@ def direct_candidates(result, named=()):
     """
     rows = result["rows"]
     close = result["closest"]
+    few = result["one_photo"][: draft_answer.ENOUGH]
     same_copy = [r for r in rows if r["words"]]
     same_copy.sort(
         key=lambda r: (_equal(r), r["format_changed"], r["now"]), reverse=True
@@ -2844,7 +2922,7 @@ def direct_candidates(result, named=()):
     ordered = [
         *(r for r in close[:1] if r["looks"] in ("file", "same")),
         *same_copy[:1],
-        *(r for r in rows if r["photo"]),
+        *(r for r in rows if r["photo"] and r["ad"] in few),
     ]
     later = [*layouts[:1], *close[:1], *topic[:1], *close, *same_copy, *layouts, *topic]
     names = lambda some: [row["ad"] for row in some]
@@ -2890,7 +2968,7 @@ def report(desk, new, result, last=None):
     told = {} if waiting else result["answer"] or {}
     settled, rest = told.get("kind"), then["then"]
     if direct:
-        look = "" if result["lineup"] else (
+        look = "" if result["lineup"] or not lineup.possible(desk, new) else (
             "run look_at_all and save what you saw. The next reply then starts with the"
             " ads that you named. After that, "
         )
@@ -2904,11 +2982,14 @@ def report(desk, new, result, last=None):
             + " Then different has the answer." * (not settled)
             + " Report disagreements separately. Leave uncertain cases open."
         )
-        listed_ = {desk.versions[ref][0]["ad"] for ref in read if ref in desk.versions}
+        loaded = lambda names: {desk.versions[n][0]["ad"] for n in names if n in desk.versions}
+        done = loaded(name for row in result["read"] for name in (row["left"], row["right"]))
+        covers = loaded(read) | done
         total = compared(desk, result)["loaded"]
-        if len(listed_) < total:
+        if len(covers) < total:
+            with_ = f"With the {len(done)} that somebody read already, it" if done else "It"
             text += (
-                f" The list is only a place to start. It has {len(listed_)} of the"
+                f" The list is only a place to start. {with_} covers {len(covers)} of the"
                 f" {total} loaded ads, so say that nobody read the others next to this"
                 " one."
             )
@@ -2926,6 +3007,8 @@ def report(desk, new, result, last=None):
         )
     elif settled:
         then["then"] = f"That’s the answer. Nothing is left to read. {rest}"
+    if (result["lineup"] or {}).get("unnamed") and not waiting:
+        then["then"] = f"{draft_answer.NO_CLOSEST} {then['then']}"
     # A long reply can get cut off, so the answer and what comes next are at the top.
     return dict(
         network=False,
@@ -2939,7 +3022,11 @@ def report(desk, new, result, last=None):
         ),
         then=then.pop("then"),
         **(dict(run_next=result["run_next"]) if result["run_next"] and not waiting else {}),
-        look_at_all=desk.command(f"check-ad {new['id']} --look-at-all"),
+        **(
+            dict(look_at_all=desk.command(f"check-ad {new['id']} --look-at-all"))
+            if lineup.possible(desk, new)
+            else {}
+        ),
         direct_review=direct,
         opening_review=openings,
         twin=twin,
@@ -3380,6 +3467,7 @@ def shown(workspace):
                 different=result["answer"],
                 **({"in_order": result["in_order"]} if result["in_order"] else {}),
                 same_as=draft_answer.same_file(result["twins"]),
+                **_photos_in_drafts(desk, new, result),
                 comparisons=result["comparisons"],
                 **(
                     {"opening_comparisons": result["opening_comparisons"]}
@@ -3405,6 +3493,13 @@ def shown(workspace):
             )
         )
     return found
+
+
+def _photos_in_drafts(desk, new, result):
+    """The other new ads in which a reader of the sheets saw this photo."""
+    rows = (result["lineup"] or {}).get("same_photo", ())
+    names = [row["ad"] for row in rows if row["ad"] not in desk.versions]
+    return dict(one_photo=[[new["id"], name] for name in names]) if names else {}
 
 
 def _beside(result):

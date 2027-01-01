@@ -70,6 +70,8 @@ def _snapshot(brand, batch, report):
 def _previews(data, batch, paths):
     # A preview is opt-in at export, never pulled from a network location.
     from PIL import Image, ImageOps
+
+    from .shapes import eight_bits
     from io import BytesIO
     from .review import check, picture_problem, refuse
 
@@ -106,7 +108,7 @@ def _previews(data, batch, paths):
                 and not getattr(img, "is_animated", False),
                 f"Picture {place} is animated or has over 40 million pixels.",
             )
-            pixels = ImageOps.exif_transpose(img).convert("RGB")
+            pixels = eight_bits(ImageOps.exif_transpose(img)).convert("RGB")
             pixels.thumbnail((540, 720))
             pixels.info.clear()
             buf = BytesIO()

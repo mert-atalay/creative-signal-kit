@@ -18,6 +18,7 @@ from .ad_store import verified
 from .contracts import read
 from .intake import now
 from .review import check
+from .shapes import eight_bits
 
 PER_SHEET, ACROSS = 24, 6
 CELL, MARGIN = 300, 34
@@ -138,7 +139,7 @@ def _draw(kept, rows, first):
         label = f"{first + place}{' video' * (row['file']['media'] == 'video')}"
         if raw := _shown(kept, row):
             with Image.open(BytesIO(raw)) as source:
-                image = ImageOps.exif_transpose(source).convert("RGB")
+                image = eight_bits(ImageOps.exif_transpose(source)).convert("RGB")
                 image.thumbnail((CELL - 12, CELL - 12))
             at = x + (CELL - image.width) // 2, y + (CELL - image.height) // 2
             sheet.paste(image, at)
@@ -163,10 +164,43 @@ def _to_open(desk, kept, new):
 
 def _films(desk, left):
     """One command for the stills of all videos that are on no sheet yet."""
-    names = [row["ad"] for row in left if row["why"] == NO_STILLS]
+    # A video that nobody may open, or whose file is gone, would stop that command.
+    names = [
+        row["ad"] for row in left if row["why"] == NO_STILLS and desk.readable(row["ad"])
+    ]
     if not names or not film.can_grab():
         return {}
     return dict(see_videos=desk.command(f"check-ad {names[0]} --in-order"))
+
+
+def saw_photo(desk, name, other):
+    """If somebody who looked at the sheets of a new ad saw this ad's photo in it."""
+    if name in desk.versions:
+        return False  # An ad that ran has no sheets.
+    seen = found(desk, desk.drafts.one(name)) or {}
+    return other in {row["ad"] for row in seen.get("same_photo", ())}
+
+
+def possible(desk, new):
+    """If there is a picture to look at, or a way to get one."""
+    pictures, left = _pictures(desk, new)
+    return bool(pictures or _films(desk, left))
+
+
+def _open_sheets(pictures, seen):
+    """The numbers of the sheets with a picture that nobody looked at."""
+    return [
+        n
+        for n, start in enumerate(range(0, len(pictures), PER_SHEET), 1)
+        if any(row["sha256"] not in seen for row in pictures[start : start + PER_SHEET])
+    ]
+
+
+def _before(new):
+    """What a reader of some of the sheets saved for these very pictures."""
+    saved = new.get("lineup")
+    mine = [part["sha256"] for part in new["parts"]]
+    return saved if saved and saved["mine"] == mine else None
 
 
 def make(desk, new):
@@ -210,6 +244,11 @@ def make(desk, new):
         sheets.append(
             dict(sheet=n, file=str(path), numbers=[start + 1, start + len(rows)])
         )
+    before = _before(new) or {}
+    seen = {*before.get("seen", ())}
+    open_ = _open_sheets(pictures, seen)
+    some = f" Sheets that nobody opened yet: {', '.join(map(str, open_))}." * bool(open_)
+    some = some if seen else ""
     then = ""
     if "see_it" in opened:
         then = "If you can’t play the new video, run see_it first and then this again. "
@@ -224,6 +263,7 @@ def make(desk, new):
         ad=new["id"],
         **opened,
         sheets=sheets,
+        open_sheets=open_,
         pictures=len(pictures),
         not_on_a_sheet=left,
         **(dict(same_file=dict(ads=same, says=SAME_FILE)) if same else {}),
@@ -231,12 +271,13 @@ def make(desk, new):
         instructions=INSTRUCTIONS,
         write=dict(
             code=code,
-            sheets=[1],
+            sheets=open_[:1] or [1],
             same_photo=[dict(n=1, detail=HINTS["same_photo"])],
             same_layout=[],
             comes_close=[dict(n=1, detail=HINTS["comes_close"])],
         ),
-        then=then + "Save your answer as a JSON file in private/, in the shape under write,"
+        then=then + (some + " What you save is added to the earlier answer. ").lstrip()
+        * bool(some) + "Save your answer as a JSON file in private/, in the shape under write,"
         " and run " + desk.command(f"check-ad {new['id']} --looked FILE") + ".",
     )
 
@@ -285,7 +326,11 @@ def keep(desk, new, file):
     )
     seen = [row for n in sheets for row in pictures[(n - 1) * PER_SHEET : n * PER_SHEET]]
     names = {id(row) for row in seen}
-    kept, least = {}, 0 if _same_file(desk, new) else 1
+    before = _before(new) or {}
+    # Somebody already named the closest ones of the other sheets.
+    here_ = {row["sha256"] for row in seen}
+    rest = lambda find: [r for r in before.get(find, ()) if r["sha256"] not in here_]
+    kept, least = {}, 0 if _same_file(desk, new) or rest("comes_close") else 1
     for find in FINDS:
         rows = reply.get(find, [])
         check(isinstance(rows, list), f"Give {find} as a list. It can be empty.")
@@ -319,10 +364,12 @@ def keep(desk, new, file):
             len({row["sha256"] for row in kept[find]}) == len(rows),
             f"Name each number once in {find}.",
         )
+        # Sheets can be opened one after the other, so each answer adds to the others.
+        kept[find] += rest(find)
     new["lineup"] = dict(
         on=now()[:10],
         mine=[part["sha256"] for part in new["parts"]],
-        seen=sorted(row["sha256"] for row in seen),
+        seen=sorted(here_ | {*before.get("seen", ())}),
         **kept,
     )
 
@@ -346,16 +393,26 @@ def found(desk, new):
     here = {row["sha256"]: row["ads"] for row in pictures}
 
     def named(find):
+        told = set()
         for row in saved.get(find, ()):
             ads = here.get(row["sha256"], [])
             if find == "comes_close" and len(ads) > 1:
                 ads = _nearest(desk, new, ads)  # The others only repeat this picture.
             for ad in ads:
-                yield dict(ad=ad["ad"], part=ad["part"], detail=row["detail"])
+                name = desk.current(ad["ad"]) if find == "comes_close" else ad["ad"]
+                if find == "comes_close" and name in told:
+                    continue
+                told.add(name)
+                yield dict(ad=name, part=ad["part"], detail=row["detail"])
 
     return dict(
         on=saved["on"],
         seen=len(here.keys() & {*saved["seen"]}),
+        open_sheets=_open_sheets(pictures, {*saved["seen"]}),
+        # Nobody said what comes closest, which is another answer than that nothing does.
+        unnamed=bool(pictures)
+        and not saved.get("comes_close")
+        and not _same_file(desk, new),
         pictures=len(pictures),
         not_on_a_sheet=len({row["ad"] for row in left}),
         **{find: [*named(find)] for find in FINDS},

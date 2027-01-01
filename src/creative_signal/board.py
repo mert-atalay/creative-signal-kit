@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from .metrics import _read, _totals, SCOPE, group_key, group_fields, group_label
 from .review import validate_inventory, check, picture_problem, refuse
+from .shapes import eight_bits
 from .vision_audit import audit_unit
 
 
@@ -50,7 +51,7 @@ def _covers(paths, eligible, units, page=""):
                 and not getattr(img, "is_animated", False),
                 f"Picture {place} is animated or has over 40 million pixels.",
             )
-            p = ImageOps.exif_transpose(img).convert("RGB")
+            p = eight_bits(ImageOps.exif_transpose(img)).convert("RGB")
             p.thumbnail((880, 880))
             p.info.clear()
             dest = io.BytesIO()

@@ -7,9 +7,10 @@ Labels and fingerprints find the ads to read. They never decide.
 
 from typing import NamedTuple
 
+from . import lineup as sheets_
 from .ad_groups import total
 from .ad_status import of as status
-from .problems import listed
+from .problems import MIXED, listed
 
 # Closest first. The answer for a new ad is the closest one that somebody found.
 CLASSES = {
@@ -88,6 +89,7 @@ SAME_PHOTO = (
 POINTS = {
     "other_drafts": "This new ad of yours has the same picture or nearly the same words.",
     "same_file": "It has the same picture file.",
+    "same_card": "The two share one of their pictures.",
     "same_start": "People see the same thing first in both.",
     "same_photo": "A reader saw the same photo in both.",
     "comes_close": "Somebody who looked at all the pictures says that it comes close.",
@@ -100,16 +102,23 @@ POINTS = {
 # Something in the files or a reader's own eyes says that these are close. While one of them
 # waits, nobody can call an ad new. A layout only says what to read next.
 CLOSE = (
-    *("other_drafts", "same_file", "same_start", "same_photo", "comes_close"),
+    *("other_drafts", "same_file", "same_card", "same_start", "same_photo", "comes_close"),
     *("looks_alike", "maybe_photo", "same_words"),
 )
 # These say that the look is the same. The others say that an ad is worth reading.
 ALIKE = (
-    *("other_drafts", "same_file", "same_start", "same_photo"),
+    *("other_drafts", "same_file", "same_card", "same_start", "same_photo"),
     *("looks_alike", "maybe_photo"),
 )
 # In a small account many ads can share one message, so a few of them are enough.
 ENOUGH = 3
+# Many ads with one card or one background share a design. Then a few of them are enough too.
+DESIGN = {
+    "same_card": "The two share one of their pictures, and so do {n} of your ads, so"
+    " {few} of them are enough.",
+    "maybe_photo": "It seems to show the same photo or the same background, and so do {n} of"
+    " your ads. So it can be one design, and {few} of them are enough.",
+}
 FEW = 3  # So many names fit into one sentence.
 NO_LABELS = "Its labels are open, so the kit can’t tell which ads have the same message."
 FEW_LABELS = (
@@ -121,11 +130,21 @@ SHARED = {"Look": "the look", "Offer": "the offer", "Proof": "the proof"}
 NO_OFFER, NO_PROOF = "Neither ad shows a special offer.", "Neither shows additional proof."
 
 
+NO_CLOSEST = (
+    "Nobody said which ads come closest. Look at the sheets again and name one to three of"
+    " them under comes_close."
+)
+
+
 class Step(NamedTuple):
-    """What to do next, in words and as the command for it, if there is one."""
+    """What to do next, in words and as the command for it, if there is one.
+
+    With `never`, nothing can be done: nobody can read that ad.
+    """
 
     says: str = ""
     run: str = ""
+    never: bool = False
 
 
 def _read(desk, new, name, row=None, *, opening=False):
@@ -276,8 +295,8 @@ def pairs(desk, new, result, lineup=None):
         late = whole.get("promise") == "different"
         apart = late and whole.get("template") == "different" and not entry["opened"]
         # The same photo in another treatment can be a new look, and two readers settle that.
-        clash = other in photos and not entry.get("second")
-        clash = clash and kind in ("visual_refresh", "distinct_concept")
+        photo = other in photos or sheets_.saw_photo(desk, other, new["id"])
+        clash = clashes(entry, kind, photo)
         split = bool(entry.get("split"))
         silent = bool(entry["opened"] and entry["diversity"].get("silent"))
         hides = late and silent and not (kind or clash or split)
@@ -314,6 +333,12 @@ def pairs(desk, new, result, lineup=None):
         row["draft"] = row["ad"] not in desk.versions
         row["says"] = CLASSES[row["kind"]][0]
     return rows
+
+
+def clashes(entry, kind, one_photo):
+    """If one reader saw the same photo in both and another one says they look different."""
+    new_look = kind in ("visual_refresh", "distinct_concept")
+    return bool(one_photo and new_look and not entry.get("second"))
 
 
 def _could(entry, apart):
@@ -431,7 +456,7 @@ def answer(desk, new, result, lineup=None):
     # An ad that is open could still be closer than the ones that were read.
     waits = [row for row in rows if not row["kind"]]
     if kind == "distinct_concept":
-        found = leads(result, lineup)
+        found = _needed(leads(desk, result, lineup), rows)
         close = {ad for way in CLOSE for ad in found[way] or ()}
         # People notice the new promise at once, and that is a fact about the new ad. So an
         # ad that differs as a whole needs no second reading, unless something looks close.
@@ -442,8 +467,10 @@ def answer(desk, new, result, lineup=None):
     lead = None
     if kind == "distinct_concept":
         lead = _unread(desk, new, result, rows, lineup, CLOSE)
+    if kind == "distinct_concept" and not lead and not read and result["ads"]:
+        lead = _first_one(desk, new, result, rows)
     if kind == "distinct_concept" and not lead:
-        same = {*leads(result, lineup)["same_labels"]}
+        same = {*leads(desk, result, lineup)["same_labels"]}
         if len(same & {row["ad"] for row in settled}) < min(ENOUGH, len(same)):
             lead = _unread(desk, new, result, rows, lineup, ("same_labels",))
         elif result["blind"] and read < ENOUGH:
@@ -469,6 +496,9 @@ def answer(desk, new, result, lineup=None):
     elif lead:
         says = "It’s new next to the ads that were read. But another one could be closer,"
         says += " and nobody read that one yet."
+        if not read:
+            says = "It’s new next to the new ads that were read. But nobody read one of your"
+            says += " loaded ads next to it yet."
     elif not kind and any(row["clash"] for row in waits):
         waits = [row for row in waits if row["clash"]]
         says = "The readings don’t agree if it looks new, so this stays open."
@@ -485,7 +515,8 @@ def answer(desk, new, result, lineup=None):
         says=says,
         basis=" ".join(basis),
         read=f"{read} of your {result['ads']} ads here {'was' if read == 1 else 'were'}"
-        f" read next to it.{_others(rows) if kind in SHARES and not new_idea else ''}",
+        f" read next to it.{_others(rows) if kind in SHARES and not new_idea else ''}"
+        f"{_never(desk, result, rows, lineup)}",
         like=[
             {key: row[key] for key in ("ad", "title", "says", "draft")}
             for row in settled
@@ -546,50 +577,127 @@ def _unseen(desk, result, near):
     return found
 
 
+def _first_one(desk, new, result, rows):
+    """A loaded ad to read, if only other new ads were read so far."""
+    done = {row["ad"] for row in rows}
+    names = [*result["references"], *(row["ad"] for row in result["every"])]
+    for name in names:
+        if name in desk.versions and name not in done and desk.readable(name):
+            says = f"Read it next to {name}. Nobody read one of your loaded ads next to it yet."
+            return Step(says, _read(desk, new, name))
+    return Step("None of your loaded ads can be read next to it, so this stays open.", never=True)
+
+
+def _needed(found, rows):
+    """The ads to read. If many share one card or one background, a few say enough."""
+    settled, found = {row["ad"] for row in rows if row["kind"]}, dict(found)
+    for way in DESIGN:
+        names = found[way] or ()
+        if len(names) > ENOUGH and len(settled & {*names}) >= ENOUGH:
+            found[way] = []
+    return found
+
+
+def _point(way, names):
+    """Why an ad is worth reading."""
+    if way in DESIGN and len(names) > ENOUGH:
+        return DESIGN[way].format(n=len(names), few=ENOUGH)
+    return POINTS[way]
+
+
 def _unread(desk, new, result, rows, lineup, ways):
     """The strongest hint at an ad that nobody read next to this one, or nothing.
 
-    An ad that somebody may open comes first. The others need something before that.
+    An ad that somebody may open comes first. The others need something before that. The
+    last ones are those that nobody can ever read. Whoever looked at all the pictures names
+    the closest ones by sight, so there the next closest one counts instead.
     """
     by_name = {row["ad"]: row for row in rows}
-    found, later = leads(result, lineup), None
+    every = leads(desk, result, lineup)
+    found, later, never = _needed(every, rows), None, None
     for way in ways:
         for name in found[way] or ():
+            why = _point(way, every[way])
             row = by_name.get(name)
             if row and (row["kind"] or row["hides"] or row["clash"]):
                 continue  # It was read, so reading it once more changes nothing.
             if row and _no_closer(row, rows, way):
                 continue
-            if not desk.readable(name):
-                later = later or Step(f"{_closed(desk, name)} {POINTS[way]}")
+            if row and _left_open(row):
+                continue  # A reader couldn't tell, and the same question helps nobody.
+            if says := _no_reader(desk, name):
+                if way != "comes_close":
+                    never = never or Step(f"{says} So this stays open. {why}", never=True)
+            elif not desk.readable(name):
+                later = later or Step(f"{_closed(desk, name)} {why}")
             elif row:
                 again = _again(desk, new, row)
-                return again._replace(says=f"{again.says} {POINTS[way]}")
+                return again._replace(says=f"{again.says} {why}")
             else:
-                says = f"Read it next to {name}. {POINTS[way]}"
+                says = f"Read it next to {name}. {why}"
                 return Step(says, _read(desk, new, name))
-    return later
+    return later or never
+
+
+def _left_open(row):
+    """If somebody read the two openings and couldn't tell. Then it can stay open."""
+    return row["opened"] and not (row["kind"] or row["split"] or row["clash"] or row["hides"])
 
 
 def _again(desk, new, row):
     """How to read a pair again that is still open."""
     says = f"Read the opening next to “{row['title']}” on its own."
-    if row["opened"]:
-        says = f"The opening next to “{row['title']}” was read, and it stayed open. Let a"
-        says += " fresh reader look at it, or make it clearer what people see and get."
+    if _left_open(row):
+        # No command. Whoever follows each next step would read the same two for ever.
+        return Step(
+            f"The opening next to “{row['title']}” was read, and it stayed open. That can"
+            " stay open. To settle it, make it clearer what people see and get, or let a"
+            " fresh reader look at it."
+        )
     if row["split"]:
         says = f"Read the openings next to “{row['title']}” again, with and without the"
         says += " sound."
     return Step(says, _read(desk, new, row["ad"], row, opening=True))
 
 
+def _version(desk, name):
+    return desk.versions[name][1] if name in desk.versions else desk.drafts.one(name)
+
+
+def _no_reader(desk, name):
+    """Why nobody can ever read this ad next to another one, or nothing."""
+    version = _version(desk, name)
+    if version.get("permission") == "restricted":
+        return f"You said that nobody may use the picture of {name}, so nobody can read it."
+    if mixed := version.get("mixed"):
+        return f"Nobody can read {name} next to it. {MIXED[mixed]}"
+    return ""
+
+
+def _never(desk, result, rows, lineup):
+    """The closest ads by sight that nobody can read, said once."""
+    done = {row["ad"] for row in rows}
+    names = leads(desk, result, lineup)["comes_close"] or ()
+    said = []
+    for name in names:
+        if name not in done and (why := _no_reader(desk, name)):
+            called = _called(desk, name)
+            said.append(
+                f" “{called}” comes close too, but nobody can read it. "
+                + (
+                    "You said that nobody may use its picture."
+                    if _version(desk, name).get("permission") == "restricted"
+                    else MIXED[_version(desk, name)["mixed"]]
+                )
+            )
+    return "".join(said)
+
+
 def _closed(desk, name):
     """What an ad needs before somebody can read it next to this one."""
-    version = desk.versions[name][1] if name in desk.versions else desk.drafts.one(name)
+    version = _version(desk, name)
     if version.get("permission") != "documented":
         return f"Say if you may use the picture of {name}, so that somebody can read it."
-    if version.get("mixed"):
-        return f"Read it next to {name}, where Meta mixes the pictures and words."
     return f"Add the picture of {name} again, so that somebody can read it."
 
 
@@ -611,8 +719,11 @@ def _todo(desk, new, result, rows, lineup):
         )
     # No ad can come closer than a close variation, so nobody has to look for one then.
     ways = [way for way in CLOSE if not (closest and way == "comes_close")]
+    never = None
     if lead := _unread(desk, new, result, rows, lineup, ways):
-        return lead
+        if not lead.never:
+            return lead
+        never = lead  # Nothing can be done about it, so the other steps come first.
     if split := [row for row in waits if row["split"]]:
         return _again(desk, new, split[0])
     if waits and waits[0]["hides"]:
@@ -622,25 +733,39 @@ def _todo(desk, new, result, rows, lineup):
         )
     ways = [way for way in POINTS if way not in CLOSE]
     if lead := _unread(desk, new, result, rows, lineup, ways):
-        return lead
-    if not lineup:
+        if not lead.never:
+            return lead
+        never = never or lead
+    if not lineup and sheets_.possible(desk, new):
         says = "Look at all your pictures once for the same photo or layout."
         return Step(says, sheets)
-    if lineup["seen"] < lineup["pictures"]:
-        return Step("Look at the sheets that nobody opened yet.", sheets)
+    if lineup and lineup["open_sheets"]:
+        some = ", ".join(map(str, lineup["open_sheets"]))
+        return Step(f"Look at the sheets that nobody opened yet: {some}.", sheets)
     done = {row["ad"] for row in rows if row["kind"]}
     waits = [row for row in waits if not row["clash"] and not row["hides"]]
     if waits := [row for row in waits if not _no_closer(row, rows)]:
         return _again(desk, new, waits[0])
-    left = [name for name in result["references"] if name not in done]
+    known = {row["ad"] for row in rows}
+    left = [n for n in result["references"] if n not in known and desk.readable(n)]
     if left and not done:
         says = f"Read it next to {left[0]}. Nothing looks close, so it’s only a start."
         return Step(says, _read(desk, new, left[0]))
-    return Step()
+    if lineup and lineup["unnamed"] and not closest:
+        return Step(NO_CLOSEST, sheets)
+    return never or Step()
 
 
-def leads(result, lineup):
-    """Where each candidate comes from, so finding an ad and judging it stay apart."""
+def leads(desk, result, lineup):
+    """Where each candidate comes from, so finding an ad and judging it stay apart.
+
+    An ad that was edited stands here as the version that somebody can read.
+    """
+    now = lambda names: names and [*dict.fromkeys(map(desk.current, names))]
+    return {way: now(names) for way, names in _leads(result, lineup).items()}
+
+
+def _leads(result, lineup):
     rows = result["closest"]
     seen = lineup or {}
     return dict(
@@ -651,6 +776,8 @@ def leads(result, lineup):
             )
         ],
         same_file=[r["ad"] for r in rows if r["looks"] == "file"],
+        # One of several cards, or the same ones in another order.
+        same_card=result["same_card"],
         # None if nobody made stills of this video, which is another answer than no ad.
         same_start=result["same_start"]
         and [row["ad"] for row in result["same_start"]],
@@ -684,8 +811,13 @@ def together(found):
             pair = frozenset((entry["left"], entry["right"]))
             if len(pair) == 2 and pair <= {*names}:
                 entries.setdefault(pair, []).append(entry)
+    photos = {frozenset(two) for row in found for two in row.get("one_photo") or ()}
     for pair, rows in entries.items():
-        pairs_[pair] = of_reading(joined(rows))[0]
+        entry = joined(rows)
+        pairs_[pair] = of_reading(entry)[0]
+        if clashes(entry, pairs_[pair], pair in photos):
+            pairs_[pair] = None  # The card of each of the two says the same.
+            continue
         # Each of the two can be the new one. If only one shows its promise at once, its
         # own card says more than the pair does, so the pair says what that depends on.
         seen = {name: of_reading(joined(rows, name), name)[0] for name in pair}
