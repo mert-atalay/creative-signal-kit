@@ -2122,6 +2122,20 @@ def _evidence(version, labels_, axes):
     return list(dict.fromkeys(seen))
 
 
+_INVITES = re.compile(
+    r"^(?:(?:sign up|join(?: us)?|claim|get|grab|enjoy|and|to)\b|[\s&,:!.])+", re.I
+)
+
+
+def _bare(text):
+    """An offer without what comes before it, as in “Sign up & get 10 free meals*”.
+
+    The star only leads to the condition, and that is compared on its own.
+    """
+    lines = (_INVITES.sub("", line.strip("*†‡ ")) for line in text.splitlines())
+    return re.sub(r"(?<=\w)[*†‡]+", "", "\n".join(filter(None, lines))) or text
+
+
 def _offer_row(desk, labels_, mine, theirs):
     """Compare supported terms, keeping unknown distinct from an explicit absence."""
     key = "offer_type"
@@ -2146,7 +2160,7 @@ def _offer_row(desk, labels_, mine, theirs):
         ("condition", "Conditions"),
         ("full_sentence", "Offer wording"),
     ):
-        left, right = (item.get(field) or "" for item in (reference, current))
+        left, right = (_bare(item.get(field) or "") for item in (reference, current))
         if changed := differences(left, right):
             before, after = changed[0]
             if before and after:
@@ -2481,16 +2495,22 @@ def notes(desk, new, result):
     return rows
 
 
+def _in_words(text):
+    """Words to compare, with the signs of an amount. “$20” and “20%” aren't the same."""
+    return " ".join(re.findall(r"\w+|[%٪％$€£¥₺₹]", text.casefold()))
+
+
 def _same_headline(desk, new, result):
     """The ads with this headline under other post text. Nothing else would name them."""
-    mine = tokens(given("headline", new["headline"]))
+    said = lambda ad, key: _in_words(given(key, ad[key]))
+    headline, text = (said(new, key) for key in ("headline", "text"))
     words_too = {row["ad"] for row in result["every"] if row["words"]}
-    same = [
-        desk.titles[ad["ad"]]
-        for ad in desk.ads
-        if mine and ad["ad"] not in words_too
-        and any(tokens(given("headline", v["headline"])) == mine for v in ad["versions"])
-    ]
+    same = []
+    for ad in desk.ads if headline else ():
+        # An ad that had these very words once is no ad with other post text.
+        texts = {said(v, "text") for v in ad["versions"] if said(v, "headline") == headline}
+        if texts and text not in texts and ad["ad"] not in words_too:
+            same.append(desk.titles[ad["ad"]])
     if not same:
         return
     more = len(same) - CLOSEST
@@ -2837,9 +2857,27 @@ def _open_message(desk, new, result):
     return dict(why=why, commands=commands)
 
 
-def copied(result):
-    """If the same file with the same words is loaded already. Nothing can be closer."""
-    return (result["answer"] or {}).get("basis") == draft_answer.COPY
+def copied(desk, new, result):
+    """What comes next if the same file with the same words is here already, or nothing.
+
+    Nothing can be closer, so nobody has to read or label anything for it.
+    """
+    answer = result["answer"] or {}
+    if answer.get("basis") != draft_answer.COPY:
+        return ""
+    tell = " Nobody has to read or label anything for it. Tell the person what different says."
+    first = answer["like"][0]
+    if first["draft"]:
+        remove = desk.command(f"check-ad --remove {first['ad']}")
+        again = desk.command(f"check-ad {new['id']}")
+        return (
+            f"That’s the answer for now: {new['id']} and {first['ad']} are the same new ad."
+            f"{tell} If they want to keep {new['id']}, run {remove} and then"
+            f" {again}."
+        )
+    if answer["test"] == draft_answer.AGAIN:
+        return f"That’s the answer: this ad is loaded already.{tell}"
+    return f"That’s the answer: only the button differs from an ad that is loaded.{tell}"
 
 
 def _opens_more(desk, new, result, more):
@@ -3051,11 +3089,8 @@ def report(desk, new, result, last=None):
     direct, openings = _to_read(desk, new, result, read)
     told = {} if waiting else result["answer"] or {}
     settled, rest = told.get("kind"), then["then"]
-    if copied(result):
-        then["then"] = (
-            "That’s the answer: this ad is loaded already. Nobody has to read or label"
-            f" anything for it. {rest}"
-        )
+    if same := copied(desk, new, result):
+        then["then"] = same
     elif direct:
         look = "" if result["lineup"] or not lineup.possible(desk, new) else (
             "run look_at_all and save what you saw. The next reply then starts with the"

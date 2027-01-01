@@ -904,7 +904,8 @@ function variety() {
   const look = view.variety, titles = axis => pages.get(axis).title;
   const pairs = data.opening_comparisons || [], whole_ = pair => pair.opened === false && pair.full;
   const openings = pairs.filter(pair => !whole_(pair)), wholes = pairs.filter(whole_);
-  const same = look.alike.filter(f => f.ads.length > 1);
+  const same = look.alike.filter(f => f.ads.length > 1), here = new Set(inView());
+  const begin = (data.starts || []).filter(pair => pair.ads.every(name => here.has(adOf(name))));
   const number = (k, v, more) => h('dl', {class: 'stats one'}, h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more))));
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
     openings.length > 0 && [h('h2',{},'Reviewed openings'),
@@ -917,6 +918,7 @@ function variety() {
     number('Different first pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
     same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same first picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
       : h('p', {}, 'No two ads share nearly the same first picture.'),
+    begin.map(pair => h('div', {class: 'box'}, h('h3', {}, '2 videos start with the same pictures'), h('p', {class: 'muted'}, pair.says), strip(pair.ads))),
     look.reused.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share ' + (f.pictures === 1 ? 'a picture' : f.pictures + ' pictures') + ' in their cards'), h('p', {class: 'muted'}, 'They start with different pictures, so the number above counts them apart.'), strip(f.ads))),
     look.edges.length > 0 && h('p', {}, 'Close, but not in one group: ', look.edges.map(pair => pair.map(name => adOf(name).title).join(' and ')).join('; ') + '. One of the two looks more like another ad, or it’s a card. See for yourself if they’re one picture. If more ads have the same picture, only one is named.'),
     h('p', {class: 'muted'}, 'The number counts the first picture of each ad. Two ads are in one group only if each picture in it is near all the others. A plain picture, such as one flat color, is only the same if the file is. Ads Manager can show a Creative diversity label of its own, for the pictures in one ad set. ', link('meta', 'See what Meta says')),
@@ -1021,7 +1023,7 @@ function claimBox(found) {
 }
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
-    h('h4', {dir: 'auto'}, row.title), h('p', {}, row.read && chip(row.read, ['Distinct concept', 'Read, still open'].includes(row.read) ? '' : 'gap'), chip(row.looks, LOOKS[row.looks] ?? 'gap'), (!row.read || row.read === 'Comes close' && row.says !== 'Not compared') && chip(row.says, /^(The same (question, audience and reason|words)|Nearly the same words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, row.read && chip(row.read, ['Distinct concept', 'Read, still open'].includes(row.read) ? '' : 'gap'), !(row.read && row.looks === 'Not compared') && chip(row.looks, LOOKS[row.looks] ?? 'gap'), (!row.read || row.read === 'Comes close' && row.says !== 'Not compared') && chip(row.says, /^(The same (question, audience and reason|words)|Nearly the same words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);

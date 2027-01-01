@@ -236,11 +236,32 @@ _END = re.compile(
 
 # A German noun has a capital letter also in the middle of a sentence. So the full stop of
 # “nach Deiner 3. Box” or “am 26. Dezember” ends nothing. “Ages 5 to 12. Book now.” does.
-_ORDINAL = re.compile(
+_BEFORE = (
     r"\b(?:de[rmns]|die|das|zu[mr]|am|im|vom|beim|[mdsk]?ein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?"
-    r"|eure?[mnrs]?|ihr(?:e[mnrs]?)?|(?:jed|dies)e[mnrs]?)\s\d{1,3}$",
+    r"|eure?[mnrs]?|ihr(?:e[mnrs]?)?|(?:jed|dies)e[mnrs]?)\s"
+)
+_ORDINAL = re.compile(rf"{_BEFORE}\d{{1,3}}$", re.I)
+# “Kinder bis 12. Jetzt buchen.” are two sentences, and “bis 24. Dezember” is a day. So after
+# these words, and after nothing at all, what follows the number decides.
+_MAYBE = re.compile(
+    r"(?:\b(?:bis|ab|seit|nach|vor|und|oder|montag|dienstag|mittwoch|donnerstag|freitag|samstag"
+    r"|sonntag),?\s|^\W*|[-–—]\s?)\d{1,3}$",
     re.I,
 )
+_NTH = re.compile(
+    r"(?:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November"
+    r"|Dezember|Jan\.|Feb\.|Apr\.|Aug\.|Sept?\.|Okt\.|Nov\.|Dez\.|Advent|Tag|Woche|Monat|Jahr"
+    r"|Box|Bestellung|Lieferung|Einkauf|Kauf|Artikel|Produkt|Stück|Paar|Flasche|Paket|Person"
+    r"|Kind|Gast|Besuch|Termin|Kurs|Stunde|Buchung|Mal|Platz)(?![^\W\d_])"
+)
+
+
+def _counted(before, after):
+    """If the full stop behind this number only makes it “the third”, as in German."""
+    if _ORDINAL.search(before):
+        return True
+    return bool(_MAYBE.search(before) and _NTH.match(after))
+
 
 
 def _sentences(text):
@@ -255,7 +276,8 @@ def _sentences(text):
         after = re.compile(_OPEN).sub("", text[hit.end() :], count=1)[:1]
         number = hit["sign"] == "." and "\n" not in hit[0] and after.isdigit()
         link = "\n" in hit[0] and re.match(r"https?://|www\.", text[hit.end() :])
-        number |= hit["sign"] == "." and bool(_ORDINAL.search(text[start : hit.start()]))
+        if hit["sign"] == ".":
+            number |= _counted(text[start : hit.start()], text[hit.end() :])
         if hit["own"] or link or not (after.islower() or number):
             yield start, hit.end()
             start = hit.end()

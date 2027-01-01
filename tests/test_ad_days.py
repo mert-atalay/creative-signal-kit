@@ -190,7 +190,8 @@ class Changes(TestCase):
         lists = {row["key"]: row["ads"] for row in status.moved(ads, rule, None)["lists"]}
         self.assertEqual(ads[2]["began"], "2026-10-21")
         self.assertNotIn("cheap", lists)
-        ads[2]["began"] = None  # If it ran all the time, it did get little.
+        # This one ran all the time and spent as much in all, so it did get little.
+        ads[2] = ad(3, [], daily={k: day(14, 400, 20, 2) for k in rows(1, 30)})
         lists = {row["key"]: row["ads"] for row in status.moved(ads, rule, None)["lists"]}
         self.assertEqual([row["ad"] for row in lists["cheap"]], ["ad-003"])
 

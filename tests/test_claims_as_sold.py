@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.creative_signal import claims
+from src.creative_signal import claims, new_ads
 from src.creative_signal.claims import found
 
 
@@ -44,6 +44,30 @@ class English(unittest.TestCase):
         self.assertEqual(row["words"], "Save $80")
         new["headline"] = "The full course."
         self.assertEqual([*claims._next_to(new, near, "Course", "")], [])
+
+    def test_the_price_of_something_else_is_no_other_offer(self):
+        """Both ads give 10 free mugs. “A $90 set from the store” isn’t for sale here."""
+        new = dict(headline="10 free mugs", text="A $90 set from the store? No, thanks.")
+        near = dict(headline="Get 10 free mugs", text="Every box has them.")
+        self.assertEqual([*claims._next_to(new, near, "Mugs", "")], [])
+        near["text"] = "Now $70 for a set."
+        self.assertEqual(len([*claims._next_to(new, near, "Mugs", "")]), 1)
+
+    def test_an_invitation_before_the_offer_changes_nothing(self):
+        row = lambda text, limit="*First box only.": dict(
+            offer_type=dict(offer=dict(full_sentence=text, condition=limit))
+        )
+        kind = dict(offer_type="gift")
+        same = lambda one, two: new_ads._offer_row(None, (one, two), kind, kind)
+        mine = row("10 Free Mugs")
+        for text, limit in (
+            ("Sign up & get 10 free mugs", "*First box only."),
+            ("GET 10 FREE MUGS*", "**First box only."),
+        ):
+            self.assertEqual(same(mine, row(text, limit))[0], "same", text)
+        for text in ("Get 12 free mugs", "Order today and get 10 free mugs", "10 free mugs and a bowl"):
+            self.assertEqual(same(mine, row(text))[0], "new", text)
+        self.assertEqual(same(mine, row("10 Free Mugs", "*New guests only."))[0], "new")
 
     def test_half_the_cost_needs_a_proof(self):
         self.assertEqual(kinds("Half the cost of a café")[0][0], "promise")

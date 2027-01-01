@@ -41,6 +41,13 @@ _CODES = re.compile(
     r"(?P<name>(?-i:[A-Z]{3,}\d{1,4}))(?![^\W_]|\s?[$€£¥₺₹%٪％])",
     re.I,
 )
+# A code of letters and digits in any order, as in “code: B7-KL20PQ”.
+_MIXED_CODES = re.compile(
+    r"\b(?:\w*code|cupón|kupon\w*|kod\w*|código|codice|codes?)\b\W{0,3}"
+    r"(?P<name>(?-i:(?=[A-Z\d-]*[A-Z])(?=[A-Z\d-]*\d)[A-Z\d]+(?:-[A-Z\d]+)*))"
+    r"(?![^\W_]|\s?[$€£¥₺₹%٪％]|[.,]\d)",
+    re.I,
+)
 
 
 def _in_codes(line):
@@ -48,6 +55,10 @@ def _in_codes(line):
     spots = set()
     for hit in _CODES.finditer(line):
         if re.match(r"[A-Z]+", hit["name"])[0] not in _UNITS:
+            spots.update(range(*hit.span("name")))
+    for hit in _MIXED_CODES.finditer(line):
+        name = hit["name"]
+        if len(name) > 5 and re.sub(r"[\d-]", "", name) not in _UNITS:
             spots.update(range(*hit.span("name")))
     return spots
 
@@ -89,7 +100,12 @@ def _places(quote, text):
             tail = after.lstrip()
             # Never split a range into two individual values. An operator with
             # its own operand is different from a trailing plus qualifier.
-            if tail.startswith(("+", "×")) and not _DIGITS.match(tail[1:].lstrip()):
+            # “10 meals + free dessert” adds a gift. “10+ meals” is another amount.
+            if (
+                tail.startswith(("+", "×"))
+                and not _DIGITS.match(tail[1:].lstrip())
+                and not re.match(r"\s\+\s+[^\W\d_]", after)
+            ):
                 continue
             if _DASH.match(tail):
                 rest = tail[1:].lstrip()
@@ -107,6 +123,14 @@ def _places(quote, text):
                 if any(m and m[1] in _UNITS for m in (left, right)):
                     continue
         yield start, end
+
+
+def _longer(quote, lines):
+    """This amount with the sign behind it, such as the star of a footnote, or None."""
+    for line in lines:
+        if hit := re.search(re.escape(quote) + r"[*†‡+]+", line):
+            return hit[0]
+    return None
 
 
 def _attached(left, right):
@@ -396,6 +420,11 @@ def check_amounts(tag, claim, limits, sources):
             if found:
                 break
         else:
+            if whole := _longer(quote, lines):
+                return (
+                    f"The {role} “{quote}” goes on in the ad. Copy it with its sign, as"
+                    f" “{whole}”."
+                )
             return f"The cited claim or condition does not show a separate {role} “{quote}”."
     if _financial_gap(lines, address, used):
         return "The printed unit needs a complete, separately cited amount in this condition."

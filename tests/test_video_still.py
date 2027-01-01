@@ -99,3 +99,55 @@ if __name__ == "__main__":
     import unittest
 
     unittest.main()
+
+
+class Twins(pottery.Studio):
+    """Two videos that ran start with the same stills. Their files and words differ."""
+
+    def setUp(self):
+        super().setUp()
+        films.stand_in(self, ffmpeg=True)
+        media = self.ads / "media"
+        films.video(media, "ten", [0, "bowl"], [3500, "ten cups"])
+        films.video(media, "eleven", [0, "bowl"], [3500, "eleven cups"], ms=8000)
+        films.video(media, "other", [0, "kiln"], [900, "shelf"])
+
+        def swap(rows):
+            for row in rows:
+                for n, name in ((2, "ten"), (6, "eleven"), (5, "other")):
+                    if pottery.of(row, n):
+                        row["Files"] = f"{name}.mp4"
+
+        self.edit("ads.csv", swap)
+        self.load()
+
+    def stills(self, *names):
+        for name in names:
+            self.run_kit("check-ad", name, "--in-order")
+
+    def test_without_stills_nobody_says_it(self):
+        self.assertNotIn("same_start", self.ask("alike"))
+        refresh(self.workspace)
+        self.assertNotIn("starts", self.data())
+
+    def test_the_question_names_both_and_says_what_it_saw(self):
+        self.stills("ad-002", "ad-005", "ad-006")
+        found = self.ask("alike")
+        (pair,) = found["same_start"]
+        self.assertEqual([ad["ad"] for ad in pair["ads"]], ["ad-002", "ad-006"])
+        self.assertIn("look the same in both", pair["says"])
+        self.assertIn("The first one is 6 s long, and the second one 8 s.", pair["says"])
+        one, two = (ad["name"] for ad in pair["ads"])
+        self.assertIn(f"But {one} and {two} start with the same pictures.", found["say"])
+
+    def test_the_page_has_them_too(self):
+        self.stills("ad-002", "ad-005", "ad-006")
+        refresh(self.workspace)
+        (pair,) = self.data()["starts"]
+        self.assertEqual(pair["ads"], ["ad-002", "ad-006"])
+
+    def test_only_if_both_are_chosen(self):
+        """They ran in two campaigns."""
+        self.stills("ad-002", "ad-006")
+        self.assertIn("same_start", self.ask("alike"))
+        self.assertNotIn("same_start", self.ask("alike", "--campaign", "First class"))

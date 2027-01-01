@@ -148,18 +148,21 @@ _HARM = (
 _LESS = (
     r"rabatt|nachlass|ermäßigung|reduziert|günstiger|(?:de\s)?(?:réduction|rabais|remise)"
     r"|(?:de\s)?(?:descuento|desconto)|(?:di\s)?sconto|korting|[iİ]nd[iİ]r[iİ]m(?:l[iİ])?"
+    r"|sparen|gespart|d['’]économies?|de ahorro|di risparmio|besparing|tasarruf"
 )
 _KEEP = (
     r"(?:spare?(?:n sie)?(?:\sdir)?(?:\sbis zu)?|(?:économisez|épargnez)(?:\sjusqu['’]à)?"
-    r"|(?:ahorra|risparmia|economize|bespaar)(?:\s(?:hasta|fino a|até|tot))?|sconto)"
+    r"|(?:ahorr[ae]|risparmi[ao]?|economize|bespaar)(?:\s(?:hasta|fino a|até|tot))?|sconto)"
 )
+# What a shop can save somebody that is no money.
+_NO_MONEY = r"(?:\w+\s){0,2}(?:time|space|energy|water|storage|effort|room|trips?)\b"
 # The first kind that fits some words keeps them, so “save $20” is no price.
 CUES = (
     ("discount", rf"\b{_KEEP}\s(?:{_AMOUNT}|{_PERCENT})(?:\s(?:{_LESS})\b)?"),
     ("discount", rf"(?:{_PERCENT}|{_AMOUNT})\s(?:{_LESS})\b"),
     (
         "discount",
-        r"\b(?:gratis|kostenlos(?:e[mnrs]?)?|gratuite?s?|gratuitement|gratuit[oa]s?|grátis"
+        r"\b(?:gratis|kosten(?:los|frei)(?:e[mnrs]?)?|gratuite?s?|gratuitement|gratuit[oa]s?|grátis"
         r"|ücretsiz|bedava)\b"
         r"|\b(?:livraison|consultation|essai|frais de port)\s(?:est\s|sont\s)?offerte?s?\b",
     ),
@@ -171,13 +174,21 @@ CUES = (
         r"|\b(?:durée|temps) limitée?\b|\bjusqu['’]à épuisement des stocks\b"
         r"|\bderni(?:ers?|ères?) (?:jours?|chances?|places?|heures?)\b"
         r"|\b(?:tiempo|tempo) limitado\b|\btempo limitato\b|\búltim[oa]s? (?:días?|horas?|plazas?)\b"
+        r"|\bletzte[rnms]? (?:tage?|chance|stunden?|plätze)\b"
+        r"|\bultim[oaie] (?:giorn[oi]|ore|posti|occasion[ei])\b|\búltim[oa]s? (?:dias?|horas?|vagas?"
+        r"|oportunidad(?:e?s)?)\b|\blaatste (?:dag(?:en)?|kans|uren|plaatsen)\b"
         r"|\bsınırlı süre\b|\bson (?:gün|\d+ gün|saatler)\b|\bstoklarla sınırlı",
     ),
     ("promise", r"\bsans (?:aucune )?douleur\b|\bschmerz(?:frei|los)\w*|\bağrısız\b"),
     ("discount", rf"\bsave\s(?:up to\s|over\s)?(?:{_AMOUNT}|{_PERCENT})"),
     # Without an amount it still promises a saving. “Save on time” or “save on space” isn’t one.
-    ("discount", r"\bsave\s(?:big\b|more\s(?:on|when|with)\b"
-     r"|on\s(?!(?:time|space|energy|water|storage|effort)\b)|when\syou\b)"),
+    (
+        "discount",
+        rf"\bsave\s(?:big\b|(?:even\s)?more\b(?!\s{_NO_MONEY})|money\b|when\syou\b"
+        rf"|with\s(?:our|a|the)\b|on\s(?!{_NO_MONEY}))"
+        r"|\b(?:bundle|buy|order|shop|stock up|subscribe)(?:\s\w+){0,2}?,?\s(?:and|&|to|then)?\s?save\b"
+        r"|\bbuy more,?\s(?:and\s)?save more\b",
+    ),
     ("discount", rf"(?:{_PERCENT}|{_AMOUNT})\s(?:off|discount|cheaper|less)\b"),
     ("discount", rf"\b(?:extra|additional)\s{_PERCENT}"),
     ("discount", r"\bcomplimentary\b"),
@@ -476,8 +487,11 @@ def _dates(name, text, today):
 
 
 _WORTH = re.compile(
-    r"\b(?:value[ds]?(?:\sat)?|worth|valeur|wert|valor|valore|waarde|değer[i]?)\W*$", re.I
+    r"\b(?:value[ds]?(?:\s(?:at|of))?|worth|valeur|wert|valor|valore|waarde|değer[i]?)"
+    r"(?:\s(?:over|up to|more than|about|von|über|bis zu|de|di|van|plus de))?\W*$",
+    re.I,
 )
+_VALUE = re.compile(r"^\s?(?:value|worth|wert|değerinde)\b", re.I)
 
 
 def _offers(texts):
@@ -486,10 +500,12 @@ def _offers(texts):
     for text in texts.values():
         for kind, start, end in found(text):
             # “Full exam (value $380)” is what a part of it is worth, and not the price.
-            worth = kind == "price" and _WORTH.search(text[:start])
+            worth = _WORTH.search(text[:start]) or _VALUE.match(text[end:])
+            worth = kind == "price" and worth
             if kind in ("price", "discount") and not worth:
                 said = text[start:end]
-                rows.setdefault(tuple(words(said)), (said, _around(text, start, end)))
+                said = (said, _around(text, start, end), kind)
+                rows.setdefault(tuple(words(said[0])), said)
     return rows
 
 
@@ -504,6 +520,11 @@ def _next_to(texts, near, title, known):
         yield dict(about="Another offer than the closest ad", why=f"Next to “{title}”: {known}")
     mine, theirs = _offers(texts), _offers(near)
     new, old = [mine[k] for k in mine if k not in theirs], [*theirs.values()]
+    kinds = lambda rows: {kind for *_, kind in rows}
+    both = [mine[k] for k in mine if k in theirs]
+    if "discount" in kinds(both) and "price" not in kinds(old):
+        # The same offer in both. “A $90 dinner out” is a price of something else.
+        new = [row for row in new if row[2] != "price"]
     if new and old and not known:
         yield dict(
             about="Another offer than the closest ad",

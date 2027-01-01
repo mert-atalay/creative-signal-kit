@@ -11,6 +11,7 @@ from . import lineup as sheets_
 from .ad_groups import total
 from .ad_status import of as status
 from .problems import MIXED, listed
+from .quotes import from_catalog, given, words
 
 # Closest first. The answer for a new ad is the closest one that somebody found.
 CLASSES = {
@@ -66,6 +67,14 @@ COPY = "The picture file and the words are the same."
 AGAIN = (
     "Don’t load it as a new ad, because people would see the same one twice. For a test,"
     " change one thing people see at once, and check it again."
+)
+BUTTON = (
+    "Load it only if you want to test the button. Then run it next to {ad} and leave"
+    " everything else the same."
+)
+TWICE = (
+    "Keep one of the two new ads and remove the other one. Then check the one you keep"
+    " again, because this answer is only about the two."
 )
 COPIED = ", and nobody has to, because the files settle it."
 LATE = dict(
@@ -317,6 +326,9 @@ def pairs(desk, new, result, lineup=None):
             changed=entry["diversity"].get("changed") or [],
         )
     for same in _by_file(result):
+        other = _version(desk, same)
+        if _catalog(new) or _catalog(other):
+            continue  # People saw other words than these, and nobody knows which.
         # A fact about the files. No reading of this pair or of another one is closer.
         row = found.get(same) or dict(read=False, why="", order=(new["id"], same))
         found[same] = dict(
@@ -325,6 +337,7 @@ def pairs(desk, new, result, lineup=None):
             kind="close_variation",
             basis=COPY,
             copy=True,
+            button=_other_button(new, other),
             late=False,
             apart=False,
             hides=False,
@@ -337,7 +350,7 @@ def pairs(desk, new, result, lineup=None):
     order = [*CLASSES]
     # An ad that also promises the same is closer than one that only starts the same way.
     near = lambda row: (
-        *(not row.get("copy"), order.index(row["kind"]), row["late"]),
+        *(_copy(desk, row), order.index(row["kind"]), row["late"]),
         # Of two that are just as close, somebody read one and named it as closest by sight.
         *(row["ad"] not in named, row["ad"]),
     )
@@ -347,6 +360,38 @@ def pairs(desk, new, result, lineup=None):
         row["draft"] = row["ad"] not in desk.versions
         row["says"] = CLASSES[row["kind"]][0]
     return rows
+
+
+def _copy(desk, row):
+    """First a loaded copy, then one with another button, then a copy among the new ads."""
+    if not row.get("copy"):
+        return 3
+    return 2 if row["ad"] not in desk.versions else int(bool(row["button"]))
+
+
+def _catalog(ad):
+    """If Meta fills in a part of its words, so nobody knows what people read."""
+    filled = any(from_catalog(ad.get(key) or "") for key in ("headline", "text"))
+    return bool(filled or ad.get("from_catalog"))
+
+
+def _other_button(new, other):
+    """The two buttons, if they differ. Everything else of the two ads is the same."""
+    mine, theirs = (given("button", ad.get("button")) for ad in (new, other))
+    return (mine, theirs) if mine and theirs and words(mine) != words(theirs) else None
+
+
+def _once_more(near):
+    """What to say and do about an ad that is there already, with the same file and words."""
+    first, called = near[0], f"“{near[0]['title']}”"
+    says = f"It’s {called} once more, with the same file and the same words."
+    if first["draft"]:
+        return f"You have this new ad twice. {says}", TWICE
+    if first["button"]:
+        mine, theirs = first["button"]
+        says += f" Only the button differs: “{mine}” here and “{theirs}” there."
+        return says, BUTTON.format(ad=called)
+    return says, AGAIN
 
 
 def clashes(entry, kind, one_photo):
@@ -494,7 +539,7 @@ def answer(desk, new, result, lineup=None):
     kind = settled[0]["kind"] if settled else None
     near = [row for row in settled if row["kind"] == kind]
     if copies := [row for row in near if row.get("copy")]:
-        near = copies
+        near = [row for row in copies if _copy(desk, row) == _copy(desk, copies[0])]
     # The look of one ad and the promise of another. Then only the two together are new.
     told = [row for row in settled if row["kind"] == "visual_refresh"]
     told = told if kind == "message_variation" else []
@@ -558,7 +603,7 @@ def answer(desk, new, result, lineup=None):
     basis = [row["basis"] for row in near[:1]] or [row["basis"] for row in waits[:1]]
     todo = Step() if copies else lead or _todo(desk, new, result, rows, lineup)
     if copies:
-        says = f"It’s “{near[0]['title']}” once more, with the same file and the same words."
+        says, again = _once_more(near)
     late = kind == "close_variation" and near[0]["late"]
     if hidden:
         todo = Step(unseen[0]["step"])
@@ -580,7 +625,7 @@ def answer(desk, new, result, lineup=None):
         unseen=[gap["says"] for gap in unseen],
         change=CHANGE.get(kind, ""),
         keep=_keep(desk, kind, near) if kind else "",
-        test=AGAIN if copies else _test(desk, kind, near) if kind else todo.says,
+        test=again if copies else _test(desk, kind, near) if kind else todo.says,
         todo=todo.says if kind else "",
         run=todo.run,
         looked="",

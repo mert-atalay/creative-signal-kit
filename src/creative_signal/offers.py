@@ -84,6 +84,72 @@ _LIMITS = re.compile(
     r"|\b(?:pedido|compra|ordine|acquisto)\sm[ií]nim[oa]\b|\b(?:en az|asgari)\s\D{0,3}\d",
     re.I,
 )
+# The same limits in the words that shops use in German, French, Spanish, Italian,
+# Portuguese, Dutch and Turkish. A question too many costs less than a lost condition. For
+# other groups, as in “nur für neue Gäste”, the labeller decides, as before.
+_DAYS = (
+    r"(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|heute|morgen"
+    r"|mitternacht|monatsende|ende)\b"
+)
+# “Ab 50 € Einkauf” is a minimum. “Kurse ab 120 €” is only what something else costs.
+_OVER = r"(?:ab|dès|à partir de|a partir de|a partire da|vanaf)"
+_FROM = (
+    rf"(?:^\W*{_OVER}\s{_SUM}|\b{_OVER}\s{_SUM}\s(?:\w+\s|d['’])?"
+    r"(?:\w*(?:einkauf|bestell|kauf|wert)\w*|achats?|compras?|pedidos?|spesa|acquist[io]"
+    r"|bestedingen?|besteding|aankoop)\b)"
+)
+_MANY = rf"\d+\.?\s(?!{_CODE}\b|euros?\b|dollars?\b|franken\b|francs\b)[^\W\d_]{{3,}}"
+_LIMITS_TOO = re.compile(
+    r"\bnur\s(?:bis|ab|online|heute|im|in|am|an|mit|bei|noch|solange|neu)\b"
+    r"|\b(?:neukund|stammkund|bestandskund|neumitglied|mitglieder|studierende|studenten"
+    r"|abonnent)\w*\b|\bonline[- ]?shop\b"
+    rf"|\b(?:bis|gültig|endet|gilt)\s(?:zum\s|am\s|bis\s|einschließlich\s|nur\s|für\s)*"
+    rf"(?:\d{{1,2}}\.(?!\d{{3}})|{_DAYS})"
+    rf"|{_FROM}|\bab\s(?:{_MANY}|zwei\b|drei\b|dem\b|der\b|einem\b|einer\b|[mds]einer?\b"
+    rf"|{_DAYS})"
+    r"|\bbei\s(?:\w+\s)?(?:bestellung|einkauf|kauf|abnahme|buchung)\b|\bmindest\w+"
+    r"|\bsolange\s(?:der\s)?vorrat\b|\bmit\s(?:dem\s)?(?:gutschein|rabatt|aktions)?code\b"
+    r"|\b(?:erste[mnrs]?|1\.)\s(?:bestellung|einkauf|box|buchung|besuch|monat)\b"
+    r"|\b(?:pro|je)\s(?:person|kund\w*|haushalt|bestellung)\b|\bausgenommen\b|\bausgeschlossen\b"
+    # French
+    r"|\br[ée]serv[ée]e?s?\saux?\b|\bnouve(?:aux?|lles?)\s(?:client|membre|abonné)\w*\b"
+    r"|\b(?:uniquement|seulement)\b|\bjusqu['’]au\b"
+    rf"|\bdès\s{_MANY}|\bpremi[èe]re?\s(?:commande|achat|visite)\b"
+    r"|\bpour les (?:membres|étudiants|abonnés)\b|\bavec le code\b|\bdans la limite\b|\bsauf\b"
+    # Spanish, Italian and Portuguese
+    r"|\b(?:s[oó]lo|s[óo]|apenas|somente|soltanto)\s(?:para|per|hasta|fino|até|en|online|hoy|oggi|hoje"
+    r"|con|com)\b|\b(?:nuevos|nuovi|novos)\sclient\w+\b|\b(?:hasta el|fino al?|até o?)\s\d"
+    r"|\bprim(?:er|era|o|a|eiro|eira)\s(?:compra|pedido|acquisto|ordine)\b"
+    r"|\b(?:con el|con il|com o) c[óo]di(?:go|ce)\b|\bexcepto\b|\bexceto\b|\besclus\w+"
+    # Dutch and Turkish
+    r"|\balleen\s(?:voor|online|vandaag|met|in|bij)\b|\bnieuwe\sklanten\b"
+    rf"|\b(?:t/m|tot|tot en met)\s\d|\beerste\s(?:bestelling|aankoop)\b"
+    r"|\bmet\s(?:de\s)?(?:kortings)?code\b"
+    r"|\b(?:sadece|yalnızca)\b|\byeni\s(?:müşteri|üye)\w*|\bilk\s(?:sipariş|alışveriş|üyeli)\w*"
+    r"|\büzeri(?:ne|nde)?\b|\bkod(?:u|uyla)?\sile\b"
+    r"|\b(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazar|cuma)"
+    r"['’]?\w*\s(?:\w+\s)?kadar\b",
+    re.I,
+)
+# Words that are a whole limit by themselves, inside the sentence of the offer.
+_LIMITS_ALONE = re.compile(
+    r"^\W*(?:members?|subscribers?|students?|teachers?|seniors?|newcomers?|customers?|online"
+    r"|in-?store|today|tonight|tomorrow|weekdays|weekends|(?:mon|tues|wednes|thurs|fri|satur"
+    r"|sun)days?|heute|morgen|wochentags)\W*$",
+    re.I,
+)
+
+_INCLUDES = re.compile(
+    r"^\W*(?:incl(?:\.|uding|udes?)?|inkl(?:\.|usive)?|inbegriffen|comprise?s?|y compris"
+    r"|incluid[oa]s?|incluye|inclus[oaie]?s?|dahil)(?!\w)",
+    re.I,
+)
+
+
+def _limits(line):
+    return bool(_LIMITS.search(line) or _LIMITS_TOO.search(line))
+
+
 # A bare “$20” is a price, but “$20 for teachers” can be the saving again with a limit.
 _FOR_WHOM = re.compile(r"\b(?:for|with|when|if|only|less|vouchers?|get)\b", re.I)
 # What can stand in a second copy of an offer without saying anything more.
@@ -301,15 +367,22 @@ def _sources(vision, copy, covered=()):
     return [(called, text) for called, text in rows if text]
 
 
+def _unstarred(text):
+    """A condition without the star in front. With “*” or “**” it’s the same one."""
+    return text.strip("*†‡ .").casefold()
+
+
 def _open_lines(tag, sources):
     """The lines that the label doesn't explain, each with where it stands."""
     said, limits = _clean(tag.get("full_sentence")), _pieces(tag.get("condition"))
     others = [_clean(line) for line in tag.get("not_terms") or ()]
     named = {_signs(one) for one in (said, *limits, *others)}
+    same = set(map(_unstarred, limits))
     found = {}
     for called, text in sources:
         for line in left_out([said, *limits, *others], text):
-            if _signs(line) in named:  # Only a sign that says nothing differs, as 🎉.
+            # Only a sign that says nothing differs, as 🎉, or the star of a footnote.
+            if _signs(line) in named or _unstarred(line) in same:
                 continue
             found.setdefault(_signs(line) or line, (called, line))
     return [*found.values()]
@@ -545,9 +618,18 @@ def _loose_condition(tag, limits, cited, unit):
     here = [text for _, text in spots if _states(said, text)]
     if not here and len(unit["parts"]) == 1 and unit.get("format") != "video":
         here = [text for _, text in spots]  # A post next to one still picture.
+    noted = [_field(e["source"], copy, e.get("part")) for e in cited if e["source"] in COPY]
+    noted += [_clean(piece) for e in cited for piece in (*quotes(e["note"]), e["note"])]
+    noted += [text for _, text in spots]  # Some conditions go over two lines.
     for limit in limits:
         if any(_stands(limit, _field(source, copy)) for source in COPY):
             continue
+        if kind != "text" and not any(_stands(limit, text) for text in noted):
+            return (
+                f"No note under its evidence_ids has this part of the condition: “{limit}”."
+                " Add a note with these exact words and where they stand, or copy them as"
+                " the ad has them."
+            )
         if any(
             e["source"] == "headline" and e.get("part")
             and _states(said, title := _field("headline", copy, e["part"]))
@@ -720,14 +802,22 @@ def _part_of_it(line, tag, sources):
     if any(_signs(row) == _signs(line) for _, row in _open_lines({**tag, "not_terms": others}, sources)):
         return False
     line, cut = line.rstrip(" .!?"), lambda text: text.strip(" .!?…").casefold()
+    if _plain_words(line) >= _plain_words(shown):
+        return False  # The whole sentence once more.
+    # The condition can have only a part of these words, such as the day and not for whom.
+    if any(_stands(line, limit) for limit in limits):
+        return False
+    if limits and not _plain_words(_without(line, limits)) - _ADDS_NOTHING:
+        return False
+    # “Your first class” and “is free for new guests” are two halves of the offer itself.
+    if (_limits(line) or _LIMITS_ALONE.search(line)) and not _GIVES.search(line):
+        return True
+    if _INCLUDES.match(line):
+        return False  # It says what else there is, as in “inkl. Montage”.
     # Somebody took a sign inside the sentence for its end, as in “4.99” or “Dr. Kim”.
     if cut(line) in map(cut, re.split(r"[.!?…:\n]", tag.get("full_sentence") or "")):
         return False
-    if _plain_words(line) >= _plain_words(shown) or len(re.findall(r"[^\W\d_]+", line)) < 2:
-        return False  # The whole sentence once more, or a single word of it.
-    if any(_stands(line, limit) or _stands(limit, line) for limit in limits):
-        return False
-    return True
+    return len(re.findall(r"[^\W\d_]+", line)) > 1
 
 
 def _aside(tag, sources):
@@ -747,7 +837,10 @@ def _aside(tag, sources):
     offered = _ways(_without(shown, limits))
     offered |= {(amount, True) for amount in known - _sums(every)}  # The same, worked out.
     others, terms, inside = [], [], []
+    same = set(map(_unstarred, limits))
     for line in map(_clean, tag.get("not_terms") or ()):
+        if _unstarred(line) in same:
+            continue  # The condition once more, such as with one star instead of two.
         quote = f"“{' '.join(line.split())}”"
         if line.casefold().rstrip(" .!") in shown.casefold():
             # A full stop that ends no sentence, as in “1.5%” or “incl. delivery”. Other
@@ -760,7 +853,7 @@ def _aside(tag, sources):
         # “Free shipping on orders over $75” limits itself and nothing else. And a limit
         # that the label has already is in the offer.
         elif (
-            _LIMITS.search(_without(line, limits))
+            _limits(_without(line, limits))
             and not _GIVES.search(line)
             and not (_SALE_ENDS.search(line) and not about_sale)
         ):
@@ -810,7 +903,7 @@ def _only_film(unit):
 
 WATCH = (
     "Nobody watched the whole video with its sound, so a condition can be missing. Watch it"
-    " once. Say yes only if nothing in it limits this offer."
+    " once. Say yes only if nothing {}in it limits this offer."
 )
 
 
@@ -835,7 +928,7 @@ def offer(unit):
         doubt = "The labeller couldn’t tell if the ad offers this now."
     elif doubt and doubt == _unseen(unit) and tag["offers_now"] == "yes" and _only_film(unit):
         # An assistant sees stills of a video and hears nothing. The words are all there.
-        doubt, ask = WATCH, True
+        doubt, ask = WATCH.format("else " * bool(_pieces(tag.get("condition")))), True
     if (ask or not doubt) and (aside := _aside(tag, _sources(vision, copy, wrapped))):
         doubt, ask = " ".join(filter(None, (doubt, aside))), True
     notes = [e["note"].strip() for e in cited]
@@ -843,7 +936,9 @@ def offer(unit):
     sentence = said or " ".join(
         dict.fromkeys(s for piece in pieces for s in _in_text(piece, copy))
     )
-    sentence = " ".join(_in_text(said, copy)) or sentence or " … ".join(pieces or notes)
+    if tag.get("source_kind") != "image":  # Those words are in the picture.
+        sentence = " ".join(_in_text(said, copy)) or sentence
+    sentence = sentence or " … ".join(pieces or notes)
     details = [f"Condition · {limit}" for limit in _pieces(tag.get("condition"))]
     if said:
         for e in cited:

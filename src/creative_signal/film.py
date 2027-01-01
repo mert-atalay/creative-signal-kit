@@ -104,6 +104,13 @@ def _same(one, other, raw):
     return same_design(*both, near=True) == "same"
 
 
+def may_start_alike(mine, theirs):
+    """If it’s worth opening the stills of two videos, by the marks of the first ones."""
+    one, two = mine[0], theirs[0]
+    empty = plain(one["dhash64"]) and plain(two["dhash64"])
+    return one["sha256"] == two["sha256"] or empty or near(mark(one), mark(two))
+
+
 def same_start(mine, theirs, raw):
     """Until which moment two videos show the same stills, or None.
 

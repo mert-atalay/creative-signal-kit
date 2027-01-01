@@ -11,7 +11,7 @@ from decimal import Decimal
 from fractions import Fraction
 from math import comb
 
-from . import ad_ideas, ad_patterns, ad_steps, lessons, signals_view
+from . import ad_ideas, ad_patterns, ad_steps, in_order, lessons, signals_view
 from .ad_days import back, between, fitting, holes, kit_names, length, loaded, named
 from .ad_days import only, periods, unsorted, within
 from .ad_groups import LOOSE, PAGES, axes, known, least, percent, share, share_said, sums
@@ -1285,6 +1285,16 @@ def _alike(at):
         )
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
+    here = lambda row: {name["ad"] for name in at.ads_named(row["ads"])} <= at.by.keys()
+    starts = [
+        dict(ads=at.ads_named(row["ads"]), says=row["says"])
+        for row in at.starts
+        if here(row)
+    ]
+    if starts:
+        one, two = (ad["name"] for ad in starts[0]["ads"])
+        said += f" But {one} and {two} start with the same pictures"
+        said += f", and so do {many(len(starts) - 1, 'other pair')}." if starts[1:] else "."
     group = lambda row, **more: dict(
         more,
         ads=at.ads_named(row["ads"]),
@@ -1310,6 +1320,8 @@ def _alike(at):
         same_picture=[group(row, places=row["places"]) for row in look["alike"]],
         # Close to each other, but each looks more like another ad.
         nearly_the_same_picture=[at.ads_named(pair) for pair in look["edges"]],
+        # Their stills look the same at the start, whatever their preview pictures show.
+        **({"same_start": starts} if starts else {}),
         same_cards=[
             dict(ads=at.ads_named(row["ads"]), pictures=row["pictures"])
             for row in look["reused"]
@@ -1636,16 +1648,19 @@ def answer(
     meta=None,
     tests=None,
     today=None,
+    starts=(),
 ):
     """One question about the chosen ads and days. `meta` is what signals_view found.
 
     `tests` is what week.saved found, and only the weekly note needs it and the day.
+    `starts` is what in_order.starts found.
     """
     choice = dict(days=days, first=first, last=last)
     choice |= dict(campaign=campaign, kind=kind, running=running, ad=ad)
     at = _Answer(question, ads, settings, brand, guide, lists, command, choice)
     at.meta = meta or dict(state="not_asked", say=signals_view.NOT_ASKED)
     at.briefs, at.tests = (tests or dict(briefs=[], tests=[])).values()
+    at.starts = starts
     at.today = today or date.today().isoformat()
     found = ANSWERS[question](at)
     found |= _beside(at, question)
@@ -1691,6 +1706,8 @@ def ask(workspace, question=None, *, command=None, **choice):
         return lessons.reply(workspace)
     brand, tax, ads, guide, settings = load(workspace)
     lists = choices(brand, tax)
+    if question == "alike":
+        choice["starts"] = in_order.starts(in_order.Kept(workspace), ads)
     if question in ("ad", "alike", "meta"):
         choice["meta"] = saved(workspace, ads, brand, guide)
     if question == "week":

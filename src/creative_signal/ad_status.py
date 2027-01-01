@@ -162,7 +162,8 @@ def uneven(goal=None):
             "cheap",
             "Little spend at a low cost",
             f"A result cost {cheap}, but the ad got less than half of what an ad gets"
-            " here on average. An ad that began later isn’t in this list.",
+            " here on average. An ad that only ran on a part of the days is"
+            " measured by those.",
         ),
         (
             "dear",
@@ -444,6 +445,12 @@ def explain(rule):
     return said
 
 
+def _span(many_):
+    """The first and the last of these days."""
+    days = [day for daily in many_ for day in daily]
+    return min(days), max(days)
+
+
 def _uneven(ads, rule):
     """Ads where what they cost and what they got don't go together."""
     if not rule or rule["quick"]:
@@ -454,13 +461,14 @@ def _uneven(ads, rule):
     if not spent:
         return
     total_spend, number = sum(spent), len(spent)
-    start = min((day for ad in ads for day in ad["daily"]), default="")
+    days = length(_span(ad["daily"] for ad in ads))
     cheap, dear = [], []
     for ad, row in rows:
         paid = millionths(row["exact"])
         if paid * 2 * number < total_spend:
-            if (ad["began"] or "") > start:
-                continue  # It had fewer days to spend in.
+            ran = {day: row for day, row in ad["daily"].items() if did_run(row)}
+            if ran and paid * days * 2 * number >= total_spend * length(_span([ran])):
+                continue  # On the days it was on, it got more than that.
             state = of(row, rule, ad["ad"], ignore_minimum=True)
             if state and state["key"] == "good":
                 cheap.append(ad)

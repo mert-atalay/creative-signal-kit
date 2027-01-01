@@ -10,6 +10,7 @@ import tempfile
 from contextlib import suppress
 from hashlib import sha256
 from io import BytesIO
+from itertools import combinations
 from pathlib import Path
 
 from PIL import Image, ImageStat
@@ -928,7 +929,7 @@ def unseen(kept, ad, read=()):
 # The same start
 
 
-def _start(kept, mine, part):
+def _start(kept, mine, part, names=("This one", "the other one")):
     """What the stills of two videos share, or None."""
     one, two = (kept.load([p]) for p in (mine, part))
     if not one.get("opening") or not two.get("opening"):
@@ -947,7 +948,7 @@ def _start(kept, mine, part):
         says = f"The stills at {_seconds(times)} look the same in both."
         long = [p["duration_ms"] / 1000 for p in (mine, part)]
         if abs(long[0] - long[1]) > 0.5:
-            says += f" This one is {long[0]:g} s long, and the other one {long[1]:g} s."
+            says += f" {names[0]} is {long[0]:g} s long, and {names[1]} {long[1]:g} s."
         elif one.get("later") and two.get("later"):
             same, every = film.same_rest(one["later"], two["later"], raw)
             if same == every and times[-1] == one["opening"][-1]["at_ms"]:
@@ -959,6 +960,26 @@ def _start(kept, mine, part):
     except (ValueError, KeyError, TypeError, OSError):
         return None
     return says + " Stills don’t show movement, cuts or sound, so watch both."
+
+
+def starts(kept, ads):
+    """Videos that ran and start with the same stills, two at a time.
+
+    Their preview pictures can differ, so no count of first pictures shows it. Only
+    videos with saved stills are in here, and each pair is something to watch.
+    """
+    films = []
+    for version in (ad["versions"][-1] for ad in ads):
+        part = (version["parts"] or [None])[0]
+        if part and part["media"] == "video":
+            if opening := kept.load([part]).get("opening"):
+                films.append((version["name"], part, opening))
+    names, found = ("The first one", "the second one"), []
+    for (one, mine, start), (two, other, begin) in combinations(films, 2):
+        if mine["sha256"] != other["sha256"] and film.may_start_alike(start, begin):
+            if says := _start(kept, mine, other, names):
+                found.append(dict(ads=[one, two], says=says))
+    return found
 
 
 def same_start(desk, kept, new):

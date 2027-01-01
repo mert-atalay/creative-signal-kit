@@ -449,7 +449,8 @@ def naming(axis, value, brand, guide):
 # it don't share a page, and nobody can tell from it where they lead.
 NO_PAGE = {
     *("fb.me", "m.me", "wa.me", "ig.me", "facebook.com", "instagram.com", "messenger.com"),
-    *("m.facebook.com", "l.facebook.com", "www.facebook.com", "www.instagram.com"),
+    *("fb.com", "web.facebook.com", "m.facebook.com", "l.facebook.com", "www.facebook.com"),
+    *("l.instagram.com", "www.instagram.com"),
     *("whatsapp.com", "api.whatsapp.com"),
 }
 

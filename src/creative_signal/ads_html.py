@@ -263,6 +263,7 @@ def ads_data(
     briefs=(),
     fresh=(),
     in_order=None,
+    starts=(),
     opening_comparisons=(),
     message_reviews=None,
     message_review_notice=None,
@@ -329,6 +330,7 @@ def ads_data(
         fresh=list(fresh),
         **({"fresh_pairs": together(fresh)} if len(fresh) > 1 else {}),
         **({"in_order": in_order} if in_order else {}),
+        **({"starts": list(starts)} if starts else {}),
         **({"message_reviews": message_reviews} if message_reviews else {}),
         **(
             {"message_review_notice": message_review_notice}
