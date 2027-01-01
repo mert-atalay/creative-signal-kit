@@ -2128,7 +2128,7 @@ _INVITES = re.compile(
 
 
 def _bare(text):
-    """An offer without what comes before it, as in “Sign up & get 10 free meals*”.
+    """An offer without what comes before it, as in “Join us & get 3 free mugs*”.
 
     The star only leads to the condition, and that is compared on its own.
     """

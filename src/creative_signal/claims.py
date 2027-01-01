@@ -530,7 +530,7 @@ def _next_to(texts, near, title, known):
     kinds = lambda rows: {kind for *_, kind in rows}
     both = [mine[k] for k in mine if k in theirs]
     if "discount" in kinds(both) and "price" not in kinds(old):
-        # The same offer in both. “$90 for a dinner out, again?” is no price of this ad.
+        # The same offer in both. “$15 for one mug, again?” is no price of this ad.
         new = [row for row in new if row[2] != "price" or not _ASKED.search(row[1])]
     if new and old and not known:
         yield dict(

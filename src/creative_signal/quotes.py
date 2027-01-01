@@ -235,7 +235,7 @@ _END = re.compile(
 
 
 # A German noun has a capital letter also in the middle of a sentence. So the full stop of
-# “nach Deiner 3. Box” or “am 26. Dezember” ends nothing. “Ages 5 to 12. Book now.” does.
+# “nach deinem 3. Kurs” or “am 26. Dezember” ends nothing. “Ages 5 to 12. Book now.” does.
 _BEFORE = (
     r"\b(?:de[rmns]|die|das|zu[mr]|am|im|vom|beim|[mdsk]?ein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?"
     r"|eure?[mnrs]?|ihr(?:e[mnrs]?)?|(?:jed|dies)e[mnrs]?)\s"

@@ -20,10 +20,10 @@ class English(unittest.TestCase):
 
     def test_an_offer_that_expires_is_a_deadline(self):
         for text in (
-            "Offer expires in 30 days.",
+            "Offer expires in 12 days.",
             "The sale ends in just two weeks",
             "This deal closes in 5 hours",
-            "Ends EST 19 February 2027.",
+            "Ends EST 8 March 2027.",
         ):
             self.assertEqual(kinds(text)[0][0], "deadline", text)
 
@@ -31,7 +31,7 @@ class English(unittest.TestCase):
         self.assertEqual(kinds("Complimentary first visit"), [("discount", "Complimentary")])
 
     def test_a_saving_without_an_amount_is_a_discount(self):
-        for text in ("Save on colorful bundles", "Save big this week", "Save when you buy two"):
+        for text in ("Save on glazed sets", "Save big this week", "Save when you buy two"):
             self.assertEqual(kinds(text)[0][0], "discount", text)
         for text in ("Save on time.", "Save your seat", "Save more space"):
             self.assertEqual(kinds(text), [], text)
@@ -73,7 +73,7 @@ class English(unittest.TestCase):
         self.assertEqual(kinds("Half the cost of a café")[0][0], "promise")
 
     def test_no_pain_is_a_promise(self):
-        for text in ("No braces, no pain.", "A pain-free visit", "Painless cleaning"):
+        for text in ("No tools, no pain.", "A pain-free visit", "Painless cleaning"):
             self.assertEqual(kinds(text)[0][0], "promise", text)
         self.assertEqual(kinds("No pain au chocolat left"), [])
 
@@ -85,8 +85,8 @@ class English(unittest.TestCase):
 class OtherLanguages(unittest.TestCase):
     def test_a_saving_is_a_discount_and_no_price(self):
         for text in (
-            "Bis zu 120 € Rabatt auf Becher",
-            "Spare bis zu 120 €",
+            "Bis zu 45 € Rabatt auf Becher",
+            "Spare bis zu 45 €",
             "Spar dir 20 %",
             "Économisez jusqu'à 1 280$ sur le cours",
             "Économisez jusqu’à 20 %",
@@ -119,7 +119,7 @@ class OtherLanguages(unittest.TestCase):
             "Nur für kurze Zeit!",
             "Nur noch 3 Tage",
             "Solange der Vorrat reicht",
-            "*L'offre expire dans 30 jours.",
+            "*L'offre expire dans 12 jours.",
             "Pour une durée limitée",
             "Offre à durée limitée",
             "Jusqu’à épuisement des stocks",

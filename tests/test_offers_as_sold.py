@@ -1,6 +1,6 @@
 """Offers in the words and places that shops really use. All ads here are fictional.
 
-A German “3. Box” isn't the end of a sentence, a discount code isn't a price, and a limit
+A German “3. Kurs” isn't the end of a sentence, a discount code isn't a price, and a limit
 that the label set aside inside the offer is a question and no silent yes.
 """
 
@@ -10,8 +10,8 @@ from test_offer_said_twice import amount, sale
 
 from src.creative_signal.quotes import sentences
 
-GIFT = "Gratis Pfanne nach Deiner 3. Box!"
-AFTER = "nach Deiner 3. Box"
+GIFT = "Gratis Becher nach deinem 3. Kurs!"
+AFTER = "nach deinem 3. Kurs"
 
 
 def told(text, condition=None, *amounts, aside=(), **more):
@@ -38,7 +38,7 @@ class GermanNumbers(unittest.TestCase):
                 self.assertEqual(len(sentences(text)), 2)
 
     def test_the_condition_with_it_counts(self):
-        said = told(GIFT, AFTER, amount("minimum", "3. Box"), value="gift")
+        said = told(GIFT, AFTER, amount("minimum", "3. Kurs"), value="gift")
         self.assertIsNone(said["doubt"])
 
 

@@ -218,7 +218,7 @@ class InItsOwnSentence(unittest.TestCase):
                 ("Save 20% with code GLAZE20.", "with code GLAZE20"),
                 ("Spare 20% bis 24. Dezember.", "bis 24. Dezember", context),
                 ("Spare 20% bis zum 24. Dezember.", "bis zum 24. Dezember", context),
-                ("Spare 20% ab Deiner 3. Box.", "ab Deiner 3. Box", amount("context", "3.")),
+                ("Spare 20% ab deinem 3. Kurs.", "ab deinem 3. Kurs", amount("context", "3.")),
             )
         )
 
@@ -292,7 +292,7 @@ class OnALineOfItsOwn(unittest.TestCase):
 
 
 class GermanNumbers(unittest.TestCase):
-    """3. “A German ‘3. Box’ or ‘24. Dezember’ no longer ends a sentence.”"""
+    """3. “A German ‘3. Kurs’ or ‘24. Dezember’ no longer ends a sentence.”"""
 
     def whole(self, *texts):
         for text in texts:
@@ -300,13 +300,13 @@ class GermanNumbers(unittest.TestCase):
                 self.assertEqual(sentences(text), [text])
 
     def test_after_an_article(self):
-        self.whole("Zum 24. Dezember 20% Rabatt.", "Nach Deiner 3. Box gratis.", "Jede 5. Box gratis.")
+        self.whole("Zum 24. Dezember 20% Rabatt.", "Nach deinem 3. Kurs gratis.", "Jede 5. Stunde gratis.")
 
     def test_without_an_article(self):
         """That is how shops write a last day."""
         self.whole(
             "20% Rabatt bis 24. Dezember.", "Nur bis 24. Dezember: 20% Rabatt.",
-            "Ab 3. Box 20% Rabatt.", "Am Samstag, 24. Dezember, 20% Rabatt.",
+            "Ab 3. Kurs 20% Rabatt.", "Am Samstag, 24. Dezember, 20% Rabatt.",
             "Vom 1. Januar bis 3. Februar 20% Rabatt.",
         )
 
