@@ -40,8 +40,8 @@ from .intake import now
 from .learning import write_current
 from .look_alike import VERSION as LOOK_ALIKE
 from .look_alike import mark, near, plain
-from .problems import listed
-from .quotes import differences, given, spelled
+from .problems import catalog, listed
+from .quotes import differences, from_catalog, given, spelled
 from .review import check
 from .shapes import one_shape, opened, other_size, same_design, unchanged
 
@@ -2429,6 +2429,8 @@ def _runs(desk):
 
 def notes(desk, new, result):
     rows, titles, key = [], desk.titles, result["key"]
+    if said := catalog(new.get("from_catalog")):
+        rows.append(said)
     seen = (result["lineup"] or {}).get("same_photo", ())
     known = {*result["judged"], *(row["ad"] for row in seen)}
     if (perhaps := result["perhaps"]) and perhaps not in known:
@@ -3100,7 +3102,8 @@ def _said(value, name):
     visible = _visible_copy(value)
     if not visible:
         return ""
-    return f"(no {name})" if visible.casefold() == "none" else value
+    none = visible.casefold() == "none" or from_catalog(value)
+    return f"(no {name})" if none else value
 
 
 def check_ad(
@@ -3207,6 +3210,13 @@ def check_ad(
             **dict.fromkeys(("name", "headline", "text", "button", "permission"), ""),
         )
         before = {k: new.get(k) for k in ("headline", "text", "button", "parts")}
+        fields = {"headline": headline, "text": text}
+        kept = [k for k in new.get("from_catalog", ()) if fields[k] is None]
+        kept += [k for k, value in fields.items() if from_catalog(value)]
+        if kept:
+            new["from_catalog"] = kept
+        else:
+            new.pop("from_catalog", None)
         if files and ident and permission is None:
             previous = {part["sha256"] for part in new["parts"]}
             if any(part["sha256"] not in previous for part in parts):

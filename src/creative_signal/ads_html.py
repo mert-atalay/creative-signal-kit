@@ -24,7 +24,7 @@ from .ad_questions import QUESTIONS
 from .draft_answer import together
 from .ads_data import figures, many, old_status, titles
 from .ad_days import loaded
-from .problems import MIXED as WHY
+from .problems import MIXED as WHY, catalog
 from .signals_view import NOT_ASKED
 from .workspace_html import GUIDE
 
@@ -155,6 +155,8 @@ def _ad(ad, title, covers, brand, guide):
     if mixed:
         counts = " Its spend still counts in the total." if ad["counted"] else ""
         notes.append(WHY[mixed] + counts)
+    if said := catalog(version.get("from_catalog")):
+        notes.append(said)
     if confirmed(version):
         notes.append(
             "You confirmed that the pictures in other placements are versions of the"

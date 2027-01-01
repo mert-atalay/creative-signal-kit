@@ -899,6 +899,7 @@ def _look(workspace, folder, report, here, strange, given=()):
         "replaced",
         "older",
         "alike",
+        "catalog",
     ):
         if key in notes:
             check_too.append(notes[key])

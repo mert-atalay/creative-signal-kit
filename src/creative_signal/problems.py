@@ -43,6 +43,18 @@ MIXED = {
 }
 
 
+CATALOG = (
+    "Meta fills in {what} from your product catalog, so nobody can tell which words people"
+    " saw. The kit goes by the picture and by what else the ad says."
+)
+_FILLED = dict(headline="the headline", text="the post text", cards="the card headlines")
+
+
+def catalog(found):
+    """What to know about an ad with fields of a product catalog, or nothing."""
+    return CATALOG.format(what=listed([_FILLED[key] for key in found])) if found else ""
+
+
 def listed(items, last="and"):
     items = [str(item) for item in items]
     return f" {last} ".join(filter(None, [", ".join(items[:-1]), items[-1]]))

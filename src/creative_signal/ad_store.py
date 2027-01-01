@@ -35,6 +35,7 @@ from .shapes import eight_bits, same_picture
 from .sheet_cells import MARKED
 from .metrics import COLUMNS, GROUP_FIELDS
 from .problems import listed
+from .quotes import EMPTY, from_catalog
 from .review import check, clean, fingerprint
 
 LIMIT = 500  # The most ads a batch holds.
@@ -1077,7 +1078,30 @@ def filled(records, brand):
                     for version in record["versions"]:
                         version[key] = version[key] or next(iter(options))
                     break
+    for record in records.values():
+        for version in record["versions"]:
+            _without_fields(version)
     return records
+
+
+def _without_fields(version):
+    """A field of a product catalog is no word of the ad. The saved record keeps it.
+
+    Otherwise two ads with “{{product.name}}” would share their headline.
+    """
+    found = [key for key in ("headline", "text") if from_catalog(version[key])]
+    for key in found:
+        version[key] = EMPTY[key]
+    if any(map(from_catalog, version.get("cards") or ())):
+        was = card_digest(version["cards"])
+        version["cards"] = ["" if from_catalog(c) else c for c in version["cards"]]
+        reading = version.get("vision") or {}
+        if was and reading.get("card_digest") == was:  # It saw the same headlines.
+            now = card_digest(version["cards"])
+            reading.pop("card_digest")
+            reading.update({"card_digest": now} if now else {})
+        found.append("cards")
+    version["from_catalog"] = found
 
 
 ANY = "?"  # Days on which an older kit read some file, without saying which one.

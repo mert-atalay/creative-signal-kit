@@ -88,6 +88,18 @@ _APOSTROPHE = str.maketrans(dict.fromkeys("’‘´`′ʼ＇", "'"))
 _QUOTATION = str.maketrans(dict.fromkeys("“”„‟«»″＂", '"'))
 
 
+_FIELD = re.compile(r"\{\{[^{}]*\}\}")
+
+
+def from_catalog(text):
+    """If Meta fills in all of a text from a product catalog, as “{{product.name}}”.
+
+    The file has the name of the field there, and nobody knows the words people saw.
+    """
+    rest, fields = _FIELD.subn(" ", text or "")
+    return bool(fields) and not re.search(r"\w", rest)
+
+
 def given(field, text):
     """What an ad says in one field, or nothing if it has none there."""
     return "" if not text or text == EMPTY[field] else text

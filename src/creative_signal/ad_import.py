@@ -516,6 +516,16 @@ def _checks(planned, result, needs):
             f"{many(needs['Permission'], 'ad')} without a word on permission. If the"
             " person may use every picture in this folder, add --permission yes."
         )
+    filled_ = [ad for ad in result.ads if ad["versions"][-1]["from_catalog"]]
+    if catalog_ := [ad for ad in filled_ if ad["ad"] in planned.new]:
+        n, more = len(catalog_), len(catalog_) - 20
+        names = ", ".join(map(called, catalog_[:20])) + (f" and {more} more" * (more > 0))
+        say["catalog"] = (
+            f"{many(n, 'ad')} {'takes its' if n == 1 else 'take their'} words from your"
+            f" product catalog: {names}. Your files have only the name of the field, such"
+            " as {{product.name}}, and not the words people saw. So the kit goes by the"
+            f" picture of {'this ad' if n == 1 else 'these ads'}."
+        )
     if planned.apart:
         n, more = len(planned.apart), len(planned.apart) - 20
         listed = ", ".join(planned.apart[:20]) + (f" and {more} more" * (more > 0))
@@ -1025,6 +1035,8 @@ def label_ads(
                 "Give this list and the files to the person’s own agent, or save it for"
                 f" them. It does this: {listed['next']} NAME is the name of the agent."
             )
+        if _from_catalog(state, brand, listed["to_label"]):
+            listed["next"] += " " + FIELDS_ONLY
         listed["not_ready"] = not_ready
         listed["next"] += " " + NOT_READY if not_ready else ""
         if _show_films(workspace, batch, listed["to_label"]):
@@ -1090,6 +1102,28 @@ def _counted(workspace):
         what = "it needs" if waits == 1 else "they need"
         said += f" {waits} can’t take labels before you add what {what}."
     return dict(say=said, counts=n)
+
+
+FIELDS_ONLY = (
+    "Under from_catalog, Meta fills in the words from a product catalog, and nobody knows"
+    " them. Label those ads for the picture and the words that are there, and don’t guess"
+    " the product."
+)
+
+
+def _from_catalog(state, brand, rows):
+    """Name the words of each ad that come from a product catalog. True if there are any."""
+    called_ = dict(headline="headline", text="primary", cards="cards")
+    found = {
+        revision(record, version): [called_[key] for key in version["from_catalog"]]
+        for record in filled(state.records, brand).values()
+        for version in record["versions"]
+        if version["from_catalog"]
+    }
+    for row in rows:
+        if row["ad"] in found:
+            row["from_catalog"] = found[row["ad"]]
+    return any("from_catalog" in row for row in rows)
 
 
 NOT_READY = (
