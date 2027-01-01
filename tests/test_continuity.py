@@ -164,6 +164,7 @@ class Continuity(TestCase):
         first = read(x / "opening.json")
         full = read(x / "full.json")
         with (
+            patch.object(hermes_bridge, "available", return_value=True),
             patch.object(hermes_bridge, "self_test"),
             patch.object(hermes_bridge, "suggest", side_effect=TimeoutError),
             patch.object(
@@ -180,7 +181,10 @@ class Continuity(TestCase):
             patch.object(studio_read, "look_up", return_value=None),
         ):
             result = self.run_cmd("worker", "--allow-upload")
-            self.assertEqual(result["state"], "failed")
+            # The review is complete. Only its advice failed.
+            self.assertEqual(result["state"], "completed")
+            self.assertEqual(result["advisory_status"], "failed")
+            self.assertTrue(result["advice"]["manual_resume"])
             self.assertIsNone(result["result"]["coordinator"])
             self.assertEqual(
                 result["result"]["diversity"]["overall_diversity"], "distinct_concept"

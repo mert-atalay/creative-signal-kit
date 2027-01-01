@@ -11,7 +11,7 @@ from . import gemini
 from .contracts import SLUG, TEXT, arr, obj
 from .design import _next_drafts, palette, validate_design
 from .intake import now, save
-from .review import check, clean, validate, validate_inventory
+from .review import check, says, validate, validate_inventory
 from .workspace import _safe_strings
 
 _COPY = obj(headline={"type": "string"}, primary={"type": "string"})
@@ -157,7 +157,7 @@ def _check_copy(brand, fields):
         )
     check(
         not any(
-            clean(term) in clean(v)
+            says(term, v)
             for term in brand["forbidden_terms"]
             for v in fields.values()
         ),
@@ -202,7 +202,7 @@ def create_ad(
     )
     check(
         spec.get("cta") in brand["allowed_ctas"]
-        and not any(clean(t) in clean(spec["cta"]) for t in brand["forbidden_terms"]),
+        and not any(says(t, spec["cta"]) for t in brand["forbidden_terms"]),
         "Choose an allowed CTA",
     )
     check(

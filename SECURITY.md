@@ -11,6 +11,8 @@ Creative Signal Kit runs on a trusted local machine. It does not authenticate op
 - The [Insights exporter](docs/meta.md#read-one-ad-with-your-own-access) reads an explicitly identified ad and account metadata. Give the connector only approved read access. Apart from that one private file, never place access tokens in URLs, files, prompts, screenshots, terminal history, issues or source control.
 - The kit does not follow links in ads. Treat model output, imported copy and transcripts as untrusted data. Check generated Markdown and links before rendering or opening. Do not let a model set rights, destinations, inventory, policy, workspace, asset binding or human approval.
 
+- [`desk`](docs/many-ads.md#drop-a-new-ad-on-the-page) starts a small server for My ads. It answers on `127.0.0.1` only, on a random port, and only at an address with a secret that is new each time. It checks the host and the origin, serves nothing but the page, and limits the size and number of files. It can save and change new ads. It can’t delete, import or call a provider. Don’t share the address while it runs, and don’t put it behind a proxy. Another program that runs as your user can read the address, as it can read the workspace.
+
 ## Before sharing a fork
 
 Keep real material in a separate private working directory. The included ignore list is a convenience, not access control. Review the staged diff and all history. Scan examples, screenshots, PDFs, generated schemas, output tables and report files. In particular, compiling a private taxonomy into the tracked schemas directory can disclose internal values. Write custom contracts to a private path.

@@ -27,7 +27,14 @@ def register(actions):
         "init", help="Initialize private local state with optional US Vertex AI"
     )
     from . import settlement
+    from .adviser import CHOICES
 
+    init.add_argument(
+        "--adviser",
+        choices=CHOICES,
+        help="Advanced only, decided once. Hermes suggests a next test after each saved "
+        "review (default), or none for the main review only.",
+    )
     settlement.register(commands, init)
     adv = commands.add_parser(
         "advice",
@@ -68,6 +75,11 @@ def register(actions):
         )
         for f in ("advanced", "judge", "hermes", "evidence-first", "compact-reader"):
             sub.add_argument("--" + f, action="store_true")
+        sub.add_argument(
+            "--main-only",
+            action="store_true",
+            help="Leave out the advice step that this workspace adds to Advanced jobs.",
+        )
         if name == "enqueue":
             sub.add_argument("--confirm", required=True)
             sub.add_argument("--allow-upload", action="store_true")

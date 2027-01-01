@@ -17,10 +17,11 @@ from .contracts import (
     read,
     schemas,
 )
+from .adviser import maximum_usd
 from .intake import save
 from .metrics import DIMENSIONS
-from .review import check, clean, policy, validate
-from .workspace import REVIEW_LEVELS, START
+from .review import check, says, policy, validate
+from .workspace import ADVISERS, REVIEW_LEVELS, START
 
 
 CONNECTORS = {
@@ -51,6 +52,7 @@ OPTIONAL = {
     "report_by": ["revision_id"],
     "integrations": [],
     "review_level": None,
+    "adviser": None,
 }
 ONE_IDEA = (
     "Only one so far. Ads are compared by these, and adding one after your first "
@@ -112,6 +114,12 @@ def _questions(taxonomies, placements):
             "This preference does not connect or authorize anything",
             enum(REVIEW_LEVELS),
         ),
+        "adviser": (
+            "Advanced suggests a next test with Hermes after each saved review, for up to "
+            f"USD {maximum_usd():.2f} more per pair. Blank for hermes. Choose none for the "
+            "main review only. Nothing is installed or started now",
+            enum(ADVISERS),
+        ),
     }
 
 
@@ -160,7 +168,7 @@ def _verify(name, value, schema, answers):
     if name == "forbidden_terms":
         for cta in answers["allowed_ctas"]:
             check(
-                not any(clean(t) in clean(cta) for t in value),
+                not any(says(t, cta) for t in value),
                 "A CTA contains a forbidden term",
             )
 
@@ -182,6 +190,12 @@ def _collect(questions, supplied):
     answers = {}
     for name, (prompt, schema) in questions.items():
         field = labels_for.get(name)
+        if name == "adviser" and answers.get("review_level") in (None, "easy"):
+            check(
+                not (supplied or {}).get(name),
+                "Check adviser. Only Advanced has one",
+            )
+            continue
         if name == "report_by":
             schema = schema[answers["tag_mode"]]
         while True:
@@ -207,7 +221,7 @@ def _collect(questions, supplied):
                     if labels:
                         answers[field] = labels
             except EOFError:
-                if name == "review_level":  # Older piped interviews end here.
+                if name in ("review_level", "adviser"):  # Older piped ones end here.
                     break
                 raise ValueError("Interview ended before setup was complete") from None
             except ValueError as exc:
@@ -289,6 +303,7 @@ def onboard(directory: Path, answers: dict | None = None):
             if "review_level" in cfg
             else []
         ),
+        *([f"Adviser. {ADVISERS[cfg['adviser']]}"] if "adviser" in cfg else []),
         "[ ] Add your daily results. See step 3 in index.html.",
         "[ ] Replace example placement sizes, safe rectangles and review thresholds.",
         "[ ] Verify the host, logo and rights. Replace both copy placeholders.",
@@ -343,6 +358,7 @@ def onboard(directory: Path, answers: dict | None = None):
         "created": [*files, "learning"],
         "network": False,
         "review_level": cfg.get("review_level", "easy"),
+        **({"adviser": cfg["adviser"]} if "adviser" in cfg else {}),
         "next": "Open index.html. "
         + {
             "new_ad": "Then hand brief.html to whoever makes the ad.",

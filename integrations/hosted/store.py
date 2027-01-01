@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 
+from src.creative_signal import advice_run
 from src.creative_signal.operations import (
     Ledger,
     decode,
@@ -123,12 +124,26 @@ class Account:
             "Admission limit reached. Keep the existing ledger.",
         )
 
-    def reserve(self, intent, grant, maximum, plan):
+    def reserve(self, intent, grant, maximum, plan, content):
         self.check(intent, grant, maximum, plan)
         if intent not in self.jobs:
             self.jobs[intent] = dict(
                 grant=grant, held=maximum, run=None, maximum=maximum, plan=plan
             )
+            self.jobs[intent]["grant_content"] = content
+            self.commit()
+
+    def hold_again(self, intent, amount):
+        """Repeating a missing advice step needs its money back first, inside the first grant."""
+        self.can_send()
+        ref = self.jobs[intent]
+        others = sum(j["held"] for k, j in self.jobs.items() if k != intent)
+        require(
+            amount <= ref["maximum"] and others + amount <= self.profile["cap"],
+            "Admission limit reached. Keep the existing ledger.",
+        )
+        if amount > ref["held"]:
+            ref["held"] = amount
             self.commit()
 
     def finish(self, intent, log):
@@ -141,10 +156,20 @@ class Account:
             return
         if row["state"] not in ("completed", "stale", "cancelled", "failed"):
             return
+        status = log.status(ref["run"])
+        advice = status.get("advice")
+        unclear = [
+            r["step"]
+            for r in status["steps"]
+            if r["status"] in ("in_doubt", "late_review")
+        ]
+        # An unclear advice request keeps its money on hold. It doesn't stop the next
+        # main review, because the review it belongs to is complete and saved.
         if any(
-            r["status"] in ("in_doubt", "late_review")
-            for r in log.status(ref["run"])["steps"]
+            row["state"] != "completed" or s not in advice_run.STEPS for s in unclear
         ):
+            return
+        if advice and advice["may_resume"]:
             return
         # A stale concurrent generation cannot unlock a different active job.
         changed = False
@@ -154,6 +179,16 @@ class Account:
         if row["state"] != "failed" and row["reserved"] < ref["held"]:
             ref["held"] = row["reserved"]
             changed = True
+        # An older copy of the job file has fewer requests in it. See Desk.load.
+        if changed and len(status["steps"]) > ref.get("sent", 0):
+            ref["sent"] = len(status["steps"])
+        # Written only together with the line above, so a repeated delivery costs no write.
+        if changed and row["state"] == "completed":
+            self.state["last_completed"] = dict(run=ref["run"], at=row["updated"])
+            if advice:
+                self.state["last_advice"] = dict(
+                    run=ref["run"], at=advice["updated"], state=advice["state"]
+                )
         if changed:
             self.commit()
 
@@ -268,11 +303,16 @@ class Checkpoints(Ledger):
         def guarded():
             # Parent commits in_doubt via tx() before this line is reachable.
             self.guard()
-            self.owned_check(run, lease)
+            self.owned_check(run, lease, step)
             return send()
+
+        # Notice a withdrawn grant before the reservation too. Otherwise a request that
+        # never left would look like one with an unclear receipt and block the others.
+        checked = kwargs["before"]
+        kwargs["before"] = lambda: (self.guard(), checked())
 
         return super().effect(run, lease, step, request, guarded, **kwargs)
 
-    def owned_check(self, run, lease):
+    def owned_check(self, run, lease, step):
         with self.tx() as db:
-            self.owned(db, run, lease)
+            self.holder(db, run, lease, step)

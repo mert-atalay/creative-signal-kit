@@ -1,0 +1,3876 @@
+{
+ "about": {
+  "what": "Made-up numbers for one rule: when does My ads call an ad cheaper or dearer than the others? Worked out with exact fractions, apart from the kit.",
+  "today": "What 1.7.0 says. It has to be there before the fix.",
+  "want": "What the kit has to say after it.",
+  "accounts": "All money and results of an ad are on its first day. The other days, up to days, are there with 0.00 and 0 results. today comes from rule(ads, settings, quick_look(ads)) and of(row, rule).",
+  "in_100": "An ad leans to the side its cost is on. in_100 is how sure that side is, rounded down, 99 at most. Under 60 it leans nowhere: leans is null and there is no number.",
+  "chance": "The chance that the ad truly costs less than times x what the others cost, or than times x a fixed cost. Allow a gap of 1e-9.",
+  "limits": "An ad with this many expected results: at the cost of the others, or at the goal. The minimum spend is left out here.",
+  "groups": "Built like accounts, with 10 days. label says which ads have the label. luck is for the half on whose side the total cost of the group's ranked ads lies.",
+  "lists": "Built like accounts, with 10 days.",
+  "briefs": "target is what the plan froze. behind is new: the money and results behind the average. good_cost is the person's own goal. today is also the outcome that a plan from before keeps. old_plan says if that outcome is clear."
+ },
+ "start": 8,
+ "chance": [
+  {
+   "spend": "100.00",
+   "results": 5,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1",
+   "want": 0.09820829987134985
+  },
+  {
+   "spend": "100.00",
+   "results": 5,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1.2",
+   "want": 0.27366316959849774
+  },
+  {
+   "spend": "100.00",
+   "results": 17,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1",
+   "want": 0.9259389189557886
+  },
+  {
+   "spend": "100.00",
+   "results": 17,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1.2",
+   "want": 0.9869219481081063
+  },
+  {
+   "spend": "100.00",
+   "results": 16,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1",
+   "want": 0.8925007486950378
+  },
+  {
+   "spend": "100.00",
+   "results": 16,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1.2",
+   "want": 0.9778508461837719
+  },
+  {
+   "spend": "100.00",
+   "results": 5,
+   "others": {
+    "spend": "3000.00",
+    "results": 150
+   },
+   "times": "1",
+   "want": 0.4676479045282727
+  },
+  {
+   "spend": "100.00",
+   "results": 5,
+   "others": {
+    "spend": "3000.00",
+    "results": 150
+   },
+   "times": "1.2",
+   "want": 0.7025280162394157
+  },
+  {
+   "spend": "200.00",
+   "results": 13,
+   "others": {
+    "spend": "200.00",
+    "results": 20
+   },
+   "times": "1",
+   "want": 0.18141354113629493
+  },
+  {
+   "spend": "200.00",
+   "results": 13,
+   "others": {
+    "spend": "200.00",
+    "results": 20
+   },
+   "times": "1.2",
+   "want": 0.3697941898772556
+  },
+  {
+   "spend": "6000.00",
+   "results": 480,
+   "others": {
+    "spend": "4000.00",
+    "results": 200
+   },
+   "times": "1",
+   "want": 0.9999999919931637
+  },
+  {
+   "spend": "6000.00",
+   "results": 480,
+   "others": {
+    "spend": "4000.00",
+    "results": 200
+   },
+   "times": "1.2",
+   "want": 0.9999999999999991
+  },
+  {
+   "spend": "50.00",
+   "results": 0,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1",
+   "want": 0.057684875111985674
+  },
+  {
+   "spend": "50.00",
+   "results": 0,
+   "others": {
+    "spend": "3000.00",
+    "results": 300
+   },
+   "times": "1.2",
+   "want": 0.15896936816516358
+  },
+  {
+   "spend": "0.00",
+   "results": 4,
+   "others": {
+    "spend": "400.00",
+    "results": 20
+   },
+   "times": "1",
+   "want": 0.8530147029527184
+  },
+  {
+   "spend": "0.00",
+   "results": 4,
+   "others": {
+    "spend": "400.00",
+    "results": 20
+   },
+   "times": "1.2",
+   "want": 0.9355742592881713
+  },
+  {
+   "spend": "0.01",
+   "results": 1,
+   "others": {
+    "spend": "90000.00",
+    "results": 1
+   },
+   "times": "1",
+   "want": 0.6535605790737229
+  },
+  {
+   "spend": "0.01",
+   "results": 1,
+   "others": {
+    "spend": "90000.00",
+    "results": 1
+   },
+   "times": "1.2",
+   "want": 0.7157375833251413
+  },
+  {
+   "spend": "16010.00",
+   "results": 1000,
+   "others": {
+    "spend": "20000.00",
+    "results": 1000
+   },
+   "times": "1",
+   "want": 0.9999996022597298
+  },
+  {
+   "spend": "16010.00",
+   "results": 1000,
+   "others": {
+    "spend": "20000.00",
+    "results": 1000
+   },
+   "times": "1.2",
+   "want": 1.0
+  },
+  {
+   "spend": "300.00",
+   "results": 10,
+   "fixed_cost": "30.00",
+   "times": "1",
+   "want": 0.4686476695553358
+  },
+  {
+   "spend": "300.00",
+   "results": 10,
+   "fixed_cost": "30.00",
+   "times": "1.2",
+   "want": 0.7488587520753689
+  },
+  {
+   "spend": "300.00",
+   "results": 13,
+   "fixed_cost": "30.00",
+   "times": "1",
+   "want": 0.7307201557236997
+  },
+  {
+   "spend": "300.00",
+   "results": 13,
+   "fixed_cost": "30.00",
+   "times": "1.2",
+   "want": 0.9170290899685398
+  },
+  {
+   "spend": "1500.00",
+   "results": 50,
+   "fixed_cost": "30.00",
+   "times": "1",
+   "want": 0.48253716275440867
+  },
+  {
+   "spend": "1500.00",
+   "results": 50,
+   "fixed_cost": "30.00",
+   "times": "1.2",
+   "want": 0.9037383541419921
+  },
+  {
+   "spend": "30000.00",
+   "results": 950,
+   "fixed_cost": "30.00",
+   "times": "1",
+   "want": 0.054924524784463
+  },
+  {
+   "spend": "30000.00",
+   "results": 950,
+   "fixed_cost": "30.00",
+   "times": "1.2",
+   "want": 0.9999641180876598
+  },
+  {
+   "spend": "100.00",
+   "results": 0,
+   "fixed_cost": "20.00",
+   "times": "1",
+   "want": 0.054028248390904664
+  },
+  {
+   "spend": "100.00",
+   "results": 0,
+   "fixed_cost": "20.00",
+   "times": "1.2",
+   "want": 0.15428419298472285
+  }
+ ],
+ "limits": [
+  {
+   "others_results": 20,
+   "expected": 5,
+   "costs_more_up_to": null,
+   "about_average": null,
+   "works_well_from": 12
+  },
+  {
+   "others_results": 20,
+   "expected": 10,
+   "costs_more_up_to": 3,
+   "about_average": null,
+   "works_well_from": 19
+  },
+  {
+   "others_results": 20,
+   "expected": 15,
+   "costs_more_up_to": 6,
+   "about_average": null,
+   "works_well_from": 25
+  },
+  {
+   "others_results": 20,
+   "expected": 20,
+   "costs_more_up_to": 10,
+   "about_average": null,
+   "works_well_from": 32
+  },
+  {
+   "others_results": 20,
+   "expected": 30,
+   "costs_more_up_to": 17,
+   "about_average": null,
+   "works_well_from": 45
+  },
+  {
+   "others_results": 20,
+   "expected": 50,
+   "costs_more_up_to": 32,
+   "about_average": null,
+   "works_well_from": 71
+  },
+  {
+   "others_results": 20,
+   "expected": 100,
+   "costs_more_up_to": 68,
+   "about_average": null,
+   "works_well_from": 136
+  },
+  {
+   "others_results": 50,
+   "expected": 5,
+   "costs_more_up_to": 0,
+   "about_average": null,
+   "works_well_from": 11
+  },
+  {
+   "others_results": 50,
+   "expected": 10,
+   "costs_more_up_to": 4,
+   "about_average": null,
+   "works_well_from": 17
+  },
+  {
+   "others_results": 50,
+   "expected": 15,
+   "costs_more_up_to": 8,
+   "about_average": null,
+   "works_well_from": 24
+  },
+  {
+   "others_results": 50,
+   "expected": 20,
+   "costs_more_up_to": 12,
+   "about_average": null,
+   "works_well_from": 30
+  },
+  {
+   "others_results": 50,
+   "expected": 30,
+   "costs_more_up_to": 20,
+   "about_average": null,
+   "works_well_from": 42
+  },
+  {
+   "others_results": 50,
+   "expected": 50,
+   "costs_more_up_to": 36,
+   "about_average": null,
+   "works_well_from": 66
+  },
+  {
+   "others_results": 50,
+   "expected": 100,
+   "costs_more_up_to": 77,
+   "about_average": null,
+   "works_well_from": 125
+  },
+  {
+   "others_results": 100,
+   "expected": 5,
+   "costs_more_up_to": 0,
+   "about_average": null,
+   "works_well_from": 11
+  },
+  {
+   "others_results": 100,
+   "expected": 10,
+   "costs_more_up_to": 4,
+   "about_average": null,
+   "works_well_from": 17
+  },
+  {
+   "others_results": 100,
+   "expected": 15,
+   "costs_more_up_to": 8,
+   "about_average": null,
+   "works_well_from": 23
+  },
+  {
+   "others_results": 100,
+   "expected": 20,
+   "costs_more_up_to": 13,
+   "about_average": null,
+   "works_well_from": 29
+  },
+  {
+   "others_results": 100,
+   "expected": 30,
+   "costs_more_up_to": 21,
+   "about_average": null,
+   "works_well_from": 40
+  },
+  {
+   "others_results": 100,
+   "expected": 50,
+   "costs_more_up_to": 38,
+   "about_average": null,
+   "works_well_from": 63
+  },
+  {
+   "others_results": 100,
+   "expected": 100,
+   "costs_more_up_to": 81,
+   "about_average": [
+    84,
+    124
+   ],
+   "works_well_from": 125
+  },
+  {
+   "others_results": 300,
+   "expected": 5,
+   "costs_more_up_to": 0,
+   "about_average": null,
+   "works_well_from": 11
+  },
+  {
+   "others_results": 300,
+   "expected": 10,
+   "costs_more_up_to": 5,
+   "about_average": null,
+   "works_well_from": 17
+  },
+  {
+   "others_results": 300,
+   "expected": 15,
+   "costs_more_up_to": 9,
+   "about_average": null,
+   "works_well_from": 22
+  },
+  {
+   "others_results": 300,
+   "expected": 20,
+   "costs_more_up_to": 13,
+   "about_average": null,
+   "works_well_from": 28
+  },
+  {
+   "others_results": 300,
+   "expected": 30,
+   "costs_more_up_to": 22,
+   "about_average": null,
+   "works_well_from": 40
+  },
+  {
+   "others_results": 300,
+   "expected": 50,
+   "costs_more_up_to": 39,
+   "about_average": [
+    42,
+    62
+   ],
+   "works_well_from": 63
+  },
+  {
+   "others_results": 300,
+   "expected": 100,
+   "costs_more_up_to": 83,
+   "about_average": [
+    84,
+    124
+   ],
+   "works_well_from": 125
+  },
+  {
+   "others_results": 1000,
+   "expected": 5,
+   "costs_more_up_to": 0,
+   "about_average": null,
+   "works_well_from": 11
+  },
+  {
+   "others_results": 1000,
+   "expected": 10,
+   "costs_more_up_to": 5,
+   "about_average": null,
+   "works_well_from": 17
+  },
+  {
+   "others_results": 1000,
+   "expected": 15,
+   "costs_more_up_to": 9,
+   "about_average": null,
+   "works_well_from": 22
+  },
+  {
+   "others_results": 1000,
+   "expected": 20,
+   "costs_more_up_to": 13,
+   "about_average": null,
+   "works_well_from": 28
+  },
+  {
+   "others_results": 1000,
+   "expected": 30,
+   "costs_more_up_to": 22,
+   "about_average": null,
+   "works_well_from": 39
+  },
+  {
+   "others_results": 1000,
+   "expected": 50,
+   "costs_more_up_to": 40,
+   "about_average": [
+    42,
+    62
+   ],
+   "works_well_from": 63
+  },
+  {
+   "others_results": 1000,
+   "expected": 100,
+   "costs_more_up_to": 83,
+   "about_average": [
+    84,
+    124
+   ],
+   "works_well_from": 125
+  },
+  {
+   "goal": true,
+   "expected": 5,
+   "costs_more_up_to": 1,
+   "near_the_goal": null,
+   "works_well_from": 8
+  },
+  {
+   "goal": true,
+   "expected": 10,
+   "costs_more_up_to": 5,
+   "near_the_goal": null,
+   "works_well_from": 13
+  },
+  {
+   "goal": true,
+   "expected": 15,
+   "costs_more_up_to": 9,
+   "near_the_goal": null,
+   "works_well_from": 18
+  },
+  {
+   "goal": true,
+   "expected": 20,
+   "costs_more_up_to": 13,
+   "near_the_goal": null,
+   "works_well_from": 23
+  },
+  {
+   "goal": true,
+   "expected": 30,
+   "costs_more_up_to": 22,
+   "near_the_goal": null,
+   "works_well_from": 32
+  },
+  {
+   "goal": true,
+   "expected": 50,
+   "costs_more_up_to": 40,
+   "near_the_goal": [
+    42,
+    49
+   ],
+   "works_well_from": 50
+  },
+  {
+   "goal": true,
+   "expected": 100,
+   "costs_more_up_to": 83,
+   "near_the_goal": [
+    84,
+    99
+   ],
+   "works_well_from": 100
+  }
+ ],
+ "accounts": [
+  {
+   "name": "example",
+   "why": "The totals of the bundled fictional ads. Only ad-010 and ad-011 change.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "578.64",
+     "results": 51,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 98
+    },
+    {
+     "ad": "ad-002",
+     "spend": "563.74",
+     "results": 21,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-003",
+     "spend": "593.18",
+     "results": 62,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-004",
+     "spend": "528.77",
+     "results": 15,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-005",
+     "spend": "50.72",
+     "results": 5,
+     "today": "early",
+     "want": "early"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "433.23",
+     "results": 15,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-007",
+     "spend": "577.13",
+     "results": 23,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 98
+    },
+    {
+     "ad": "ad-008",
+     "spend": "344.82",
+     "results": 14,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 94
+    },
+    {
+     "ad": "ad-009",
+     "spend": "222.29",
+     "results": 21,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 91
+    },
+    {
+     "ad": "ad-010",
+     "spend": "250.74",
+     "results": 19,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 72
+    },
+    {
+     "ad": "ad-011",
+     "spend": "592.55",
+     "results": 31,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 85
+    },
+    {
+     "ad": "ad-012",
+     "spend": "553.48",
+     "results": 56,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "twenty equal ads",
+   "why": "Counts that luck alone gives twenty ads with the same true cost. No ad may get a verdict.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "200.00",
+     "results": 6,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 86
+    },
+    {
+     "ad": "ad-002",
+     "spend": "200.00",
+     "results": 7,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 80
+    },
+    {
+     "ad": "ad-003",
+     "spend": "200.00",
+     "results": 7,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 80
+    },
+    {
+     "ad": "ad-004",
+     "spend": "200.00",
+     "results": 8,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 73
+    },
+    {
+     "ad": "ad-005",
+     "spend": "200.00",
+     "results": 8,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 73
+    },
+    {
+     "ad": "ad-006",
+     "spend": "200.00",
+     "results": 9,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 64
+    },
+    {
+     "ad": "ad-007",
+     "spend": "200.00",
+     "results": 9,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 64
+    },
+    {
+     "ad": "ad-008",
+     "spend": "200.00",
+     "results": 9,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 64
+    },
+    {
+     "ad": "ad-009",
+     "spend": "200.00",
+     "results": 10,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-010",
+     "spend": "200.00",
+     "results": 10,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-011",
+     "spend": "200.00",
+     "results": 10,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-012",
+     "spend": "200.00",
+     "results": 10,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-013",
+     "spend": "200.00",
+     "results": 11,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-014",
+     "spend": "200.00",
+     "results": 11,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-015",
+     "spend": "200.00",
+     "results": 12,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 63
+    },
+    {
+     "ad": "ad-016",
+     "spend": "200.00",
+     "results": 12,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 63
+    },
+    {
+     "ad": "ad-017",
+     "spend": "200.00",
+     "results": 13,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 71
+    },
+    {
+     "ad": "ad-018",
+     "spend": "200.00",
+     "results": 13,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 71
+    },
+    {
+     "ad": "ad-019",
+     "spend": "200.00",
+     "results": 14,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 78
+    },
+    {
+     "ad": "ad-020",
+     "spend": "200.00",
+     "results": 16,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 89
+    }
+   ]
+  },
+  {
+   "name": "main ad with 60% of the money",
+   "why": "Today it is compared with an average that is mostly itself.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "6000.00",
+     "results": 480,
+     "today": "usual",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 97
+    },
+    {
+     "ad": "ad-003",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 97
+    },
+    {
+     "ad": "ad-004",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 97
+    },
+    {
+     "ad": "ad-005",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 97
+    },
+    {
+     "ad": "ad-006",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 97
+    }
+   ]
+  },
+  {
+   "name": "main ad with 80% of the money",
+   "why": "The same, more extreme.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "16000.00",
+     "results": 1600,
+     "today": "usual",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-003",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-004",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-005",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-006",
+     "spend": "800.00",
+     "results": 40,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "two ads, a gap that luck can make",
+   "why": "The cost of the only other ad is a guess too.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "400.00",
+     "results": 20,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 82
+    },
+    {
+     "ad": "ad-002",
+     "spend": "400.00",
+     "results": 28,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 82
+    }
+   ]
+  },
+  {
+   "name": "two ads, a clear gap",
+   "why": "A small account still gets an answer when the gap is large.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "400.00",
+     "results": 15,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "400.00",
+     "results": 45,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "two ads, 30 and 40 results",
+   "why": "Who takes the cost of the other ad as certain gives both a verdict. Neither may get one.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "600.00",
+     "results": 30,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 84
+    },
+    {
+     "ad": "ad-002",
+     "spend": "600.00",
+     "results": 40,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 84
+    }
+   ]
+  },
+  {
+   "name": "nothing came of enough spend",
+   "why": "Must keep working.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "110.00",
+     "results": 0,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 95
+    }
+   ]
+  },
+  {
+   "name": "nothing came, and little to compare with",
+   "why": "Not clear yet, not costly.",
+   "days": 10,
+   "settings": {
+    "minimum": "50"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "90.00",
+     "results": 6,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 73
+    },
+    {
+     "ad": "ad-002",
+     "spend": "60.00",
+     "results": 4,
+     "today": "good",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 66
+    },
+    {
+     "ad": "ad-003",
+     "spend": "90.00",
+     "results": 0,
+     "today": "costly",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 88
+    }
+   ]
+  },
+  {
+   "name": "one ad with results and one without",
+   "why": "The first has no other ad with results. The second does.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "200.00",
+     "results": 10,
+     "today": "good",
+     "want": "early"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "200.00",
+     "results": 0,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 95
+    }
+   ]
+  },
+  {
+   "name": "one ad alone",
+   "why": "Must keep working.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "400.00",
+     "results": 20,
+     "today": "early",
+     "want": "early"
+    }
+   ]
+  },
+  {
+   "name": "one ad alone with a goal",
+   "why": "Must keep working.",
+   "days": 10,
+   "settings": {
+    "goal": "25"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "400.00",
+     "results": 20,
+     "today": "good",
+     "want": "good"
+    }
+   ]
+  },
+  {
+   "name": "the other ad's results were free",
+   "why": "There is no cost to compare with, and nothing may divide by zero.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "100.00",
+     "results": 10,
+     "today": "costly",
+     "want": "early"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "0.00",
+     "results": 5,
+     "today": "early",
+     "want": "early"
+    }
+   ]
+  },
+  {
+   "name": "seven days",
+   "why": "Must keep working: a week is too short.",
+   "days": 7,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "1000.00",
+     "results": 100,
+     "today": "early",
+     "want": "early"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "1000.00",
+     "results": 50,
+     "today": "early",
+     "want": "early"
+    }
+   ]
+  },
+  {
+   "name": "their own amount is lower",
+   "why": "The person said 50 is enough, so the week counts. The chance still decides.",
+   "days": 7,
+   "settings": {
+    "minimum": "50"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "1000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "1000.00",
+     "results": 90,
+     "today": "usual",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 93
+    },
+    {
+     "ad": "ad-003",
+     "spend": "60.00",
+     "results": 6,
+     "today": "usual",
+     "want": "open",
+     "leans": null
+    },
+    {
+     "ad": "ad-004",
+     "spend": "60.00",
+     "results": 20,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "their own amount is higher",
+   "why": "Must keep working: below their amount there is no verdict.",
+   "days": 10,
+   "settings": {
+    "minimum": "250"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "1000.00",
+     "results": 100,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "240.00",
+     "results": 60,
+     "today": "early",
+     "want": "early"
+    }
+   ]
+  },
+  {
+   "name": "a thousand results, exactly 20% less, 16000.00",
+   "why": "With many results the limits stay where they are.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "16000.00",
+     "results": 1000,
+     "today": "usual",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "a thousand results, just under 20%, 16010.00",
+   "why": "With many results the limits stay where they are.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "16010.00",
+     "results": 1000,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "a thousand results, just under 20%, 23990.00",
+   "why": "With many results the limits stay where they are.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "23990.00",
+     "results": 1000,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "a thousand results, exactly 20% more, 24000.00",
+   "why": "With many results the limits stay where they are.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "24000.00",
+     "results": 1000,
+     "today": "usual",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "exactly 20% more, and not clear",
+   "why": "The ends don't count as about average. 24.00 against 20.00 is far enough for a verdict, but not sure enough.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "840.00",
+     "results": 35,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 85
+    },
+    {
+     "ad": "ad-002",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "2000.00",
+     "results": 100,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "exactly 20% less, and not clear",
+   "why": "The same on the other side, 16.00 against 20.00.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "720.00",
+     "results": 45,
+     "today": "usual",
+     "want": "open",
+     "leans": "cheaper",
+     "in_100": 89
+    },
+    {
+     "ad": "ad-002",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-009",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-010",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-011",
+     "spend": "10000.00",
+     "results": 500,
+     "today": "usual",
+     "want": "usual"
+    }
+   ]
+  },
+  {
+   "name": "clear, but by less than 20%",
+   "why": "Few results in the other ads, many here. The direction is clear, the gap is too small for a verdict, so it is about average. Not clear yet never comes with 90 in 100 or more.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "1700.00",
+     "results": 212,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "440.00",
+     "results": 44,
+     "today": "usual",
+     "want": "open",
+     "leans": "dearer",
+     "in_100": 89
+    }
+   ]
+  },
+  {
+   "name": "results for less than a cent",
+   "why": "Must keep working: no rounding before the comparison.",
+   "days": 10,
+   "settings": {
+    "minimum": "5"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "10.00",
+     "results": 4000,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "10.00",
+     "results": 2400,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "a million results",
+   "why": "Quick, and never NaN or infinity.",
+   "days": 10,
+   "settings": {},
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "800000.00",
+     "results": 1000000,
+     "today": "good",
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "ad": "ad-002",
+     "spend": "1000000.00",
+     "results": 1000000,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "1300000.00",
+     "results": 1000000,
+     "today": "costly",
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 99
+    }
+   ]
+  },
+  {
+   "name": "a goal of 30",
+   "why": "Works well is the goal or less. Up to 20% more is near it. Both need enough results.",
+   "days": 10,
+   "settings": {
+    "goal": "30",
+    "minimum": "200"
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "spend": "300.00",
+     "results": 10,
+     "today": "good",
+     "want": "open"
+    },
+    {
+     "ad": "ad-002",
+     "spend": "300.00",
+     "results": 13,
+     "today": "good",
+     "want": "good"
+    },
+    {
+     "ad": "ad-003",
+     "spend": "300.00",
+     "results": 5,
+     "today": "costly",
+     "want": "costly"
+    },
+    {
+     "ad": "ad-004",
+     "spend": "1500.00",
+     "results": 50,
+     "today": "good",
+     "want": "good"
+    },
+    {
+     "ad": "ad-005",
+     "spend": "1503.00",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-006",
+     "spend": "1799.50",
+     "results": 50,
+     "today": "usual",
+     "want": "usual"
+    },
+    {
+     "ad": "ad-007",
+     "spend": "1800.00",
+     "results": 50,
+     "today": "costly",
+     "want": "costly"
+    },
+    {
+     "ad": "ad-008",
+     "spend": "600.00",
+     "results": 21,
+     "today": "good",
+     "want": "open"
+    }
+   ]
+  }
+ ],
+ "versions": [
+  {
+   "why": "Two versions of one ad. Each is compared with the other ads only, never with its own other version.",
+   "versions": [
+    {
+     "spend": "400.00",
+     "results": 40,
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "spend": "400.00",
+     "results": 20,
+     "want": "open",
+     "leans": null
+    }
+   ],
+   "others": {
+    "spend": "2000.00",
+    "results": 100
+   }
+  },
+  {
+   "why": "Two versions of one ad. Each is compared with the other ads only, never with its own other version.",
+   "versions": [
+    {
+     "spend": "900.00",
+     "results": 90,
+     "want": "good",
+     "leans": "cheaper",
+     "in_100": 99
+    },
+    {
+     "spend": "900.00",
+     "results": 30,
+     "want": "costly",
+     "leans": "dearer",
+     "in_100": 96
+    }
+   ],
+   "others": {
+    "spend": "2000.00",
+    "results": 100
+   }
+  }
+ ],
+ "lists": {
+  "why": "Few results no longer put an ad on a list. ad-009 spent less than the minimum, so it is too early to say, but it can stand here.",
+  "ads": [
+   {
+    "ad": "ad-001",
+    "spend": "1000.00",
+    "results": 50
+   },
+   {
+    "ad": "ad-002",
+    "spend": "1000.00",
+    "results": 50
+   },
+   {
+    "ad": "ad-003",
+    "spend": "1000.00",
+    "results": 50
+   },
+   {
+    "ad": "ad-004",
+    "spend": "1000.00",
+    "results": 50
+   },
+   {
+    "ad": "ad-005",
+    "spend": "1000.00",
+    "results": 50
+   },
+   {
+    "ad": "ad-006",
+    "spend": "1200.00",
+    "results": 40
+   },
+   {
+    "ad": "ad-007",
+    "spend": "1110.00",
+    "results": 40
+   },
+   {
+    "ad": "ad-008",
+    "spend": "100.00",
+    "results": 8
+   },
+   {
+    "ad": "ad-009",
+    "spend": "90.00",
+    "results": 12
+   },
+   {
+    "ad": "ad-010",
+    "spend": "150.00",
+    "results": 18
+   },
+   {
+    "ad": "ad-011",
+    "spend": "800.00",
+    "results": 0
+   }
+  ],
+  "today": {
+   "little_spend_low_cost": [
+    "ad-008",
+    "ad-009",
+    "ad-010"
+   ],
+   "high_spend_high_cost": [
+    "ad-006",
+    "ad-007",
+    "ad-011"
+   ]
+  },
+  "want": {
+   "little_spend_low_cost": [
+    "ad-009",
+    "ad-010"
+   ],
+   "high_spend_high_cost": [
+    "ad-006",
+    "ad-011"
+   ]
+  }
+ },
+ "groups": [
+  {
+   "name": "7 of 8 in the cheaper half",
+   "why": "A lead worth a test.",
+   "own_verdicts": {
+    "good": 3,
+    "open": 4,
+    "costly": 1
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 29
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 28
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 31
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 27
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 33
+    },
+    {
+     "ad": "ad-007",
+     "label": true,
+     "spend": "400.00",
+     "results": 26
+    },
+    {
+     "ad": "ad-008",
+     "label": true,
+     "spend": "400.00",
+     "results": 15
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-013",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-014",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-015",
+     "label": false,
+     "spend": "400.00",
+     "results": 16
+    },
+    {
+     "ad": "ad-016",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-017",
+     "label": false,
+     "spend": "400.00",
+     "results": 14
+    },
+    {
+     "ad": "ad-018",
+     "label": false,
+     "spend": "400.00",
+     "results": 23
+    },
+    {
+     "ad": "ad-019",
+     "label": false,
+     "spend": "400.00",
+     "results": 25
+    },
+    {
+     "ad": "ad-020",
+     "label": false,
+     "spend": "400.00",
+     "results": 13
+    }
+   ],
+   "today": "usual",
+   "want": "good",
+   "judged": 8,
+   "cheaper_half": 7,
+   "dearer_half": 1,
+   "luck": 0.009883
+  },
+  {
+   "name": "6 of 8 in the cheaper half",
+   "why": "Luck gives this too often.",
+   "own_verdicts": {
+    "open": 3,
+    "good": 3,
+    "costly": 2
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 29
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 28
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 31
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 35
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 33
+    },
+    {
+     "ad": "ad-007",
+     "label": true,
+     "spend": "400.00",
+     "results": 16
+    },
+    {
+     "ad": "ad-008",
+     "label": true,
+     "spend": "400.00",
+     "results": 15
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-013",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-014",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-015",
+     "label": false,
+     "spend": "400.00",
+     "results": 24
+    },
+    {
+     "ad": "ad-016",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-017",
+     "label": false,
+     "spend": "400.00",
+     "results": 14
+    },
+    {
+     "ad": "ad-018",
+     "label": false,
+     "spend": "400.00",
+     "results": 23
+    },
+    {
+     "ad": "ad-019",
+     "label": false,
+     "spend": "400.00",
+     "results": 25
+    },
+    {
+     "ad": "ad-020",
+     "label": false,
+     "spend": "400.00",
+     "results": 13
+    }
+   ],
+   "today": "usual",
+   "want": "usual",
+   "judged": 8,
+   "cheaper_half": 6,
+   "dearer_half": 2,
+   "luck": 0.084901
+  },
+  {
+   "name": "5 of 5 in twelve ads",
+   "why": "The smallest pattern there can be.",
+   "own_verdicts": {
+    "open": 4,
+    "good": 1
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 29
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 28
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 31
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 27
+    },
+    {
+     "ad": "ad-006",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-007",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-008",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 16
+    }
+   ],
+   "today": "good",
+   "want": "good",
+   "judged": 5,
+   "cheaper_half": 5,
+   "dearer_half": 0,
+   "luck": 0.007576
+  },
+  {
+   "name": "4 of 4",
+   "why": "Four ads are too few, whatever they cost.",
+   "own_verdicts": {
+    "good": 4
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 40
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 41
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 42
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 43
+    },
+    {
+     "ad": "ad-005",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-006",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-007",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-008",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 16
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    }
+   ],
+   "today": "good",
+   "want": "early",
+   "judged": 4,
+   "cheaper_half": 4,
+   "dearer_half": 0,
+   "luck": null
+  },
+  {
+   "name": "one big ad",
+   "why": "One ad brings nearly all results of the group. Its seven others are dear.",
+   "own_verdicts": {
+    "good": 1,
+    "costly": 7
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "9000.00",
+     "results": 900
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 12
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 13
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 11
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 14
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 12
+    },
+    {
+     "ad": "ad-007",
+     "label": true,
+     "spend": "400.00",
+     "results": 10
+    },
+    {
+     "ad": "ad-008",
+     "label": true,
+     "spend": "400.00",
+     "results": 13
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "4000.00",
+     "results": 200
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "4000.00",
+     "results": 190
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "4000.00",
+     "results": 180
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "4000.00",
+     "results": 210
+    },
+    {
+     "ad": "ad-013",
+     "label": false,
+     "spend": "4000.00",
+     "results": 220
+    },
+    {
+     "ad": "ad-014",
+     "label": false,
+     "spend": "4000.00",
+     "results": 170
+    },
+    {
+     "ad": "ad-015",
+     "label": false,
+     "spend": "4000.00",
+     "results": 195
+    },
+    {
+     "ad": "ad-016",
+     "label": false,
+     "spend": "4000.00",
+     "results": 205
+    }
+   ],
+   "today": "good",
+   "want": "usual",
+   "judged": 8,
+   "cheaper_half": 1,
+   "dearer_half": 7,
+   "luck": 0.999922
+  },
+  {
+   "name": "dear on nearly every side",
+   "why": "The mirror of the first one.",
+   "own_verdicts": {
+    "open": 4,
+    "costly": 3,
+    "good": 1
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 12
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 11
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 13
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 10
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 14
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 9
+    },
+    {
+     "ad": "ad-007",
+     "label": true,
+     "spend": "400.00",
+     "results": 12
+    },
+    {
+     "ad": "ad-008",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-013",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-014",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-015",
+     "label": false,
+     "spend": "400.00",
+     "results": 24
+    },
+    {
+     "ad": "ad-016",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-017",
+     "label": false,
+     "spend": "400.00",
+     "results": 16
+    },
+    {
+     "ad": "ad-018",
+     "label": false,
+     "spend": "400.00",
+     "results": 23
+    },
+    {
+     "ad": "ad-019",
+     "label": false,
+     "spend": "400.00",
+     "results": 25
+    },
+    {
+     "ad": "ad-020",
+     "label": false,
+     "spend": "400.00",
+     "results": 15
+    }
+   ],
+   "today": "costly",
+   "want": "costly",
+   "judged": 8,
+   "cheaper_half": 1,
+   "dearer_half": 7,
+   "luck": 0.009883
+  },
+  {
+   "name": "ads with too little spend don't count",
+   "why": "Eight ads have the label, but only four had a fair chance.",
+   "own_verdicts": {
+    "open": 3,
+    "good": 1,
+    "early": 4
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 31
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 32
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 33
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "20.00",
+     "results": 4
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "20.00",
+     "results": 5
+    },
+    {
+     "ad": "ad-007",
+     "label": true,
+     "spend": "20.00",
+     "results": 4
+    },
+    {
+     "ad": "ad-008",
+     "label": true,
+     "spend": "20.00",
+     "results": 6
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 19
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 18
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 21
+    },
+    {
+     "ad": "ad-013",
+     "label": false,
+     "spend": "400.00",
+     "results": 22
+    },
+    {
+     "ad": "ad-014",
+     "label": false,
+     "spend": "400.00",
+     "results": 17
+    },
+    {
+     "ad": "ad-015",
+     "label": false,
+     "spend": "400.00",
+     "results": 16
+    },
+    {
+     "ad": "ad-016",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    }
+   ],
+   "today": "good",
+   "want": "early",
+   "judged": 4,
+   "cheaper_half": 4,
+   "dearer_half": 0,
+   "luck": null
+  },
+  {
+   "name": "the middle is a tie",
+   "why": "Ads that cost the same as the middle belong to neither half.",
+   "own_verdicts": {
+    "open": 5,
+    "good": 1
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-007",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-008",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "400.00",
+     "results": 20
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "400.00",
+     "results": 10
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "400.00",
+     "results": 11
+    }
+   ],
+   "today": "usual",
+   "want": "usual",
+   "judged": 6,
+   "cheaper_half": 1,
+   "dearer_half": 0,
+   "luck": 0.5
+  },
+  {
+   "name": "cheaper on every side, but by less than 20%",
+   "why": "No pattern: the gap is too small to matter.",
+   "own_verdicts": {
+    "usual": 6
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "4000.00",
+     "results": 220
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "4000.00",
+     "results": 221
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "4000.00",
+     "results": 222
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "4000.00",
+     "results": 223
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "4000.00",
+     "results": 224
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "4000.00",
+     "results": 225
+    },
+    {
+     "ad": "ad-007",
+     "label": false,
+     "spend": "4000.00",
+     "results": 200
+    },
+    {
+     "ad": "ad-008",
+     "label": false,
+     "spend": "4000.00",
+     "results": 201
+    },
+    {
+     "ad": "ad-009",
+     "label": false,
+     "spend": "4000.00",
+     "results": 202
+    },
+    {
+     "ad": "ad-010",
+     "label": false,
+     "spend": "4000.00",
+     "results": 203
+    },
+    {
+     "ad": "ad-011",
+     "label": false,
+     "spend": "4000.00",
+     "results": 204
+    },
+    {
+     "ad": "ad-012",
+     "label": false,
+     "spend": "4000.00",
+     "results": 205
+    }
+   ],
+   "today": "usual",
+   "want": "usual",
+   "judged": 6,
+   "cheaper_half": 6,
+   "dearer_half": 0,
+   "luck": 0.001082
+  },
+  {
+   "name": "every ad has the label",
+   "why": "Nothing to compare with.",
+   "own_verdicts": {
+    "open": 5,
+    "costly": 1
+   },
+   "ads": [
+    {
+     "ad": "ad-001",
+     "label": true,
+     "spend": "400.00",
+     "results": 30
+    },
+    {
+     "ad": "ad-002",
+     "label": true,
+     "spend": "400.00",
+     "results": 29
+    },
+    {
+     "ad": "ad-003",
+     "label": true,
+     "spend": "400.00",
+     "results": 28
+    },
+    {
+     "ad": "ad-004",
+     "label": true,
+     "spend": "400.00",
+     "results": 31
+    },
+    {
+     "ad": "ad-005",
+     "label": true,
+     "spend": "400.00",
+     "results": 27
+    },
+    {
+     "ad": "ad-006",
+     "label": true,
+     "spend": "400.00",
+     "results": 20
+    }
+   ],
+   "today": "usual",
+   "want": "early",
+   "judged": 6,
+   "cheaper_half": 3,
+   "dearer_half": 3,
+   "luck": null
+  }
+ ],
+ "weeks": [
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 5
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 10
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 10
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 5
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 10
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 20
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 20
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 10
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 20
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 3
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 30
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 15
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 30
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 18
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 50
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 30
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 50
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 35
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 50
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 75
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 100
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 75
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 100
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 80
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 1000
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 834
+   },
+   "today": false,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 1000
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 833
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 1000
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 1249
+   },
+   "today": false,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 1000
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 1250
+   },
+   "today": true,
+   "want": true
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 40
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 2
+   },
+   "today": false,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "100.00",
+    "results": 12
+   },
+   "now": {
+    "spend": "100.00",
+    "results": 10
+   },
+   "today": true,
+   "want": false
+  },
+  {
+   "before": {
+    "spend": "250.00",
+    "results": 50
+   },
+   "now": {
+    "spend": "200.00",
+    "results": 20
+   },
+   "today": true,
+   "want": true
+  }
+ ],
+ "briefs": [
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 17,
+   "active_days": 8,
+   "today": "worked",
+   "want": "worked",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 16,
+   "active_days": 8,
+   "today": "worked",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 13,
+   "active_days": 8,
+   "today": "worked",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 8,
+   "active_days": 8,
+   "today": "missed",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 6,
+   "active_days": 8,
+   "today": "missed",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 5,
+   "active_days": 8,
+   "today": "missed",
+   "want": "missed",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 0,
+   "active_days": 8,
+   "today": "missed",
+   "want": "missed",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "199.99",
+   "results": 30,
+   "active_days": 8,
+   "today": "too_early",
+   "want": "too_early"
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "600.00",
+   "results": 40,
+   "active_days": 8,
+   "today": "worked",
+   "want": "worked",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "600.00",
+   "results": 38,
+   "active_days": 8,
+   "today": "worked",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "600.00",
+   "results": 25,
+   "active_days": 8,
+   "today": "missed",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "600.00",
+   "results": 22,
+   "active_days": 8,
+   "today": "missed",
+   "want": "missed",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "2000.00",
+   "results": 100,
+   "active_days": 8,
+   "today": "inconclusive",
+   "want": "inconclusive"
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "300.00",
+   "results": 13,
+   "active_days": 8,
+   "today": "worked",
+   "want": "worked",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "300.00",
+   "results": 10,
+   "active_days": 8,
+   "today": "worked",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "300.00",
+   "results": 8,
+   "active_days": 8,
+   "today": "missed",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "300.00",
+   "results": 5,
+   "active_days": 8,
+   "today": "missed",
+   "want": "missed",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "1500.00",
+   "results": 50,
+   "active_days": 8,
+   "today": "worked",
+   "want": "worked",
+   "old_plan": {
+    "outcome": "worked",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "1500.00",
+   "results": 41,
+   "active_days": 8,
+   "today": "missed",
+   "want": "inconclusive",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": false
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "1500.00",
+   "results": 40,
+   "active_days": 8,
+   "today": "missed",
+   "want": "missed",
+   "old_plan": {
+    "outcome": "missed",
+    "clear": true
+   }
+  },
+  {
+   "target": {
+    "good_cost": "30.00",
+    "amount": "30.00",
+    "weak": "36.00",
+    "minimum": "300.00",
+    "days": 8
+   },
+   "spend": "1500.00",
+   "results": 47,
+   "active_days": 8,
+   "today": "inconclusive",
+   "want": "inconclusive"
+  },
+  {
+   "target": {
+    "average": "20.00",
+    "behind": {
+     "spend": "6000.00",
+     "results": 300
+    },
+    "amount": "16.00",
+    "weak": "24.00",
+    "minimum": "200.00",
+    "days": 8
+   },
+   "spend": "200.00",
+   "results": 17,
+   "active_days": 7,
+   "today": "too_early",
+   "want": "too_early"
+  }
+ ]
+}

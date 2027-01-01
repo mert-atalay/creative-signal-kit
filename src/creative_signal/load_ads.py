@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
-from . import ad_import, meta_token
+from . import ad_import, meta_signals, meta_token
 from .ad_folder import FILMS, read_folder
 from .ad_import import add_ads
 from .ad_store import Store, _dump
@@ -503,7 +503,7 @@ def _other(workspace, one, saved, route):
     )
 
 
-def _api(workspace, folder, days, account, opened, wanted):
+def _api(workspace, folder, days, account, opened, wanted, signals=False):
     """Fill the folder from Meta. Return a step if a person has to do something."""
     token = meta_token.find()
     if not token:
@@ -590,7 +590,125 @@ def _api(workspace, folder, days, account, opened, wanted):
     )
     write_current(folder.file, _dump(folder.source))
     folder.use("api")
+    if signals:  # Everything above is safe by now, whatever Meta says here.
+        found = meta_signals.fetch(reader, one, got["first"], got["last"], today)
+        write_current(folder.path / meta_signals.FILE, _dump(found))
     return None
+
+
+def _keep_signals(workspace, folder, advice=None):
+    """Put the signals that wait in the folder in the workspace, and say what they are.
+
+    The ads are saved by now. So a problem here is a sentence and never a stop.
+    """
+    from .signals_view import saved
+
+    waiting = folder.path / meta_signals.FILE
+    if not waiting.is_file():
+        return None
+    try:
+        reading = read(waiting)
+        home = folder.source.get("home") or folder.source.get("account")
+        if home and not _is(reading["account"], home):
+            waiting.unlink()
+            return "Meta’s signals were from another ad account, so they were left out."
+        meta_signals.save(workspace, reading)
+        waiting.unlink()
+        ad_import.refresh(workspace, advice=advice)
+        brand, _, ads, guide, _ = ad_import.load(workspace)
+        return saved(workspace, ads, brand, guide)["say"]
+    except (ValueError, OSError, LookupError, TypeError) as exc:
+        said = str(exc) if str(exc).startswith("The saved signals") else ""
+        return said or "Meta’s own signals couldn’t be saved. Your ads are fine."
+
+
+def refresh_signals(
+    workspace, *, days=None, account=None, open_token=False, advice=None
+):
+    """Ask Meta for its own signals about ads that are here. It loads no ads or results."""
+    from .signals_view import saved
+
+    check(days is None or 1 <= days <= MAX_DAYS, f"Choose 1 to {MAX_DAYS} days.")
+    check(
+        (Path(workspace) / "ads/ids.json").is_file(),
+        f"Load your ads first. Run {_command(workspace)}.",
+    )
+    folder = _Folder(workspace)
+    home, again = folder.source.get("home"), _kit(workspace, "meta-signals")
+    opened = meta_token.show(meta_token.prepare()) if open_token else None
+    token = meta_token.find()
+    if not token:
+        step = _token(workspace, meta_token.place(), token, opened)
+        return dict(step, then=again, network=False, saved=False)
+    stop = lambda step, say, then=again, **more: dict(
+        more, step=step, say=say, then=then, network=True, saved=False
+    )
+    if account and home and not _is({"name": account}, home):
+        return dict(
+            stop(
+                "other_account",
+                f"These are the ads of {home['name']}. Signals of {account} don’t belong"
+                " here, so nothing was asked. Use the workspace of that account.",
+            ),
+            network=False,
+        )
+    reader = Reader(token)
+    try:
+        accounts = reader.accounts()
+    except Refused as exc:
+        step = _problem(workspace, exc)
+        more = " --open-token-file" if exc.kind == "token" and not _own_token() else ""
+        return stop(step["step"], step["say"], again + more)
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return stop("again", Refused("odd").say)
+    one = _pick(accounts, account, home)
+    if not one and home:
+        return stop(
+            "connect",
+            f"Your Meta token can’t see {home['name']}, the ad account of these ads. So"
+            " nothing was read. Use a token for that account.",
+        )
+    if not one:
+        return stop(
+            "pick_account",
+            "Which ad account are these ads from?",
+            again + ' --account "NAME"',
+            accounts=[a["name"] for a in accounts],
+        )
+    today = ad_import._today(one["timezone"])
+    first, last = period(days or 30, today)
+    reading = meta_signals.fetch(reader, one, first, last, today)
+    ids = Store(workspace).load().ids["ads"]
+    there = {ad for row in reading["sets"] for ad in row["ads"]}
+    if not home and there and there.isdisjoint(ids):
+        return stop(
+            "other_account",
+            f"None of your loaded ads are in {one['name']}. So its signals weren’t saved.",
+            again + ' --account "NAME"',
+        )
+    if not home and not there:
+        return stop(
+            "again",
+            f"Meta listed no ad of {one['name']} for these days, so nobody can tell if"
+            " it’s the account of your ads. Nothing was saved.",
+            again + f" --days {MAX_DAYS}",
+        )
+    meta_signals.save(workspace, reading)
+    ad_import.refresh(workspace, advice=advice)
+    brand, _, ads, guide, _ = ad_import.load(workspace)
+    found = saved(workspace, ads, brand, guide)
+    page = str(Path(workspace) / "ads/index.html") + "#meta"
+    return dict(
+        step="done",
+        say=found["say"],
+        asked=found.get("asked", []),
+        page=page,
+        then=f"Open {page} for the person. For the details, run"
+        f" {_kit(workspace, 'ask-ads meta')}. Say each label and score as Meta’s own"
+        " word. What it says about an ad set isn’t about a single ad.",
+        network=True,
+        saved=True,
+    )
 
 
 def _slug(text, fallback):
@@ -966,6 +1084,7 @@ def load_ads(
     same=None,
     read_on=None,
     advice=None,
+    signals=False,
 ):
     """Do the next step, and say what the person or the assistant does after it."""
     check(
@@ -990,6 +1109,16 @@ def load_ads(
         not result or route != "files",
         "With your own files, the column in results.csv names the result, such as"
         f" Results (Website leads, {RULE}).",
+    )
+    check(
+        not signals or route == "api",
+        "Only your own Meta API access can read Meta’s own signals. Load your ads first,"
+        f" the way you like. Then run {_kit(workspace, 'meta-signals')}.",
+    )
+    check(
+        not signals or not (confirm or as_is),
+        "Use --meta-signals in the run that reads from Meta. What it reads is saved with"
+        " your ads when you confirm.",
     )
     if read_on:
         check(
@@ -1027,7 +1156,7 @@ def load_ads(
         used = folder.source.get("used") == folder.state()
         by_api = folder.source.get("by") == "api"
         if route == "api":
-            waiting = _api(workspace, folder, days, account, opened, result)
+            waiting = _api(workspace, folder, days, account, opened, result, signals)
         elif not there or (
             used and not answered and (by_api or Path(workspace).exists())
         ):
@@ -1099,7 +1228,9 @@ def load_ads(
         folder.keep_days(**pending)
         folder.use(route)
         folder.remember(home=home or folder.source.get("account"))
-        return dict(_done(workspace, report), route=route)
+        said = _keep_signals(workspace, folder, advice)
+        more = dict(meta_signals=said) if said else {}
+        return dict(_done(workspace, report), route=route, **more)
     if workspace.exists():
         report = add_ads(
             workspace, folder.path, named=True, looked=True, advice=advice, **options
@@ -1108,8 +1239,12 @@ def load_ads(
     if workspace.exists():
         if report["nothing_new"]:
             folder.use(route)
+            said = _keep_signals(workspace, folder, advice)
             return dict(
-                _nothing_new(workspace, report), route=route, network=route == "api"
+                _nothing_new(workspace, report),
+                route=route,
+                network=route == "api",
+                **(dict(meta_signals=said) if said else {}),
             )
     found = read_folder(folder.path)
     here = {row["id"] for row in [*found.ads, *(found.results or [])]}
@@ -1120,6 +1255,11 @@ def load_ads(
     if same:
         given.append(shlex.join(["--same-idea", *same]))
     look = _look(workspace, folder, report, len(here), strange, given)
+    if (folder.path / meta_signals.FILE).is_file():
+        look["check"].append(
+            "I also asked Meta for its own signals about variety and fatigue. What it said"
+            " is saved with your ads, on the page What Meta says."
+        )
     return dict(look, route=route, network=route == "api")
 
 
@@ -1136,7 +1276,8 @@ SHAPE = {
 
 def topics_first(workspace):
     return (
-        "Before labels, the workspace needs topics. Read the ads’ words and suggest 2 to"
+        "Before labels, the workspace needs topics. Read what the ads say, which"
+        f" {_kit(workspace, 'save-topics')} lists, and suggest 2 to"
         " 6 customer questions, 2 to 5 audiences and 2 to 6 themes in one short message."
         " Each id becomes the name of a group in My ads, so keep it short and plain, in"
         " small letters with _ between words. Give each audience and theme one plain sentence under"
@@ -1157,6 +1298,52 @@ def _plain_text(topics):
     fields = brand_schema()["properties"]
     for key, value in topics.items():
         _verify(key, value, fields[key], {})
+
+
+def list_topics(workspace):
+    """What the loaded ads say, so that somebody can suggest topics. Saves nothing."""
+    from .ad_import import _command, load
+    from .ad_store import Store
+
+    workspace = Path(workspace)
+    check(
+        (workspace / "ads/ids.json").is_file(),
+        "Load your ads first. Topics come from what they say. To save your own, name a"
+        f" JSON file in this shape: {json.dumps(SHAPE)}",
+    )
+    brand, _, ads, _, _ = load(workspace)
+    media, rows = Store(workspace).media, []
+    for ad in ads:
+        version = ad["versions"][-1]
+        # Opening a picture sends it to the company behind the assistant.
+        mine = version["parts"] if version["permission"] == "documented" else []
+        rows.append(
+            dict(
+                ad=version["name"],
+                headline=version["headline"],
+                primary=version["text"],
+                cta=version["button"],
+                files=[str(media / part["file"]) for part in mine if part],
+            )
+        )
+    used = {
+        "needs": {k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
+        **{k: [v for v in brand[k] if v != NOT_SORTED] for k in ("audiences", "themes")},
+        **{field: brand[field] for field in DISPLAY_LABELS if brand.get(field)},
+    }
+    return dict(
+        network=False,
+        saved=False,
+        say=f"This is what {many(len(rows), 'ad says', 'ads say')}."
+        + (" These topics are in use." if used["needs"] else " There are no topics yet."),
+        ads=rows,
+        in_use=used if used["needs"] else {},
+        write=SHAPE,
+        next="Keep every topic under in_use as it is, and add the new ones next to them in"
+        f" one JSON file. Then run {_command(workspace)('save-topics FILE')}."
+        if used["needs"]
+        else topics_first(workspace),
+    )
 
 
 def save_topics(workspace, topics):

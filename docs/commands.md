@@ -4,7 +4,7 @@ The [review desk](review-desk.md) groups local jobs, optional paid processing an
 
 For the first session, [prepare a pair](first-campaign.md), [try one image](first-ad.md) or open [the use case](case.md) before configuring integrations. [Connection checks](connections.md) are optional.
 
-Use [the review levels](levels.md) for setup. After `harness init`, `harness health` reads the queue without opening ad content. `harness check-hermes` tries a local tool exchange using an installed SDK and fictional answers. [Worker setup and recovery](always-on.md) includes an optional foreground queue and startup files for macOS and Linux.
+Use [the review levels](levels.md) for setup. After `harness init`, `harness health` reads the queue without opening ad content. `harness init --adviser` decides once whether Hermes suggests a next test in Advanced, and `--main-only` leaves it out for one job. `harness check-hermes` tries a local tool exchange using an installed SDK and fictional answers. [Worker setup and recovery](always-on.md) includes an optional foreground queue and startup files for macOS and Linux.
 
 After any completed review see [harness advice](agent-advice.md). For a cloud workspace, see [harness budget and harness reconcile](settlement.md). To evaluate the separate private worker, run `python -m integrations.hosted.example` with the [hosted guide](hosted.md).
 
@@ -14,6 +14,7 @@ After [installation](#install-the-cli), run `python kit.py launch` to try the fi
 
 | Command | Use it to |
 |---|---|
+| `start` | See where you are and what to do next. It finds your workspace in `private/`, changes nothing and works before any setup. |
 | `launch` | Open the [interactive demo](../examples/index.html) in your browser. |
 | `load-ads` | [Load your Meta ads](many-ads.md#load-your-meta-ads) with their pictures and results. It says what to do at each step and works before `onboard`. |
 | `onboard` | Set up a [private brand workspace](onboarding.md). In an agent, choose [start](agent-quickstart.md#first-conversation). |
@@ -24,18 +25,23 @@ After [installation](#install-the-cli), run `python kit.py launch` to try the fi
 
 More that you may need early:
 
-- `save-topics` adds customer questions, audiences and themes from a JSON file. Use it when a workspace made by `load-ads` needs labels.
-- `minimum-spend` sets how much a group in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
-- `good-cost` sets [what a result may cost](many-ads.md#what-works-well) for My ads to say that it works well. Use an amount, or `auto` for your average.
-- `ask-ads` answers [ready questions about your loaded ads](many-ads.md#ask-your-ads), such as which ones to stop or what changed. It only reads.
+- `save-topics` adds customer questions, audiences and themes from a JSON file. Use it when a workspace made by `load-ads` needs labels. Without a file it changes nothing and lists what your ads say, so that your assistant can suggest some.
+- `brand-rules` shows or changes [what your ads may and may never say](onboarding.md#add-or-change-your-rules-later). It previews a change and names the loaded ads that break it.
+- `minimum-spend` sets how much an ad in My ads has to spend before it [gets an answer](many-ads.md#what-works-well). Use an amount, or `auto`.
+- `good-cost` sets [what a result may cost](many-ads.md#what-works-well) for My ads to say that it works well. Use an amount, or `auto` to compare with your other ads.
+- `meta-signals` asks Meta [what it says about variety and fatigue](meta-signals.md) in your loaded ads. It needs your own Meta API access and only reads from Meta.
+- `check-labels` lets two people judge your ads and counts [how often the labels are right](evaluation.md#measure-your-own-labels). It’s optional.
+- `ask-ads` answers [ready questions about your loaded ads](many-ads.md#ask-your-ads), such as which ones to stop or what changed. `ask-ads week` is a note of at most five lines. It only reads.
 - `next-briefs` lists what your ads say and what none of the labelled ones says yet, saves the [briefs](many-ads.md#briefs) your assistant writes, and keeps the ones you choose. `--approve` keeps the words you approve. `--sheet`, a file for a designer, is on hold.
 - `compare-ads` reads two saved ads side by side, or [3 to 5 pictures in one folder](many-ads.md#three-to-five-ads-in-one-folder) without a workspace.
-- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it. `--market` says where it runs, and `--testing` which one thing you change on purpose.
+- `check-ad` compares [a new ad with the ones you loaded](many-ads.md#check-a-new-ad) before you publish it. It also shows [offers and claims](many-ads.md#offers-and-claims) that no approved claim covers. `--market` says where it runs, and `--testing` which one thing you change on purpose. `--in-order` goes through [the cards of a carousel or the first seconds of a video](many-ads.md#what-people-see-first).
+- `mcp` answers the same questions for [an app without a terminal](connections.md#an-app-without-a-terminal). The app starts it, and it only reads.
+- `desk` opens My ads with [a place to drop a new ad](many-ads.md#drop-a-new-ad-on-the-page). It runs on your computer until you stop it.
 - `add-ads` [brings in many ads](many-ads.md) and their results from one folder. The first run saves nothing.
 - `save-labels` lists ads for your assistant to label, checks its answer and saves it. [No API key needed](vision.md#let-an-assistant-label-many-ads). Choose who labels with `--with assistant`, `gemini` or `hosted`. `--same` gives look-alike ads [the same label](many-ads.md#labels-you-check).
 - `pages` rebuilds a workspace’s start page, designer’s brief, two-ad form and import page [after you change its settings](history-upgrades.md#what-you-can-change-in-place). To keep a copy of one page somewhere else, use `status --html FILE` for the start page or `campaign-form --output FILE` for the form.
 
-**Advanced / optional commands** appear alphabetically below the seven core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
+**Advanced / optional commands** appear alphabetically below the eight core commands in help. The legacy `demo` command prints the fictional review as JSON. For live tagging, `tag` uploads one revision to Gemini with `--allow-upload`. A `tag-batch` upload also needs the confirmation code from a reviewed preview. Check rights and potential provider charges before authorizing either upload.
 
 ## Install the CLI
 

@@ -82,6 +82,8 @@ node tests/metrics_browser.cjs
 node tests/studio_browser.cjs
 node tests/learning_browser.cjs
 node tests/advice_browser.cjs
+node tests/desk_browser.cjs
+node tests/pilot_browser.cjs
 node tests/accessibility_browser.cjs
 python tools/package_demo.py dist/preview
 ```

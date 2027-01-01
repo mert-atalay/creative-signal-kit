@@ -300,6 +300,15 @@ def _changed(job):
     return changed, sorted(unknown)
 
 
+def _silent(sources):
+    """The sides without a visible promise, if all readers name the same ones."""
+    said = [
+        [s for s in SIDES if r["promise"] == "unclear" and not r[s]["gain"]]
+        for r in sources
+    ]
+    return said[0] if said and all(one == said[0] for one in said) else []
+
+
 def _test(meant, changed, unknown, scope, checks, control):
     if not meant:
         return "not_requested", "No variable was declared."
@@ -391,6 +400,15 @@ def resolve(
         cue = "gain" if name == "promise" else "detail"
         first = sources[0]
         for record in sources:
+            filled = any(
+                record[s][key] and record[s][key] != p["write"][s][key]
+                for s in SIDES
+                for key in ("gain", "detail")
+            )
+            if record[name] == "unclear" and filled:
+                same = "look alike" if name == "visual" else "promise the same"
+                blocks.append(f"A reader couldn’t tell if the two openings {same}.")
+                return "unclear"
             if record[name] == "unclear" or any(
                 not record[s][cue] or record[s][cue] == p["write"][s][cue]
                 for s in SIDES
@@ -407,7 +425,8 @@ def resolve(
             and p["openings"]["left"]["digest"] == p["openings"]["right"]["digest"]
         ):
             blocks.append(
-                f"Identical opening material conflicts with a different {name}."
+                "Both start with the very same file, so the opening can’t differ in its"
+                f" {'look' if name == 'visual' else 'promise'}."
             )
             return "unclear"
         return first[name]
@@ -456,6 +475,9 @@ def resolve(
         visual_diversity=look,
         semantic_diversity=dict(opening_promise=promise, full_message=full_message),
         overall_diversity=kind,
+        # Openings that promise nothing by themselves, such as a photo without words. That
+        # is something every reader saw, and not a reader who couldn't decide.
+        silent=_silent(sources) if look != "unclear" else [],
         title=title,
         summary=summary,
         next=nxt,

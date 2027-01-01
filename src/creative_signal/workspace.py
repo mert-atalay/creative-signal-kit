@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from .contracts import SLUG, TEXT, DATE, arr, obj, enum, nullable, read, schemas
-from .review import check, validate, clean, policy
+from .review import check, validate, says, policy
 from .metrics import DIMENSIONS
 
 KPI = {
@@ -31,9 +31,15 @@ REVIEW_LEVELS = {
     "advanced": "Use US Vertex AI for approved pairs of PNGs. Check your project, "
     "access and spending limit in docs/levels.md. For repeat reviews, follow "
     "docs/always-on.md to keep a queue ready without idle model calls.",
-    "agentic": "Add the optional Hermes assistant to Advanced for a suggested next "
-    "test. Set up US Vertex AI and a spending limit first. Follow docs/levels.md "
-    "and docs/always-on.md. Hermes runs only on jobs that request it.",
+    "agentic": "Advanced with Hermes, which suggests a next test after each saved "
+    "review. Set up US Vertex AI, a spending limit and Hermes first. Follow "
+    "docs/levels.md and docs/always-on.md. The review never waits for Hermes.",
+}
+# The adviser for Advanced, decided once. A workspace without it is from before the choice.
+ADVISERS = {
+    "hermes": "Hermes suggests a next test after each saved Advanced review. The preview "
+    "names its highest cost.",
+    "none": "Main review only. No suggestion from Hermes.",
 }
 # What people call the reporting fields. Files and commands keep the field names.
 SPLIT_NAMES = {
@@ -108,6 +114,8 @@ def profile(answers, brand, tax, brief):
         result["start_with"] = answers["start_with"]
     if answers.get("review_level"):
         result["review_level"] = answers["review_level"]
+    if result.get("review_level") in ("advanced", "agentic"):
+        result["adviser"] = answers.get("adviser") or "hermes"
     validate_profile(result, brand, tax, brief)
     return result
 
@@ -148,7 +156,14 @@ def validate_profile(cfg, brand, tax, brief):
     # Optional, so a workspace from before the question existed still opens.
     shape["properties"]["start_with"] = enum(START)
     shape["properties"]["review_level"] = enum(REVIEW_LEVELS)
+    shape["properties"]["adviser"] = enum(ADVISERS)
     validate(cfg, shape)
+    check(
+        "adviser" not in cfg
+        or cfg.get("review_level") == "advanced"
+        or (cfg.get("review_level"), cfg["adviser"]) == ("agentic", "hermes"),
+        "Choose the adviser for Advanced only. Agentic always means Hermes",
+    )
     _safe_strings(cfg)
     for k, options in [("theme", brand["themes"]), ("audience", brand["audiences"])]:
         check(
@@ -159,7 +174,7 @@ def validate_profile(cfg, brand, tax, brief):
     check(len({r["id"] for r in refs}) == len(refs), "Reference IDs must be unique")
     check(
         not any(
-            clean(term) in clean(action)
+            says(term, action)
             for term in brand["forbidden_terms"]
             for action in brand["allowed_ctas"]
         ),
@@ -378,6 +393,7 @@ def summary(brand, tax, cfg, brief, criteria):
         taxonomy=tax["version"],
         start_with=cfg.get("start_with"),
         review_level=cfg.get("review_level", "easy"),
+        adviser=cfg.get("adviser"),
         focus={
             **{
                 k: cfg[k]

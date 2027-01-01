@@ -5,7 +5,7 @@ import hashlib
 from html import escape as e
 
 from .contracts import NOT_SORTED, NOT_WRITTEN
-from .workspace import REVIEW_LEVELS, plain, split_name, summary
+from .workspace import ADVISERS, REVIEW_LEVELS, plain, split_name, summary
 
 GUIDE = "https://github.com/mert-atalay/creative-signal-kit/blob/main/docs/"
 STYLE = """
@@ -350,7 +350,8 @@ def render_workspace(
             fold(
                 f"Review two ads · {level.title()} setup",
                 f"<p>{e(REVIEW_LEVELS[level])}</p>"
-                '<p class="muted">This preference grants no access. Find the guides '
+                + (f"<p>{e(ADVISERS[cfg['adviser']])}</p>" if "adviser" in cfg else "")
+                + '<p class="muted">This preference grants no access. Find the guides '
                 "in the kit folder. You can choose another approach for each pair.</p>",
             )
             + todo

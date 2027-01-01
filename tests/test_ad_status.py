@@ -1,4 +1,4 @@
-"""How a group is doing, and what moved. Every number is made up."""
+"""How an ad and a group are doing, and what moved. Every number is made up."""
 
 from copy import deepcopy
 from datetime import date, timedelta
@@ -6,12 +6,17 @@ from unittest import TestCase
 
 from src.creative_signal import ad_status as status
 from src.creative_signal.ad_days import holes, loaded, periods
-from src.creative_signal.ad_groups import sums, total
+from src.creative_signal.ad_groups import axes, sums, total
+from src.creative_signal.ad_patterns import judge
 from test_ad_groups import BRAND, GUIDE, ad, day
 
 
-def group(spend, results, **more):
-    return dict(total([sums([day(spend, leads=results, **more)])]), value="photo")
+NEW = "ad-011"  # An ad next to the ten of Rule, so all ten are its others.
+
+
+def line(spend, results, **more):
+    """What one ad did, on one day."""
+    return total([sums([day(spend, leads=results, **more)])])
 
 
 def moved(ads, rule):
@@ -19,11 +24,15 @@ def moved(ads, rule):
 
 
 class Rule(TestCase):
-    """Ten ads, 100 in spend and 5 results each: one result costs 20."""
+    """Ten ads, 1,000 in spend and 50 results each: one result costs 20."""
 
     def setUp(self):
-        self.ads = [ad(n, [day("100.00", leads=5)]) for n in range(1, 11)]
+        self.ads = [ad(n, [day("1000.00", leads=50)]) for n in range(1, 11)]
         self.rule = status.rule(self.ads, {})
+
+    def of(self, spend, results, rule=None, **more):
+        """The answer for one more ad next to these ten."""
+        return status.of(line(spend, results, **more), rule or self.rule, NEW)
 
     def test_enough_is_five_times_what_a_result_costs(self):
         self.assertEqual(self.rule["average"], "20.00")
@@ -32,9 +41,9 @@ class Rule(TestCase):
     def test_a_result_of_less_than_a_cent_is_not_rounded_away(self):
         ads = [ad(1, [day("10.00", leads=2500)]), ad(2, [day("10.00", leads=2400)])]
         rule = status.rule(ads, {"minimum": "5"})
-        self.assertEqual(status.of(group("10.00", 2500), rule)["key"], "usual")
-        self.assertEqual(status.of(group("10.00", 4000), rule)["key"], "good")
-        self.assertEqual(status.of(group("14.00", 2500), rule)["key"], "costly")
+        self.assertEqual(self.of("10.00", 2500, rule)["key"], "usual")
+        self.assertEqual(self.of("10.00", 4000, rule)["key"], "good")
+        self.assertEqual(self.of("14.00", 2500, rule)["key"], "costly")
         self.assertEqual(moved(ads, rule)["lists"], [])
 
     def test_a_person_can_set_it(self):
@@ -45,86 +54,121 @@ class Rule(TestCase):
         rule = status.rule(self.ads, {"goal": "30"})
         self.assertEqual((rule["goal"], rule["average"]), ("30", "20.00"))
         for spend, results, key, name in (
-            ("300.00", 10, "good", "Works well"),
-            ("300.10", 10, "usual", "Near your goal"),
-            ("359.90", 10, "usual", "Near your goal"),
-            ("360.00", 10, "costly", "Costs more"),
+            ("3000.00", 100, "good", "Works well"),
+            ("3001.00", 100, "usual", "Near your goal"),
+            ("3599.00", 100, "usual", "Near your goal"),
+            ("3600.00", 100, "costly", "Costs more"),
             ("99.00", 9, "early", "Too early to say"),
+            # The same costs with a tenth of the results can still be luck.
+            ("300.00", 10, "open", "Not clear yet"),
+            ("300.10", 10, "open", "Not clear yet"),
+            ("359.90", 10, "open", "Not clear yet"),
+            ("360.00", 10, "open", "Not clear yet"),
         ):
             with self.subTest(spend=spend):
-                found = status.of(group(spend, results), rule)
+                found = self.of(spend, results, rule)
                 self.assertEqual((found["key"], found["name"]), (key, name))
         self.assertIn(
             "Your goal is USD 30.00",
-            status.of(group("300.00", 10), dict(rule, currency="USD"))["why"],
+            self.of("3000.00", 100, dict(rule, currency="USD"))["why"],
         )
         self.assertIn("goal of 30.00", status.explain(rule))
         self.assertIsNone(self.rule["goal"])
         self.assertNotIn("goal", status.explain(self.rule))
 
-    def test_the_four_answers(self):
+    def test_the_five_answers(self):
         for spend, results, key in (
-            ("160.00", 10, "good"),  # 16 is 20% less than 20.
-            ("161.00", 10, "usual"),
-            ("100.00", 5, "usual"),
-            ("239.00", 10, "usual"),
-            ("240.00", 10, "costly"),
+            ("1600.00", 100, "good"),  # 16 is 20% less than 20.
+            ("1601.00", 100, "usual"),
+            ("2000.00", 100, "usual"),
+            ("2399.00", 100, "usual"),
+            ("2400.00", 100, "costly"),
             ("100.00", 0, "costly"),  # Enough spend, and nothing came of it.
             ("99.00", 9, "early"),
+            # The same costs with a tenth of the results can still be luck.
+            ("160.00", 10, "open"),
+            ("161.00", 10, "open"),
+            ("100.00", 5, "open"),
+            ("239.00", 10, "open"),
+            ("240.00", 10, "open"),
         ):
             with self.subTest(spend=spend, results=results):
-                found = status.of(group(spend, results), self.rule)
+                found = self.of(spend, results)
                 self.assertEqual(found["key"], key)
                 self.assertTrue(found["why"].endswith("."))
 
     def test_a_missing_number_never_becomes_a_verdict(self):
-        found = status.of(group("500.00", None, unknown=True), self.rule)
+        found = self.of("500.00", None, unknown=True)
         self.assertEqual(found["key"], "early")
         self.assertIn("no number", found["why"])
 
     def test_spend_on_days_without_a_number_is_no_cost(self):
         """Someone chose a result later, so the first days have none."""
-        days = [day("100.00")] * 7 + [day("100.00", leads=5)] * 8
+        days = [day("1000.00")] * 7 + [day("1000.00", leads=50)] * 8
         ads = [ad(1, days), ad(2, days)]
         rule = status.rule(ads, {})
-        found = status.of(dict(total([sums(days)]), value="photo"), rule)
+        found = status.of(total([sums(days)]), rule, "ad-001")
         self.assertEqual((rule["average"], found["key"]), ("20.00", "usual"))
         self.assertEqual(moved(ads, rule)["lists"], [])
 
     def test_a_week_with_results_is_too_few_of_many_days(self):
-        """A group of ads isn't longer than the longest one in it."""
+        own = status.rule(self.ads, {"minimum": "50"})
         for some, want in ((1, "early"), (7, "early"), (8, "good")):
-            days = [day("100.00")] * 9 + [day("100.00", leads=20)] * some
-            row = dict(total([sums(days)] * 9), value="photo")
-            found = status.of(row, self.rule)
-            self.assertEqual(found["key"], want)
-            own = status.rule(self.ads, {"minimum": "50"})
-            self.assertEqual(status.of(row, own)["key"], "good")
-        self.assertIn(
-            "days have a number", status.of(row | dict(longest=7), self.rule)["why"]
-        )
+            with self.subTest(days=some):
+                days = [day("100.00")] * 9 + [day("100.00", leads=20)] * some
+                row = total([sums(days)])
+                self.assertEqual(status.of(row, self.rule, NEW)["key"], want)
+                self.assertEqual(status.of(row, own, NEW)["key"], "good")
+        why = status.of(row | dict(longest=7), self.rule, NEW)["why"]
+        self.assertIn("days have a number", why)
         # An ad that only ran a few days has no other days.
-        self.assertEqual(status.of(group("900.00", 90), self.rule)["key"], "good")
+        self.assertEqual(self.of("900.00", 90)["key"], "good")
+
+    def test_a_group_is_not_longer_than_its_longest_ad(self):
+        """Nine ads with a week of results each don't add up to nine weeks."""
+        for some, want, judged in ((1, "early", 0), (7, "early", 0), (8, "good", 9)):
+            with self.subTest(days=some):
+                days = [day("100.00")] * 9 + [day("100.00", leads=20)] * some
+                nine = [ad(n, days) for n in range(11, 20)]
+                ads = [*self.ads, *nine]
+                parts = [(one["ad"], one["versions"][0]["sums"]) for one in nine]
+                found = judge(ads, status.rule(ads, {}))(parts)
+                self.assertEqual((found["key"], found["judged"]), (want, judged))
+                own = judge(ads, status.rule(ads, {"minimum": "50"}))(parts)
+                self.assertEqual((own["key"], own["judged"]), ("good", 9))
 
     def test_results_that_cost_nothing_get_no_status(self):
         self.assertIsNone(status.rule([ad(1, [day("0.00", leads=3)])], {}))
 
     def test_loose_ends_get_no_status(self):
-        row = dict(group("500.00", 5), value="@unclear")
-        self.assertIsNone(status.of(row, self.rule))
+        labels = ("orientation", ("unclear", "x"), ("check", "x"))
+        ads = [
+            ad(n, [day("500.00", leads=5)], labels=dict(messaging_theme=label))
+            for n, label in enumerate(labels, 1)
+        ]
+        ads.append(ad(4, [day("500.00", leads=5)]))
+        say = judge(ads, status.rule(ads, {}))
+        (page,) = (
+            page
+            for page in axes(ads, BRAND, GUIDE, judge=say)
+            if page["key"] == "messaging_theme"
+        )
+        found = {row["value"]: bool(row["status"]) for row in page["groups"]}
+        loose = {"@unclear": False, "@check": False, "@none": False}
+        self.assertEqual(found, dict(orientation=True) | loose)
 
     def test_there_is_no_status_without_a_result_that_counts(self):
         ads = [ad(1, [day("100.00")])]
         self.assertIsNone(status.rule(ads, {}))
-        self.assertIsNone(status.of(group("500.00", 5), None))
+        self.assertIsNone(status.of(line("500.00", 5), None, NEW))
         none = [ad(1, [day("100.00", leads=0)])]
         self.assertIsNone(status.rule(none, {}))
 
     def test_a_week_is_too_short_unless_the_person_said_what_is_enough(self):
         quick = status.rule(self.ads, {}, quick=7)
-        self.assertEqual(status.of(group("900.00", 90), quick)["key"], "early")
+        self.assertEqual(self.of("900.00", 90, quick)["key"], "early")
         own = status.rule(self.ads, {"minimum": "50"}, quick=7)
-        self.assertEqual(status.of(group("900.00", 90), own)["key"], "good")
+        self.assertEqual(self.of("900.00", 90, own)["key"], "good")
 
     def test_ads_with_a_missing_day_do_not_change_the_average(self):
         odd = ad(11, [day("900.00", leads=1), day("900.00", unknown=True)])
@@ -186,8 +230,11 @@ class Moved(TestCase):
         ]
         rule = status.rule(ads, {})
         lists = {r["key"]: r["ads"] for r in moved(ads, rule)["lists"]}
-        self.assertEqual([a["ad"] for a in lists["cheap"]], ["ad-002"])
+        self.assertNotIn("cheap", lists)  # Five results can still be luck.
         self.assertEqual([a["ad"] for a in lists["dear"]], ["ad-001", "ad-006"])
+        ads[1] = ad(2, [day("60.00", leads=10)])
+        lists = {r["key"]: r["ads"] for r in moved(ads, status.rule(ads, {}))["lists"]}
+        self.assertEqual([a["ad"] for a in lists["cheap"]], ["ad-002"])
 
     def test_with_a_goal_the_goal_says_what_is_cheap(self):
         """Else an ad looks good in one list and costs too much in another answer."""
@@ -201,6 +248,15 @@ class Moved(TestCase):
             r["key"]: [a["ad"] for a in r["ads"]] for r in moved(ads, rule)["lists"]
         }
         self.assertEqual(lists, dict(dear=["ad-001", "ad-002"]))
+        rule = status.rule(ads, {"goal": "7.50"})
+        lists = {r["key"]: r for r in moved(ads, rule)["lists"]}
+        self.assertNotIn("cheap", lists)
+        # Keep the exact goal boundary while supplying enough results.
+        ads = [
+            ad(1, [day("4000.00", leads=200)]),
+            ad(2, [day("3000.00", leads=300)]),
+            ad(3, [day("375.00", leads=50)]),
+        ]
         rule = status.rule(ads, {"goal": "7.50"})
         lists = {r["key"]: r for r in moved(ads, rule)["lists"]}
         self.assertEqual([a["ad"] for a in lists["cheap"]["ads"]], ["ad-003"])
@@ -220,6 +276,8 @@ class Moved(TestCase):
             ad(2, [day("200.00", leads=10)]),
             ad(3, [day("200.00", leads=10)]),
         ]
+        self.assertEqual(moved(ads, status.rule(ads, {}))["lists"], [])
+        ads[0]["daily"]["2026-10-02"]["leads"] = 5
         (row,) = moved(ads, status.rule(ads, {}))["lists"]
         self.assertEqual((row["key"], row["ads"]), ("cheap", [dict(ad="ad-001")]))
 
@@ -240,6 +298,9 @@ class Moved(TestCase):
             ad(3, [], daily=ran(11, 10)),
             ad(4, [], daily=ran(10, 2)),  # Too few results to say anything.
         ]
+        self.assertEqual(moved(ads, None)["lists"], [])
+        ads[0] = ad(1, [], daily=ran(1200, 1000))
+        ads[1] = ad(2, [], daily=ran(800, 1000))
         (row,) = moved(ads, None)["lists"]
         self.assertEqual(row["key"], "cost")
         self.assertEqual([a["ad"] for a in row["ads"]], ["ad-001", "ad-002"])
@@ -344,9 +405,9 @@ class Counted(TestCase):
     """Only the days with a number of results can say if an ad works."""
 
     def state(self, days, settings=None):
-        ads = [ad(1, days), ad(2, [day("100.00", leads=10)])]
+        ads = [ad(1, days), ad(2, [day("1000.00", leads=100)])]
         rule = status.rule(ads, {"minimum": "50"} | (settings or {}))
-        return status.of(total([sums(ads[0]["daily"].values())]), rule)
+        return status.of(total([sums(ads[0]["daily"].values())]), rule, "ad-001")
 
     def test_spend_without_a_number_of_results_proves_nothing(self):
         old = [day("50.00", leads=None)] * 4
@@ -373,13 +434,14 @@ class Whose(TestCase):
 
     def why(self, ads, **more):
         rule = status.rule(ads, {"minimum": "5"}, **more)
-        return status.of(total([sums(ads[0]["daily"].values())]), rule)
+        return status.of(total([sums(ads[0]["daily"].values())]), rule, ads[0]["ad"])
 
     def test_the_average_of_some_ads_is_not_your_average(self):
         ads = [ad(1, [day("20.00", leads=1)]), ad(2, [day("10.00", leads=2)])]
-        self.assertIn("Your average is 10.00.", self.why(ads)["why"])
+        self.assertIn("A result in your other ads cost 5.00.", self.why(ads)["why"])
         self.assertIn(
-            "The average of these 2 ads is 10.00.", self.why(ads, some=True)["why"]
+            "A result in the other ads you see cost 5.00.",
+            self.why(ads, some=True)["why"],
         )
 
     def test_one_ad_alone_is_not_about_average(self):
@@ -389,42 +451,58 @@ class Whose(TestCase):
         self.assertIn("no other ad with results", found["why"])
         rule = status.rule(ads, {"minimum": "5", "goal": "25"})
         row = total([sums(ads[0]["daily"].values())])
-        self.assertEqual(status.of(row, rule)["key"], "good")
+        self.assertEqual(status.of(row, rule, "ad-001")["key"], "open")
+        ads[0] = ad(1, [day("1000.00", leads=50)])
+        self.assertEqual(self.why_with_goal(ads)["key"], "good")
+
+    def why_with_goal(self, ads):
+        rule = status.rule(ads, {"minimum": "5", "goal": "25"})
+        return status.of(total([sums(ads[0]["daily"].values())]), rule, ads[0]["ad"])
 
 
 class Detail(TestCase):
     """One group: what its ads were made of, and what started in it."""
 
-    def detail(self, value="orientation", minimum="10"):
+    def detail(self, value="orientation", minimum="10", times=1):
+        """`times` is how often each of these five ads is there, as an ad of its own."""
         span = ["2026-10-01", "2026-10-28"]
         look = lambda theme, hook: {"messaging_theme": theme, "hook_tactic": hook}
-        ads = [
-            ad(1, [day("40.00", leads=10)], labels=look("orientation", "question")),
-            ad(2, [day("90.00", leads=5)], labels=look("orientation", "contrast")),
-            ad(3, [day("9.00", leads=1)], labels=look("orientation", ("check", "x"))),
-            ad(4, [day("61.00", leads=4)], labels=look("material", "question")),
-            ad(
-                5,
-                [],
-                daily={"2026-10-09": day("20.00", leads=9)},
-                labels=look("orientation", "question"),
-            ),
-        ]
+        ads = []
+        for n in range(0, 5 * times, 5):
+            late = {"2026-10-09": day("20.00", leads=9)}
+            of = lambda spend, leads: [day(spend, leads=leads)]
+            ads += [
+                ad(n + 1, of("40.00", 10), labels=look("orientation", "question")),
+                ad(n + 2, of("90.00", 5), labels=look("orientation", "contrast")),
+                ad(n + 3, of("9.00", 1), labels=look("orientation", ("check", "x"))),
+                ad(n + 4, of("61.00", 5), labels=look("material", "question")),
+                ad(n + 5, [], daily=late, labels=look("orientation", "question")),
+            ]
         rule = status.rule(ads, {"minimum": minimum})
-        self.assertEqual(rule["average"], "7.59")
+        self.assertEqual(rule["average"], "7.33")
         rows = (ads, "messaging_theme", value, rule, span, BRAND, GUIDE)
         return status.detail(*rows)
 
-    def test_each_part_has_its_own_cost_and_status(self):
-        found = self.detail()["pairs"]
-        self.assertEqual(list(found), ["hook_tactic"])
-        rows = found["hook_tactic"]
+    def parts(self, **more):
+        rows = self.detail(**more)["pairs"]["hook_tactic"]
+        return [(r["value"], r["spend"], r["each"], r["status"]["key"]) for r in rows]
+
+    def test_each_part_has_its_own_cost_and_pattern(self):
+        self.assertEqual(list(self.detail()["pairs"]), ["hook_tactic"])
         # The question outside of this theme doesn't count here.
         self.assertEqual(
-            [(r["value"], r["spend"], r["each"], r["status"]["key"]) for r in rows],
+            self.parts(times=5),
             [
-                ("contrast", "90.00", "18.00", "costly"),
-                ("question", "60.00", "3.16", "good"),
+                ("contrast", "450.00", "18.00", "costly"),
+                ("question", "300.00", "3.16", "good"),
+            ],
+        )
+        # Four ads with a contrast are too few for a pattern.
+        self.assertEqual(
+            self.parts(times=4),
+            [
+                ("contrast", "360.00", "18.00", "early"),
+                ("question", "240.00", "3.16", "good"),
             ],
         )
 
@@ -435,5 +513,6 @@ class Detail(TestCase):
         self.assertEqual(month["ads"], [])
 
     def test_too_little_spend_has_no_answer(self):
-        rows = self.detail(minimum="70")["pairs"]["hook_tactic"]
-        self.assertEqual([r["status"]["key"] for r in rows], ["costly", "early"])
+        """61 is what the ads without this theme spent, so those still count."""
+        keys = [key for *_, key in self.parts(minimum="61", times=5)]
+        self.assertEqual(keys, ["costly", "early"])

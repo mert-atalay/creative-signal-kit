@@ -1,6 +1,7 @@
 """A brief says so when the numbers of what it builds on change later. All fictional."""
 
 import json
+import re
 from decimal import Decimal
 
 from pottery import EXAMPLE, SPEND, Studio, of
@@ -106,13 +107,17 @@ class Corrected(Built):
 
 
 class Together(Built):
-    """The one ad is too early to judge, so a group that works well speaks for it."""
+    """The one ad is too early to judge, so a group worth a test speaks for it.
+
+    With these costs, its five other ads for first-time visitors are the cheapest ones.
+    """
 
     def prepare(self):
         def cheaper(rows):
             for row in rows:
-                if any(of(row, n) for n in (2, 4, 7)) and row[SPEND]:
-                    row[SPEND] = str(round(Decimal(row[SPEND]) / 8, 2))
+                for n, part in ((1, 2), (2, 8), (4, 8), (7, 8)):
+                    if of(row, n) and row[SPEND]:
+                        row[SPEND] = str(round(Decimal(row[SPEND]) / part, 2))
 
         self.edit("results.csv", cheaper)
 
@@ -126,6 +131,8 @@ class Together(Built):
         self.move(ad3=-5, ad11=5)
         self.load("2026-11-04")
         said = self.since()
+        before, after = re.findall("“(.+?)”", said)
+        self.assertNotEqual(before, after, "It says that something changed, but not what")
         self.assertIn(was, said)
         self.assertIs(self.finish().get("renew"), True)
         self.run_kit("next-briefs", "--renew", "brief-001")

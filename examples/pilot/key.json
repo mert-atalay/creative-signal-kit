@@ -1,0 +1,38 @@
+{
+  "schema": "creative-signal/pilot-key-v1",
+  "tasks": {
+    "repeat": {
+      "ask": "Compare the two drafts. Which one repeats an ad that the studio already runs?",
+      "answers": {
+        "vase": "The draft with the vase",
+        "gift": "The draft with the present",
+        "both": "Both",
+        "neither": "Neither"
+      },
+      "right": "vase",
+      "why": "The draft shows the picture of the ad Vase in another colour, and both say that tall pots need grog."
+    },
+    "evidence": {
+      "ask": "Find the evidence. Which running ad comes closest to that draft?",
+      "answers": {
+        "mug": "Mug",
+        "vase": "Vase",
+        "bowl": "Bowl",
+        "tiles": "Test tiles"
+      },
+      "right": "vase",
+      "why": "My ads names Vase first, with nearly the same picture and the same question, audience and reason."
+    },
+    "change": {
+      "ask": "What would you change first, so that the draft becomes a new idea?",
+      "answers": {
+        "button": "The words on the button",
+        "text": "Only the post text",
+        "first": "What people see first, or the promise",
+        "nothing": "Nothing"
+      },
+      "right": "first",
+      "why": "People who scroll by notice the picture and the promise. Other post text alone leaves the idea as it is."
+    }
+  }
+}

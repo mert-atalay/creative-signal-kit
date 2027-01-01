@@ -7,6 +7,31 @@ import uuid
 from pathlib import Path
 
 
+LOOPBACK = ("127.0.0.1", "::1", "localhost")
+
+
+def only_loopback(event, args):
+    """The adviser talks to the kit's gateway on this computer and to nothing else.
+
+    An audit hook can't be taken off again, and it covers every Python library here. It is
+    a guard for a trusted SDK, not a sandbox. Native code and other programs don't pass it.
+    """
+    if event in ("socket.connect", "socket.sendto", "socket.sendmsg"):
+        place = args[1]
+        if place is not None and not (
+            isinstance(place, tuple) and place[0] in LOOPBACK
+        ):
+            raise PermissionError("Only the local gateway is allowed.")
+    elif event in ("socket.getaddrinfo", "socket.gethostbyname"):
+        name = (
+            args[0].decode("ascii", "replace")
+            if isinstance(args[0], bytes)
+            else args[0]
+        )
+        if name not in (None, "", *LOOPBACK):
+            raise PermissionError("Only the local gateway is allowed.")
+
+
 def process(req):
     sys.path.insert(0, str(Path(sys.argv[1])))
     from run_agent import AIAgent
@@ -64,6 +89,7 @@ def process(req):
 
 
 if __name__ == "__main__":
+    sys.addaudithook(only_loopback)
     with contextlib.redirect_stdout(sys.stderr):
         result = process(json.loads(sys.stdin.read()))
     print(json.dumps(result, ensure_ascii=False))

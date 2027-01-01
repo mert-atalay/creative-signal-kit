@@ -7,6 +7,7 @@ the evidence checks count. A total never calls an ad or a group a winner.
 import re
 from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
+from hashlib import sha256
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
 from .look_alike import edges, families, mark
@@ -55,6 +56,9 @@ SEEN = ("asset_type", "visual_format", "visual_device")
 NO_IDEA = {"none", "mixed", "other", *ABSTENTIONS, NOT_SORTED}
 PAIRS = ("hook_tactic", "visual_format", "messaging_theme", "intended_audience")
 MESSAGE = ("need", "intended_audience")
+# What every group and comparison needs first. A yes to another label can wait.
+ASKED_FIRST = (*MESSAGE, "messaging_theme")
+MANY_OPEN = 0.2  # From this share of the ads on, most pages have little to show.
 KNOWS = "awareness_cue"
 # How marketers call these five. The IDs describe what the opening takes for granted.
 KNOWN_AS = {
@@ -463,25 +467,31 @@ def members(ads, axis, value):
     return [ad for ad in ads if ad["ad"] in found]
 
 
-def together(ads, axis, value, brand, guide):
+def parts_of(rows):
+    """What each ad adds to a row, for `judge` in ad_patterns.py."""
+    return [(ad["ad"], version["sums"]) for ad, version in rows]
+
+
+def together(ads, axis, value, brand, guide, judge=None):
     """The other labels of the ads in one group, each with what those ads did."""
     rows, found = _sorted(_versions(ads)), {}
-    inside = [version for _, version in rows if _group_of(axis, version) == value]
+    inside = [row for row in rows if _group_of(axis, row[1]) == value]
     for other in PAIRS:
         parts = {}
-        for version in inside if other != axis else ():
+        for ad, version in inside if other != axis else ():
             label = _group_of(other, version) or "@"
             if not label.startswith("@"):
-                parts.setdefault(label, []).append(version)
+                parts.setdefault(label, []).append((ad, version))
         if parts:
             found[other] = [
                 dict(
-                    total(version["sums"] for version in versions),
+                    total(version["sums"] for _, version in some),
                     value=label,
                     name=naming(other, label, brand, guide)[0],
-                    ads=[version["name"] for version in versions],
+                    ads=[version["name"] for _, version in some],
+                    **(dict(status=judge(parts_of(some))) if judge else {}),
                 )
-                for label, versions in parts.items()
+                for label, some in parts.items()
             ]
     return found
 
@@ -553,8 +563,10 @@ def _short(rows, ads):
                 row.update(name=slash + path or "Home page", about=row["value"])
 
 
-def axes(ads, brand, guide, lists=None, every=None):
+def axes(ads, brand, guide, lists=None, every=None, judge=None):
     """Each page of the menu with its groups, the one with the most spend first.
+
+    `judge` comes from ad_patterns.py and says what the ads of a group show together.
 
     `lists` holds the choices of this workspace. A field it doesn't have gets no page.
     `every` holds all loaded ads if `ads` are only some of them. What nobody has tried
@@ -587,6 +599,9 @@ def axes(ads, brand, guide, lists=None, every=None):
                     share=share((v["sums"] for _, v in found), everything),
                 )
             )
+            if judge:
+                loose = value.startswith("@")
+                rows[-1]["status"] = None if loose else judge(parts_of(found))
         if key == "page":
             _short(rows, every)
         order = list(LOOSE)
@@ -689,6 +704,16 @@ def answer_for(name, key, label):
     return f"{key}={label['value']}"
 
 
+def asked(answer, names):
+    """What a yes to this row says. It ends with a short code for the ads it was about.
+
+    An ad that gets the same label later changes the code. So an old yes never counts for
+    an ad that nobody asked about.
+    """
+    code = sha256(" ".join([answer, *sorted(names)]).encode()).hexdigest()[:6]
+    return f"{answer}@{code}"
+
+
 def to_check(ads, brand, guide):
     """The unsure labels, one row for each label with the ads that have it.
 
@@ -723,9 +748,33 @@ def to_check(ads, brand, guide):
                         ),
                     )
                     row["ads"].append(version["name"])
+    for row in rows.values():
+        # An offer already names its ad and its sentence.
+        alone = row["answer"].startswith(f"{row['ads'][0]}:")
+        row["yes"] = row["answer"] if alone else asked(row["answer"], row["ads"])
     # Everything that compares messages needs the question, and then who it's for.
-    first = lambda key: MESSAGE.index(key) if key in MESSAGE else len(MESSAGE)
+    first = lambda key: ASKED_FIRST.index(key) if key in ASKED_FIRST else len(rows)
     return sorted(rows.values(), key=lambda r: (first(r["key"]), -len(r["ads"])))
+
+
+def waiting(ads, keys=ASKED_FIRST):
+    """How many ads have one of these labels, but nobody is sure enough of it."""
+    waits = lambda label: (
+        label and label["state"] == "check" and not label.get("needs_evidence")
+    )
+    newest = [ad["versions"][-1]["labels"] or {} for ad in ads]
+    return sum(any(waits(labels.get(key)) for key in keys) for labels in newest)
+
+
+def wait_for_yes(ads):
+    """The ads whose question, audience or theme waits for a person, if they are many.
+
+    A careful labeller is often not sure enough. One short answer then fills the groups,
+    so it comes before what those groups could say.
+    """
+    labelled = sum(bool(ad["versions"][-1]["labels"]) for ad in ads)
+    found = waiting(ads)
+    return found if found >= MANY_OPEN * labelled else 0
 
 
 def tokens(*texts):

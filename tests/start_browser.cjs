@@ -25,20 +25,22 @@ async function blank(browser, width, folder) {
   const {page, errors} = await open(browser, width);
   const said = () => page.innerText("#alert"), step = () => page.innerText("#counter");
   const next = () => page.click("#next");
-  const level = () => page.locator("#review_level :checked").inputValue();
+  const level = () => page.locator("#review_level input[type=radio]:checked").inputValue();
   assert.equal(await level(), "easy");
   const addOn = page.getByRole("checkbox", {name:"Use Hermes for a test suggestion"});
   const setup = page.locator("#review_level");
   assert.equal(await setup.getByRole("radio").count(), 2);
   assert.doesNotMatch(await setup.innerText(), /Hermes|Agentic/);
   await page.getByRole("radio", {name:"Advanced", exact:true}).check();
-  assert.match(await page.innerText("#reviewHelp"), /Vertex AI/);
-  assert.doesNotMatch(await setup.innerText(), /Hermes|Agentic/);
+  // Advanced starts with Hermes. One key turns it off for the whole setup.
+  assert.match(await page.innerText("#reviewHelp"), /Vertex AI.*Hermes/);
   await setup.locator("summary").click();
-  assert.equal(await addOn.isChecked(), false);
+  assert.equal(await addOn.isChecked(), true);
   await addOn.focus();
   await page.keyboard.press("Space");
-  assert.match(await page.innerText("#reviewHelp"), /Hermes/);
+  assert.match(await page.innerText("#reviewHelp"), /Vertex AI/);
+  assert.doesNotMatch(await page.innerText("#reviewHelp"), /Hermes/);
+  assert.match(await page.innerText("#hermesHelp"), /extra cost/);
   await page.getByRole("radio", {name:"Advanced", exact:true}).focus();
   await page.keyboard.press("ArrowLeft");
   assert.equal(await level(), "easy");
@@ -46,8 +48,7 @@ async function blank(browser, width, folder) {
   await page.keyboard.press("ArrowRight");
   assert.equal(await level(), "advanced");
   await setup.locator("summary").click();
-  assert.equal(await addOn.isChecked(), false);
-  await addOn.check();
+  assert.equal(await addOn.isChecked(), true);
   assert.match(await page.innerText("#reviewHelp"), /Hermes/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await next();
@@ -96,6 +97,17 @@ async function blank(browser, width, folder) {
   for (let i = 0; i < 4; i++) await next();
   assert.match(await page.innerText("form"), /The first button opens a one-page brief/);
 
+  // Without Hermes the file says so. The kit must not add the step later.
+  await page.locator("nav button").first().click();
+  await addOn.uncheck();
+  for (let i = 0; i < 4; i++) await next();
+  const plain = JSON.parse(await page.locator("#preview").textContent());
+  assert.equal(plain.review_level, "advanced");
+  assert.equal(plain.adviser, "none");
+  await page.locator("nav button").first().click();
+  await addOn.check();
+  for (let i = 0; i < 4; i++) await next();
+
   // The kit takes this file as it is and starts where the person wanted to.
   const answers = join(folder, `answers-${width}.json`), home = join(folder, `brand-${width}`);
   const download = page.waitForEvent("download");
@@ -104,6 +116,7 @@ async function blank(browser, width, folder) {
   const saved = JSON.parse(await readFile(answers, "utf8"));
   assert.equal(saved.start_with, "new_ad");
   assert.equal(saved.review_level, "agentic");
+  assert.equal(saved.adviser, undefined);
   assert.deepEqual(saved.integrations, []);
   assert.deepEqual(saved.palette, []);
   execFileSync(process.env.PYTHON || "python", ["kit.py", "onboard", home, "--answers", answers], {cwd: resolve(__dirname, "..")});
@@ -158,6 +171,7 @@ async function run(browser, width) {
   const answers = JSON.parse(await readFile(await (await download).path(), "utf8"));
   assert.equal(answers.start_with,"new_ad");
   assert.equal(answers.review_level,"easy");
+  assert.equal(answers.adviser,undefined);
   assert.equal(answers.tag_mode,"strategy");
   assert.ok(answers.integrations.includes("watch"));
   assert.equal(answers.report_by[0],"mechanism");

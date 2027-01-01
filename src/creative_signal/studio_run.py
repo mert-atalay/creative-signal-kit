@@ -3,6 +3,8 @@
 from pathlib import Path
 import time
 from . import (
+    adviser,
+    advice_run,
     creative_pair,
     opening,
     evidence_context,
@@ -11,6 +13,7 @@ from . import (
     studio_read,
     advice_store,
     agent_advice,
+    run_trace,
     settlement,
 )
 from .operations import (
@@ -29,17 +32,7 @@ def capabilities(workspace):
     configured = (workspace / ".signal").exists()
     ledger = Ledger(workspace) if configured else None
     p = ledger.profile if configured else {}
-    vertex = "not_configured"
-    if p.get("project"):
-        with ledger.tx() as db:
-            closed = ledger.closed(db)
-        if closed:
-            vertex = "closed"
-        elif studio_cloud.now() >= min(p["expires"], studio_cloud.VALID_UNTIL):
-            vertex = "expired"
-        else:
-            studio_cloud.scope(p)
-            vertex = "configured"
+    vertex = adviser.cloud_state(ledger)
     path = workspace / "workspace.json"
     preference = (
         decode(path.read_bytes()).get("review_level", "easy")
@@ -62,6 +55,7 @@ def capabilities(workspace):
         guide="docs/always-on.md" if preference == "agentic" else "docs/levels.md",
         warehouse="temporary_query" if p.get("dataset") else "local",
         hermes="configured" if available() else "optional_not_configured",
+        adviser=adviser.readiness(ledger, vertex),
         supported=[
             "two PNGs and copy.csv",
             "separate opening and whole-ad analysis",
@@ -106,6 +100,7 @@ def forms(job, prior):
 
 
 def _facts(snapshot):
+    snapshot = evidence_context.facts(snapshot)
     # Keep timestamps on each view. A daily lookup can change its context ID
     # while all observed, corrected, approved and excluded facts remain identical.
     return {
@@ -115,13 +110,26 @@ def _facts(snapshot):
     } | {"scope": {k: v for k, v in snapshot.get("scope", {}).items() if k != "as_of"}}
 
 
+OTHER_KIT = (
+    "The kit changed after you approved this review, so it doesn’t run. Nothing was sent"
+    " by the new version. Preview it again under a new name."
+)
+
+
 def current(log, run):
     """Revalidate rights before showing either a checkpoint or a final result."""
     status = log.status(run)
     row = log.record(run)
     plan = decode(row["plan"])
     state = row["state"]
-    status.update(network=False, saved=False)
+    status.update(network=False, saved=False, trace=run_trace.steps(log, run))
+    if status["trace"] is None:
+        status["trace_note"] = (
+            "A saved receipt of this job can’t be read, so its steps and costs aren’t"
+            " listed. Check it before you pay for more."
+        )
+    if state == "queued" and plan.get("recipe") != studio_read.recipe():
+        status.update(may_resume=False, reason=OTHER_KIT)
     if state in ("cancelled", "stale", "queued"):
         return status
     try:
@@ -180,7 +188,8 @@ def current(log, run):
             result["assistant"] = advice_store.selection(
                 log, row, result["diversity"], plan
             )
-        proposal = result.pop("coordinator", None)
+        # A review from before the advice step had its own record carries it inside.
+        proposal = result.pop("coordinator", None) or advice_run.answer(log, run)
         result["coordinator"] = None
         if proposal and current_contract:
             wording = agent_advice.display(
@@ -211,13 +220,7 @@ def current(log, run):
             receipt=seal,
             core_ready=True,
             current_contract=current_contract,
-            advisory_status=(
-                "not_requested"
-                if not plan["hermes"]
-                else "attached"
-                if result["coordinator"]
-                else "unavailable"
-            ),
+            advisory_status=_advice_state(plan, status, result),
             receipt_basis="original saved review"
             if state == "completed"
             else "saved core before advice",
@@ -233,9 +236,146 @@ def current(log, run):
     return status
 
 
+def _advice_state(plan, status, result):
+    """One word for the optional suggestion. It never says anything about the main review."""
+    if not plan["hermes"]:
+        return "not_requested"
+    if result["coordinator"]:
+        return "attached"
+    kept = status.get("advice", {}).get("state", "unavailable")
+    return "unavailable" if kept == "attached" else kept
+
+
+def _sources(log, run, plan):
+    """The same check before the review, before the advice and before every request."""
+    fact_store.verify(log, run)
+    studio_read.past_vectors(log, plan)
+    return studio_read.scope_view(log, plan)
+
+
+def _still_permitted(log, run, plan):
+    try:
+        studio_cloud.scope(log.profile)
+        return _sources(log, run, plan)[0]
+    except (ValueError, OSError, KeyError, TypeError):
+        return None
+
+
+def _ask(log, run, lease, plan, decision):
+    """Returns (state, reason, answer, final). Nothing here can touch the saved main review."""
+    refused = (
+        "not_permitted",
+        "The approval, the sources or the kit changed after the main review. No further request was sent.",
+        None,
+        False,
+    )
+    job = _still_permitted(log, run, plan)
+    if job is None:
+        return refused
+    from . import hermes_bridge
+
+    binding, testing = advice_store.identity(run, plan), plan["testing"]
+    try:
+        form = agent_advice.packet(decision, binding=binding, testing=testing)
+        # With a single permitted answer there is nothing to ask, so Hermes isn’t needed.
+        if len(form["options"]) > 1:
+            here = adviser.installed()
+            if here == "present":
+                try:
+                    adviser.check(log)
+                except (ValueError, OSError):
+                    here = "unreachable"
+            if here != "present":
+                return here, adviser.WORDS[here], None, False
+        cloud = studio_cloud.Cloud(log, run, lease, lambda: _sources(log, run, plan))
+        proposed = hermes_bridge.suggest(
+            cloud, plan["request"], decision, job, binding=binding, testing=testing
+        )
+        require(
+            agent_advice.display(decision, proposed, binding=binding, testing=testing),
+            "Invalid suggestion.",
+        )
+    except hermes_bridge.Withheld:
+        return (
+            "failed",
+            "The words that the reader saw in these ads have a link, an address or "
+            "something that looks like a key. The kit doesn’t send those, so it asked "
+            "for no suggestion. Your own assistant can use harness advice instead.",
+            None,
+            True,
+        )
+    except hermes_bridge.Cut:
+        return (
+            "failed",
+            "The answer was empty or cut off. It’s saved, so a repeat would end the same "
+            "way. Your own assistant can use harness advice instead.",
+            None,
+            True,
+        )
+    except hermes_bridge.Rejected:
+        return (
+            "failed",
+            "Hermes answered outside the permitted choices. The answer isn’t shown or asked for again. "
+            "Your own assistant can use harness advice instead.",
+            None,
+            True,
+        )
+    except Exception:
+        if _still_permitted(log, run, plan) is None:
+            return refused
+        return (
+            "failed",
+            "Hermes stopped before it gave a usable answer. Saved replies are used again if you repeat it.",
+            None,
+            False,
+        )
+    if _still_permitted(log, run, plan) is None:
+        return refused
+    return "attached", None, proposed, False
+
+
+def advise(log, run, permission, *, recover=False):
+    """Run only the advice step of a job whose main review is saved."""
+    require(permission, "A remote job needs --allow-upload on the worker.")
+    if recover and log.status(run).get("advice", {}).get("manual_resume"):
+        advice_run.reopen(log, run)
+    row = log.record(run)
+    plan = decode(row["plan"])
+    started = len(log.status(run)["steps"])
+    lease = advice_run.claim(log, run)
+    if lease:
+        try:
+            require(
+                digest(row["result"].encode()) == row["artifact"], "Missing receipt."
+            )
+            decision = decode(row["result"])["diversity"]
+            state, reason, answer, final = _ask(log, run, lease, plan, decision)
+        except (ValueError, TypeError, KeyError):
+            state, reason, answer, final = (
+                "failed",
+                "The saved review couldn’t be read for the advice step.",
+                None,
+                True,
+            )
+        advice_run.finish(log, run, lease, state, reason, answer=answer, final=final)
+    out = current(log, run)
+    out.update(network=len(out["steps"]) > started, saved=bool(lease))
+    return out
+
+
 def process(log, run, permission, *, recover=False):
     row = log.record(run)
     plan = decode(row["plan"])
+    if row["state"] == "completed":
+        step = log.status(run).get("advice") if recover else None
+        if advice_run.due(log, run) or (step and step["manual_resume"]):
+            return advise(log, run, permission, recover=recover)
+        # Say why the missing part can't be repeated. The review itself is still there.
+        require(
+            not step or step["state"] in ("attached", "running", "cancelled"),
+            "Only the advice is missing and it can’t be repeated. "
+            + ((step or {}).get("reason") or "Check harness status."),
+        )
     if row["state"] in ("completed", "awaiting_reading", "reconciled"):
         return current(log, run)
     require(
@@ -256,9 +396,7 @@ def process(log, run, permission, *, recover=False):
         return current(log, run)
 
     def before():
-        fact_store.verify(log, run)
-        studio_read.past_vectors(log, plan)
-        return studio_read.scope_view(log, plan)
+        return _sources(log, run, plan)
 
     try:
         job, rows = before()
@@ -271,19 +409,14 @@ def process(log, run, permission, *, recover=False):
                 "Check sources and permissions before resuming the original review.",
             )
         else:
+            other = plan.get("recipe") != studio_read.recipe()
             log.advance(
-                run, lease, "stale", "The inputs changed or cannot be verified."
+                run,
+                lease,
+                "stale",
+                OTHER_KIT if other else "The inputs changed or cannot be verified.",
             )
         raise ValueError("Recheck the source and preview a new revision.") from None
-    if plan["hermes"]:
-        from .hermes_bridge import self_test
-
-        try:
-            self_test()
-        except Exception:
-            why = "Check the worker's Hermes SDK with harness check-hermes. Resume this job after repair."
-            log.advance(run, lease, "failed", why)
-            raise ValueError(why) from None
     cloud = studio_cloud.Cloud(log, run, lease, before)
     started = len(log.status(run)["steps"])
     try:
@@ -343,41 +476,15 @@ def process(log, run, permission, *, recover=False):
                 design_permission="private review only",
                 vectors=vectors,
             )
-            if plan["hermes"]:
-                log.save_core(run, lease, data)
-        if plan["hermes"]:
-            from .hermes_bridge import suggest
-
-            decision = data["diversity"]
-            binding = advice_store.identity(run, plan)
-            try:
-                proposed = suggest(
-                    cloud,
-                    plan["request"],
-                    decision,
-                    job,
-                    binding=binding,
-                    testing=plan["testing"],
-                )
-                require(
-                    agent_advice.display(
-                        decision, proposed, binding=binding, testing=plan["testing"]
-                    ),
-                    "Invalid suggestion.",
-                )
-            except Exception:
-                log.advance(
-                    run,
-                    lease,
-                    "failed",
-                    "The analysis is saved. Optional advice failed. Check receipts before resuming.",
-                )
-                out = current(log, run)
-                out.update(network=len(out["steps"]) > started, saved=True)
-                return out
-            data["coordinator"] = proposed
-            before()
-        log.advance(run, lease, "completed", artifact=digest(data), result=data)
+        # The review is complete here, whatever happens to the advice after it.
+        log.advance(
+            run,
+            lease,
+            "completed",
+            artifact=digest(data),
+            result=data,
+            advice=plan["hermes"],
+        )
     except Exception as exc:
         try:
             log.advance(
@@ -391,6 +498,11 @@ def process(log, run, permission, *, recover=False):
         raise ValueError(
             f"Job stopped ({type(exc).__name__}). Inspect its status. No automatic retry."
         ) from None
+    if plan["hermes"]:
+        try:
+            advise(log, run, permission)
+        except ValueError:
+            pass  # Its own record says why. The saved review must still be returned.
     out = current(log, run)
     out.update(network=len(out["steps"]) > started, saved=True)
     return out
@@ -412,13 +524,18 @@ def execute(a):
     w = Path(a.workspace).absolute()
     cmd = a.operation
     if cmd == "check-hermes":
-        from .hermes_bridge import self_test
-
-        return self_test()
+        return adviser.check(Ledger(w) if (w / ".signal").is_dir() else None)
     if cmd == "capabilities":
         return capabilities(w)
     if cmd == "init":
         s = studio_read.settings(w.resolve())
+        require(
+            a.project or a.adviser != adviser.HERMES,
+            "Hermes advice is part of Advanced. Easy needs no adviser setting.",
+        )
+        a.adviser = adviser.first_choice(
+            a.adviser, decode((w / "workspace.json").read_bytes())
+        )
         ledger = Ledger(w, studio_cloud.profile(a, s["workspace"]))
         return dict(created=True, **ledger.status(), **capabilities(w))
     log = Ledger(w)
@@ -453,14 +570,17 @@ def execute(a):
                     manual_resume=active["manual_resume"],
                     may_resume=active["may_resume"],
                 )
-        return dict(view, network=False)
+                if "advisory_status" in active:
+                    row["advisory_status"] = active["advisory_status"]
+        ready = adviser.readiness(log, adviser.cloud_state(log))
+        return dict(view, network=False, adviser=ready)
     if cmd in ("preview", "enqueue"):
-        if a.hermes:
-            from .hermes_bridge import available
-
-            require(available(), "Configure an isolated Hermes installation first.")
         p = studio_read.plan_for(log, a)
         receipt = studio_read.preview(log, p)
+        if p["hermes"]:
+            # Its state can change before the job runs, so it isn’t part of the approval.
+            ready = adviser.readiness(log, adviser.cloud_state(log))
+            receipt["advice"].update(state=ready["state"], means=ready["means"])
         if cmd == "preview":
             return receipt
         require(

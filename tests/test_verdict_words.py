@@ -1,10 +1,11 @@
 """One verdict, one set of words: with a goal or without, for an ad or for a version."""
 
 import re
+from decimal import Decimal
 from itertools import product
 from unittest import TestCase
 
-from pottery import Studio
+from pottery import BOOKINGS, DOOR, SPEND, Studio, of
 from src.creative_signal import ad_groups as groups
 from src.creative_signal import ad_questions as questions
 from src.creative_signal import ad_status as status
@@ -14,8 +15,10 @@ SETTINGS = dict(currency="USD", result=dict(name="Leads"))
 # What a day costs and brings, for each verdict. Ten dollars is the average and the goal.
 DAYS = dict(
     good=("20.00", 4),
-    usual=("20.00", 2),
-    near=("22.00", 2),  # 11 for a result: above the goal, but less than 20%.
+    tied=("20.00", 2),
+    usual=("100.00", 10),
+    near=("110.00", 10),  # 11 for a result: above the goal, but less than 20%.
+    open=("22.00", 2),  # The same cost, without enough results to say it is usual.
     costly=("20.00", 1),
     nothing=("20.00", 0),
     early=("0.10", 0),
@@ -50,6 +53,7 @@ WORDS = {
     "Near your goal": "is near your goal",
     "Costs more": "costs more",
     "Too early to say": "is too early to judge",
+    "Not clear yet": "isn’t clear yet",
 }
 
 
@@ -98,8 +102,25 @@ class Words(TestCase):
 
 
 class Goal(Studio):
+    def test_a_version_over_the_goal_can_still_be_uncertain(self):
+        self.load()
+        self.run_kit("good-cost", "9.00")
+        found = self.ask("ad", "--ad", "Door")
+        self.assertEqual(found["ad"]["status"], "Costs more")
+        self.assertEqual(found["versions"][-1]["status"], "Not clear yet")
+        self.assertIn("The version that runs now isn’t clear yet.", found["say"])
+        stop = self.ask("stop")
+        self.assertIn("ad-001-v2", [r["ad"] for r in stop["leaning"]])
+        self.assertNotIn("ad-001-v2", [r["ad"] for r in stop["ads"]])
+
     def test_a_version_near_the_goal_stands_next_to_a_dear_ad(self):
-        """Door as a whole costs 11.35. What runs now costs 10.67, near a goal of 9."""
+        """Double the sample, keeping costs of 11.35 overall and 10.67 for version 2."""
+
+        def double(row):
+            row[BOOKINGS] = str(2 * int(row[BOOKINGS]))
+            row[SPEND] = str(2 * Decimal(row[SPEND]))
+
+        self.results(double, lambda row: of(row, DOOR))
         self.load()
         self.run_kit("good-cost", "9.00")
         found = self.ask("ad", "--ad", "Door")

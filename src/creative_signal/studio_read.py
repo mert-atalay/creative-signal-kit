@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from . import (
+    adviser,
     benefit_cards,
     creative_pair,
     decision_offers,
@@ -59,6 +60,7 @@ def settings(root, *, legacy=False, prior_level=None):
         cfg = dict(cfg, review_level=prior_level)
     elif not legacy:
         cfg = {k: v for k, v in cfg.items() if k != "review_level"}
+    cfg = {k: v for k, v in cfg.items() if k != "adviser"}  # A preference, not a rule.
     return dict(
         workspace=brand["workspace_id"],
         location=brief["location_id"],
@@ -132,6 +134,8 @@ def recipe():
             "settlement",
             "agent_advice",
             "advice_store",
+            "advice_run",
+            "adviser",
         )
     ]
     paths.append(ROOT / "tools/hermes_reader.py")
@@ -208,7 +212,14 @@ def plan_for(log, a):
     require(
         not a.hermes or a.advanced, "The optional agent requires the advanced profile."
     )
-    require(not a.request or a.hermes, "A coordinator request requires --hermes.")
+    advice = adviser.for_job(
+        log.profile, a.hermes, a.advanced, getattr(a, "main_only", False)
+    )
+    hermes = advice is not None
+    require(
+        not a.request or hermes,
+        "A request for the adviser needs the advice step. Use --hermes.",
+    )
     compact_reader = getattr(a, "compact_reader", False)
     intent = handle(a.intent)
     if a.assignment_id:
@@ -236,11 +247,11 @@ def plan_for(log, a):
         testing=a.testing,
         advanced=a.advanced,
         judge=a.judge,
-        hermes=a.hermes,
+        hermes=hermes,
         request=safe(
             a.request or "Check which fields changed and suggest one next experiment."
         )
-        if a.hermes
+        if hermes
         else None,
         evidence_first=getattr(a, "evidence_first", False),
         compact_reader=compact_reader,
@@ -248,11 +259,13 @@ def plan_for(log, a):
             log.profile,
             a.advanced,
             a.judge,
-            a.hermes,
+            hermes,
             evidence_first=getattr(a, "evidence_first", False),
             compact_reader=compact_reader,
         ),
     )
+    if advice:
+        desc["advice"] = advice
     scope_view(log, desc)
     with log.tx() as db:
         row = db.execute("SELECT plan FROM tasks WHERE intent=?", (intent,)).fetchone()
@@ -307,6 +320,7 @@ def preview(log, plan):
         metering=log.profile.get("metering", "ceiling"),
         pricing_version=studio_cloud.RATES["version"] if plan["advanced"] else None,
         steps=list(plan["limits"]),
+        advice=advice_preview(log, plan),
         evidence_first=plan.get("evidence_first", False),
         compact_reader=plan.get("compact_reader", False),
         sends=(
@@ -361,6 +375,25 @@ def preview(log, plan):
         limit_usd=sum(plan["limits"].values()) / 1e6,
         maximum_calls=len(plan["limits"]),
         excluded="Delivery history, reviewer notes, account metrics and file paths stay local.",
+    )
+
+
+def advice_preview(log, plan):
+    """Name the optional step, its price and the way out before anybody approves the job."""
+    if not plan["hermes"]:
+        return dict(adviser=None, maximum_usd=0)
+    return dict(
+        adviser="Hermes",
+        chosen=plan.get("advice", {}).get("chosen", "job"),
+        starts="after the main review is saved",
+        steps=list(adviser.STEPS),
+        maximum_usd=sum(plan["limits"][s] for s in adviser.STEPS) / 1e6,
+        main_review_usd=sum(
+            v for k, v in plan["limits"].items() if k not in adviser.STEPS
+        )
+        / 1e6,
+        leave_out=adviser.OFF,
+        if_it_fails="The main review stays. Only this step can be repeated.",
     )
 
 

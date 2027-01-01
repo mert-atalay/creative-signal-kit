@@ -8,18 +8,32 @@ here saves, sends or changes anything.
 import re
 from datetime import date
 from decimal import Decimal
+from fractions import Fraction
+from math import comb
 
-from . import ad_ideas, ad_steps
+from . import ad_ideas, ad_patterns, ad_steps, lessons, signals_view
 from .ad_days import back, between, fitting, holes, kit_names, length, loaded, named
 from .ad_days import only, periods, unsorted, within
-from .ad_groups import PAGES, axes, known, least, percent, share, share_said, sums
+from .ad_groups import LOOSE, PAGES, axes, known, least, percent, share, share_said, sums
 from .ad_groups import CLICK_GAPS, click_numbers, total, variety, whole
 from .ad_status import blocked, explain, few, money, moved, of, quick_look, rule
-from .ad_status import no_status, started, verdict, whose
+from .ad_status import (
+    CLEAR,
+    MILLION,
+    ad_explain,
+    no_status,
+    reference,
+    result_price,
+    stands_out,
+    started,
+    verdict,
+    whose,
+)
 from .ads_data import ad_title, campaigns, many, old_status, plain_name, titles
 from .review import check
 
 QUESTIONS = {
+    "week": "What needs a look this week?",
     "stop": "Which ads should I stop?",
     "more": "Which ads could get more money?",
     "changed": "What changed in the last days?",
@@ -28,6 +42,8 @@ QUESTIONS = {
     "works": "Which messages and looks work?",
     "make": "What should I make next?",
     "alike": "Which of my ads are too much alike?",
+    "meta": "What does Meta say about my ads?",
+    "learned": "What did my tests show so far?",
     "ad": "What should I change in this ad?",
 }
 KINDS = {"image": "static", "carousel": "carousel", "video": "video"}
@@ -49,7 +65,7 @@ GAP = (
 
 NO_LABELS = "Label your ads first. The groups come from those labels."
 NEXT = (
-    "This is the average so far. It doesn’t say what the next result costs if you move"
+    "This report covers past results. It doesn’t say what the next result costs if you move"
     " money."
 )
 YOURS = (
@@ -89,7 +105,8 @@ def _days(first, last):
 
 def _each_day(days, most=3):
     """Some days by name, and how many more there are."""
-    more = f" and {len(days) - most} more days" if len(days) > most else ""
+    rest = len(days) - most
+    more = f" and {rest} more {'day' if rest == 1 else 'days'}" if rest > 0 else ""
     return ", ".join(map(_day, days[:most])) + more
 
 
@@ -101,14 +118,20 @@ class _Answer:
         self.lists, self.command = lists, command
         self.name = choice.pop("ad")
         check(
-            self.name is None or question == "ad",
-            "Only one question looks at a single ad: ask-ads ad --ad NAME.",
+            self.name is None or question in ("ad", "meta"),
+            "Only one question looks at a single ad: ask-ads ad --ad NAME. ask-ads meta"
+            " can, too.",
+        )
+        check(
+            question != "week" or not any(v is not None for v in choice.values()),
+            "The weekly note is about all your ads and the last days. Leave out the other"
+            " choices, or ask stop, more or changed about a part.",
         )
         check(ads, "Load your ads first. Then the kit can answer this.")
         self.title = titles(ads)
         self.loaded, self.missing = loaded(ads), holes(ads)
         check(
-            self.loaded or question in ("alike", "make"),
+            self.loaded or question in ("alike", "make", "meta", "week"),
             "Your ads have no results yet, so there are no numbers to answer this with."
             " Load their results first.",
         )
@@ -120,7 +143,8 @@ class _Answer:
         self.shown = within(self.fit, *self.span) if self.first else self.fit
         check(self.shown, "No ad ran in these days.")
         quick = quick_look(self.shown)
-        self.rule = rule(self.shown, settings, quick, some=len(self.fit) < len(ads))
+        some = bool(self.first or self.kind or len(self.fit) < len(ads))
+        self.rule = rule(self.shown, settings, quick, some=some)
         self.currency = settings.get("currency", "")
         self.counted = (settings.get("result") or {}).get("name")
         self.all = total(self.sums(ad) for ad in self.shown)
@@ -159,7 +183,9 @@ class _Answer:
             looked_at=self._looked_at(ads, choice),
             counted=self.counted,
             all=whole,
-            status_rule=explain(self.rule),
+            status_rule=(
+                explain if question in ("works", "make", "alike") else ad_explain
+            )(self.rule),
         )
 
     def periods(self):
@@ -249,7 +275,7 @@ class _Answer:
     def line(self, name, row=None):
         """One ad with its numbers and its status."""
         row = row or total([self.sums(self.by[name])])
-        state = of(row, self.rule) or {}
+        state = of(row, self.rule, name) or {}
         return dict(
             ad=name,
             name=self.title[name],
@@ -257,6 +283,7 @@ class _Answer:
             **self.share(row),
             status=state.get("name"),
             why=state.get("why"),
+            **{k: state[k] for k in ("leans", "in_100") if k in state},
         )
 
     def running(self, state=True):
@@ -297,7 +324,7 @@ class _Answer:
 
     def judged(self, ad):
         row = total([self.sums(ad)])
-        return ad["ad"], row, (of(row, self.rule) or {}).get("key")
+        return ad["ad"], row, (of(row, self.rule, ad["ad"]) or {}).get("key")
 
     def version(self, ad, version):
         """One version of an ad, so a question can be about it alone."""
@@ -343,7 +370,7 @@ class _Answer:
         """From which day the kit knows who runs, if the numbers are newer."""
         return " " + said if (said := old_status(self.fit, self.loaded)) else ""
 
-    def unjudged(self):
+    def unjudged(self, current=()):
         """Why no ad can get a verdict yet, or nothing."""
         if not self.rule:
             return self.open_days() or no_status(self.shown)
@@ -352,8 +379,27 @@ class _Answer:
             more += " with results." if self.rule["loaded"] else "."
             return f"{few(self.rule)} too short to say. {more}"
         if self.rule["ads"] == 1 and not self.rule["goal"]:
-            return "There is no other ad with results to compare with."
+            # A missing day can exclude the whole ad while its current version
+            # has complete numbers. The one eligible ad may be its comparison.
+            if any(
+                row["days"] and all(reference(self.rule, name))
+                for name, row, _ in current
+            ):
+                return ""
+            return self.some_open() or "There is no other ad with results to compare with."
         return ""
+
+    def some_open(self):
+        """Ads with results that can't be compared, because a day has no number."""
+        rows = [sums(ad["daily"].values()) for ad in self.shown]
+        count = sum(bool(row["count"] and (row["blank"] or row["unknown"])) for row in rows)
+        if not count:
+            return ""
+        have = "1 ad has" if count == 1 else f"{count} ads have"
+        return (
+            f"Only one ad has complete numbers. {have} results too, but also a day with no"
+            " number of results or no spend. Load those days again."
+        )
 
     def open_days(self):
         """The days that take every ad out of the average, and what helps."""
@@ -371,11 +417,23 @@ class _Answer:
         )
 
     def aim(self):
-        """What a result may cost, in words."""
+        """The goal, or the average used in the group view."""
         if goal := self.rule["goal"]:
             return f"your goal of {self.money(goal)}"
         link = ", " if self.rule["some"] else " of "
         return whose(self.rule) + link + self.money(self.rule["average"])
+
+    def benchmark(self, name):
+        """The reference for this ad, expressed in currency units per result."""
+        paid, count = reference(self.rule, name)
+        return Fraction(paid, count * MILLION)
+
+    def compared_with(self, name):
+        if self.rule["goal"]:
+            return self.aim()
+        price = result_price(*reference(self.rule, name), self.rule)
+        whose_ads = "the other ads you see" if self.rule["some"] else "your other ads"
+        return f"{price} per result in {whose_ads}"
 
     def labelled(self):
         return any(v["labels"] for ad in self.shown for v in ad["versions"])
@@ -459,6 +517,29 @@ def _some(found, rows):
     return f"{len(found)} of {many(len(rows), 'running ad')}"
 
 
+def _watch(at, rows, direction):
+    """Only current running versions belong on a watch list."""
+    count, leaning = 0, []
+    for name, row, key in rows:
+        if key != "open":
+            continue
+        count += 1
+        line = at.line(name, row)
+        if at.rule["goal"]:
+            over = not row["results"] or Fraction(row["paid"]) > (
+                row["results"] * at.benchmark(name)
+            )
+            if over != (direction == "dearer"):
+                continue
+        elif line.get("leans") != direction:
+            continue
+        leaning.append(at.with_whole(line))
+    message = ""
+    if count:
+        message = f" The result isn’t clear yet for {many(count, 'running ad')}."
+    return message, dict(not_clear_yet=count, leaning=leaning)
+
+
 def _was(at, names, did, so):
     """Ads whose earlier version did something, and the one that runs now didn't."""
     said = ""
@@ -466,24 +547,44 @@ def _was(at, names, did, so):
         key = at.before[name][1]
         now = verdict(key, at.rule) if key else "has no numbers for these days"
         said += f" {at.title[name]} {did} before, but the version that runs now {now}."
-        said += f" {so}"
+        said += (
+            f" The comparison across all versions used {at.compared_with(name)}. {so}"
+        )
     return said
 
 
-def _ask_first(at, rows, does):
+def _ask_first(at, rows, one_does, they_do):
     """Ads that may not run at all. Nobody should act on them before that is known."""
     if not rows:
         return "", {}
+    sure = _holds(at, rows)
+    rows = _first(rows, sure)
     names = [at.title[re.sub(r"-v\d+$", "", name)] for name, *_ in rows]
     some = ", ".join(names[:3]) + f" and {len(names) - 3} more" * (len(names) > 3)
     one = len(names) == 1
     said = f" The files don’t say if {some} {'runs' if one else 'run'}."
     if all(ad["running"] is None for ad in at.shown):
         said = ""  # The answer already starts with that.
-    said += f" By the numbers so far, {some if not said else 'it' if one else 'they'}"
-    said += f" {does[0] if one else does[1]}."
-    said += " Find out first which ads run now."
-    return said, dict(ask_if_running=[at.line(name, row) for name, row, _ in rows])
+    clear = rows if sure is None else [row for row in rows if row[0] in sure]
+    split = 0 < len(clear) < len(rows)
+    who = some if not said else "it" if one else "they"
+    who, one = (_listed(at, clear), len(clear) == 1) if split else (who, one)
+    said += f" By the numbers so far, {who}{' clearly' if clear else ''}"
+    said += f" {one_does if one else they_do}"
+    if one or at.rule["goal"]:
+        said += f" compared with {at.compared_with(rows[0][0])}"
+    else:
+        said += " compared with the other ads"
+    said += "."
+    if split:
+        rest = [row for row in rows if row not in clear]
+        said += f" {_listed(at, rest)} {one_does if len(rest) == 1 else they_do} too, but"
+        said += f" {_one_of_many(at)}."
+    asked = [
+        at.line(name, row) | _flag(name, sure)
+        for name, row, _ in rows
+    ]
+    return f"{said} Find out first which ads run now.", dict(ask_if_running=asked)
 
 
 def _nobody(at, rows):
@@ -512,55 +613,172 @@ def _aside(at, first):
     )
 
 
+def _by_luck(at, some, sure):
+    """Each ad is judged by itself. Among many, luck can put one or more in a list."""
+    if sure is None or not some:
+        return []
+    said = f"Each of {_judged(at)} ads is judged by itself, so luck alone can put one or more"
+    said += " in this list."
+    if sure:
+        return [f"{said} Start with the first one and look at the others again next week."]
+    if _more_than_luck(at, some):
+        return [f"{said} It doesn’t explain most of them. Say so, and take one small step."]
+    return [f"{said} None has clear_among_all, so suggest to watch them and do nothing yet."]
+
+
+def _judged(at):
+    """How many ads have a verdict, also the ones that may not run."""
+    every = at.running() + at.running(None)
+    return sum(key not in ("early", None) for *_, key in every)
+
+
+def _more_than_luck(at, some):
+    """If a list is so long that luck hardly fills it. Luck puts one in ten ads there."""
+    count, one = _judged(at), 1 - CLEAR
+    ways = (comb(count, n) * one**n * CLEAR ** (count - n) for n in range(len(some), count + 1))
+    return sum(ways) < 0.01
+
+
+def _one_of_many(at):
+    """Why one striking ad among many can be luck. It names how many there were."""
+    count = _judged(at)
+    if any(key not in ("early", None) for *_, key in at.running(None)):
+        return (
+            f"{count} ads here have enough numbers, also ones that may not run, and luck"
+            " alone often makes one of so many look like this"
+        )
+    return f"luck alone often makes one of {count} ads look like this"
+
+
+def _flag(name, sure):
+    """If an ad would also be clear as the most striking one of them all."""
+    return {} if sure is None else dict(clear_among_all=name in sure)
+
+
+def _holds(at, some):
+    """Which ads in a list would also be clear as the most striking one of them all.
+
+    None if there are only a few ads. Then the answer for each one is enough.
+    """
+    count = _judged(at)
+    if count < 10:
+        return None
+    return {name for name, row, _ in some if stands_out(row, at.rule, name, count)}
+
+
+def _first(rows, sure):
+    """An ad that holds up comes before one that luck could have put in the list."""
+    return sorted(rows, key=lambda row: sure is not None and row[0] not in sure)
+
+
+def _listed(at, some):
+    names = [at.title[name] for name, *_ in some]
+    return ", ".join(names[:3]) + f" and {len(names) - 3} more" * (len(names) > 3)
+
+
+def _sentence(at, rows, some, sure, one, many_):
+    """How many ads are in the list, and which of them luck alone can't explain."""
+    clear = some if sure is None else [row for row in some if row[0] in sure]
+    said = f"{_some(clear or some, rows)} {'clearly ' if clear else ''}"
+    said += one if len(clear or some) == 1 else many_
+    if clear and len(clear) < len(some):
+        said += f": {_listed(at, clear)}"
+    said += f". {'It' if len(clear or some) == 1 else 'They'} took"
+    return f"{said} {_took(at, clear or some)}."
+
+
+def _none_clear(at, some, sure, says, looks):
+    """The first words if luck alone can have put every ad in the list.
+
+    Somebody in a hurry reads one sentence, and a list on its own sounds like a verdict.
+    """
+    if sure is None or sure or _more_than_luck(at, some):
+        return ""
+    which = "the one that looks" if len(some) == 1 else "those that look"
+    return f"No running ad clearly {says}, because luck alone can explain {which} {looks}. "
+
+
+def _luck(at, some, sure, looks):
+    """What to say about the ads in a list that luck alone could have put there."""
+    if sure is None or not (rest := [row for row in some if row[0] not in sure]):
+        return ""
+    if _more_than_luck(at, rest):
+        # With a goal, nearly all ads can be on one side of it.
+        count = _judged(at)
+        more = "" if len(rest) == len(some) else f" {many(len(rest), 'more ad')} {looks}."
+        return (
+            f"{more} Luck alone can put about {round(count * (1 - CLEAR))} of {count} ads in"
+            " this list, so it doesn’t explain most of them. But it can be any of them, so"
+            " change little at once and look again next week."
+        )
+    luck = _one_of_many(at)
+    if len(rest) == len(some):
+        none = " and none of these stands out more than that," if len(some) > 1 else ""
+        them = "them" if len(some) > 1 else "it"
+        return f" But {luck},{none} so watch {them} and decide with more results."
+    return (
+        f" {many(len(rest), 'more ad')} {looks if len(rest) > 1 else looks.replace('look', 'looks')},"
+        f" but {luck}: {_listed(at, rest)}. So only watch {'it' if len(rest) == 1 else 'them'} for now."
+    )
+
+
 def _stop(at):
     rows, open_ = at.running(), at.running(None)
     if said := "" if rows or open_ else _none_runs(at):
-        return dict(say=said, ads=[])
-    if said := at.unjudged():
-        return dict(say=said, ads=[])
-    aim = Decimal(at.rule["goal"] or at.rule["average"])
-    # What its results cost beyond that. Without a result, it's all of the spend.
-    above = lambda row: Decimal(row["paid"]) - row["results"] * aim
+        return dict(say=said, ads=[], not_clear_yet=0, leaning=[])
+    if said := at.unjudged(rows + open_):
+        return dict(say=said, ads=[], not_clear_yet=0, leaning=[])
+
+    def above(name, row):
+        # Keep the exact other-ad rate for ranking, even at sub-cent prices.
+        return Fraction(row["paid"]) - row["results"] * at.benchmark(name)
+
+    def excess(name, row):
+        amount = above(name, row)
+        return at.money(Decimal(amount.numerator) / amount.denominator)
+
     dear, wait = (
         sorted(
-            [row for row in some if row[2] == "costly"], key=lambda row: -above(row[1])
+            [row for row in some if row[2] == "costly"],
+            key=lambda row: -above(row[0], row[1]),
         )
         for some in (rows, open_)
     )
-    beyond = f"at least 20% more than {at.aim()}"
+    sure = _holds(at, dear)
+    dear = _first(dear, sure)
+    beyond = f" than {at.aim()}" if at.rule["goal"] else ""
     if said := _nobody(at, rows):
         pass
     elif not dear:
-        said = f"No running ad costs {beyond}.{_early(rows, '')}"
+        said = f"No running ad clearly costs more{beyond}.{_early(rows, '')}"
     else:
-        one, (name, first, _) = len(dear) == 1, dear[0]
-        none = any(not row["results"] for _, row, _ in dear)
-        said = f"{_some(dear, rows)} {'costs' if one else 'cost'} {beyond}"
-        said += f"{', or brought no result' if none else ''}."
-        said += f" {'It' if one else 'They'} took {_took(at, dear)}."
+        name, first, _ = dear[0]
+        words = (f"costs more{beyond}", f"cost more{beyond}")
+        said = _none_clear(at, dear, sure, words[0], "dear")
+        said += _sentence(at, rows, dear, sure, *words)
         said += f" Look at {at.title[name]} first."
         if first["results"]:
-            than = "goal" if at.rule["goal"] else "average"
-            said += (
-                f" Its results cost {at.money(above(first))} more than they would at"
-            )
-            said += f" {'that' if at.rule['some'] else 'your'} {than}."
+            said += f" It spent {excess(name, first)} more for its results"
+            said += f" than expected at {at.compared_with(name)}."
         else:
             said += " It brought no result."
-        said += _aside(at, name) + _early(rows)
+            said += f" The comparison used {at.compared_with(name)}."
+        said += _aside(at, name) + _luck(at, dear, sure, "look dearer") + _early(rows)
+    watch, unclear = _watch(at, rows, "dearer")
+    said += watch
     said += _was(
         at,
         at.changed("costly", rows),
         "cost more",
         "So the old numbers are no reason to stop it.",
     )
-    does = [f"{verb} {beyond}, or brought no result" for verb in ("costs", "cost")]
-    asked, waiting = _ask_first(at, wait, does)
+    asked, waiting = _ask_first(at, wait, "costs more", "cost more")
     said += asked + at.known_on()
-    found, beyond = [], f"above_{'goal' if at.rule['goal'] else 'average'}"
+    found, beyond = [], "above_goal" if at.rule["goal"] else "above_others"
     goals = {ad["goal"] for ad in at.shown if ad["goal"]}
     for name, row, _ in dear:
-        line = at.with_whole(at.line(name, row)) | {beyond: at.money(above(row))}
+        line = at.with_whole(at.line(name, row)) | {beyond: excess(name, row)}
+        line |= _flag(name, sure)
         if len(goals) > 1:
             line["made_for"] = at.by[name]["goal"] or None
         weak = _weakest(at, name)
@@ -569,11 +787,14 @@ def _stop(at):
         say=said,
         ads=found,
         **waiting,
+        **unclear,
         notes=[
             *at.nobody_knows(),
+            *_by_luck(at, dear, sure),
             YOURS,
-            "Don’t suggest to stop all of them at once. Some ads always cost more than"
-            " the average. Start with the first one.",
+            "Don’t suggest stopping all of them at once."
+            + " Start with the first one." * (sure is None or bool(sure)),
+            "Watch ads under leaning. Their numbers are still too uncertain to stop them.",
             NEXT,
             "Before they stop one, name its change_first if it has one. A better page or"
             " picture can be cheaper than a new ad.",
@@ -584,9 +805,9 @@ def _stop(at):
 def _more(at):
     rows, open_ = at.running(), at.running(None)
     if said := "" if rows or open_ else _none_runs(at):
-        return dict(say=said, ads=[])
-    if said := at.unjudged():
-        return dict(say=said, ads=[])
+        return dict(say=said, ads=[], not_clear_yet=0, leaning=[], early_signs=[])
+    if said := at.unjudged(rows + open_):
+        return dict(say=said, ads=[], not_clear_yet=0, leaning=[], early_signs=[])
     good, wait = ([row for row in some if row[2] == "good"] for some in (rows, open_))
     # A changed ad stands here as the version that runs now.
     as_now = [at.by[name] for name, row, _ in rows if row["days"]]
@@ -597,21 +818,30 @@ def _more(at):
     ]
     named = {name for name, *_ in good}
     signs = [name for name, *_ in rows if name in cheap and name not in named]
+    sure = _holds(at, good)
+    good = _first(good, sure)
     if said := _nobody(at, rows):
         pass
     elif good:
-        said = f"{_some(good, rows)} {'works' if len(good) == 1 else 'work'} well."
-        said += f" {'It' if len(good) == 1 else 'They'} took {_took(at, good)}."
+        said = _none_clear(at, good, sure, "works well", "good")
+        said += _sentence(at, rows, good, sure, "works well", "work well")
+        said += _luck(at, good, sure, "look better")
     else:
-        said = "No running ad works well yet."
+        said = "No running ad clearly works well yet."
+    watch, unclear = _watch(at, rows, "cheaper")
+    said += watch
     if signs:
         said += f" {many(len(signs), 'ad')} with little spend"
         said += f" {'has' if len(signs) == 1 else 'have'} a low cost so far."
     out = at.changed("good", rows)
     said += _was(at, out, "did well", "So leave it out.")
-    asked, waiting = _ask_first(at, wait, ("works well", "work well"))
+    asked, waiting = _ask_first(at, wait, "works well", "work well")
     said += asked + at.known_on()
-    ads = [at.with_whole(at.line(name, row)) for name, row, _ in good]
+    ads = [
+        at.with_whole(at.line(name, row))
+        | _flag(name, sure)
+        for name, row, _ in good
+    ]
     now = lambda name: at.line(found[0]) if (found := at.now(name))[0] else None
     return dict(
         say=said,
@@ -619,12 +849,15 @@ def _more(at):
         left_out=[at.line(name) | dict(running_version=now(name)) for name in out],
         early_signs=[at.line(name) for name in signs],
         **waiting,
+        **unclear,
         notes=[
             *at.nobody_knows(),
+            *_by_luck(at, good, sure),
             NEXT,
             "With more money, the cost can go up. Suggest a small step, and a look at it"
             " again after a week.",
             "early_signs have too little spend for a verdict. Say so.",
+            "Watch ads under leaning. Their numbers are too uncertain to raise spend.",
             YOURS,
         ],
     )
@@ -870,53 +1103,74 @@ def _lose(at):
     )
 
 
+def _labels(at, ad):
+    """The clear labels that all versions of an ad share, each with its page."""
+    found = []
+    for page in at.pages:
+        for group in page["groups"]:
+            mine = {v["name"] for v in ad["versions"]}
+            if group["value"] not in LOOSE and mine <= {*group["ads"]}:
+                found.append(f"{page['title']}: {group['name']}")
+    return found
+
+
 def _works(at):
     if said := at.unjudged() or (not at.labelled() and NO_LABELS):
-        return dict(say=said, lists=[])
-    lists, single = [], 0
-    said = {"good": [], "costly": []}
-    for page in axes(at.shown, at.brand, at.guide, at.lists, every=at.every):
-        found = {"good": [], "costly": []}
-        alone = {"good": [], "costly": []}
+        return dict(say=said, lists=[], ads=[])
+    say = ad_patterns.judge(at.shown, at.rule)
+    at.pages = axes(at.shown, at.brand, at.guide, at.lists, every=at.every, judge=say)
+    found, seen, looked = [], {"good": [], "costly": []}, 0
+    for page in at.pages:
+        rows = {"good": [], "costly": []}
         for group in page["groups"]:
-            key = (of(group, at.rule) or {}).get("key")
-            if key not in found:
+            state = group["status"]
+            looked += bool(state) and state["key"] != "early"
+            if not state or state["key"] not in rows:
                 continue
-            if group["count"] == 1:
-                alone[key].append(group["name"])
-                single += 1
-                continue
-            row = dict(name=group["name"], ads=group["count"], **at.numbers(group))
-            found[key].append(row | at.share(group))
+            row = dict(name=group["name"], why=state["why"], each_ad=state["says"])
+            row.update(ads=group["count"], **at.numbers(group), **at.share(group))
+            rows[state["key"]].append(row)
             place = page["key"] not in FIRST, -Decimal(group["spend"])
-            said[key].append((*place, f"{group['name']} ({page['title']})"))
-        if any([*found.values(), *alone.values()]):
+            seen[state["key"]].append((*place, f"{group['name']} ({page['title']})"))
+        if any(rows.values()):
             row = dict(title=page["title"])
-            row.update(works_well=found["good"], costs_more=found["costly"])
-            names = dict(works_well=alone["good"], costs_more=alone["costly"])
-            if names := {key: some for key, some in names.items() if some}:
-                row["only_one_ad"] = names
-            lists.append(row)
-    top = lambda key: ", ".join(name for *_, name in sorted(said[key])[:3])
+            row.update(worth_a_test=rows["good"], often_costs_more=rows["costly"])
+            found.append(row)
+    top = lambda key: ", ".join(name for *_, name in sorted(seen[key])[:3])
+    good = [at.judged(ad) for ad in at.shown]
+    good = [(name, row) for name, row, key in good if key == "good"]
+    good.sort(key=lambda row: (-Decimal(row[1]["exact"]), row[0]))
     parts = []
-    if said["good"]:
-        parts.append(f"These work well with two ads or more: {top('good')}.")
-    else:
-        parts.append("No group with two ads or more works well yet.")
-    if said["costly"]:
-        parts.append(f"These cost at least 20% more: {top('costly')}.")
-    if single:
-        stand = "group stands" if single == 1 else "groups stand"
+    if seen["good"]:
+        parts.append(f"Worth a test: {top('good')}. That’s an idea and no proof.")
+    if seen["costly"]:
+        parts.append(f"Often costs more: {top('costly')}.")
+    if not found:
+        parts.append("No label shows a pattern.")
+    if good:
+        some = [at.title[name] for name, _ in good[:3]]
+        more = f" and {len(good) - 3} more" if good[3:] else ""
         parts.append(
-            f"{single} more {stand} out, but {'has' if single == 1 else 'have'} only"
-            " one ad, so that’s no pattern yet."
+            f"{many(len(good), 'ad')} {'works' if len(good) == 1 else 'work'} well by"
+            f" {'itself' if len(good) == 1 else 'themselves'}: {', '.join(some)}{more}."
         )
+    else:
+        parts.append("No ad clearly works well yet.")
     return dict(
         say=" ".join(parts) + at.unlabelled(),
-        lists=lists,
+        lists=found,
+        groups_compared=looked,
+        ads=[
+            at.line(name, row) | dict(labels=_labels(at, at.by[name]))
+            for name, row in good[:10]
+        ],
         notes=[
             "An ad is in several groups at once, one for each kind of label. So the"
-            " same few ads can be behind several lines. Don’t add them up."
+            " same few ads can be behind several lines. Don’t add them up.",
+            "A label never works well by itself. Say “worth a test” or “often costs"
+            " more”, and that Meta chose who saw the ads. groups_compared says how many"
+            " labels the kit looked at. With many of them, one can look good by luck.",
+            "“Not clear yet” is an answer. Don’t turn it into a yes or a no.",
         ],
     )
 
@@ -933,12 +1187,12 @@ def _make(at):
         )
         for idea in table["ideas"]
     ]
-    cells = [cell for row in table["rows"] for cell in row["cells"] if cell]
+    good = [ad["ad"] for ad in at.shown if at.judged(ad)[2] == "good"]
     if ideas:
         first = f"{ideas[0]['theme']} as {ideas[0]['look']}"
         said = f"There {'is' if len(ideas) == 1 else 'are'} {many(len(ideas), 'idea')}"
-        said += f" next to what works well{', such as' if ideas[1:] else ':'} {first}."
-        said += f" {ideas[0]['why'][0]}"
+        said += " next to an ad that works well"
+        said += f"{', such as' if ideas[1:] else ':'} {first}. {ideas[0]['why'][0]}"
         aim = at.aim()
         name, amount = aim.rsplit(
             ", " if at.rule["some"] and not at.rule["goal"] else " of ", 1
@@ -946,11 +1200,15 @@ def _make(at):
         said += f" {name[0].upper()}{name[1:]} is {amount}."
     elif said := at.unjudged():
         said += " So there is no idea from what works yet."
-    elif any((cell["status"] or {}).get("key") == "good" for cell in cells):
+    elif not good:
+        said = "No ad clearly works well yet, so there is no idea from one."
+        said += " no_ad_yet shows what no ad has yet."
+    elif not table["starts"]:
+        said = "No ad that works well has a clear theme and look, so there is no idea"
+        said += " from it. no_ad_yet shows what no ad has yet."
+    else:
         said = "You already have an ad for every mix with what works well, so there is"
         said += " no new idea from it. no_ad_yet shows what no ad has yet."
-    else:
-        said = "No mix of message and look works well yet, so there is no idea from it."
     left = variety(at.every, at.brand, at.guide)["open"]
     titles = {key: title for key, title, _ in PAGES}
     return dict(
@@ -960,8 +1218,8 @@ def _make(at):
         then="To turn this into briefs, run " + at.command("next-briefs") + ".",
         notes=[
             "Each idea keeps the message or the look of an ad that did well and changes"
-            " the other one. That’s a reason to try it, not a promise. One ad alone is"
-            " no pattern."
+            " the other one. That’s a reason to try it, not a promise. One ad alone"
+            " can’t show why it worked."
         ],
     )
 
@@ -971,15 +1229,20 @@ def _alike(at):
     words = ad_ideas.repeated(at.shown, ad_ideas.wordings(at.every), at.rule)
     said = f"{many(look['ads'], 'ad')} {'has' if look['ads'] == 1 else 'have'}"
     said += f" {many(look['pictures'], 'different picture')}"
-    if look["messages"]:
+    open_, things = look["message_unknown"], many(look["messages"], "different thing")
+    clear = look["ads"] - open_
+    if look["messages"] and not open_:
         said += f" and {many(look['messages'], 'different message')}"
     said += "."
-    if look["message_unknown"]:
-        have = "has" if look["message_unknown"] == 1 else "have"
+    if open_ and clear > 1:
         said += (
-            f" The messages are those of {look['ads'] - look['message_unknown']} ads."
-            f" {look['message_unknown']} {have} no clear labels for the question and the"
-            " audience, so nobody can tell if one of them says the same."
+            f" {clear} of them have clear labels and say {things}. For {open_} it isn’t"
+            " clear yet, so one of them may say the same."
+        )
+    elif open_ and look["ads"] > 1:
+        said += (
+            f" {'Only 1 of them has' if clear else 'None of them has'} clear labels, so"
+            " nobody can tell yet how different their messages are."
         )
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
@@ -988,6 +1251,7 @@ def _alike(at):
         ads=at.ads_named(row["ads"]),
         **share_said(row["share"], at.all["blank"]),
     )
+    together = lambda said: dict(each_ad=said["says"], why=said["why"]) if said else {}
     same = lambda rows: [
         dict(
             words=row["text"],
@@ -998,6 +1262,7 @@ def _alike(at):
             ads=at.ads_named(row["ads"]),
             **at.numbers(row),
             **at.share(row),
+            **together(row["status"]),
         )
         for row in rows
     ]
@@ -1203,7 +1468,100 @@ def _one(at):
     )
 
 
+def _meta(at):
+    """Meta's own signals for the chosen ads, next to what the kit sees in them."""
+    draft = at.name and re.fullmatch(r"\s*(new-\d+)\s*", at.name.lower())
+    check(not draft, signals_view.DRAFT.format(draft and draft[1]))
+    found = at.meta
+    if found["state"] != "asked":
+        return dict(say=found["say"], ask_meta=at.command("meta-signals"))
+    notes = [
+        *([found["old"]] if found["old"] else []),
+        f"These signals are for {found['when']}, whatever days you chose, and were read on"
+        f" {found['read']}.",
+        "A label or a score is Meta’s own word. Say it as it is. Meta doesn’t publish what"
+        " counts as good.",
+        "What Meta says about an ad set is about the set. Never say it about one of its"
+        " ads.",
+        "A fatigue warning alone isn’t the reason a cost went up, and a cost that went up"
+        " alone is no fatigue.",
+    ]
+    if at.name:
+        name = re.sub(r"-v\d+$", "", _find(at))
+        mine = signals_view.one_ad(found, name)
+        said = mine.pop("say", None) or _said_of(at, name, mine)
+        return dict(
+            say=said,
+            ad=dict(ad=name, name=at.title[name]),
+            **_called(at, mine),
+            difference=found["difference"],
+            notes=notes,
+        )
+    chosen = lambda names: any(name in at.by for name in names)
+    sets = [one for one in found["sets"] if chosen(one["ads"])]
+    return dict(
+        say=found["say"],
+        read_on=found["read_on"],
+        api_version=found["version"],
+        ad_account=dict(name=found["account"], **found["whole"]),
+        ad_sets=[_called(at, one) for one in sets],
+        fatigue=[_called(at, one) for one in found["tired"] if one["ad"] in at.by],
+        ads=[
+            dict(ad=name, name=at.title[name], **_called(at, row))
+            for name, row in found["ads"].items()
+            if name in at.by and row["signals"]
+        ],
+        not_in_the_answer=at.ads_named(n for n in found["absent"] if n in at.by),
+        asked=found["asked"],
+        difference=found["difference"],
+        ask_again=at.command("meta-signals"),
+        notes=notes,
+    )
+
+
+def _called(at, row):
+    """The same row, with the names of its ads."""
+    if isinstance(row.get("ads"), list):
+        row = dict(row, ads=at.ads_named(row["ads"]))
+    if row.get("ad_set"):
+        row = dict(row, ad_set=_called(at, row["ad_set"]))
+    if isinstance(row.get("ad"), str):
+        row = dict(row, name=at.title[row["ad"]])
+    return row
+
+
+def _said_of(at, name, mine):
+    own = [s for s in mine["signals"] if s["state"] in signals_view.GIVEN]
+    said = f"Meta gave {many(len(own), 'signal')} about {at.title[name]} itself."
+    if not own:
+        said = f"Meta gave no signal about {at.title[name]} itself."
+    if mine["tired"]:
+        said += f" {mine['tired']['together']}"
+    about = mine["ad_set"]
+    rated = "has a diversity signal" if about["rated"] else "has no diversity signal"
+    return f"{said} Its ad set “{about['name']}” {rated} of its own."
+
+
+def _beside(at, question):
+    """Meta's signals next to an answer about one ad or about likeness, if there are any."""
+    if question not in ("ad", "alike") or (at.meta or {}).get("state") != "asked":
+        return {}
+    found = _meta(at)
+    if question == "ad":
+        keys = ("say", "signals", "none", "tired", "ad_set", "notes")
+    else:
+        keys = ("say", "ad_sets", "difference", "notes")
+    return dict(from_meta={key: found[key] for key in keys if key in found})
+
+
+def _week(at):
+    from .week import note  # It reads these answers, so it comes after them.
+
+    return note(at)
+
+
 ANSWERS = dict(
+    week=_week,
     stop=_stop,
     more=_more,
     changed=_changed,
@@ -1212,6 +1570,7 @@ ANSWERS = dict(
     works=_works,
     make=_make,
     alike=_alike,
+    meta=_meta,
     ad=_one,
 )
 
@@ -1232,12 +1591,22 @@ def answer(
     kind=None,
     running=None,
     ad=None,
+    meta=None,
+    tests=None,
+    today=None,
 ):
-    """One question about the chosen ads and days."""
+    """One question about the chosen ads and days. `meta` is what signals_view found.
+
+    `tests` is what week.saved found, and only the weekly note needs it and the day.
+    """
     choice = dict(days=days, first=first, last=last)
     choice |= dict(campaign=campaign, kind=kind, running=running, ad=ad)
     at = _Answer(question, ads, settings, brand, guide, lists, command, choice)
+    at.meta = meta or dict(state="not_asked", say=signals_view.NOT_ASKED)
+    at.briefs, at.tests = (tests or dict(briefs=[], tests=[])).values()
+    at.today = today or date.today().isoformat()
     found = ANSWERS[question](at)
+    found |= _beside(at, question)
     return dict(
         network=False,
         saved=False,
@@ -1249,13 +1618,17 @@ def answer(
     )
 
 
-def ask(workspace, question=None, **choice):
-    """Read the saved ads and answer. Without a question, list the ready ones."""
-    from .ad_groups import choices
-    from .ad_import import load
-    from .load_ads import _kit
+def ask(workspace, question=None, *, command=None, **choice):
+    """Read the saved ads and answer. Without a question, list the ready ones.
 
-    command = lambda words: _kit(workspace, words)
+    `command` writes the commands in the answer. Without it they name the workspace.
+    """
+    from .ad_groups import choices
+    from .ad_import import _today, load
+    from .load_ads import _kit
+    from .signals_view import saved
+
+    command = command or (lambda words: _kit(workspace, words))
     if not question:
         rows = [dict(ask=key, question=said) for key, said in QUESTIONS.items()]
         return dict(
@@ -1268,8 +1641,25 @@ def ask(workspace, question=None, **choice):
             choices="--days N, --from DATE, --to DATE, --campaign NAME, --kind image,"
             " --running yes",
         )
+    if question == "learned":
+        check(
+            not any(choice.values()),
+            "ask-ads learned has every test. It takes no days and no ad.",
+        )
+        return lessons.reply(workspace)
     brand, tax, ads, guide, settings = load(workspace)
     lists = choices(brand, tax)
-    return answer(
+    if question in ("ad", "alike", "meta"):
+        choice["meta"] = saved(workspace, ads, brand, guide)
+    if question == "week":
+        from .week import saved as tests_of
+
+        choice.update(
+            tests=tests_of(workspace, brand, ads, settings),
+            today=_today(settings.get("timezone", "UTC")),
+        )
+    found = answer(
         question, ads, settings, brand, guide, lists, command=command, **choice
     )
+    found.pop("page", None)  # Only My ads needs this part of the weekly note.
+    return found

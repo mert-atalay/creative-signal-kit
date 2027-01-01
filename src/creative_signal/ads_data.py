@@ -11,7 +11,7 @@ from datetime import date
 from .ad_days import loaded
 from .ad_groups import KNOWN_AS, NO_IDEA, PAIRS, axes, candidates, cards, fingerprint
 from .ad_groups import naming, page_of, words
-from . import ad_ideas, ad_steps, look_alike
+from . import ad_ideas, ad_patterns, ad_steps, look_alike
 from .ad_status import COST, MOVED, NAMES, NEAR, uneven
 from .ad_store import SETTLED
 from .contracts import NOT_SORTED
@@ -153,6 +153,7 @@ def figures(ads, brand, guide, lists, settings):
         if value != NOT_SORTED
     ]
     pages, called = axes(ads, brand, guide, lists), campaigns(ads)
+    alike = ad_patterns.copies(ads)
     for page in pages:
         page["groups"] = [
             {key: group[key] for key in ("value", "name", "about", "ads")}
@@ -186,6 +187,8 @@ def figures(ads, brand, guide, lists, settings):
                 ],
                 days=_days(ad, start),
                 open=_open(ad, start),
+                # Ads with the same number are one ad that runs more than once.
+                copy=alike.get(ad["ad"]),
             )
             for ad in ads
         ],
@@ -202,6 +205,10 @@ def figures(ads, brand, guide, lists, settings):
         said=dict(
             status=NAMES,
             near=NEAR,
+            patterns=ad_patterns.NAMES,
+            too_soon=ad_patterns.TOO_SOON,
+            tally=[[key, *forms] for key, forms in ad_patterns.SAID.items()],
+            tally_near=ad_patterns.NEAR,
             moved=MOVED,
             cost=COST,
             uneven=uneven(settings.get("goal")),

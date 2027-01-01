@@ -1,0 +1,1655 @@
+{
+ "about": "A fictional task store that version 1.7.0 saved: two finished reviews, one with its suggestion inside, two with an unclear receipt, one with failed advice and four jobs that still wait. Don't edit it. Only {folder}, {workspace} and {zeros} are shortened.",
+ "made": {
+  "done": {
+   "run": "job-33c6abaf51dc5bc3c74e",
+   "limit_usd": 0.244,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "completed",
+   "reserved": 0.244,
+   "sent": [
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main"
+   ]
+  },
+  "suggested": {
+   "run": "job-8c7543a7b17766893277",
+   "limit_usd": 0.404,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "agent-request",
+    "agent-reply",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "completed",
+   "reserved": 0.3,
+   "sent": [
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "agent-request",
+    "agent-reply"
+   ]
+  },
+  "unclear-main": {
+   "run": "job-9ee100fc020be492d439",
+   "limit_usd": 0.348,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "first-left",
+    "first-right",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "reconcile",
+   "reserved": 0.348,
+   "sent": [
+    "main",
+    "main",
+    "main"
+   ]
+  },
+  "unclear-advice": {
+   "run": "job-19ecacd79915afe47b43",
+   "limit_usd": 0.404,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "agent-request",
+    "agent-reply",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "reconcile",
+   "reserved": 0.404,
+   "sent": [
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "agent-request"
+   ]
+  },
+  "advice-failed": {
+   "run": "job-397d82197f4813d28af7",
+   "limit_usd": 0.404,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "agent-request",
+    "agent-reply",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "failed",
+   "reserved": 0.14,
+   "sent": [
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main",
+    "main"
+   ]
+  },
+  "waits": {
+   "run": "job-03871209f6b07c6d1fe0",
+   "limit_usd": 0.244,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "queued",
+   "reserved": 0.244
+  },
+  "waits-hermes": {
+   "run": "job-7b7a95d06caec943b548",
+   "limit_usd": 0.404,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "agent-request",
+    "agent-reply",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "queued",
+   "reserved": 0.404
+  },
+  "waits-judge": {
+   "run": "job-7a4b5ff73bf3c6fa9832",
+   "limit_usd": 0.183,
+   "steps": [
+    "opening",
+    "reading",
+    "label-left",
+    "label-right",
+    "opinion",
+    "first-left",
+    "first-right",
+    "left-visual",
+    "left-message",
+    "left-joint",
+    "right-visual",
+    "right-message",
+    "right-joint"
+   ],
+   "state": "queued",
+   "reserved": 0.183
+  },
+  "local": {
+   "run": "job-496056d8743fb7064ad8",
+   "limit_usd": 0.0,
+   "steps": [],
+   "state": "queued",
+   "reserved": 0.0
+  }
+ },
+ "files": {
+  "brand.json": "{\n  \"workspace_id\": \"kilnleaf\",\n  \"brand_name\": \"Kilnleaf Studio\",\n  \"voice\": [\n    \"Name the tool in the shot.\",\n    \"Explain one step at a time.\"\n  ],\n  \"palette\": [\n    \"#763F2D\",\n    \"#F6ECD8\",\n    \"#183E38\"\n  ],\n  \"allowed_ctas\": [\n    \"Explore classes\",\n    \"See the studio\"\n  ],\n  \"forbidden_terms\": [\n    \"master in a day\",\n    \"guaranteed results\"\n  ],\n  \"needs\": {\n    \"first_visit\": \"What happens when I arrive for my first class?\",\n    \"choose_clay\": \"How do I choose the clay for my project?\"\n  },\n  \"audiences\": [\n    \"first_time_visitors\",\n    \"returning_makers\"\n  ],\n  \"themes\": [\n    \"studio_orientation\",\n    \"material_choices\"\n  ],\n  \"version\": \"local-1\",\n  \"locations\": {\n    \"harbour\": {\n      \"host\": \"harbour.kilnleaf.example\",\n      \"mark\": \"harbour-wordmark\"\n    }\n  },\n  \"claims\": {},\n  \"placements\": {\n    \"portrait\": {\n      \"width\": 1080,\n      \"height\": 1350,\n      \"safe_rect\": [\n        0.04,\n        0.04,\n        0.96,\n        0.96\n      ]\n    },\n    \"vertical\": {\n      \"width\": 1080,\n      \"height\": 1920,\n      \"safe_rect\": [\n        0.06,\n        0.16,\n        0.9,\n        0.77\n      ]\n    }\n  },\n  \"policy\": {\n    \"recent_days\": 30,\n    \"max_snapshot_age_hours\": 48,\n    \"similarity_candidates\": {\n      \"visual\": 0.9,\n      \"message\": 0.88,\n      \"joint\": 0.92\n    },\n    \"hash_distance\": 4,\n    \"minimum_confidence\": 0.8\n  }\n}\n",
+  "taxonomy.json": "{\n  \"version\": \"signals-v1\",\n  \"axes\": {\n    \"asset_type\": [\n      \"product_demo\",\n      \"testimonial\",\n      \"creator_piece\",\n      \"editorial\",\n      \"animation\",\n      \"graphic\",\n      \"photo\",\n      \"walkthrough\",\n      \"mixed\"\n    ],\n    \"visual_format\": [\n      \"direct_to_camera\",\n      \"macro_demo\",\n      \"side_by_side\",\n      \"step_sequence\",\n      \"montage\",\n      \"screen_recording\",\n      \"stop_motion\",\n      \"still_scene\",\n      \"kinetic_type\",\n      \"mixed\"\n    ],\n    \"intended_audience\": \"$audiences\",\n    \"need\": \"$needs\",\n    \"messaging_theme\": \"$themes\",\n    \"angle\": [\n      \"how_it_works\",\n      \"benefit\",\n      \"objection\",\n      \"risk_reduction\",\n      \"cost\",\n      \"local_relevance\",\n      \"identity\",\n      \"discovery\",\n      \"comparison\",\n      \"proof\"\n    ],\n    \"hook_tactic\": [\n      \"question\",\n      \"demonstration\",\n      \"pattern_break\",\n      \"number\",\n      \"contradiction\",\n      \"direct_address\",\n      \"story\",\n      \"problem\",\n      \"result_first\",\n      \"none\"\n    ],\n    \"headline_tactic\": [\n      \"question\",\n      \"feature\",\n      \"benefit\",\n      \"command\",\n      \"specific_result\",\n      \"comparison\",\n      \"testimonial\",\n      \"invitation\",\n      \"none\"\n    ],\n    \"seasonality\": [\n      \"evergreen\",\n      \"season\",\n      \"holiday\",\n      \"event\",\n      \"deadline\",\n      \"launch\"\n    ],\n    \"offer_type\": [\n      \"none\",\n      \"price_reduction\",\n      \"bundle\",\n      \"trial\",\n      \"gift\",\n      \"service\",\n      \"availability\",\n      \"financing\",\n      \"other\"\n    ],\n    \"story_structure\": [\n      \"one_idea\",\n      \"problem_solution\",\n      \"tutorial\",\n      \"before_after\",\n      \"list\",\n      \"comparison\",\n      \"objection_answer\",\n      \"narrative\",\n      \"demo_reveal\"\n    ],\n    \"proof_type\": [\n      \"demonstration\",\n      \"test_result\",\n      \"credential\",\n      \"quoted_experience\",\n      \"feature_detail\",\n      \"local_detail\",\n      \"none\"\n    ],\n    \"objection\": [\n      \"price\",\n      \"time\",\n      \"fit\",\n      \"effort\",\n      \"trust\",\n      \"complexity\",\n      \"quality\",\n      \"availability\",\n      \"none\"\n    ],\n    \"benefit\": [\n      \"functional\",\n      \"economic\",\n      \"emotional\",\n      \"social\",\n      \"convenience\",\n      \"none\"\n    ],\n    \"call_to_action\": [\n      \"learn\",\n      \"shop\",\n      \"visit\",\n      \"request\",\n      \"contact\",\n      \"subscribe\",\n      \"download\",\n      \"none\"\n    ],\n    \"first_reveal\": [\n      \"opening\",\n      \"middle\",\n      \"closing\",\n      \"throughout\",\n      \"absent\"\n    ],\n    \"audio_role\": [\n      \"voiceover\",\n      \"dialogue\",\n      \"music\",\n      \"ambient\",\n      \"silent\",\n      \"mixed\"\n    ],\n    \"sound_off\": [\n      \"complete\",\n      \"partial\",\n      \"unintelligible\"\n    ],\n    \"sequence_logic\": [\n      \"standalone\",\n      \"ordered\",\n      \"independent_cards\",\n      \"loop\",\n      \"mixed\"\n    ]\n  },\n  \"frames\": {\n    \"layout\": [\n      \"full_bleed\",\n      \"caption_band\",\n      \"grid\",\n      \"split\",\n      \"stacked\",\n      \"sparse\",\n      \"text_led\",\n      \"collage\",\n      \"mixed\"\n    ],\n    \"subject\": [\n      \"product\",\n      \"speaker\",\n      \"person_using_product\",\n      \"group\",\n      \"hands\",\n      \"location\",\n      \"diagram\",\n      \"text\",\n      \"mixed\"\n    ],\n    \"setting\": [\n      \"studio\",\n      \"home\",\n      \"outside\",\n      \"workplace\",\n      \"transport\",\n      \"retail\",\n      \"graphic\",\n      \"mixed\"\n    ],\n    \"framing\": [\n      \"macro\",\n      \"close\",\n      \"medium\",\n      \"wide\",\n      \"overhead\",\n      \"screen\"\n    ],\n    \"camera\": [\n      \"locked\",\n      \"handheld\",\n      \"pan\",\n      \"tilt\",\n      \"track\",\n      \"zoom\",\n      \"mixed\"\n    ],\n    \"style\": [\n      \"documentary\",\n      \"designed\",\n      \"illustration\",\n      \"cinematic\",\n      \"creator\",\n      \"screen\",\n      \"mixed\"\n    ],\n    \"text_density\": [\n      \"zero\",\n      \"light\",\n      \"moderate\",\n      \"heavy\"\n    ],\n    \"brand_mark\": [\n      \"clear\",\n      \"partial\",\n      \"absent\"\n    ],\n    \"visible_cta\": [\n      \"button\",\n      \"text\",\n      \"both\",\n      \"absent\"\n    ],\n    \"action\": [\n      \"reveal\",\n      \"demonstrate\",\n      \"compare\",\n      \"explain\",\n      \"interact\",\n      \"hold\",\n      \"none\"\n    ],\n    \"attention_anchor\": [\n      \"face\",\n      \"hand\",\n      \"object\",\n      \"headline\",\n      \"mark\",\n      \"motion\",\n      \"environment\",\n      \"multiple\"\n    ],\n    \"contrast\": [\n      \"high\",\n      \"medium\",\n      \"low\",\n      \"mixed\"\n    ],\n    \"transition_in\": [\n      \"start\",\n      \"cut\",\n      \"dissolve\",\n      \"wipe\",\n      \"graphic\",\n      \"continuous\",\n      \"swipe\"\n    ],\n    \"role\": [\n      \"opening\",\n      \"context\",\n      \"problem\",\n      \"proof\",\n      \"instruction\",\n      \"payoff\",\n      \"action\",\n      \"multi\"\n    ]\n  }\n}\n",
+  "workspace.json": "{\n  \"version\": \"profile-v1\",\n  \"workspace_id\": \"kilnleaf\",\n  \"taxonomy_version\": \"signals-v1\",\n  \"report_by\": [\n    \"revision_id\",\n    \"need\",\n    \"hook_tactic\"\n  ],\n  \"manual_checks\": [\n    \"Show the correct entrance for this studio.\",\n    \"Keep names on the sign-in sheet out of frame.\",\n    \"Have the studio lead verify the sequence of steps.\"\n  ],\n  \"integrations\": [\n    \"csv\"\n  ],\n  \"product\": null,\n  \"decision\": null,\n  \"message\": null,\n  \"audience\": null,\n  \"theme\": null,\n  \"primary_metric\": null,\n  \"visual_rules\": [],\n  \"voice_examples\": [],\n  \"references\": [],\n  \"review_level\": \"agentic\"\n}\n",
+  "brief.json": "{\n  \"concept_id\": \"concept-a\",\n  \"execution_id\": \"execution-a\",\n  \"revision_id\": \"draft-a\",\n  \"location_id\": \"harbour\",\n  \"placement\": \"portrait\",\n  \"intent\": {\n    \"need\": \"first_visit\",\n    \"objective\": \"consideration\",\n    \"hypothesis\": \"Opening with a view from the entrance will help a first-time visitor describe where the class begins.\"\n  },\n  \"copy\": {\n    \"primary\": \"[Replace with primary text]\",\n    \"headline\": \"[Replace with headline]\",\n    \"cta\": \"Explore classes\",\n    \"host\": \"harbour.kilnleaf.example\",\n    \"claim_refs\": []\n  },\n  \"checks\": {\n    \"rights\": \"unknown\",\n    \"mark\": null,\n    \"claim_review\": \"needs_review\"\n  }\n}\n",
+  "criteria.json": "{\n  \"fields\": {\n    \"geometry.text_area\": {\n      \"kind\": \"measured\",\n      \"goal\": \"Check the fraction of a still covered by supplied text bounds before revising its layout.\"\n    },\n    \"frames.brand_mark\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Spot absent or hard-to-see marks for manual review against the approved artwork.\"\n    },\n    \"frames.visible_cta\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Distinguish an on-art action from the platform button when checking the next step.\"\n    },\n    \"frames.text_density\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Prioritize dense layouts for a small-screen readability check.\"\n    },\n    \"axes.angle\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Group work by its main reason to care and identify ideas worth varying.\"\n    },\n    \"frames.style\": {\n      \"kind\": \"descriptive\",\n      \"goal\": \"Give reviewers a way to browse examples without using style as an acceptance test.\"\n    },\n    \"axes.need\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Check evidence for need before comparing or reviewing ads.\"\n    },\n    \"axes.hook_tactic\": {\n      \"kind\": \"judged\",\n      \"goal\": \"Check evidence for hook tactic before comparing or reviewing ads.\"\n    }\n  },\n  \"gates\": {\n    \"min_families\": 30,\n    \"coverage\": 0.9,\n    \"supported_accuracy\": 0.95,\n    \"stability\": 0.95,\n    \"justified_abstention\": 0.95,\n    \"correct_skip\": 0.99\n  }\n}\n"
+ },
+ "schema": [
+  "CREATE TABLE setup (profile TEXT NOT NULL,binding TEXT NOT NULL)",
+  "CREATE TABLE tasks (run TEXT PRIMARY KEY, intent TEXT UNIQUE NOT NULL,plan TEXT NOT NULL,\n              digest TEXT NOT NULL,state TEXT NOT NULL, reserved INTEGER NOT NULL,lease TEXT, until REAL,\n              created TEXT, updated TEXT, reason TEXT, artifact TEXT, result TEXT)",
+  "CREATE TABLE effects (run TEXT NOT NULL,step TEXT NOT NULL, request TEXT NOT NULL, status TEXT NOT NULL,\n              allowance INTEGER, response TEXT, receipt TEXT, created TEXT, updated TEXT, PRIMARY KEY(run,step))",
+  "CREATE TABLE events(seq INTEGER PRIMARY KEY,run TEXT,at TEXT,what TEXT)",
+  "CREATE TABLE single_facts (\n        run TEXT,step TEXT,k TEXT,origin TEXT,source TEXT,receipt TEXT,seal TEXT,\n        PRIMARY KEY(run,step))",
+  "CREATE TABLE single_targets (\n        run TEXT,step TEXT,k TEXT, PRIMARY KEY(run,step))",
+  "CREATE TABLE review_cores (run TEXT PRIMARY KEY, body TEXT NOT NULL, seal TEXT NOT NULL)"
+ ],
+ "tables": {
+  "setup": {
+   "columns": [
+    "profile",
+    "binding"
+   ],
+   "rows": [
+    [
+     "{\"cap\":5000000,\"configuration\":\"sample\",\"dataset\":null,\"expires\":\"2027-04-01T00:00:00+00:00\",\"project\":\"studio-example\",\"region\":\"us\",\"service_account\":\"review\",\"version\":1,\"warehouse_configuration\":null,\"workspace\":\"kilnleaf\"}",
+     "81e08d640e10b8a1268a0e2c1bedc311aada55bb586df90eb7db3fe7a3463fb2"
+    ]
+   ]
+  },
+  "tasks": {
+   "columns": [
+    "run",
+    "intent",
+    "plan",
+    "digest",
+    "state",
+    "reserved",
+    "lease",
+    "until",
+    "created",
+    "updated",
+    "reason",
+    "artifact",
+    "result"
+   ],
+   "rows": [
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "done",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":false,\"history\":[],\"intent\":\"done\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":null,\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "aac37a848f3939f418d19d87991a916ff4a344a101f183ca40c89bbfebde2bbb",
+     "completed",
+     244000,
+     null,
+     null,
+     "2027-01-01T05:21:55.121417+00:00",
+     "2027-01-01T05:21:55.918268+00:00",
+     null,
+     "1243f7cdfac4f38adfc2d15525819c9305b88ee78295eda9f9508a77e7ecf4a8",
+     "{\"assessment\":{\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"execution\":\"different\",\"layout\":\"same\",\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1},\"why\":\"Keep drinks hot or prevent leaks.\"},\"commercial_approval\":false,\"coordinator\":null,\"design_permission\":\"private review only\",\"diversity\":{\"basis\":\"asset_only\",\"blockers\":[],\"changed\":[\"headline\",\"text\",\"picture\"],\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"contract\":\"creative_diversity.v1\",\"duplicate_alert\":null,\"evidence\":{\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1}},\"next\":\"Compare the two complete approaches. Several things change together.\",\"overall_diversity\":\"distinct_concept\",\"provenance\":{\"full_confidence\":null,\"policy\":\"creative_diversity.v1\",\"reader\":\"gemini\",\"readings\":[{\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1},\"visual\":\"different\"}],\"source_binding\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\"},\"quality_checks\":[],\"scope\":\"unknown\",\"semantic_diversity\":{\"full_message\":\"different\",\"opening_promise\":\"different\"},\"sound\":\"muted\",\"status\":\"assessed\",\"summary\":\"Both the visible treatment and the leading benefit change.\",\"test_reason\":\"No variable was declared.\",\"test_status\":\"not_requested\",\"title\":\"Distinct concept\",\"unknown_fields\":[],\"visual_diversity\":\"different\"},\"draft\":{\"action\":\"Compare the two complete approaches. Several things change together.\",\"approved\":false,\"keep\":\"Keep the same market, placement, offer and counting rule for a proposed test.\",\"prior\":\"No result or causal explanation inferred from creative evidence.\",\"status\":\"proposal\"},\"evidence\":{\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1}},\"history_changed\":false,\"labels\":{\"left\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}},\"right\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}}},\"memory\":{\"context_id\":null,\"contract\":\"creative_context.v1\",\"excluded\":[\"no_confirmed_result\"],\"network\":false,\"observations\":[],\"reviewed_guidance\":[],\"saved\":false,\"scope\":{\"as_of\":\"2027-01-01\",\"assignment\":null,\"brief_id\":null,\"format\":null,\"group\":{},\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"need\":\"first_visit\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"purpose\":\"draft\",\"revision\":null,\"workspace\":\"kilnleaf\"},\"snapshot\":\"ea42be6c5b7a149a45363afd355ee0a77e8300b619be1e76d730faf93431c9fe\",\"status\":\"abstain\"},\"opinion\":null,\"reviewed_at\":\"2027-01-01T05:21:55.889101+00:00\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"search\":{\"comparison_pool\":[\"left\",\"right\"],\"engine\":\"local cosine\",\"note\":\"Selected pair and up to 18 earlier same-scope inputs declared comparable by the user. No active delivery check. Similarity is only a retrieval hint.\",\"ranks\":{\"left\":{\"joint\":[{\"similarity\":1.0,\"source\":\"right\"}],\"message\":[{\"similarity\":1.0,\"source\":\"right\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"right\"}]},\"right\":{\"joint\":[{\"similarity\":1.0,\"source\":\"left\"}],\"message\":[{\"similarity\":1.0,\"source\":\"left\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"left\"}]}}},\"vectors\":{\"left\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]},\"right\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]}}}"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "suggested",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":true,\"history\":[],\"intent\":\"suggested\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"agent-reply\":80000,\"agent-request\":80000,\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":\"Check which fields changed and suggest one next experiment.\",\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "e3275aafeff27ddfbb74b312baf140bc5b7fe94dbf8de64993acc5ac878f8cc3",
+     "completed",
+     300000,
+     null,
+     null,
+     "2027-01-01T05:21:56.626871+00:00",
+     "2027-01-01T05:21:59.402052+00:00",
+     null,
+     "aa7474fcea6e109bd88488f6151604bb5eb32e14f1e5e1d7e27fea88b15eb9fd",
+     "{\"assessment\":{\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"execution\":\"different\",\"layout\":\"same\",\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1},\"why\":\"Keep drinks hot or prevent leaks.\"},\"commercial_approval\":false,\"coordinator\":{\"action\":\"compare_ideas\",\"authority\":\"proposal\",\"code\":\"2f653343b6108aca35d00a4d2bbcad367bdc975eba8d0309e8e9a7687161e7e4\",\"focus\":\"pair\",\"model_calls\":2,\"reader\":\"Hermes\",\"suggestion\":\"Review these as two complete ideas. A difference in results would not identify a single cause.\",\"tool_reads\":[\"inspect_revision\"]},\"design_permission\":\"private review only\",\"diversity\":{\"basis\":\"asset_only\",\"blockers\":[],\"changed\":[\"headline\",\"text\",\"picture\"],\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"contract\":\"creative_diversity.v1\",\"duplicate_alert\":null,\"evidence\":{\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1}},\"next\":\"Compare the two complete approaches. Several things change together.\",\"overall_diversity\":\"distinct_concept\",\"provenance\":{\"full_confidence\":null,\"policy\":\"creative_diversity.v1\",\"reader\":\"gemini\",\"readings\":[{\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1},\"visual\":\"different\"}],\"source_binding\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\"},\"quality_checks\":[],\"scope\":\"unknown\",\"semantic_diversity\":{\"full_message\":\"different\",\"opening_promise\":\"different\"},\"sound\":\"muted\",\"status\":\"assessed\",\"summary\":\"Both the visible treatment and the leading benefit change.\",\"test_reason\":\"No variable was declared.\",\"test_status\":\"not_requested\",\"title\":\"Distinct concept\",\"unknown_fields\":[],\"visual_diversity\":\"different\"},\"draft\":{\"action\":\"Compare the two complete approaches. Several things change together.\",\"approved\":false,\"keep\":\"Keep the same market, placement, offer and counting rule for a proposed test.\",\"prior\":\"No result or causal explanation inferred from creative evidence.\",\"status\":\"proposal\"},\"evidence\":{\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1}},\"history_changed\":false,\"labels\":{\"left\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}},\"right\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}}},\"memory\":{\"context_id\":null,\"contract\":\"creative_context.v1\",\"excluded\":[\"no_confirmed_result\"],\"network\":false,\"observations\":[],\"reviewed_guidance\":[],\"saved\":false,\"scope\":{\"as_of\":\"2027-01-01\",\"assignment\":null,\"brief_id\":null,\"format\":null,\"group\":{},\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"need\":\"first_visit\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"purpose\":\"draft\",\"revision\":null,\"workspace\":\"kilnleaf\"},\"snapshot\":\"ea42be6c5b7a149a45363afd355ee0a77e8300b619be1e76d730faf93431c9fe\",\"status\":\"abstain\"},\"opinion\":null,\"reviewed_at\":\"2027-01-01T05:21:58.413588+00:00\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"search\":{\"comparison_pool\":[\"left\",\"right\"],\"engine\":\"local cosine\",\"note\":\"Selected pair and up to 18 earlier same-scope inputs declared comparable by the user. No active delivery check. Similarity is only a retrieval hint.\",\"ranks\":{\"left\":{\"joint\":[{\"similarity\":1.0,\"source\":\"right\"}],\"message\":[{\"similarity\":1.0,\"source\":\"right\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"right\"}]},\"right\":{\"joint\":[{\"similarity\":1.0,\"source\":\"left\"}],\"message\":[{\"similarity\":1.0,\"source\":\"left\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"left\"}]}}},\"vectors\":{\"left\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]},\"right\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]}}}"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "unclear-main",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":true,\"folder\":\"{folder}\",\"hermes\":false,\"history\":[],\"intent\":\"unclear-main\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"first-left\":52000,\"first-right\":52000,\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"disjoint\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":null,\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "fd6cf609ab13f64975292cc93aa874f123cfdb583b3b721476215da55d8a107e",
+     "reconcile",
+     348000,
+     null,
+     null,
+     "2027-01-01T05:22:00.182264+00:00",
+     "2027-01-01T05:22:00.528216+00:00",
+     "Delivery unknown. Hold the reserve and inspect the provider receipt.",
+     null,
+     null
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "unclear-advice",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":true,\"history\":[],\"intent\":\"unclear-advice\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"agent-reply\":80000,\"agent-request\":80000,\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":\"Check which fields changed and suggest one next experiment.\",\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "29676fb736a32a4879c87a2c12fac62ffbf17d977d054e7bb2fb06c55858e586",
+     "reconcile",
+     404000,
+     null,
+     null,
+     "2027-01-01T05:22:01.002674+00:00",
+     "2027-01-01T05:22:03.447490+00:00",
+     "Delivery unknown. Hold the reserve and inspect the provider receipt.",
+     null,
+     null
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "advice-failed",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":true,\"history\":[],\"intent\":\"advice-failed\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"agent-reply\":80000,\"agent-request\":80000,\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":\"Check which fields changed and suggest one next experiment.\",\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "c74dc11bc1998db4c54a11ec38c918019888ac65c1cfc94101521125f31873bf",
+     "failed",
+     140000,
+     null,
+     null,
+     "2027-01-01T05:22:04.229772+00:00",
+     "2027-01-01T05:22:05.974405+00:00",
+     "The analysis is saved. Optional advice failed. Check receipts before resuming.",
+     null,
+     null
+    ],
+    [
+     "job-03871209f6b07c6d1fe0",
+     "waits",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":false,\"history\":[],\"intent\":\"waits\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":null,\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "bdec0e4c33103a5377676b2fb8b052ad0a041350942f04e2860a461eb7a8fa93",
+     "queued",
+     244000,
+     null,
+     null,
+     "2027-01-01T05:22:06.971466+00:00",
+     "2027-01-01T05:22:06.971487+00:00",
+     null,
+     null,
+     null
+    ],
+    [
+     "job-7b7a95d06caec943b548",
+     "waits-hermes",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":true,\"history\":[],\"intent\":\"waits-hermes\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{\"agent-reply\":80000,\"agent-request\":80000,\"label-left\":52000,\"label-right\":52000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":55000,\"reading\":55000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":\"Check which fields changed and suggest one next experiment.\",\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "fc90771affb7931910dea85153128a4b7e4117b1fedca74d2c24a7ba0319451a",
+     "queued",
+     404000,
+     null,
+     null,
+     "2027-01-01T05:22:07.526483+00:00",
+     "2027-01-01T05:22:07.526501+00:00",
+     null,
+     null,
+     null
+    ],
+    [
+     "job-7a4b5ff73bf3c6fa9832",
+     "waits-judge",
+     "{\"advanced\":true,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":true,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":true,\"folder\":\"{folder}\",\"hermes\":false,\"history\":[],\"intent\":\"waits-judge\",\"interpretation\":\"06ac3fcd78a727accbfdb145b2d3d8806950ef3753913b64c9f4b7b8051974c9\",\"judge\":true,\"left\":\"warm.png\",\"limits\":{\"first-left\":52000,\"first-right\":52000,\"label-left\":11000,\"label-right\":11000,\"left-joint\":5000,\"left-message\":5000,\"left-visual\":5000,\"opening\":11000,\"opinion\":5000,\"reading\":11000,\"right-joint\":5000,\"right-message\":5000,\"right-visual\":5000},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":null,\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "763b547b75ca86c6273d70bb55af295c7d1dfd6083d7842bb80e21d8f47d6989",
+     "queued",
+     183000,
+     null,
+     null,
+     "2027-01-01T05:22:08.083751+00:00",
+     "2027-01-01T05:22:08.083769+00:00",
+     null,
+     null,
+     null
+    ],
+    [
+     "job-496056d8743fb7064ad8",
+     "local",
+     "{\"advanced\":false,\"assignment\":null,\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"compact_reader\":false,\"contract\":\"pair-workflow-v1\",\"copy\":\"5f4994dbb3116349e58cfcc5768265ed38ce0d27d5dc1ad07aab8159b4697f48\",\"evidence_first\":false,\"folder\":\"{folder}\",\"hermes\":false,\"history\":[],\"intent\":\"local\",\"interpretation\":\"e22cb432255e9cbc049bee9f5a91fb28f2820091fc5aefd77514650b68a51556\",\"judge\":false,\"left\":\"warm.png\",\"limits\":{},\"market\":\"unknown\",\"media\":[\"929461f95b993b12be8b6cfd8bc64935e8e663bf42ded2a5b4de6a3103aea1bc\",\"8071b7eb86ef08f06fd75726f7c52f97f3170a1439feacdd1a0aa8594ab47b46\"],\"profile\":\"558c2166a3bd700a66fa97e4ff4e3d7dd543c04d3232435529ef8f2a410ebca2\",\"recipe\":\"763914ebcafa3fdf3293209b3c7db66d3bff68d29e4c44bdb9d4e1d41719d3af\",\"request\":null,\"right\":\"dry.png\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"testing\":null}",
+     "8c92e12a2cda7a221ac08dede8eb6229a0607da8dac3da75eeb17f14ebeaad10",
+     "queued",
+     0,
+     null,
+     null,
+     "2027-01-01T05:22:08.311543+00:00",
+     "2027-01-01T05:22:08.311562+00:00",
+     null,
+     null,
+     null
+    ]
+   ]
+  },
+  "effects": {
+   "columns": [
+    "run",
+    "step",
+    "request",
+    "status",
+    "allowance",
+    "response",
+    "receipt",
+    "created",
+    "updated"
+   ],
+   "rows": [
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "opening",
+     "ecd062f1f39b6797d2154349e8d6ce9167162b6625ca9530dffa6aba9df36474",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"visual\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Steam over a flask\\\", \\\"gain\\\": \\\"Hot tea\\\"}, \\\"right\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Flask lying over a map\\\", \\\"gain\\\": \\\"No leaks\\\"}}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "fb53562da45e366efa1f74e8929e97f4f63fdff949ab069eddc3d331e0f5a1b2",
+     "2027-01-01T05:21:55.299380+00:00",
+     "2027-01-01T05:21:55.303850+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "c23be858863480e106f41b8a8f1507036351251ec14c544c3b2efe41111c86f4",
+     "received",
+     52000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"angle\\\": \\\"how_it_works\\\", \\\"asset_type\\\": \\\"product_demo\\\", \\\"benefit\\\": \\\"functional\\\", \\\"confidence\\\": 0.9, \\\"gain\\\": \\\"A flask\\\", \\\"headline_tactic\\\": \\\"question\\\", \\\"hook_tactic\\\": \\\"question\\\", \\\"offer_type\\\": \\\"none\\\", \\\"proof_type\\\": \\\"demonstration\\\", \\\"quote\\\": \\\"\\\", \\\"source\\\": \\\"unknown\\\", \\\"story_structure\\\": \\\"one_idea\\\", \\\"visible\\\": \\\"A flask\\\", \\\"visual_format\\\": \\\"direct_to_camera\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "2027-01-01T05:21:55.458493+00:00",
+     "2027-01-01T05:21:55.461887+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "1b8a5532ea6b4092781fcb29758c67e8d185bd6130ed9ee12bd5d216660e1c4c",
+     "received",
+     52000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"angle\\\": \\\"how_it_works\\\", \\\"asset_type\\\": \\\"product_demo\\\", \\\"benefit\\\": \\\"functional\\\", \\\"confidence\\\": 0.9, \\\"gain\\\": \\\"A flask\\\", \\\"headline_tactic\\\": \\\"question\\\", \\\"hook_tactic\\\": \\\"question\\\", \\\"offer_type\\\": \\\"none\\\", \\\"proof_type\\\": \\\"demonstration\\\", \\\"quote\\\": \\\"\\\", \\\"source\\\": \\\"unknown\\\", \\\"story_structure\\\": \\\"one_idea\\\", \\\"visible\\\": \\\"A flask\\\", \\\"visual_format\\\": \\\"direct_to_camera\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "2027-01-01T05:21:55.542914+00:00",
+     "2027-01-01T05:21:55.546173+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "reading",
+     "be949465211555cfa34116e5ac8fcadd99edd478d33744c25c5d66a0e7833570",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"layout\\\": \\\"same\\\", \\\"execution\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": \\\"Steam over a flask.\\\", \\\"right\\\": \\\"A bottle tips over a map.\\\", \\\"why\\\": \\\"Keep drinks hot or prevent leaks.\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "33cdfc7f34a011e1b323f9533e3fe7040cfb32bb6a31d4942ee725f00024ca06",
+     "2027-01-01T05:21:55.589320+00:00",
+     "2027-01-01T05:21:55.593106+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "left-visual",
+     "9367c2e736a8d17e66a81f7f1c688d3743d1f0645883c06ae6dfb9f66c121801",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.631121+00:00",
+     "2027-01-01T05:21:55.635205+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "left-message",
+     "5342d08b72010c3c6126f0cd50e83f975a42da67da83df8100b2f64ff9e066b6",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.675986+00:00",
+     "2027-01-01T05:21:55.679145+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "left-joint",
+     "81102c16fd8c5920339b96458c7733a1f02e44dbc9f10718ff6965079ed6a12b",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.718707+00:00",
+     "2027-01-01T05:21:55.722334+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "right-visual",
+     "6507a52e62c22335e61eb179df0ee2794149923350dde29a10665373eaa860ba",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.761859+00:00",
+     "2027-01-01T05:21:55.765425+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "right-message",
+     "8753fb0b9f04422a712ce2b918744a7e08d138578df09a6aca51d76c11e1f8db",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.806660+00:00",
+     "2027-01-01T05:21:55.809575+00:00"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "right-joint",
+     "05e58f7f8ef12d626b42e126e9321a412576a3ca66ead98d1aea79f9d4443749",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:55.846733+00:00",
+     "2027-01-01T05:21:55.850285+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "opening",
+     "ecd062f1f39b6797d2154349e8d6ce9167162b6625ca9530dffa6aba9df36474",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"visual\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Steam over a flask\\\", \\\"gain\\\": \\\"Hot tea\\\"}, \\\"right\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Flask lying over a map\\\", \\\"gain\\\": \\\"No leaks\\\"}}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "fb53562da45e366efa1f74e8929e97f4f63fdff949ab069eddc3d331e0f5a1b2",
+     "2027-01-01T05:21:57.561280+00:00",
+     "2027-01-01T05:21:57.567353+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "reading",
+     "be949465211555cfa34116e5ac8fcadd99edd478d33744c25c5d66a0e7833570",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"layout\\\": \\\"same\\\", \\\"execution\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": \\\"Steam over a flask.\\\", \\\"right\\\": \\\"A bottle tips over a map.\\\", \\\"why\\\": \\\"Keep drinks hot or prevent leaks.\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "33cdfc7f34a011e1b323f9533e3fe7040cfb32bb6a31d4942ee725f00024ca06",
+     "2027-01-01T05:21:57.911859+00:00",
+     "2027-01-01T05:21:57.916206+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "left-visual",
+     "9367c2e736a8d17e66a81f7f1c688d3743d1f0645883c06ae6dfb9f66c121801",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:57.984182+00:00",
+     "2027-01-01T05:21:57.987636+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "left-message",
+     "5342d08b72010c3c6126f0cd50e83f975a42da67da83df8100b2f64ff9e066b6",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:58.053067+00:00",
+     "2027-01-01T05:21:58.055956+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "left-joint",
+     "81102c16fd8c5920339b96458c7733a1f02e44dbc9f10718ff6965079ed6a12b",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:58.126699+00:00",
+     "2027-01-01T05:21:58.130468+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "right-visual",
+     "6507a52e62c22335e61eb179df0ee2794149923350dde29a10665373eaa860ba",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:58.200354+00:00",
+     "2027-01-01T05:21:58.204100+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "right-message",
+     "8753fb0b9f04422a712ce2b918744a7e08d138578df09a6aca51d76c11e1f8db",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:58.270358+00:00",
+     "2027-01-01T05:21:58.273983+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "right-joint",
+     "05e58f7f8ef12d626b42e126e9321a412576a3ca66ead98d1aea79f9d4443749",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:21:58.340065+00:00",
+     "2027-01-01T05:21:58.343872+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "agent-request",
+     "39e1a5651d7abc1b062f1f4162656a0413649ee02f419f468969081ec0589a98",
+     "received",
+     80000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"functionCall\":{\"args\":{},\"name\":\"inspect_revision\"}}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":20,\"promptTokenCount\":700,\"totalTokenCount\":720}}",
+     "0b4bff48f431957f0ec5b8ad4cd5c0981d24a3e32d5396fb906a875b8eef5528",
+     "2027-01-01T05:21:58.718024+00:00",
+     "2027-01-01T05:21:58.721040+00:00"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "agent-reply",
+     "e26bd72d38237043cb28973a3e767a0fd2522ba8cc0da870d4734de3eab08ffb",
+     "received",
+     80000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"action\\\": \\\"compare_ideas\\\", \\\"focus\\\": \\\"pair\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":20,\"promptTokenCount\":700,\"totalTokenCount\":720}}",
+     "2d4b9e89b2604098cfd381262d76637fa8127f63792467c0a7ae0b015551bf6c",
+     "2027-01-01T05:21:58.791353+00:00",
+     "2027-01-01T05:21:58.793998+00:00"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-left",
+     "be2341c90b0d46f793d44f921cdf61ec71b3cef667e7fdb0460d7417e057a9de",
+     "received",
+     52000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"gain\\\": \\\"Enjoy a warm drink\\\", \\\"detail\\\": \\\"Tea flask\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "1dc129926a56b69c702119f4bfada664989b37744ab68239a46735c19de319c8",
+     "2027-01-01T05:22:00.397843+00:00",
+     "2027-01-01T05:22:00.402163+00:00"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-right",
+     "7978da138a9e178dbf27566473e8788b7d80d27c2f91e922b5cb73ea45f62aa0",
+     "received",
+     52000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"gain\\\": \\\"Enjoy a warm drink\\\", \\\"detail\\\": \\\"Tea flask\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "1dc129926a56b69c702119f4bfada664989b37744ab68239a46735c19de319c8",
+     "2027-01-01T05:22:00.481431+00:00",
+     "2027-01-01T05:22:00.484869+00:00"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "opening",
+     "b7aaa96f8764ec617fb6bb8efc18960499ecb9abdfe04114a02cd017bff4a72b",
+     "in_doubt",
+     55000,
+     null,
+     null,
+     "2027-01-01T05:22:00.524319+00:00",
+     "2027-01-01T05:22:00.524336+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "opening",
+     "ecd062f1f39b6797d2154349e8d6ce9167162b6625ca9530dffa6aba9df36474",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"visual\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Steam over a flask\\\", \\\"gain\\\": \\\"Hot tea\\\"}, \\\"right\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Flask lying over a map\\\", \\\"gain\\\": \\\"No leaks\\\"}}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "fb53562da45e366efa1f74e8929e97f4f63fdff949ab069eddc3d331e0f5a1b2",
+     "2027-01-01T05:22:01.827038+00:00",
+     "2027-01-01T05:22:01.830994+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "reading",
+     "be949465211555cfa34116e5ac8fcadd99edd478d33744c25c5d66a0e7833570",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"layout\\\": \\\"same\\\", \\\"execution\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": \\\"Steam over a flask.\\\", \\\"right\\\": \\\"A bottle tips over a map.\\\", \\\"why\\\": \\\"Keep drinks hot or prevent leaks.\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "33cdfc7f34a011e1b323f9533e3fe7040cfb32bb6a31d4942ee725f00024ca06",
+     "2027-01-01T05:22:02.143156+00:00",
+     "2027-01-01T05:22:02.146993+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "left-visual",
+     "9367c2e736a8d17e66a81f7f1c688d3743d1f0645883c06ae6dfb9f66c121801",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.218001+00:00",
+     "2027-01-01T05:22:02.221653+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "left-message",
+     "5342d08b72010c3c6126f0cd50e83f975a42da67da83df8100b2f64ff9e066b6",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.289124+00:00",
+     "2027-01-01T05:22:02.292390+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "left-joint",
+     "81102c16fd8c5920339b96458c7733a1f02e44dbc9f10718ff6965079ed6a12b",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.358390+00:00",
+     "2027-01-01T05:22:02.362090+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "right-visual",
+     "6507a52e62c22335e61eb179df0ee2794149923350dde29a10665373eaa860ba",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.435850+00:00",
+     "2027-01-01T05:22:02.439719+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "right-message",
+     "8753fb0b9f04422a712ce2b918744a7e08d138578df09a6aca51d76c11e1f8db",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.510316+00:00",
+     "2027-01-01T05:22:02.513837+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "right-joint",
+     "05e58f7f8ef12d626b42e126e9321a412576a3ca66ead98d1aea79f9d4443749",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:02.582808+00:00",
+     "2027-01-01T05:22:02.586763+00:00"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "agent-request",
+     "39e1a5651d7abc1b062f1f4162656a0413649ee02f419f468969081ec0589a98",
+     "in_doubt",
+     80000,
+     null,
+     null,
+     "2027-01-01T05:22:02.942717+00:00",
+     "2027-01-01T05:22:02.942746+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "opening",
+     "ecd062f1f39b6797d2154349e8d6ce9167162b6625ca9530dffa6aba9df36474",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"visual\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Steam over a flask\\\", \\\"gain\\\": \\\"Hot tea\\\"}, \\\"right\\\": {\\\"part\\\": 1, \\\"detail\\\": \\\"Flask lying over a map\\\", \\\"gain\\\": \\\"No leaks\\\"}}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "fb53562da45e366efa1f74e8929e97f4f63fdff949ab069eddc3d331e0f5a1b2",
+     "2027-01-01T05:22:05.088637+00:00",
+     "2027-01-01T05:22:05.092558+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "reading",
+     "be949465211555cfa34116e5ac8fcadd99edd478d33744c25c5d66a0e7833570",
+     "received",
+     55000,
+     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"layout\\\": \\\"same\\\", \\\"execution\\\": \\\"different\\\", \\\"promise\\\": \\\"different\\\", \\\"left\\\": \\\"Steam over a flask.\\\", \\\"right\\\": \\\"A bottle tips over a map.\\\", \\\"why\\\": \\\"Keep drinks hot or prevent leaks.\\\"}\"}]},\"finishReason\":\"STOP\"}],\"modelVersion\":\"gemini-3.8-flash\",\"usageMetadata\":{\"candidatesTokenCount\":130,\"promptTokenCount\":500,\"totalTokenCount\":630}}",
+     "33cdfc7f34a011e1b323f9533e3fe7040cfb32bb6a31d4942ee725f00024ca06",
+     "2027-01-01T05:22:05.414327+00:00",
+     "2027-01-01T05:22:05.418223+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "left-visual",
+     "9367c2e736a8d17e66a81f7f1c688d3743d1f0645883c06ae6dfb9f66c121801",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.482975+00:00",
+     "2027-01-01T05:22:05.486703+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "left-message",
+     "5342d08b72010c3c6126f0cd50e83f975a42da67da83df8100b2f64ff9e066b6",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.560142+00:00",
+     "2027-01-01T05:22:05.563645+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "left-joint",
+     "81102c16fd8c5920339b96458c7733a1f02e44dbc9f10718ff6965079ed6a12b",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.633378+00:00",
+     "2027-01-01T05:22:05.637422+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "right-visual",
+     "6507a52e62c22335e61eb179df0ee2794149923350dde29a10665373eaa860ba",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.708932+00:00",
+     "2027-01-01T05:22:05.713414+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "right-message",
+     "8753fb0b9f04422a712ce2b918744a7e08d138578df09a6aca51d76c11e1f8db",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.781110+00:00",
+     "2027-01-01T05:22:05.784053+00:00"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "right-joint",
+     "05e58f7f8ef12d626b42e126e9321a412576a3ca66ead98d1aea79f9d4443749",
+     "received",
+     5000,
+     "{\"embedding\":{\"values\":[0.25{zeros}]},\"usageMetadata\":{\"totalTokenCount\":250}}",
+     "d5952a65e5467023b57e3e7514149a38661671892efca881be89f90c8837c2ea",
+     "2027-01-01T05:22:05.854781+00:00",
+     "2027-01-01T05:22:05.858650+00:00"
+    ]
+   ]
+  },
+  "events": {
+   "columns": [
+    "seq",
+    "run",
+    "at",
+    "what"
+   ],
+   "rows": [
+    [
+     1,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.121862+00:00",
+     "queued"
+    ],
+    [
+     2,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.150050+00:00",
+     "worker claimed"
+    ],
+    [
+     3,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.299986+00:00",
+     "reserved opening"
+    ],
+    [
+     4,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.304262+00:00",
+     "receipt opening"
+    ],
+    [
+     5,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.459063+00:00",
+     "reserved label-left"
+    ],
+    [
+     6,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.462216+00:00",
+     "receipt label-left"
+    ],
+    [
+     7,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.543418+00:00",
+     "reserved label-right"
+    ],
+    [
+     8,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.546556+00:00",
+     "receipt label-right"
+    ],
+    [
+     9,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.589829+00:00",
+     "reserved reading"
+    ],
+    [
+     10,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.593576+00:00",
+     "receipt reading"
+    ],
+    [
+     11,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.631786+00:00",
+     "reserved left-visual"
+    ],
+    [
+     12,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.635651+00:00",
+     "receipt left-visual"
+    ],
+    [
+     13,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.676656+00:00",
+     "reserved left-message"
+    ],
+    [
+     14,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.679580+00:00",
+     "receipt left-message"
+    ],
+    [
+     15,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.719289+00:00",
+     "reserved left-joint"
+    ],
+    [
+     16,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.722752+00:00",
+     "receipt left-joint"
+    ],
+    [
+     17,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.762370+00:00",
+     "reserved right-visual"
+    ],
+    [
+     18,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.765838+00:00",
+     "receipt right-visual"
+    ],
+    [
+     19,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.807214+00:00",
+     "reserved right-message"
+    ],
+    [
+     20,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.809970+00:00",
+     "receipt right-message"
+    ],
+    [
+     21,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.847224+00:00",
+     "reserved right-joint"
+    ],
+    [
+     22,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.850716+00:00",
+     "receipt right-joint"
+    ],
+    [
+     23,
+     "job-33c6abaf51dc5bc3c74e",
+     "2027-01-01T05:21:55.922520+00:00",
+     "completed"
+    ],
+    [
+     24,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:56.629264+00:00",
+     "queued"
+    ],
+    [
+     25,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:56.683015+00:00",
+     "worker claimed"
+    ],
+    [
+     26,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.562222+00:00",
+     "reserved opening"
+    ],
+    [
+     27,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.567848+00:00",
+     "receipt opening"
+    ],
+    [
+     28,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.722621+00:00",
+     "reused label-left"
+    ],
+    [
+     29,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.842916+00:00",
+     "reused label-right"
+    ],
+    [
+     30,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.912324+00:00",
+     "reserved reading"
+    ],
+    [
+     31,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.916620+00:00",
+     "receipt reading"
+    ],
+    [
+     32,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.984647+00:00",
+     "reserved left-visual"
+    ],
+    [
+     33,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:57.988140+00:00",
+     "receipt left-visual"
+    ],
+    [
+     34,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.053574+00:00",
+     "reserved left-message"
+    ],
+    [
+     35,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.056392+00:00",
+     "receipt left-message"
+    ],
+    [
+     36,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.127305+00:00",
+     "reserved left-joint"
+    ],
+    [
+     37,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.130914+00:00",
+     "receipt left-joint"
+    ],
+    [
+     38,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.200844+00:00",
+     "reserved right-visual"
+    ],
+    [
+     39,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.204556+00:00",
+     "receipt right-visual"
+    ],
+    [
+     40,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.271396+00:00",
+     "reserved right-message"
+    ],
+    [
+     41,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.274859+00:00",
+     "receipt right-message"
+    ],
+    [
+     42,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.340655+00:00",
+     "reserved right-joint"
+    ],
+    [
+     43,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.344280+00:00",
+     "receipt right-joint"
+    ],
+    [
+     44,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.463206+00:00",
+     "core saved"
+    ],
+    [
+     45,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.718820+00:00",
+     "reserved agent-request"
+    ],
+    [
+     46,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.721488+00:00",
+     "receipt agent-request"
+    ],
+    [
+     47,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.791870+00:00",
+     "reserved agent-reply"
+    ],
+    [
+     48,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:58.794359+00:00",
+     "receipt agent-reply"
+    ],
+    [
+     49,
+     "job-8c7543a7b17766893277",
+     "2027-01-01T05:21:59.407426+00:00",
+     "completed"
+    ],
+    [
+     50,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.182744+00:00",
+     "queued"
+    ],
+    [
+     51,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.213407+00:00",
+     "worker claimed"
+    ],
+    [
+     52,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.398455+00:00",
+     "reserved first-left"
+    ],
+    [
+     53,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.402653+00:00",
+     "receipt first-left"
+    ],
+    [
+     54,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.481979+00:00",
+     "reserved first-right"
+    ],
+    [
+     55,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.485221+00:00",
+     "receipt first-right"
+    ],
+    [
+     56,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.524805+00:00",
+     "reserved opening"
+    ],
+    [
+     57,
+     "job-9ee100fc020be492d439",
+     "2027-01-01T05:22:00.528558+00:00",
+     "reconcile"
+    ],
+    [
+     58,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:01.003195+00:00",
+     "queued"
+    ],
+    [
+     59,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:01.032244+00:00",
+     "worker claimed"
+    ],
+    [
+     60,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:01.827543+00:00",
+     "reserved opening"
+    ],
+    [
+     61,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:01.831372+00:00",
+     "receipt opening"
+    ],
+    [
+     62,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:01.974620+00:00",
+     "reused label-left"
+    ],
+    [
+     63,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.078321+00:00",
+     "reused label-right"
+    ],
+    [
+     64,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.143666+00:00",
+     "reserved reading"
+    ],
+    [
+     65,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.147352+00:00",
+     "receipt reading"
+    ],
+    [
+     66,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.218545+00:00",
+     "reserved left-visual"
+    ],
+    [
+     67,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.222087+00:00",
+     "receipt left-visual"
+    ],
+    [
+     68,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.289660+00:00",
+     "reserved left-message"
+    ],
+    [
+     69,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.292874+00:00",
+     "receipt left-message"
+    ],
+    [
+     70,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.358937+00:00",
+     "reserved left-joint"
+    ],
+    [
+     71,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.362523+00:00",
+     "receipt left-joint"
+    ],
+    [
+     72,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.436356+00:00",
+     "reserved right-visual"
+    ],
+    [
+     73,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.440162+00:00",
+     "receipt right-visual"
+    ],
+    [
+     74,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.510959+00:00",
+     "reserved right-message"
+    ],
+    [
+     75,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.514265+00:00",
+     "receipt right-message"
+    ],
+    [
+     76,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.583276+00:00",
+     "reserved right-joint"
+    ],
+    [
+     77,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.587181+00:00",
+     "receipt right-joint"
+    ],
+    [
+     78,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.700326+00:00",
+     "core saved"
+    ],
+    [
+     79,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:02.943245+00:00",
+     "reserved agent-request"
+    ],
+    [
+     80,
+     "job-19ecacd79915afe47b43",
+     "2027-01-01T05:22:03.447869+00:00",
+     "reconcile"
+    ],
+    [
+     81,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:04.230257+00:00",
+     "queued"
+    ],
+    [
+     82,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:04.261325+00:00",
+     "worker claimed"
+    ],
+    [
+     83,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.089136+00:00",
+     "reserved opening"
+    ],
+    [
+     84,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.092931+00:00",
+     "receipt opening"
+    ],
+    [
+     85,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.241739+00:00",
+     "reused label-left"
+    ],
+    [
+     86,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.344786+00:00",
+     "reused label-right"
+    ],
+    [
+     87,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.414831+00:00",
+     "reserved reading"
+    ],
+    [
+     88,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.418571+00:00",
+     "receipt reading"
+    ],
+    [
+     89,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.483506+00:00",
+     "reserved left-visual"
+    ],
+    [
+     90,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.487168+00:00",
+     "receipt left-visual"
+    ],
+    [
+     91,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.560709+00:00",
+     "reserved left-message"
+    ],
+    [
+     92,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.564193+00:00",
+     "receipt left-message"
+    ],
+    [
+     93,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.633892+00:00",
+     "reserved left-joint"
+    ],
+    [
+     94,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.637910+00:00",
+     "receipt left-joint"
+    ],
+    [
+     95,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.709667+00:00",
+     "reserved right-visual"
+    ],
+    [
+     96,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.714056+00:00",
+     "receipt right-visual"
+    ],
+    [
+     97,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.781616+00:00",
+     "reserved right-message"
+    ],
+    [
+     98,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.784496+00:00",
+     "receipt right-message"
+    ],
+    [
+     99,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.855426+00:00",
+     "reserved right-joint"
+    ],
+    [
+     100,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.859091+00:00",
+     "receipt right-joint"
+    ],
+    [
+     101,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.971928+00:00",
+     "core saved"
+    ],
+    [
+     102,
+     "job-397d82197f4813d28af7",
+     "2027-01-01T05:22:05.975009+00:00",
+     "failed"
+    ],
+    [
+     103,
+     "job-03871209f6b07c6d1fe0",
+     "2027-01-01T05:22:06.972027+00:00",
+     "queued"
+    ],
+    [
+     104,
+     "job-7b7a95d06caec943b548",
+     "2027-01-01T05:22:07.527002+00:00",
+     "queued"
+    ],
+    [
+     105,
+     "job-7a4b5ff73bf3c6fa9832",
+     "2027-01-01T05:22:08.085481+00:00",
+     "queued"
+    ],
+    [
+     106,
+     "job-496056d8743fb7064ad8",
+     "2027-01-01T05:22:08.312031+00:00",
+     "queued"
+    ]
+   ]
+  },
+  "single_facts": {
+   "columns": [
+    "run",
+    "step",
+    "k",
+    "origin",
+    "source",
+    "receipt",
+    "seal"
+   ],
+   "rows": [
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "b866ffec42d1fb0ed9f872599b506b325462f8f26a261cfe8e94bb98a9966de1",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "7b2c5a48cd7aa2c12d70cbfb73943e19cae255190aedb112bf12b3482aecc57d"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "bd197d089cf9eb85e48cab1a2dd69022ee67d75563b5e27427ab43bcada5bab3",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "c53df4734bd1f11917c6eaad4c71865878d314bf92f6e423673f5f751f96e579"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "label-left",
+     "b866ffec42d1fb0ed9f872599b506b325462f8f26a261cfe8e94bb98a9966de1",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "3c0184a2a16aa733eaf5d6a581820b344a09eb3d4052c967a1e787df2f3688ad"
+    ],
+    [
+     "job-8c7543a7b17766893277",
+     "label-right",
+     "bd197d089cf9eb85e48cab1a2dd69022ee67d75563b5e27427ab43bcada5bab3",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "16ec6185dbae7ecab53eb10c3fe7e0232718cce5db18e1d2d87ca69585f725cf"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-left",
+     "7583108850fbc905343acae732ff3e16809b3c6e2e31b2c2c917e4f3e168d17a",
+     "job-9ee100fc020be492d439",
+     "first-left",
+     "1dc129926a56b69c702119f4bfada664989b37744ab68239a46735c19de319c8",
+     "614b85b6359ef1808d3a41a96060a7c723a32706bffc331f84f1ff3105097c59"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-right",
+     "5ab1cdcb34a76044dce993e5ef1e435abceb845b5391ba0ad744bbc61399cba8",
+     "job-9ee100fc020be492d439",
+     "first-right",
+     "1dc129926a56b69c702119f4bfada664989b37744ab68239a46735c19de319c8",
+     "28f7e5d6bf8c4a80db7d71a357442933bde6edc714d68a7688448fc8f36ccddd"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "label-left",
+     "b866ffec42d1fb0ed9f872599b506b325462f8f26a261cfe8e94bb98a9966de1",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "b83ac6fda96bac3b38d174aecaba7bf619e06e0866cc5344a651b5bee48087e8"
+    ],
+    [
+     "job-19ecacd79915afe47b43",
+     "label-right",
+     "bd197d089cf9eb85e48cab1a2dd69022ee67d75563b5e27427ab43bcada5bab3",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "041bfef57ecf6d8ccac0496478b99a7e8b97ab0c87c025e0e966b8888243bbf0"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "label-left",
+     "b866ffec42d1fb0ed9f872599b506b325462f8f26a261cfe8e94bb98a9966de1",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "fc70313781da9a18480850e268e642193b9571a3f92e8b945a3be2903874f10c"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "label-right",
+     "bd197d089cf9eb85e48cab1a2dd69022ee67d75563b5e27427ab43bcada5bab3",
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "c2812cadad6800e138c912f161b447e2a92068214832ad66a12fc86170f92e3d",
+     "ad66142fcba9fe384c4d77917b41afb8210bd1b3077f7ab21b3af1cd424506b3"
+    ]
+   ]
+  },
+  "single_targets": {
+   "columns": [
+    "run",
+    "step",
+    "k"
+   ],
+   "rows": [
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-left",
+     "b866ffec42d1fb0ed9f872599b506b325462f8f26a261cfe8e94bb98a9966de1"
+    ],
+    [
+     "job-33c6abaf51dc5bc3c74e",
+     "label-right",
+     "bd197d089cf9eb85e48cab1a2dd69022ee67d75563b5e27427ab43bcada5bab3"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-left",
+     "7583108850fbc905343acae732ff3e16809b3c6e2e31b2c2c917e4f3e168d17a"
+    ],
+    [
+     "job-9ee100fc020be492d439",
+     "first-right",
+     "5ab1cdcb34a76044dce993e5ef1e435abceb845b5391ba0ad744bbc61399cba8"
+    ]
+   ]
+  },
+  "review_cores": {
+   "columns": [
+    "run",
+    "body",
+    "seal"
+   ],
+   "rows": [
+    [
+     "job-19ecacd79915afe47b43",
+     "{\"assessment\":{\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"execution\":\"different\",\"layout\":\"same\",\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1},\"why\":\"Keep drinks hot or prevent leaks.\"},\"commercial_approval\":false,\"coordinator\":null,\"design_permission\":\"private review only\",\"diversity\":{\"basis\":\"asset_only\",\"blockers\":[],\"changed\":[\"headline\",\"text\",\"picture\"],\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"contract\":\"creative_diversity.v1\",\"duplicate_alert\":null,\"evidence\":{\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1}},\"next\":\"Compare the two complete approaches. Several things change together.\",\"overall_diversity\":\"distinct_concept\",\"provenance\":{\"full_confidence\":null,\"policy\":\"creative_diversity.v1\",\"reader\":\"gemini\",\"readings\":[{\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1},\"visual\":\"different\"}],\"source_binding\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\"},\"quality_checks\":[],\"scope\":\"unknown\",\"semantic_diversity\":{\"full_message\":\"different\",\"opening_promise\":\"different\"},\"sound\":\"muted\",\"status\":\"assessed\",\"summary\":\"Both the visible treatment and the leading benefit change.\",\"test_reason\":\"No variable was declared.\",\"test_status\":\"not_requested\",\"title\":\"Distinct concept\",\"unknown_fields\":[],\"visual_diversity\":\"different\"},\"draft\":{\"action\":\"Compare the two complete approaches. Several things change together.\",\"approved\":false,\"keep\":\"Keep the same market, placement, offer and counting rule for a proposed test.\",\"prior\":\"No result or causal explanation inferred from creative evidence.\",\"status\":\"proposal\"},\"evidence\":{\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1}},\"history_changed\":false,\"labels\":{\"left\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}},\"right\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}}},\"memory\":{\"context_id\":null,\"contract\":\"creative_context.v1\",\"excluded\":[\"no_confirmed_result\"],\"network\":false,\"observations\":[],\"reviewed_guidance\":[],\"saved\":false,\"scope\":{\"as_of\":\"2027-01-01\",\"assignment\":null,\"brief_id\":null,\"format\":null,\"group\":{},\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"need\":\"first_visit\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"purpose\":\"draft\",\"revision\":null,\"workspace\":\"kilnleaf\"},\"snapshot\":\"ea42be6c5b7a149a45363afd355ee0a77e8300b619be1e76d730faf93431c9fe\",\"status\":\"abstain\"},\"opinion\":null,\"reviewed_at\":\"2027-01-01T05:22:02.650216+00:00\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"search\":{\"comparison_pool\":[\"left\",\"right\"],\"engine\":\"local cosine\",\"note\":\"Selected pair and up to 18 earlier same-scope inputs declared comparable by the user. No active delivery check. Similarity is only a retrieval hint.\",\"ranks\":{\"left\":{\"joint\":[{\"similarity\":1.0,\"source\":\"right\"}],\"message\":[{\"similarity\":1.0,\"source\":\"right\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"right\"}]},\"right\":{\"joint\":[{\"similarity\":1.0,\"source\":\"left\"}],\"message\":[{\"similarity\":1.0,\"source\":\"left\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"left\"}]}}},\"vectors\":{\"left\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]},\"right\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]}}}",
+     "3bb7ca89d50fb3b4fd564dc20e528e9afa3a0655afee9296524c1ea3bc0450c3"
+    ],
+    [
+     "job-397d82197f4813d28af7",
+     "{\"assessment\":{\"code\":\"a8bbc882032d5188575f89cc7b9497181dfc2f7b73524580c0a0415371aa18e1\",\"execution\":\"different\",\"layout\":\"same\",\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1},\"why\":\"Keep drinks hot or prevent leaks.\"},\"commercial_approval\":false,\"coordinator\":null,\"design_permission\":\"private review only\",\"diversity\":{\"basis\":\"asset_only\",\"blockers\":[],\"changed\":[\"headline\",\"text\",\"picture\"],\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"contract\":\"creative_diversity.v1\",\"duplicate_alert\":null,\"evidence\":{\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1}},\"next\":\"Compare the two complete approaches. Several things change together.\",\"overall_diversity\":\"distinct_concept\",\"provenance\":{\"full_confidence\":null,\"policy\":\"creative_diversity.v1\",\"reader\":\"gemini\",\"readings\":[{\"code\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\",\"left\":{\"detail\":\"Steam over a flask\",\"gain\":\"Hot tea\",\"part\":1},\"promise\":\"different\",\"right\":{\"detail\":\"Flask lying over a map\",\"gain\":\"No leaks\",\"part\":1},\"visual\":\"different\"}],\"source_binding\":\"82a9ff7f883b4ac530e19072fe38a9795ac1835957e6bac8f0630973d9f9876a\"},\"quality_checks\":[],\"scope\":\"unknown\",\"semantic_diversity\":{\"full_message\":\"different\",\"opening_promise\":\"different\"},\"sound\":\"muted\",\"status\":\"assessed\",\"summary\":\"Both the visible treatment and the leading benefit change.\",\"test_reason\":\"No variable was declared.\",\"test_status\":\"not_requested\",\"title\":\"Distinct concept\",\"unknown_fields\":[],\"visual_diversity\":\"different\"},\"draft\":{\"action\":\"Compare the two complete approaches. Several things change together.\",\"approved\":false,\"keep\":\"Keep the same market, placement, offer and counting rule for a proposed test.\",\"prior\":\"No result or causal explanation inferred from creative evidence.\",\"status\":\"proposal\"},\"evidence\":{\"left\":{\"detail\":\"Steam over a flask.\",\"part\":1},\"right\":{\"detail\":\"A bottle tips over a map.\",\"part\":1}},\"history_changed\":false,\"labels\":{\"left\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}},\"right\":{\"commercially_supported\":false,\"confidence\":0.9,\"detail\":\"A flask\",\"gain\":\"A flask\",\"quote\":null,\"source\":\"unknown\",\"source_matched\":false,\"status\":\"unverified\",\"tags\":{\"angle\":\"how_it_works\",\"asset_type\":\"product_demo\",\"benefit\":\"functional\",\"headline_tactic\":\"question\",\"hook_tactic\":\"question\",\"offer_type\":\"none\",\"proof_type\":\"demonstration\",\"story_structure\":\"one_idea\",\"visual_format\":\"direct_to_camera\"}}},\"memory\":{\"context_id\":null,\"contract\":\"creative_context.v1\",\"excluded\":[\"no_confirmed_result\"],\"network\":false,\"observations\":[],\"reviewed_guidance\":[],\"saved\":false,\"scope\":{\"as_of\":\"2027-01-01\",\"assignment\":null,\"brief_id\":null,\"format\":null,\"group\":{},\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"need\":\"first_visit\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"purpose\":\"draft\",\"revision\":null,\"workspace\":\"kilnleaf\"},\"snapshot\":\"ea42be6c5b7a149a45363afd355ee0a77e8300b619be1e76d730faf93431c9fe\",\"status\":\"abstain\"},\"opinion\":null,\"reviewed_at\":\"2027-01-01T05:22:05.925894+00:00\",\"scope\":{\"config\":\"3546d90f716d6bbb30c736afa1c8917ff46b89a7ba8bc84ab0d7f6b3404b6ce8\",\"location\":\"harbour\",\"metric\":\"outbound_ctr_pct\",\"objective\":\"consideration\",\"placement\":\"portrait\",\"taxonomy\":\"signals-v1\",\"workspace\":\"kilnleaf\"},\"search\":{\"comparison_pool\":[\"left\",\"right\"],\"engine\":\"local cosine\",\"note\":\"Selected pair and up to 18 earlier same-scope inputs declared comparable by the user. No active delivery check. Similarity is only a retrieval hint.\",\"ranks\":{\"left\":{\"joint\":[{\"similarity\":1.0,\"source\":\"right\"}],\"message\":[{\"similarity\":1.0,\"source\":\"right\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"right\"}]},\"right\":{\"joint\":[{\"similarity\":1.0,\"source\":\"left\"}],\"message\":[{\"similarity\":1.0,\"source\":\"left\"}],\"visual\":[{\"similarity\":1.0,\"source\":\"left\"}]}}},\"vectors\":{\"left\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]},\"right\":{\"joint\":[1.0{zeros}],\"message\":[1.0{zeros}],\"visual\":[1.0{zeros}]}}}",
+     "fab51fa799b76ef7823516ebc52baf826020cca01b77ee3e2e81281d9e29fc38"
+    ]
+   ]
+  }
+ }
+}

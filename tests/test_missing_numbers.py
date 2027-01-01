@@ -294,7 +294,7 @@ class Rules(TestCase):
         rule = status.rule([ad(1, [day("100.00", leads=10)])], {})
         row = groups.total([groups.sums([day("5.00"), day(None)])])
         self.assertEqual(
-            status.of(row, rule)["why"], "The spend of some days is missing."
+            status.of(row, rule, "ad-002")["why"], "The spend of some days is missing."
         )
 
     def test_ads_with_unknown_spend_are_neither_cheap_nor_dear(self):
@@ -419,8 +419,10 @@ class Holes(Studio):
         self.assertIsNone(mug["share_of_spend"])
         self.assertNotIn("share_of_known_spend", mug)
         self.assertEqual(mug["results"], 23)
-        self.assertIn("52% of the known spend", self.ask("stop")["say"])
-        self.assertIn("35% of the known spend", self.ask("more")["say"])
+        # By hand: the three ads took 1,525.74 and the two took 1,146.66 of 4,712.16.
+        # The sentence only counts the ads that hold up among so many.
+        self.assertIn("USD 1,525.74, 32% of the known spend", self.ask("stop")["say"])
+        self.assertIn("USD 1,146.66, 24% of the known spend", self.ask("more")["say"])
         door = self.ask("ad", "--ad", "Door")["ad"]
         self.assertIsNone(door["share_of_spend"])
         self.assertRegex(door["share_of_known_spend"], r"^\d+%$")

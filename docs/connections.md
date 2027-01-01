@@ -60,3 +60,42 @@ This checks that the provider recognizes the token through [Canva's current user
 | `unconfirmed` | Check the explanation. Confirm the resource, credential, limits or provider access before trying again. |
 
 The all-provider overview returns exit code 0 for a completed inventory, even with missing optional credentials. A targeted command returns 0 for a successful check, 1 for incomplete setup or an unconfirmed result and 2 for invalid arguments. For an automated read check, select one provider explicitly and require `read_verified`. The checker follows no redirects, never retries and writes no report files. The included [tests](../tests/test_connections.py) simulate every provider response.
+
+## An app without a terminal
+
+Claude Code and Codex can run the kit’s commands, and then you don’t need this. The commands can do more: they also load ads, save labels and keep briefs. Use this connection for an app that can’t run commands but can start a local [MCP](https://modelcontextprotocol.io) server, or if you want an assistant to read one workspace and change nothing.
+
+The server is off until you add it to an app. Then the app starts it, and it ends with the app. It reads one workspace, the one you name, and has six tools: this week, the ready questions, one ad, the briefs, the lessons, and the check of a new ad you saved before. It can’t write a file, open a connection or show another workspace. It sends no pictures. **The app sends the answers to the company behind its assistant,** with your numbers and the words of your ads, just as it does when it runs a command.
+
+Use full paths, because the app starts in another folder. In the commands below, `/full/path/to/kit` is the folder with `kit.py`. On Windows, Python is in `.venv\Scripts\python.exe`.
+
+**Claude Code**
+
+```sh
+claude mcp add my-ads -- /full/path/to/kit/.venv/bin/python /full/path/to/kit/kit.py --workspace /full/path/to/kit/private/my-brand mcp
+claude mcp list
+claude mcp remove my-ads
+```
+
+The first one adds it for you in the folder you are in. With `--scope user` before the name it is there in every folder. The second one shows if it runs. The last one takes it away again. [Claude’s guide](https://code.claude.com/docs/en/mcp) has more.
+
+**Codex**
+
+```sh
+codex mcp add my-ads -- /full/path/to/kit/.venv/bin/python /full/path/to/kit/kit.py --workspace /full/path/to/kit/private/my-brand mcp
+codex mcp list
+```
+
+Or write it into `~/.codex/config.toml` yourself:
+
+```toml
+[mcp_servers.my-ads]
+command = "/full/path/to/kit/.venv/bin/python"
+args = ["/full/path/to/kit/kit.py", "--workspace", "/full/path/to/kit/private/my-brand", "mcp"]
+```
+
+To remove it, take these lines out. To only switch it off, add `enabled = false`. [Codex’s guide](https://learn.chatgpt.com/docs/extend/mcp) has more.
+
+**Another app** needs the same command and arguments in its own settings. For a second brand, add a second server with another name and workspace.
+
+The server speaks the protocol of 2026-07-28, and the ones of 2025-11-25 and 2025-06-18 for older apps. An answer that would be too long has shorter lists and says so. The [tests](../tests/test_mcp_server.py) run it as a real program with made-up ads.

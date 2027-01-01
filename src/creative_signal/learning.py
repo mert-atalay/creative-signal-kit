@@ -1099,7 +1099,11 @@ def _writing_observations(choice, payload, remote, sharing):
             sharing,
             "A linked result is available. Inspect packet and use --share-context for the bounded reminder.",
         )
-        payload["prior_outcome"] = [r["outcome"] for r in view["observations"]]
+        payload["prior_outcome"] = [
+            # Good or bad by luck is no lesson, and this reader sees no numbers.
+            r["outcome"] if r.get("certainty", {}).get("clear", True) else "unclear"
+            for r in view["observations"]
+        ]
     else:
         payload["evidence_context"] = view
     return (

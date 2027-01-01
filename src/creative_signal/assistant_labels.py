@@ -72,25 +72,31 @@ SHAPE = {
 }
 
 
+# A made-up ad that says its offer in the text and again in the picture, as most do.
 OFFERED = {
     "value": "one of the choices",
     "confidence": 0.9,
     "evidence_ids": ["words"],
     "offers_now": "yes",
-    "condition": "the exact words that limit it, or null",
-    "full_sentence": "the whole sentence with the offer, copied from the ad",
+    "condition": "for members",
+    "full_sentence": "Save 20% on every class for members.",
     "source_kind": "text",
     "ending": "complete",
-    "not_terms": [
-        "each other line of the ad that doesn’t limit this offer, including the button"
-    ],
-    "amounts": [
-        {
-            "role": "minimum",
-            "evidence_id": "words",
-            "quote": "exact amount including the unit, or null if missing",
-        }
-    ],
+    "not_terms": ["A Sunday at the wheel", "20% OFF FOR MEMBERS", "Book now"],
+    "amounts": [{"role": "saving", "evidence_id": "words", "quote": "20%"}],
+}
+# What to write under inspection, one row for each picture and for each video's sound.
+INSPECTION = {
+    "surface": {
+        "picture": "What can be seen in this part.",
+        "sound": "What can be heard in this video.",
+    },
+    "state": {
+        "inspected": "You went through all of it yourself.",
+        "partial": "You only saw or heard some of it, such as the stills of a video.",
+        "unavailable": "You tried, and it couldn’t be opened or played.",
+        "unknown": "Nobody looked or listened.",
+    },
 }
 # What an entry in evidence can point to. The kit doesn't show the assistant where an ad
 # leads, so "destination" isn't here.
@@ -221,8 +227,12 @@ EXACT = (
 
 
 OFFER = (
-    " For offer_type other than none, add the details next to its value." + OFFER_GUIDE
+    " For offer_type other than none, add the details next to its value. The form shows a"
+    " made-up ad: its not_terms has the headline, the same offer again in the picture, and"
+    " the button. Use the words of your ad." + OFFER_GUIDE
 ) + (
+    " With two offers, label the one that the ad leads with and put the other’s lines in"
+    " not_terms."
     " A sentence can be complete without a full stop. It is cut_off if, for example, the"
     " amount of a minimum is missing."
     " Use none for offer_type only after you looked for an offer everywhere. Its"
@@ -361,6 +371,7 @@ def job(brand, tax, batch, media, *, replace=False, imported=False, fields=None)
         sources=SOURCES,
         proof=proof,
         guide=guide,
+        **(dict(inspection=INSPECTION) if "offer_type" in lists["axes"] else {}),
         write=_shape(lists),
         next=" ".join(steps),
     )

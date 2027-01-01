@@ -248,6 +248,22 @@ def _support(quote, line, sources):
                     yield a - lo, b - lo
 
 
+def value(quote):
+    """The number of an amount with its sign or unit, as in “UP TO 30%” and “30%”."""
+    text = _norm(quote or "")
+    codes = [m[0].upper() for m in _UNIT_WORD.finditer(text) if m[0].upper() in _UNITS]
+    return _DIGITS.findall(text), sorted(filter(_marker, text)), sorted(codes)
+
+
+def _has_no_amount(line):
+    """If nothing in a condition looks like money or a comparison. So no minimum is missing."""
+    return not (
+        any(map(_material, line))
+        or _RELATION.search(line)
+        or any(m[0].upper() in _UNITS for m in _UNIT_WORD.finditer(line))
+    )
+
+
 def _conflict(amounts, conditions):
     """Only lower eligibility. Never choose a price or convert units.
 
@@ -375,6 +391,8 @@ def check_amounts(tag, claim, limits, sources):
         return f"Check the amount in “{lines[n]}”. Copy every number with its complete unit and role."
     for n, span in spans.items():
         if n in covered or (span and any((0, j) in used for j in range(*span))):
+            continue
+        if _has_no_amount(lines[n]):
             continue
         # A standalone nonnumeric restriction is already quoted independently.
         # Inside a claim, ask for its role rather than guessing if "kr" is money.

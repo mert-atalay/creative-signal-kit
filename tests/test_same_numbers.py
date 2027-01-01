@@ -14,6 +14,7 @@ from unittest import TestCase
 from src.creative_signal import ad_days as days
 from src.creative_signal import ad_groups as groups
 from src.creative_signal import ad_ideas as ideas
+from src.creative_signal import ad_patterns as patterns
 from src.creative_signal import ad_status as status
 from src.creative_signal import ad_steps as steps
 from src.creative_signal.ads_data import figures
@@ -69,16 +70,18 @@ def answers(ads, settings, choice):
     shown = days.within(fit, first, last) if first else fit
     chosen_days = [first, last] if first else span
     quick = status.quick_look(shown)
-    rule = status.rule(shown, settings, quick, some=len(fit) < len(ads))
+    rule = status.rule(
+        shown, settings, quick, some=bool(first or kind or len(fit) < len(ads))
+    )
     missing = days.holes(ads)
     two = days.periods(span, first, last, missing=missing)
     pages = {}
     open_ = {}
-    for page in groups.axes(shown, BRAND, GUIDE, LISTS, every=ads):
+    say = patterns.judge(shown, rule)
+    for page in groups.axes(shown, BRAND, GUIDE, LISTS, every=ads, judge=say):
         if page["key"] in groups.READ:
             open_[page["key"]] = page["open"]
-        rows = [dict(row, status=status.of(row, rule)) for row in page["groups"]]
-        pages[page["key"]] = rows
+        pages[page["key"]] = page["groups"]
     look = groups.variety(shown, BRAND, GUIDE)
     del look["open"]  # What no ad has tried yet never depends on the days.
     before = None
@@ -96,6 +99,12 @@ def answers(ads, settings, choice):
         none=None if rule or status.blocked(shown) else status.no_average(shown),
         total=groups.total(groups.sums(one["daily"].values()) for one in shown),
         each=each(shown),
+        own={
+            one["ad"]: status.of(
+                groups.total([groups.sums(one["daily"].values())]), rule, one["ad"]
+            )
+            for one in shown
+        },
         before=before,
         time=days.over_time(shown, chosen_days),
         changes=days.changes(fit, two),
@@ -316,6 +325,46 @@ class SameNumbers(Same, TestCase):
             cases += [(account(80 + seed), SETTINGS | goal, choice)]
         self.both(cases)
 
+    def copies(self, ads, *sets):
+        """Give each set of ads the same picture and words, as in several places."""
+        for one in ads:
+            version = one["versions"][0]
+            name = next((s[0] for s in sets if one["ad"] in s), one["ad"])
+            mark = f"{int(name[3:]) * 0x9E3779B97F4A7C15 % 2**64:016x}"
+            version["parts"] = [dict(media="image", dhash64=mark, sha256=mark * 4)]
+            version["headline"] = version["text"] = f"About {name}"
+        return ads
+
+    def test_one_ad_in_many_places_is_one_ad_for_a_label(self):
+        """A reviewer got “Worth a test” from one cheap ad that ran in six places."""
+        cheap, dear, label = ("200.00", 40), ("200.00", 4), lambda n: n % 2
+        rows = [cheap if n <= 16 and label(n) else dear for n in range(1, 21)]
+        rows[1:4:2] = [("200.00", 30)] * 2  # Two of the others are cheap as well.
+        name = lambda n: f"ad-{n:03d}"
+        six = [name(n) for n in range(1, 12, 2)]
+        found = {}
+        for copied in ((), (six,), (six, [name(2), name(4)])):
+            ads = self.copies(ads_of(*rows), *copied)
+            self.both([(ads, SETTINGS, {})])
+            page = answers(ads, SETTINGS, {})["pages"]["need"]
+            found[len(copied)] = next(r for r in page if r["value"] == "choose_clay")
+        alone, once = found[0]["status"], found[1]["status"]
+        self.assertEqual((alone["key"], alone["judged"]), ("good", 10))
+        self.assertEqual((once["key"], once["judged"]), ("usual", 10))
+        self.assertIn("of the 5 different ads with this", once["why"])
+
+    def test_copies_at_random_are_the_same_in_both(self):
+        cases = []
+        for seed in range(6):
+            luck = random.Random(900 + seed)
+            names = [f"ad-{n:03d}" for n in range(1, 25)]
+            luck.shuffle(names)
+            ads = account(900 + seed, 24)
+            first = [one for one in ads if one["versions"][0]["parts"]]
+            self.copies(first, names[:5], names[5:8], names[8:10])
+            cases.append((ads, SETTINGS | {"minimum": "40"}, {}))
+        self.both(cases)
+
     def test_days_without_the_column_for_results(self):
         """Only some days, of all ads or of a few, have the result that counts."""
         cases = []
@@ -446,11 +495,25 @@ class SameNumbers(Same, TestCase):
         for goal in ("5", "8", "7", "20"):
             self.both([(one, SETTINGS | {"goal": goal}, {})])
 
+    def test_tiny_cost_and_exact_minimum(self):
+        tiny = ads_of(("10.00", 1), ("0.001", 3000))
+        settings = SETTINGS | {"minimum": "1"}
+        state = answers(tiny, settings, {})["started"]["ads"][0]["status"]
+        self.assertIn("less than USD 0.000001", state["why"])
+        small = ads_of(("1.001", 5), ("6.00", 6))
+        micro = SETTINGS | {"minimum": "1.001"}
+        rows = answers(small, micro, {})["started"]["ads"]
+        self.assertNotEqual(
+            next(r for r in rows if r["ad"] == "ad-001")["status"]["key"], "early"
+        )
+        self.both([(tiny, settings, {}), (small, micro, {})])
+
     def test_a_cost_that_moved_by_exactly_a_fifth(self):
         """And an ad that started on the very first day of the later week."""
         cases = []
-        for spend, got in (("12.00", 5), ("11.99", 5), ("8.00", 5), ("8.01", 5)):
-            before = week(1, 7, spend="10.00", leads=5)
+        for spend, got in (("12.00", 50), ("11.99", 50), ("8.00", 50), ("8.01", 50)):
+            # Keep both exact borders and their one-cent neighbours above the chance gate.
+            before = week(1, 7, spend="10.00", leads=50)
             moved = ad(1, [], daily=before | week(8, 7, spend=spend, leads=got))
             fresh = ad(2, [], daily=week(8, 7, spend="10.00", leads=5))
             fresh["began"] = "2026-10-08"

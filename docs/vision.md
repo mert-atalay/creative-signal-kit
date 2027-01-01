@@ -34,7 +34,7 @@ The kit doesn’t use the other labels until you look at the ad and pick. The re
 
 ### Let an assistant label many ads
 
-**Ads you brought in with [`add-ads`](many-ads.md)** need no batch file. Say “Label my ads”. The first time, it asks [how you want to label](many-ads.md#two-ways-to-label). Then your assistant runs `python kit.py --workspace private/my-brand save-labels`, writes the labels and runs it again with `--labels FILE --assistant NAME`. [My ads](many-ads.md#whats-on-the-page) then shows your ads in groups.
+**Ads you brought in with [`add-ads`](many-ads.md)** need no batch file. Say “Label my ads”. The first time, it asks [how you want to label](many-ads.md#two-ways-to-label). Then your assistant runs `python kit.py --workspace private/my-brand save-labels`, writes the labels and runs it again with `--labels FILE --assistant NAME`. It then asks you about the labels it isn’t sure of, in [one short message](many-ads.md#labels-you-check). [My ads](many-ads.md#whats-on-the-page) shows your ads in groups.
 
 If two ads look nearly the same and got different labels, the reply lists them under `look_alikes`, with a command for each answer. You [settle it once](many-ads.md#labels-you-check).
 
@@ -207,5 +207,11 @@ For an incentive, give `amounts` on the assistant’s `offer_type` label or in G
 Each evidence ID must belong to the offer and identify the actual source. A saving belongs to the main claim. A minimum belongs to the condition. Use `price` for a listed price, `range` for both endpoints together, `quantity` for an item count and `context` for dates or unrelated numbers in the claim. Keep the original writing, including grouping and decimal marks. Use `restriction` for any nonnumeric limit within the claim, or alongside a numeric offer. If a standalone restriction ends in a short ambiguous unit, cite the complete restriction too. Use that role only after checking it has no missing price. Give one citation per occurrence, even if the saving and minimum both say USD 20. Give the complete condition separately. Account for every other line, including a nonnumeric button.
 
 When a required figure is missing, use a null quote for that role. Never borrow another number. A genuine unpriced offer such as “Free design check” uses `amounts: []`. Older incentives that omit this field stay visible without counting until a new reading supplies evidence. No offer observed requires the existing coverage checks.
+
+**An ad that says its offer twice.** Many ads put “Up to 30% off” in the picture and once more in the text. Cite the line that says it best, and copy every other line of that source into `not_terms`, also the one that repeats the offer. You may list its amount under `amounts` too. A condition without an amount, such as “while supplies last”, needs no row of its own, because `condition` has it.
+
+**A line under `not_terms` can still change the offer.** “Members save 15%” is another saving, and “Minimum order $30” is a limit. Nobody can tell from the words alone if they belong to this offer. So the offer waits, and the kit asks a person one question about that line. A yes means that the offer holds as the label has it. If the line does belong to it, put it into `condition`, or cite the other amount, and label the ad again. “20% off” next to “was $30, now $24” is the same saving and asks nothing.
+
+**An offer in a video.** Nobody knows from stills if a later scene sets a limit. So the offer of a video that nobody watched in full waits. A person who knows the whole video can confirm it.
 
 The kit checks literal evidence and scope. It cannot prove that a transcription is accurate, that the chosen role is correct in every language, or that an offer is still valid. Unsupported formats should stay open for a fresh reading. Do not remove a condition to make a label count.

@@ -4,7 +4,10 @@
 'use strict';
 const numbers = (() => {
   const RESULTS = 5; // Without an amount from the person, enough is what five results cost.
-  const FEW = 3; // An ad with one lucky result isn't cheap yet.
+  const FEW = 3; // Each period needs at least this many results.
+  const PRIOR_RESULTS = 8; // Start with the equivalent of an ordinary ad.
+  const READY = 43n; // Enough information to call a small gap ordinary.
+  const CLEAR = 0.90;
   const LOOSE = ['@unclear', '@check', '@none', '@nolink'];
   const UNKNOWN = 1; // A day without its number of results.
   const OPEN = 2; // A day that can still change.
@@ -134,6 +137,12 @@ const numbers = (() => {
       each: fair ? fixed(all.paid, results, small ? 6 : 2) : null,
     };
   }
+
+  // What the versions of one ad add up to. They never share a day, so its days add up.
+  const ofOne = (rows) => {
+    const row = total(rows);
+    return { ...row, longest: row.known };
+  };
 
   // The short rows of the page data, ready to add up. This happens once.
   const made = new WeakMap();
@@ -284,25 +293,31 @@ const numbers = (() => {
     return { days, span: parts[0] ?? null };
   }
 
+  const baseAd = (name) => name.replace(/-v\d+$/, '');
+
   // What a result costs on average and how much spend is enough, or null.
   function ruleOf(ads, data, quick, some) {
-    let count = 0,
-      sure = 0,
-      paid = 0n;
+    let count = 0, paid = 0n;
+    // Keep the exact contributing totals so each comparison can remove the
+    // entire ad, even when the row being judged covers just one of its versions.
+    const by_ad = Object.create(null);
     for (const ad of ads) {
       const row = sums(ad.days);
       if (!row.known || row.unknown || row.bare) continue;
-      sure += 1;
+      const id = baseAd(ad.ad), prior = by_ad[id];
+      by_ad[id] = prior
+        ? [String(BigInt(prior[0]) + row.paid), prior[1] + row.count]
+        : [String(row.paid), row.count];
       count += row.count;
       paid += row.paid;
     }
-    if (!count || !paid) return null;
+    if (!paid || (!count && !(data.goal && data.minimum))) return null;
     const results = MILLION * BigInt(count);
     const enough = paid * BigInt(RESULTS);
     if (data.minimum) quick = 0;
     const loaded = daysOf(ads).size;
     return {
-      average: fixed(paid, results, paid >= results ? 2 : 6),
+      average: count ? fixed(paid, results, paid >= results ? 2 : 6) : null,
       minimum: data.minimum || fixed(enough, results, enough >= 10n * results ? 0 : 2),
       own: Boolean(data.minimum),
       goal: data.goal,
@@ -310,19 +325,16 @@ const numbers = (() => {
       quick,
       loaded: quick && quick < loaded ? loaded : 0, // Most of them have no results.
       currency: data.currency,
-      ads: sure,
+      ads: Object.keys(by_ad).length,
+      basis: { paid: String(paid), count, by_ad },
       some,
     };
   }
 
-  // If a result cost so many tenths of an amount or less, or at least 12 tenths. A click
-  // can cost less than a cent, so this never uses the rounded cost.
+  // If a result cost so many tenths of an amount or less. A click can cost less than a
+  // cent, so this never uses the rounded cost.
   const atMost = (row, amount, tenths) =>
     millionths(row.paid) * 10n <= millionths(amount) * tenths * BigInt(row.results);
-  const farOver = (row, amount) =>
-    millionths(row.paid) * 10n >= millionths(amount) * 12n * BigInt(row.results);
-  const cheap = (row, rule) => row.each !== null && atMost(row, rule.average, 8n);
-  const costly = (row, rule) => row.each !== null && farOver(row, rule.average);
 
   // If a result cost the person's goal or less. Without one, their average counts. That
   // is rounded, so the cost is rounded the same way.
@@ -340,47 +352,296 @@ const numbers = (() => {
     return `the average of ${rule.ads === 1 ? 'this ad' : `these ${rule.ads} ads`}`;
   }
 
-  // The status of a group or an ad: one of four names, and why.
+  // Sum both tails from the observed count. The fixed-cost case has no
+  // finite upper endpoint. The order of operations matches ad_status.py.
+  function chance(paid, results, spend, count = null, times = 1) {
+    const m = (Number(paid * BigInt(count ?? 1)) / Number(spend) + PRIOR_RESULTS) / times;
+    const top = results + PRIOR_RESULTS - 1;
+    const n = count === null ? Infinity : top + count;
+    let low = 1, high = 0, term = 1;
+    for (let j = top; j > 0; j--) {
+      term *= count === null ? j / m : j / (n - j + 1) * count / m;
+      low += term;
+      if (!Number.isFinite(low)) return 1;
+      if (term < 1e-18 * low) break;
+    }
+    term = 1;
+    for (let j = top; j < n; j++) {
+      term *= count === null ? m / (j + 1) : (n - j) / (j + 1) * m / count;
+      high += term;
+      if (!Number.isFinite(high)) return 0;
+      if (term < 1e-18 * high) break;
+    }
+    return 1 / (1 + high / low);
+  }
+
+  function peers(rule, id) {
+    if (rule.goal) return [millionths(rule.goal), null];
+    const { paid, count, by_ad } = rule.basis;
+    const [own, came] = by_ad[baseAd(id)] ?? ['0', 0];
+    return [BigInt(paid) - BigInt(own), count - came];
+  }
+
+  // All money thresholds, including the exact 80% and 120% boundaries,
+  // use integer millionths. Only the chance calculation uses floating point.
+  function adVerdict(paid, results, spend, count = null) {
+    const cost = paid * BigInt(count ?? 1), target = spend * BigInt(results);
+    const information = cost + BigInt(PRIOR_RESULTS) * spend;
+    const high = !results || 5n * cost >= 6n * target;
+    if (count === null) {
+      if (results && cost <= target) {
+        return { key: chance(paid, results, spend, null, 1.2) >= CLEAR ? 'good' : 'open' };
+      }
+      if (high) {
+        return { key: 1 - chance(paid, results, spend) >= CLEAR ? 'costly' : 'open' };
+      }
+      return { key: information >= READY * spend ? 'usual' : 'open' };
+    }
+
+    const low = results > 0 && 5n * cost <= 4n * target;
+    const n = BigInt(count);
+    const ordinary = { key: 'usual', leans: null, in_100: null };
+    if (!low && !high && information * (n - READY) >= READY * n * spend) return ordinary;
+    const cheaper = chance(paid, results, spend, count);
+    const dearer = 1 - cheaper;
+    if (!low && !high && Math.max(cheaper, dearer) >= CLEAR) return ordinary;
+
+    const key = low && cheaper >= CLEAR ? 'good' : high && dearer >= CLEAR ? 'costly' : 'open';
+    const side = cost < target ? 'cheaper' : 'dearer';
+    const weight = cost < target ? cheaper : dearer;
+    if (cost === target || weight < 0.60) return { key, leans: null, in_100: null };
+    return { key, leans: side, in_100: Math.min(99, Math.floor(weight * 100)) };
+  }
+
+  function resultPrice(paid, count, currency) {
+    const n = BigInt(count);
+    if (paid && paid < n) return 'less than ' + money('0.000001', currency);
+    return money(fixed(paid, MILLION * n, paid < CENT * n ? 6 : 2), currency);
+  }
+
+  function adStatus(row, rule, names, id) {
+    const [spend, count] = peers(rule, id);
+    if (!spend || count === 0) {
+      return { key: 'early', name: names.status.early, why: 'There is no other ad with results to compare it with.' };
+    }
+    const paid = millionths(row.paid);
+    const state = adVerdict(paid, row.results, spend, count);
+    const expected = (2n * paid * BigInt(count ?? 1) + spend) / (2n * spend);
+    const basis = rule.goal ? 'your goal' : 'the other ads’ cost per result';
+    let why = row.results
+      ? `A result cost ${resultPrice(paid, row.results, rule.currency)}.`
+      : `No result came of it yet. At ${basis}, this spend would normally bring about ${expected} ${expected === 1n ? 'result' : 'results'}.`;
+    if (count === null) {
+      why += ` Your goal is ${money(rule.goal, rule.currency)}.`;
+      if (state.key === 'open') {
+        const side = row.results && paid <= spend * BigInt(row.results) ? 'meets' : 'is over';
+        why += ` So far it ${side} your goal, but with so few results that can be luck.`;
+      }
+    } else {
+      const aim = resultPrice(spend, count, rule.currency);
+      why += ` A result in ${rule.some ? 'the other ads you see' : 'your other ads'} cost ${aim}.`;
+      if (state.key === 'open') {
+        why += state.leans
+          ? ` It looks ${state.leans}, but that could be luck. The chance it really is ${state.leans} is ${state.in_100} in 100.`
+          : ' There is no clear difference so far.';
+      }
+    }
+    const name = state.key === 'usual' && rule.goal ? names.near : names.status[state.key];
+    return { ...state, name, why };
+  }
+
   // Which numbers are missing. The spend and the results each say so on their own.
   const open = row => [
     row.blank && 'The spend of some days is missing.',
     (row.results === null || row.unknown) && 'Some days have no number of results.',
   ].filter(Boolean).join(' ');
-  function statusOf(row, rule, names) {
-    if (!rule || (row.value ?? '').startsWith('@')) return null;
-    const enough = money(rule.minimum, rule.currency);
-    const said = (key, why) => ({ key, name: names.status[key], why });
-    if (rule.loaded) {
-      return said('early', `Only ${counted(rule.quick, rule.loaded)}. That is too short to say.`);
+  const short = (rule) =>
+    rule.loaded
+      ? `Only ${counted(rule.quick, rule.loaded)}. That is too short to say.`
+      : `${rule.quick === 1 ? 'One day is' : `${rule.quick} days are`} too short to say.`;
+
+  // Why an ad's numbers can't be judged yet, or nothing if they can.
+  function unready(row, rule, ignoreMinimum = false) {
+    const least = ignoreMinimum ? 0n : millionths(rule.minimum);
+    if (rule.quick) return short(rule);
+    if (millionths(row.exact) < least) {
+      if (row.blank) return 'The spend of some days is missing.';
+      return `It spent less than ${money(rule.minimum, rule.currency)}.`;
     }
-    if (rule.quick === 1) return said('early', 'One day is too short to say.');
-    if (rule.quick) return said('early', `${rule.quick} days are too short to say.`);
-    if (millionths(row.spend) < millionths(rule.minimum)) {
-      return said('early', row.blank ? 'The spend of some days is missing.' : `It spent less than ${enough}.`);
+    if (row.results === null || row.unknown) return open(row);
+    if (millionths(row.paid) < least) {
+      return `Only ${money(row.paid, rule.currency)} of its spend is from days with a number of results.`;
     }
-    if (row.results === null || row.unknown) {
-      return said('early', open(row));
+    if (partly(row, rule)) return `Only ${counted(row.known, row.days)}.`;
+    return row.blank ? open(row) : '';
+  }
+
+  // What one ad's own numbers say. Several ads together get a pattern instead.
+  function statusOf(row, rule, names, adId, ignoreMinimum = false) {
+    if (!rule) return null;
+    const why = unready(row, rule, ignoreMinimum);
+    return why ? { key: 'early', name: names.status.early, why } : adStatus(row, rule, names, adId);
+  }
+
+  // What several ads with one label show together. ad_patterns.py says why, and works out
+  // the same. An ad that got no result is the dearest there is.
+  const MANY = 5;
+  const LUCK = 20n;
+  function costlier([paid, count], [spend, results]) {
+    if (!count || !results) return (count ? 0 : 1) - (results ? 0 : 1);
+    return less(paid * BigInt(results), spend * BigInt(count));
+  }
+
+  // The ads that are surely in the cheaper and in the dearer half, the cheapest first.
+  function halvesOf(ranked) {
+    const size = ranked.length >> 1;
+    const same = (a, b) => !costlier(ranked[a].cost, ranked[b].cost);
+    let low = size, high = ranked.length - size;
+    if (size && same(low - 1, low)) {
+      const edge = low;
+      while (low && same(low - 1, edge)) low -= 1;
     }
-    if (millionths(row.paid) < millionths(rule.minimum)) {
-      const some = money(row.paid, rule.currency);
-      return said('early', `Only ${some} of its spend is from days with a number of results.`);
+    if (size && same(high - 1, high)) {
+      const edge = high - 1;
+      while (high < ranked.length && same(high, edge)) high += 1;
     }
-    if (partly(row, rule)) return said('early', `Only ${counted(row.known, row.days)}.`);
-    if (row.results && row.each === null) return said('early', open(row));
-    if (!row.results) return said('costly', 'No result came of it yet.');
-    if (rule.ads === 1 && !rule.goal) {
-      return said('early', 'There is no other ad with results to compare it with.');
+    return [ranked.slice(0, low), ranked.slice(high)];
+  }
+
+  function choose(n, k) {
+    if (k < 0 || k > n) return 0n;
+    let ways = 1n;
+    for (let j = 1; j <= Math.min(k, n - k); j++) ways = (ways * BigInt(n - j + 1)) / BigInt(j);
+    return ways;
+  }
+
+  // If random labels put so many of these ads in this half 5 times in 100 or less.
+  function rare(ads, labelled, half, found) {
+    const rest = ads - half, every = choose(ads, labelled);
+    let k = Math.max(found, labelled - rest);
+    let term = choose(half, k) * choose(rest, labelled - k), ways = term;
+    while (k < Math.min(half, labelled) && LUCK * ways <= every) {
+      // One more of them in this half. The division never leaves a remainder.
+      term *= BigInt((half - k) * (labelled - k));
+      k += 1;
+      term /= BigInt(k * (rest - labelled + k));
+      ways += term;
     }
-    const cost = `A result cost ${money(row.each, rule.currency)}. `;
-    if (rule.goal) {
-      const why = `${cost}Your goal is ${money(rule.goal, rule.currency)}.`;
-      if (farOver(row, rule.goal)) return said('costly', why);
-      if (atMost(row, rule.goal, 10n)) return said('good', why);
-      return { key: 'usual', name: names.near, why };
+    return LUCK * ways <= every;
+  }
+
+  const togetherCost = (rows) =>
+    rows.reduce(([paid, count], { cost }) => [paid + cost[0], count + BigInt(cost[1])], [0n, 0n]);
+  const muchLess = ([paid, count], [spend, results]) =>
+    count > 0n && 5n * paid * results <= 4n * spend * count;
+  const muchMore = ([paid, count], [spend, results]) =>
+    results > 0n && (!count || 5n * paid * results >= 6n * spend * count);
+
+  const adsIn = (count) => `${count} ${count === 1 ? 'ad' : 'ads'}`;
+
+  function tooFew(count, judged, unlike, others) {
+    const takes = `It takes ${MANY} to see a pattern.`;
+    if (judged >= MANY && unlike < MANY) {
+      return `${judged} ads with this can be compared, but some are the same ad again. Only ${unlike} ${unlike === 1 ? 'is' : 'are'} different. ${takes}`;
     }
-    const key = costly(row, rule) ? 'costly' : cheap(row, rule) ? 'good' : 'usual';
-    const than = whose(rule).replace(/^./, (first) => first.toUpperCase());
-    return said(key, `${cost}${than} is ${money(rule.average, rule.currency)}.`);
+    if (judged >= MANY && !others) {
+      return 'No ad without this can be compared, so there is nothing to see.';
+    }
+    if (judged === count) return `Only ${adsIn(count)} ${count === 1 ? 'has' : 'have'} this. ${takes}`;
+    const some = judged ? `Only ${judged}` : 'None';
+    return `${some} of the ${adsIn(count)} with this ${judged === 1 ? 'has' : 'have'} enough spend and complete numbers. ${takes}`;
+  }
+
+  function whyPattern(key, count, judged, unlike, [cheaper, dearer], seldom, rule) {
+    const all = rule.some ? 'the ads you see' : 'your ads';
+    const mine = `${unlike} ${unlike < judged ? 'different ' : ''}ads with this${judged < count ? ' that can be compared' : ''}`;
+    const be = (number) => (number === 1 ? 'is' : 'are');
+    if (key === 'good') {
+      return `${cheaper} of the ${mine} ${be(cheaper)} in the cheaper half of ${all}. Meta chose who saw them, so test it.`;
+    }
+    if (key === 'costly') {
+      return `${dearer} of the ${mine} ${be(dearer)} in the dearer half of ${all}. Meta chose who saw them, so test the idea again before you drop it.`;
+    }
+    const said = `${cheaper} of the ${mine} ${be(cheaper)} in the cheaper half of ${all} and ${dearer} in the dearer half.`;
+    if (!seldom.some(Boolean)) return `${said} Luck alone often gives that.`;
+    return `${said} But together they don’t cost at least 20% ${seldom[0] ? 'less' : 'more'} than the others.`;
+  }
+
+  // A function that says what one row of these ads shows. A row comes as its versions.
+  function judgeOf(ads, rule, names) {
+    if (!rule) return () => null;
+    const costOf = (row) =>
+      unready(row, rule) || row.blank ? null : [millionths(row.paid), row.results];
+    const copy = new Map(ads.map((ad) => [ad.ad, ad.copy]));
+    const everyone = (rule.quick ? [] : ads)
+      .map((ad) => ({ ad: ad.ad, cost: costOf(total([sums(ad.days)])) }))
+      .filter((row) => row.cost)
+      .sort((a, b) => costlier(a.cost, b.cost));
+    // An ad's own answer and its cost. Most ads stand in many rows the same way.
+    const kept = new Map();
+    const own = (ad, some) => {
+      if (some.length === 1 && kept.has(some[0])) return kept.get(some[0]);
+      const row = ofOne(some.map((run) => run.sums));
+      const found = { key: statusOf(row, rule, names, ad).key, cost: rule.quick ? null : costOf(row) };
+      if (some.length === 1) kept.set(some[0], found);
+      return found;
+    };
+    // Copies of one ad together, the cheapest first, so they prove nothing twice.
+    const once = (rows) => {
+      const sets = split(rows, ({ ad }) => copy.get(ad) ?? ad);
+      return [...sets.values()]
+        .map((some) => ({ cost: togetherCost(some) }))
+        .sort((a, b) => costlier(a.cost, b.cost));
+    };
+    return (runs) => {
+      const inside = split(runs, (run) => run.ad.ad);
+      const tally = { good: 0, usual: 0, costly: 0, early: 0, open: 0 }, mine = [];
+      for (const [ad, some] of inside) {
+        const { key, cost } = own(ad, some);
+        tally[key] += 1;
+        if (cost) mine.push({ ad, cost });
+      }
+      const others = once(everyone.filter((row) => !inside.has(row.ad)));
+      const different = once(mine), unlike = different.length;
+      // Both lists are in order already, so they only need to come together.
+      const ranked = [];
+      let next = 0;
+      for (const row of others) {
+        while (next < unlike && costlier(different[next].cost, row.cost) <= 0) ranked.push(different[next++]);
+        ranked.push(row);
+      }
+      const halves = halvesOf([...ranked, ...different.slice(next)]), held = new Set(different);
+      const in_ = halves.map((half) => half.filter((row) => held.has(row)).length);
+      const parts = names.tally
+        .filter(([key]) => tally[key])
+        .map(([key, ...forms]) => {
+          const [one, more] = key === 'usual' && rule.goal ? names.tally_near : forms;
+          return `${tally[key]} ${tally[key] === 1 ? one : more}`;
+        });
+      const found = {
+        tally,
+        says: `${adsIn(inside.size)}: ${parts.join(', ')}.`,
+        ads: inside.size,
+        judged: mine.length,
+        cheaper_half: in_[0],
+        dearer_half: in_[1],
+      };
+      if (rule.quick) return { key: 'early', name: names.too_soon, why: short(rule), ...found };
+      const say = (key, why) => ({ key, name: names.patterns[key], why, ...found });
+      if (unlike < MANY || !others.length) {
+        return say('early', tooFew(inside.size, mine.length, unlike, others.length));
+      }
+      const n = unlike + others.length;
+      const seldom = halves.map((half, side) => rare(n, unlike, half.length, in_[side]));
+      const [ours, theirs] = [togetherCost(mine), togetherCost(others)];
+      const key =
+        seldom[0] && muchLess(ours, theirs)
+          ? 'good'
+          : seldom[1] && muchMore(ours, theirs)
+            ? 'costly'
+            : 'usual';
+      return say(key, whyPattern(key, inside.size, mine.length, unlike, in_, seldom, rule));
+    };
   }
 
   // The new ads week by week, and how far each one got in the chosen days.
@@ -389,7 +650,7 @@ const numbers = (() => {
     const found = ads
       .filter(({ began }) => began !== null && began >= span[0])
       .map((ad) => {
-        const row = total([sums(ad.days)]), status = statusOf(row, rule, names);
+        const row = total([sums(ad.days)]), status = statusOf(row, rule, names, ad.ad);
         const enough = Boolean(status) && status.key !== 'early';
         return { ...row, ad: ad.ad, began: ad.began, status, enough, good: enough && met(row, rule) };
       })
@@ -483,33 +744,39 @@ const numbers = (() => {
   }
 
   // Ads where what they cost and what they got don't go together.
-  function uneven(ads, rule) {
+  function uneven(ads, rule, names) {
+    if (!rule || rule.quick) return [];
     const rows = ads
       .map((ad) => ({ ad, ...total([sums(ad.days)]) }))
-      .map((row) => ({ ...row, spent: millionths(row.spend) }))
-      .filter((row) => row.spent && !row.blank);
-    if (!rows.length || !rule || rule.quick) return [];
-    const all = rows.reduce((sum, row) => sum + row.spent, 0n);
-    const count = BigInt(rows.length);
-    const little = (row) => row.spent * 2n * count < all;
-    const much = (row) =>
-      row.spent * count >= all && millionths(row.paid) >= millionths(rule.minimum);
-    const none = (row) => row.results === 0 && !row.unknown;
-    const aim = rule.goal || rule.average, low = rule.goal ? 10n : 8n;
-    const cost = (row) => row.each !== null;
-    const whole = rows.filter((row) => !partly(row, rule));
-    return [
-      whole.filter((row) => row.results >= FEW && cost(row) && atMost(row, aim, low) && little(row)),
-      whole.filter((row) => much(row) && (none(row) || (cost(row) && farOver(row, aim)))),
-    ].map((list) => list.map((row) => row.ad));
+      .filter((row) => !row.blank)
+      .map((row) => ({ ...row, spent: millionths(row.exact) }));
+    // Zero spend can qualify as inexpensive, but it does not set usual spend.
+    const positive = rows.filter((row) => row.spent);
+    if (!positive.length) return [];
+    const all = positive.reduce((sum, row) => sum + row.spent, 0n);
+    const count = BigInt(positive.length);
+    const cheap = [], dear = [];
+    for (const row of rows) {
+      const share = row.spent * count;
+      const little = share * 2n < all;
+      if (!little && share < all) continue;
+      const state = statusOf(row, rule, names, row.ad.ad, little);
+      if (little && state.key === 'good') cheap.push(row.ad);
+      if (!little && state.key === 'costly') dear.push(row.ad);
+    }
+    return [cheap, dear];
   }
 
-  // If a result cost a fifth more or less than before, with enough results.
+  // Both the size of the cost change and its direction must be clear.
   function dearer(was, now) {
     if ([was, now].some((row) => row.each === null || row.results < FEW)) return false;
-    const old = millionths(was.paid) * BigInt(now.results);
-    const late = millionths(now.paid) * BigInt(was.results);
-    return old > 0n && (late * 10n >= old * 12n || late * 10n <= old * 8n);
+    const paid = millionths(now.paid), spend = millionths(was.paid);
+    if (!spend) return false;
+    const old = spend * BigInt(now.results);
+    const late = paid * BigInt(was.results);
+    if (late * 5n <= old * 4n) return chance(paid, now.results, spend, was.results) >= 0.95;
+    if (late * 5n >= old * 6n) return 1 - chance(paid, now.results, spend, was.results) >= 0.95;
+    return false;
   }
 
   // Lists of ads that changed, and of ads whose cost and spend don't fit.
@@ -542,7 +809,7 @@ const numbers = (() => {
         .sort((a, b) => less(spent(b.now), spent(a.now)));
       lists.push({ key, title, about, ads: rows });
     }
-    uneven(shown, rule).forEach((ads, n) => {
+    uneven(shown, rule, said).forEach((ads, n) => {
       const [key, title, about] = said.uneven[n];
       const rows = ads.map((ad) => ({ ad: ad.ad, spent: sums(ad.days).spend }));
       rows.sort((a, b) => less(b.spent, a.spent));
@@ -726,7 +993,7 @@ const numbers = (() => {
 
   // Each page of the menu with its groups, the one with the most spend first.
   const READ = ['format', 'page']; // These need no label.
-  function groupsOf(data, ready, ads, some, rule) {
+  function groupsOf(data, ready, ads, some, judge) {
     const pages = {}, everything = spentBy(ads);
     for (const { key } of data.pages) {
       const group = ready.groups[key];
@@ -742,7 +1009,7 @@ const numbers = (() => {
           running: new Set(mine.filter((run) => run.ad.running).map((run) => run.ad.ad)).size,
           share: shareOf(sumsOf(mine), everything),
         };
-        return { ...row, status: statusOf(row, rule, data.said) };
+        return { ...row, status: one.value.startsWith('@') ? null : judge(mine) };
       });
       const loose = (row) => LOOSE.indexOf(row.value) + 1;
       rows.sort(
@@ -760,7 +1027,7 @@ const numbers = (() => {
   const members = (ready, runs, axis, value) =>
     runs.filter((run) => ready.groups[axis]?.get(run.name)?.value === value);
 
-  function together(data, ready, runs, axis, value) {
+  function together(data, ready, runs, axis, value, judge) {
     const inside = members(ready, runs, axis, value);
     const found = {};
     for (const other of data.pairs) {
@@ -775,6 +1042,7 @@ const numbers = (() => {
         value: group.value,
         name: group.name,
         ads: mine.map((run) => run.name),
+        status: judge(mine),
       }));
     }
     return found;
@@ -782,7 +1050,7 @@ const numbers = (() => {
 
   // Each theme next to each visual format. ad_ideas.py says what an idea is.
   const MOST = 5;
-  function byLook(data, ready, runs, rule) {
+  function byLook(data, ready, runs, rule, judge) {
     const [theme, look] = ['messaging_theme', 'visual_format'].map((axis) => (run) => {
       const group = ready.groups[axis]?.get(run.name);
       return group && !group.value.startsWith('@') ? group : null;
@@ -798,32 +1066,52 @@ const numbers = (() => {
       const mine = boxes.get(`${row.value}\n${column.value}`);
       if (!mine) return null;
       const all = total(mine.map((run) => run.sums));
-      return { ...all, ads: mine.map((run) => run.name), status: statusOf(all, rule, data.said) };
+      return { ...all, ads: mine.map((run) => run.name), status: judge(mine) };
     };
+    // Each ad of a box with its own answer. Only an ad by itself starts an idea.
+    const alone = (row, column) =>
+      [...split(boxes.get(`${row.value}\n${column.value}`) ?? [], (run) => run.ad.ad)].map(
+        ([ad, some]) => {
+          // The newest version that has enough to judge speaks for the ad, with its own
+          // numbers. If none has, all of them together do, under the name of the ad.
+          const tries = [...some].sort((a, b) => b.n - a.n).map((run) => [run.name, [run.sums]]);
+          if (some.length > 1) tries.push([ad, some.map((run) => run.sums)]);
+          let found;
+          for (const [name, sums] of tries) {
+            const row = ofOne(sums);
+            const key = statusOf(row, rule, data.said, ad)?.key;
+            found = { key, ad: name, each: row.each, spend: row.spend };
+            if (key !== 'early') break;
+          }
+          return found;
+        },
+      );
     const rows = themes.map((row) => ({ ...row, cells: looks.map((column) => box(row, column)) }));
     const names = (some) => new Set(some.map((run) => run.ad.ad));
     const missing = names(runs).size - names(clear).size;
-    return { columns: looks, rows, missing, ideas: ideas(data, rows, looks) };
+    // If any ad in this table works well by itself, so that it can start an idea.
+    const starts = themes.some((row) =>
+      looks.some((column) => alone(row, column).some((one) => one.key === 'good')));
+    return { columns: looks, rows, missing, starts, ideas: ideas(data, rows, looks, alone) };
   }
 
-  // Empty boxes in line with one that works well. Those with two reasons go first.
-  function ideas(data, rows, looks) {
-    const best = (pairs, key = 'good') =>
-      pairs
-        .filter(([, cell]) => cell?.status?.key === key)
-        .map(([name, { spend, each, ads }]) => ({ name, spend, each, ads }))
+  // Empty boxes in line with an ad that works well. Those with two reasons go first.
+  function ideas(data, rows, looks, alone) {
+    const best = (line, key = 'good') =>
+      line
+        .filter((one) => one.key === key)
+        .map(({ name, ad, each, spend }) => ({ name, ad, each, spend }))
         .reduce((a, b) => (a && millionths(a.spend) >= millionths(b.spend) ? a : b), null);
     // The look, or the message, has only cost more so far.
-    const contrary = (pairs) =>
-      pairs.some(([, cell]) => ['good', 'usual'].includes(cell?.status?.key))
-        ? null
-        : best(pairs, 'costly');
+    const contrary = (line) =>
+      line.some((one) => ['good', 'usual'].includes(one.key)) ? null : best(line, 'costly');
+    const named = (name, some) => some.map((one) => ({ ...one, name }));
     const found = [];
     for (const { value, name, cells } of rows) {
       looks.forEach((look, n) => {
         if (cells[n] || data.no_idea.includes(value) || data.no_idea.includes(look.value)) return;
-        const across = looks.map((one, k) => [one.name, cells[k]]);
-        const down = rows.map((other) => [other.name, other.cells[n]]);
+        const across = looks.flatMap((one) => named(one.name, alone({ value }, one)));
+        const down = rows.flatMap((other) => named(other.name, alone(other, look)));
         const message = best(across), seen = best(down);
         if (!message && !seen) return;
         const against = contrary(message ? down : across);
@@ -839,7 +1127,7 @@ const numbers = (() => {
   }
 
   // What the ads with the same words did together, if two or more of them ran.
-  function repeated(data, runs, rule) {
+  function repeated(data, runs, judge) {
     const here = new Map(runs.map((run) => [run.name, run]));
     const found = {};
     for (const [field, sets] of Object.entries(data.wordings)) {
@@ -853,7 +1141,7 @@ const numbers = (() => {
             const said = data.reworded[field][name];
             if (said) differ.set(said, [...(differ.get(said) ?? []), name]);
           }
-          return { ...all, text, differ: [...differ], ads: mine.map((run) => run.name), status: statusOf(all, rule, data.said) };
+          return { ...all, text, differ: [...differ], ads: mine.map((run) => run.name), status: judge(mine) };
         })
         .sort((a, b) => less(millionths(b.spend), millionths(a.spend)));
     }
@@ -1058,7 +1346,8 @@ const numbers = (() => {
     const shown = chosen ? within(fit, ...chosen) : fit;
     const runs = sorted(shown.flatMap((ad) => ad.runs));
     const quick = quickLook(shown);
-    const rule = ruleOf(shown, data, quick, fit.length < ready.ads.length);
+    const rule = ruleOf(shown, data, quick, Boolean(chosen || kind || fit.length < ready.ads.length));
+    const judge = judgeOf(shown, rule, data.said);
     const open = blocked(shown, data);
     const two = periods(span, chosen, ready.missing);
     const found = changes(fit, two);
@@ -1070,10 +1359,7 @@ const numbers = (() => {
       ads: shown,
       // One group: what else its ads have, how that did, and what started in it.
       detail: (axis, value) => {
-        const pairs = together(data, ready, runs, axis, value);
-        for (const rows of Object.values(pairs)) {
-          for (const row of rows) row.status = statusOf(row, rule, data.said);
-        }
+        const pairs = together(data, ready, runs, axis, value, judge);
         const inside = new Set(members(ready, runs, axis, value).map((run) => run.ad.ad));
         const mine = shown.filter((ad) => inside.has(ad.ad));
         return { pairs, months: started(mine, rule, chosen ?? span, data.said, start).months };
@@ -1086,6 +1372,10 @@ const numbers = (() => {
       none: rule || open ? null : noAverage(shown),
       total: total(shown.map((ad) => sums(ad.days))),
       each: each(shown),
+      // What each ad's own numbers say, for all days in view.
+      own: Object.fromEntries(
+        shown.map((ad) => [ad.ad, statusOf(total([sums(ad.days)]), rule, data.said, ad.ad)]),
+      ),
       before: old && {
         first: day(two[1][0]),
         last: day(two[1][1]),
@@ -1099,13 +1389,13 @@ const numbers = (() => {
       advice: (name) => advice(shown, name, kind, Boolean(chosen) && chosen[1] < span[1], day),
       started: started(shown, rule, chosen ?? span, data.said, start),
       campaigns: campaigns(shown),
-      pages: groupsOf(data, ready, shown, runs, rule),
+      pages: groupsOf(data, ready, shown, runs, judge),
       // Days that belong to no kind and to no landing page, because an ad changed then.
       open: Object.fromEntries(READ.map((key) => [key, left(openDays(ready, shown, key).rest)])),
       unsorted: kind === null ? null : unsorted(near, kind, chosen),
       variety: variety(data, ready, shown),
-      looks: byLook(data, ready, runs, rule),
-      words: repeated(data, runs, rule),
+      looks: byLook(data, ready, runs, rule, judge),
+      words: repeated(data, runs, judge),
     };
   }
 
@@ -1149,5 +1439,8 @@ const numbers = (() => {
     });
   }
 
-  return { look, whose, percent, families, edges, delivery };
+  // If the newest day is more than so many days back. The same as is_old in week.py.
+  const old = (newest, today, after) => (Date.parse(today) - Date.parse(newest)) / DAY > after;
+
+  return { look, whose, percent, families, edges, delivery, old };
 })();

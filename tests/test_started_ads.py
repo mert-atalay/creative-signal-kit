@@ -93,13 +93,13 @@ class Files(TestCase):
     def test_a_person_can_say_what_a_good_cost_is(self):
         made.write(self.ads, [made.ad(1)])
         head = (*made.RESULTS, "Results (Website leads, 7-day click)")
-        rows = [[*row, 1] for row in made.days(1, 14)]
+        rows = [[*row, 10] for row in made.days(1, 14, spend="105.00")]
         made.table(self.ads / "results.csv", head, rows)
         self.confirm()
         done = self.run_kit("good-cost", "12.50")
         self.assertEqual((done["goal"], done["currency"]), ("12.50", "USD"))
         self.assertIn("goal of USD 12.50", done["rule"])
-        status = lambda: view_of(self.data())["pages"]["format"][0]["status"]
+        status = lambda: view_of(self.data())["own"]["ad-001"]
         self.assertEqual(status()["name"], "Works well")
         self.confirm()  # It stays when results come in again.
         self.assertIn("Your goal is USD 12.50", status()["why"])

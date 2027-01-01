@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
+from src.creative_signal.adviser import HERMES, choice, installed
 from src.creative_signal.operations import Ledger, require
 from src.creative_signal.studio_run import capabilities
 
@@ -20,6 +21,10 @@ def sdk_paths():
 
     python, src = runtime()
     return {"CSK_HERMES_ROOT": src, "CSK_HERMES_PYTHON": python}
+
+
+def hermes_chosen(workspace):
+    return choice(Ledger(workspace).profile.get("adviser")) == HERMES
 
 
 def build(workspace, system, *, agent=False, upload=False, name="review", interval=15):
@@ -63,6 +68,9 @@ def build(workspace, system, *, agent=False, upload=False, name="review", interv
     if agent:
         env.update(sdk_paths())
         args.append("--check-hermes")
+    elif upload and hermes_chosen(workspace) and installed() == "present":
+        # The setup asks for advice, so its worker needs the paths. No extra switch.
+        env.update(sdk_paths())
     require(
         all(s.isprintable() for s in [*args, *env.values()]),
         "Remove control characters from local paths.",
@@ -156,6 +164,13 @@ def main():
         "Local definition written. No service installed. Upload setting:",
         "enabled" if args.allow_upload else "off",
     )
+    if hermes_chosen(log.workspace) and args.allow_upload:
+        print(
+            "Hermes paths included."
+            if b"CSK_HERMES_ROOT" in data
+            else "Hermes isn’t set up, so this worker runs main reviews without advice. "
+            "Set it up with docs/always-on.md and write a new definition."
+        )
 
 
 if __name__ == "__main__":

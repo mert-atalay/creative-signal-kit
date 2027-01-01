@@ -24,6 +24,22 @@ Choose one permitted action and its matching focus from options. If unsupported,
 Reply with just the JSON object {"action":"...","focus":"..."} using two exact codes. No markdown or free text."""
 
 
+CHECK_SECONDS = 90
+ASK_SECONDS = 180
+
+
+class Rejected(ValueError):
+    """Hermes answered, but not with one of the permitted choices. Asking again is not the cure."""
+
+
+class Cut(Rejected):
+    """The saved answer is empty or stops in the middle. It stays like that."""
+
+
+class Withheld(ValueError):
+    """The ads show something that may not leave this computer. Nothing was asked."""
+
+
 def runtime():
     python = os.environ.get("CSK_HERMES_PYTHON", "")
     src = os.environ.get("CSK_HERMES_ROOT", "")
@@ -141,7 +157,11 @@ class Route:
         raw = self.cloud.dispatch(
             "agent-reply" if self.asked else "agent-request", body, MODEL
         )
-        parts = message(raw)["parts"]
+        try:
+            parts = message(raw)["parts"]
+            require(parts, "Empty answer.")
+        except (ValueError, KeyError, TypeError) as exc:
+            raise Cut("The answer is empty or cut off.") from exc
         calls = [x["functionCall"] for x in parts if "functionCall" in x]
         answer = {"role": "assistant", "content": None}
         if calls:
@@ -161,9 +181,12 @@ class Route:
                 }
             ]
         else:
-            reply = safe("".join(x["text"] for x in parts if "text" in x).strip())
-            if self.form is not None:
-                agent_advice.from_model(self.form, reply)
+            try:
+                reply = safe("".join(x["text"] for x in parts if "text" in x).strip())
+                if self.form is not None:
+                    agent_advice.from_model(self.form, reply)
+            except (ValueError, TypeError) as exc:
+                raise Rejected("Outside the permitted choices.") from exc
             self.reply = reply
             answer["content"] = self.reply
         meta = raw.get("usageMetadata", {})
@@ -187,7 +210,7 @@ class Route:
         )
 
 
-def suggest(cloud, request, decision, job, *, binding=None, testing=None):
+def suggest(cloud, request, decision, job, *, binding=None, testing=None, seconds=None):
     form = agent_advice.packet(
         decision,
         binding=decision["code"] if binding is None else binding,
@@ -204,7 +227,10 @@ def suggest(cloud, request, decision, job, *, binding=None, testing=None):
     for side in form["evidence"].values():
         for value in side.values():
             if value:
-                safe(value)
+                try:
+                    safe(value)
+                except ValueError as exc:
+                    raise Withheld("The opening can’t be passed on.") from exc
     py, src = runtime()
     prompt = encode(
         dict(
@@ -256,7 +282,8 @@ def suggest(cloud, request, decision, job, *, binding=None, testing=None):
                 value = route(decode(self.rfile.read(n)))
                 status = 200
             except Exception as exc:
-                route.pending = exc
+                # Keep the first cause. A later call on a stopped route explains nothing.
+                route.pending = route.pending or exc
                 value = dict(
                     error={"message": "Request held. Check the local receipt."}
                 )
@@ -321,7 +348,7 @@ def suggest(cloud, request, decision, job, *, binding=None, testing=None):
         if sys.platform == "darwin" and Path("/usr/bin/sandbox-exec").exists():
             policy = f'(version 1)(allow default)(deny network*)(allow network-outbound (remote ip "localhost:{port}"))(deny file-write* (subpath "/Users"))'
             cmd = ["/usr/bin/sandbox-exec", "-p", policy, *cmd]
-        t = Thread(target=http.serve_forever, daemon=True)
+        t = Thread(target=http.serve_forever, args=(0.05,), daemon=True)
         t.start()
         try:
             p = subprocess.run(
@@ -331,11 +358,13 @@ def suggest(cloud, request, decision, job, *, binding=None, testing=None):
                 input=encode(data).encode(),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
-                timeout=180,
+                timeout=seconds or ASK_SECONDS,
             )
         finally:
             http.shutdown()
             t.join()
+        if isinstance(route.pending, Rejected):
+            raise route.pending
         if route.pending:
             raise ValueError(
                 "The local agent request could not be validated."
@@ -397,7 +426,13 @@ def self_test():
         ),
     )
     try:
-        result = suggest(Fixture(), "Check a fictional pair.", decision, pair)
+        result = suggest(
+            Fixture(),
+            "Check a fictional pair.",
+            decision,
+            pair,
+            seconds=CHECK_SECONDS,
+        )
         require(
             result["tool_reads"] == [TOOL]
             and result["model_calls"] == 2

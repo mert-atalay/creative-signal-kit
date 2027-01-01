@@ -76,7 +76,9 @@ SAY = {
 
 
 class Refused(Exception):
-    """Holds only the kit's own words, never Meta's or the token."""
+    """Holds only the kit's own words and Meta's error number, never its text or the token."""
+
+    code = 0
 
     def __init__(self, kind, say=None):
         super().__init__(kind)
@@ -123,6 +125,12 @@ def _refusal(status, body, usage):
         code = int(json.loads(body)["error"]["code"])
     except (ValueError, KeyError, TypeError):
         code = 0
+    found = _reason(status, code, usage)
+    found.code = code
+    return found
+
+
+def _reason(status, code, usage):
     if code in (102, 190) or (status == 401 and not code):
         return Refused("token")
     if code in (3, 10) or 200 <= code <= 299:

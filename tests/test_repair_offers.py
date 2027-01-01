@@ -837,19 +837,21 @@ class B2(Shop):
             text=claim,
             bookings=9,
         )
-        rows = {"whole 1": whole, "whole 2": whole, "part 1": part, "part 2": part}
-        rows |= {f"none {n}": ad(none(), bookings=1) for n in (1, 2)}
+        # It takes five ads to see a pattern. Both offers would show one, if they counted.
+        rows = {f"whole {n}": whole for n in range(1, 6)}
+        rows |= {f"part {n}": part for n in range(1, 6)}
+        rows |= {f"none {n}": ad(none(), bookings=1) for n in range(1, 11)}
         for route in ("assistant", "gemini"):
             with self.subTest(route=route):
                 self.open(rows)
                 self.read(route, rows)
-                lists = self.run_kit("ask-ads", "works")["lists"]
-                (offers,) = (one for one in lists if one["title"] == "Offers")
-                good = {row["name"]: row for row in offers["works_well"]}
-                self.assertEqual(good["Gift"]["ads"], 2)
-                # The spend of the first two ads: 14 days of 1.25 and of 2.25.
-                self.assertEqual(good["Gift"]["spend"], "USD 49.00")
-                self.assertNotIn("Trial", json.dumps(offers))
+                works = self.run_kit("ask-ads", "works")
+                (offers,) = (one for one in works["lists"] if one["title"] == "Offers")
+                good = {row["name"]: row for row in offers["worth_a_test"]}
+                self.assertEqual(good["Gift"]["ads"], 5)
+                # The spend of the first five ads: 14 days of 1.25, 2.25 and so on.
+                self.assertEqual(good["Gift"]["spend"], "USD 227.50")
+                self.assertNotIn("Trial", json.dumps(works))
 
 
 # ---------------------------------------------------------------- B3 · another amount

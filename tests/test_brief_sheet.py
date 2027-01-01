@@ -11,7 +11,7 @@ import json
 from PIL import Image
 
 import codes
-from pottery import BOOKINGS, EXAMPLE, SHELF, SPEND, Studio, of
+from pottery import BOOKINGS, EXAMPLE, HOUR, SHELF, SPEND, Studio, of
 from src.creative_signal import brief_sheet as sheets
 
 SECRET, CAMPAIGN = "Zebra launch plan", "Quokka retargeting"
@@ -34,6 +34,9 @@ class Chosen(Studio):
 
         self.edit("ads.csv", names)
         self.results(lambda row: row.update({SPEND: "4321.98"}), lambda r: of(r, SHELF))
+        # A brief builds on First hour. Next to that much spend it needs more of its own
+        # before it clearly works well. A result still costs USD 9.57.
+        self.multiply(HOUR, results=4, spend=4)
         for name in ("door.png", "door-new.png"):
             with Image.open(self.ads / "media" / name) as picture:
                 exif = Image.Exif()

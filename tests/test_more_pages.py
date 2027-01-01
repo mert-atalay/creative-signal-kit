@@ -184,12 +184,15 @@ class Status(TestCase):
 
     def setUp(self):
         many.Command.setUp(self)
-        rows = [made.ad(n, Format="" if n < 3 else "carousel") for n in (1, 2, 3)]
+        # Five images at 5.25 a result, and five carousels at 10.50. The first six ads
+        # spend twice as much as the others.
+        ads = range(1, 11)
+        rows = [made.ad(n, Format="" if n < 6 else "carousel") for n in ads]
         head = (*made.RESULTS, "Results (Website leads, 7-day click)")
         days = [
-            [*row, leads]
-            for n, leads in ((1, 2), (2, 2), (3, 1))
-            for row in made.days(n, 15)
+            [*row, 4 if n < 6 else 2 if n == 6 else 1]
+            for n in ads
+            for row in made.days(n, 15, spend="21.00" if n < 7 else "10.50")
         ]
         made.write(self.ads, rows)
         made.table(self.ads / "results.csv", head, days)
@@ -201,22 +204,29 @@ class Status(TestCase):
 
     def test_each_group_has_a_status_and_the_page_has_the_rule(self):
         self.assertEqual(
-            self.formats(), {"Image": "About average", "Carousel": "Costs more"}
+            self.formats(), {"Image": "Worth a test", "Carousel": "Often costs more"}
         )
         rule = view_of(self.data())["rule"]
-        # 3 ads, 15 days, 10.50 a day, and 75 leads.
-        self.assertEqual((rule["average"], rule["minimum"]), ("6.30", "32"))
+        # 6 ads with 315.00 and 4 with 157.50, and 390 leads.
+        self.assertEqual((rule["average"], rule["minimum"]), ("6.46", "32"))
         self.assertFalse(rule["own"])
 
     def test_the_person_says_how_much_is_enough(self):
         done = self.run_kit("minimum-spend", "200")
         self.assertEqual((done["minimum"], done["currency"]), ("200", "USD"))
-        found = {"Image": "About average", "Carousel": "Too early to say"}
+        # Only one carousel has that much. So nothing can be said about carousels, and
+        # the images stand next to one other ad.
+        found = {"Image": "No pattern", "Carousel": "Too few ads"}
+        own = lambda: [
+            view_of(self.data())["own"][ad]["name"] for ad in ("ad-006", "ad-007")
+        ]
         self.assertEqual(self.formats(), found)
+        self.assertEqual(own(), ["Costs more", "Too early to say"])
         self.confirm()  # It stays when results come in again.
         self.assertEqual(self.formats(), found)
         self.run_kit("minimum-spend", "auto")
-        self.assertEqual(self.formats()["Carousel"], "Costs more")
+        self.assertEqual(self.formats()["Carousel"], "Often costs more")
+        self.assertNotEqual(own()[1], "Too early to say")
         for wrong in ("0", "-5", "many", "nan", "1e30"):
             with self.assertRaisesRegex(ValueError, "amount"):
                 self.run_kit("minimum-spend", wrong)
@@ -241,8 +251,10 @@ class Status(TestCase):
         briefs.Briefs.tag(self)
         job = self.run_kit("next-briefs")
         found = {g["name"]: g["status"] for g in job["groups"]["Image or video"]}
-        self.assertEqual(found, {"Image": "About average", "Carousel": "Costs more"})
-        self.assertIn("average", job["status_rule"])
+        want = {"Image": "Worth a test", "Carousel": "Often costs more"}
+        self.assertEqual(found, want)
+        self.assertIn("other ads", job["status_rule"])
+        self.assertIn("5 of its ads", job["status_rule"])
         self.assertIn("Objection", job["no_ad_yet"]["Reasons to care"])
         self.assertEqual(job["no_ad_yet"]["Image or video"], ["Video"])
 

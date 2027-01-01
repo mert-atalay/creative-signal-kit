@@ -133,7 +133,7 @@ class ResultIntegrity(TestCase):
         self.save(preview)
         self.case.run_kit("good-cost", "20")
         self.assertEqual(self.latest()["outcome"], "worked")
-        self.load(read_on="2026-11-24", counts=[1] * 10)
+        self.load(read_on="2026-11-24", counts=[1] * 10, spend="21.00")
         self.assert_withheld(self.latest())
         corrected = self.save(self.call("--correct"), correction=True)
         self.assertEqual(corrected["target"], self.original)
@@ -143,6 +143,15 @@ class ResultIntegrity(TestCase):
             [row["observed"]["results"] for row in self.call(history=True)["history"]],
             [40, 10],
         )
+
+    def test_a_high_cost_with_few_results_is_no_miss_yet(self):
+        """10.50 is over the line of 8.52. With 10 results, luck can still do that."""
+        self.load(counts=[1] * 10)
+        found = self.call()
+        self.assertEqual(found["observed"]["results"], 10)
+        self.assertEqual(found["outcome"], "inconclusive")
+        self.load(read_on="2026-11-24", counts=[1] * 10, spend="21.00")
+        self.assertEqual(self.call()["outcome"], "missed")
 
     def test_different_counting_rule_still_invalidates_observation(self):
         self.load()
@@ -156,7 +165,7 @@ class ResultIntegrity(TestCase):
         old = self.call()
         self.assertEqual(old["outcome"], "worked")
         self.call("--confirm", refuse=True)
-        self.load(read_on="2026-11-24", counts=[1] * 10)
+        self.load(read_on="2026-11-24", counts=[1] * 10, spend="21.00")
         self.save(old, refuse=True)
         self.assertEqual(self.call(history=True)["history"], [])
         fresh = self.call()
@@ -166,9 +175,9 @@ class ResultIntegrity(TestCase):
     def test_stale_correction_rejected_even_with_equal_new_totals(self):
         self.load()
         self.save(self.call())
-        self.load(read_on="2026-11-24", counts=[1] * 10)
+        self.load(read_on="2026-11-24", counts=[1] * 10, spend="21.00")
         old = self.call("--correct")
-        self.load(read_on="2026-11-25", counts=[2, 0] + [1] * 8)
+        self.load(read_on="2026-11-25", counts=[2, 0] + [1] * 8, spend="21.00")
         self.save(old, correction=True, refuse=True)
         self.assertEqual(len(self.call(history=True)["history"]), 1)
         new = self.call("--correct")

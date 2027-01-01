@@ -12,7 +12,7 @@ Start with a decision your team needs to make. For a pottery studio, that might 
 <details>
 <summary>Optional test suggestions and repeated reviews</summary>
 
-In the browser, choose **Advanced**, open **Optional test suggestion** and select **Use Hermes for a test suggestion**. The file saves `review_level` as `agentic`. The terminal interview still accepts `agentic` as well as `easy` and `advanced`. [Install Hermes separately](always-on.md) and select the jobs that should use it. Turning it off leaves the original comparison available.
+**Advanced comes with Hermes**, which suggests a next test after each saved review. In the browser the choice is under **Test suggestion after each review**. With the box checked the file saves `review_level` as `agentic`. Clear it for the main review only. The file then saves `advanced` and `adviser` as `none`. The terminal interview asks for `adviser` after you choose `advanced` or `agentic`. A blank answer means `hermes`. Easy has no `adviser`. You decide this once. `harness init` uses it and shows it, and each preview names the extra cost. [Install Hermes separately](always-on.md#install-hermes). Until then you get the same reviews without a suggestion.
 
 For repeat work, [keep a worker ready](always-on.md#keep-the-queue-ready). It checks the queue locally and makes no model calls while idle. Teams can also [host the core review](hosted.md) separately.
 
@@ -25,6 +25,28 @@ For repeat work, [keep a worker ready](always-on.md#keep-the-queue-ready). It ch
 - **Terminal.** The short interactive CLI collects the core rules. The browser and extended JSON support the richer strategy and source fields.
 
 [![The local workspace connects a decision to the test, reporting defaults and open issues](workspace-preview.png)](../examples/workspace.html)
+
+## Add or change your rules later
+
+Say “Add my brand rules” to your assistant. You don’t have to edit a file. This also works if you began with “Load my ads” and never did this setup.
+
+```sh
+python kit.py --workspace private/my-brand brand-rules
+python kit.py --workspace private/my-brand brand-rules --rules private/rules.json
+```
+
+The first command shows your rules and the questions to answer. The file has only the parts that change.
+
+```json
+{
+  "never_say": ["miracle", "guaranteed results"],
+  "buttons": ["Book now", "See the studio"],
+  "claims": [{"text": "Clay from the region", "source": "clay-paper-2026", "until": "2027-12-31"}],
+  "voice": ["Explain one step at a time."]
+}
+```
+
+The second one shows what would change, and which loaded ads already use a word that you forbid. Add `--confirm` to save it. Give each part as the full new list, with the old rules you keep. The answer names every rule that would go. An approved promise needs its exact words, a short name for the paper that proves it, and its last day. Add `places` if it isn’t true everywhere. A workspace with a [test history](history-upgrades.md) can only change `voice` and `colours` here.
 
 ## Use a conversational assistant
 

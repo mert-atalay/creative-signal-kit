@@ -1,10 +1,10 @@
 # Optional private review service
 
-A team can submit one approved pair and retrieve its result after a laptop closes. This adapter uses two private Google Cloud Run services, Cloud Tasks and a dedicated Cloud Storage bucket. The queue calls the worker only when it has a task. The worker uses the kit's Advanced opening, per-image labels, full reading, optional second opinion and six embedding requests. A pair stands alone. It has no access to the operator’s conversation, other pairs’ embeddings, live delivery, BigQuery, Hermes or a publishing API.
+A team can submit one approved pair and retrieve its result after a laptop closes. This adapter uses two private Google Cloud Run services, Cloud Tasks and a dedicated Cloud Storage bucket. The queue calls the worker only when it has a task. The worker uses the kit's Advanced opening, per-image labels, full reading, optional second opinion and six embedding requests. If the grant permits it, Hermes then suggests a next test. A pair stands alone. It has no access to the operator’s conversation, other pairs’ embeddings, live delivery, BigQuery or a publishing API.
 
 **Scope.** One trusted team, one brand and one budget per bucket. This is a bounded integration for an operator-run pilot. It does not supply a browser sign-in, customer portal, ad account sync or automatic financial reconciliation. Keep [Easy and local review](levels.md) available independently. The optional service has offline contract tests. Test identity, provider access and operator recovery in your own project before using real ads.
 
-For an [evidence-first pair](evidence-first.md) pass `--evidence-first` when preparing the grant. `--compact-reader` also requires that option. The selected route is part of the immutable grant. The preview lists the models and upper bound before any dispatch. The [per-step rates](settlement.md) are the same as in a local Advanced run. Resolve pending jobs under their original version before updating both services together. Never replace an existing account record to refresh a limit or expiry. Existing grants never acquire new steps. Separate hosted jobs have independent receipt stores. Reuse across different hosted grants is intentionally disabled.
+For an [evidence-first pair](evidence-first.md) pass `--evidence-first` when preparing the grant. `--compact-reader` also requires that option. The selected route is part of the immutable grant. The preview lists the models and upper bound before any dispatch. The [per-step rates](settlement.md) are the same as in a local Advanced run. Resolve pending jobs under their original version before updating both services together. Never replace an existing account record to refresh a limit or expiry. Existing grants never acquire new steps, and that includes advice. Separate hosted jobs have independent receipt stores. Reuse across different hosted grants is intentionally disabled.
 
 ## Try it without an account
 
@@ -12,10 +12,11 @@ From the installed source folder, run:
 
 ```sh
 uv run --locked python -m integrations.hosted.example
-uv run --locked python -m unittest discover -s tests -p test_hosted.py
+uv run --locked python -m integrations.hosted.example --adviser hermes
+uv run --locked python -m unittest discover -s tests -p "test_hosted*.py"
 ```
 
-The example uses a temporary workspace, two fictional flask ads, a memory object store and scripted model responses. Expect `distinct_concept`, ten simulated requests, zero added requests on duplicate delivery and zero paid calls. The suite also posts JSON to the real request handler using a fake identity verifier. It exercises separate callers, a missing approval, a queue outage, a stale job, delayed closure, cold reconstruction and a failed receipt save.
+The example uses a temporary workspace, two fictional flask ads, a memory object store and scripted model responses. Expect `distinct_concept`, ten simulated requests, zero added requests on duplicate delivery and zero paid calls. With `--adviser hermes` expect twelve simulated requests, again zero added ones, and `advice: attached`. That run uses the real connection to Hermes with a [small stand-in](../examples/adviser/run_agent.py) instead of the SDK. The suite also posts JSON to the real request handler using a fake identity verifier. It exercises separate callers, a missing approval, a queue outage, a stale job, delayed closure, cold reconstruction and a failed receipt save.
 
 ## What a deployment needs
 
@@ -46,9 +47,31 @@ The pair folder contains two PNGs and a matching [copy.csv](review-desk.md#use-y
 
 - `workspace.json` contains the five workspace settings files. It excludes the ad history and conversations.
 - `account.json` initializes a shared cap for this bucket. Keep its generated profile unchanged. Optionally add `--metering verified` when staging to reduce reservations after completed jobs with verified usage metadata. The estimates are not invoices. A shorter `--expires` may restrict the pinned rate schedule.
-- `pairs/winter-pair/` holds two named pictures and their text. `grants/winter-pair.json` binds that pair to the profile and the optional `--judge` request.
+- `pairs/winter-pair/` holds two named pictures and their text. `grants/winter-pair.json` binds that pair to the profile, the optional `--judge` request and the [advice permission](#advice-from-hermes).
 
-Through the operator's approved storage process, upload the first two files **once**, using create-only generation preconditions. Upload each pair at its staged path and its grant last. For later pairs use the same profile digest, a new intent and upload **only** the pair and grant. Replacing the index loses reservations and is unsafe. Never recycle an intent when a response is uncertain.
+Through the operator's approved storage process, upload the first two files **once**, using create-only generation preconditions. Upload each pair at its staged path and its grant last. For later pairs use the same settings and a new intent, and add `--existing PROFILE_DIGEST`. Repeat the original `--limit-usd` and `--metering`, and pass the first expiry with `--expires`. It is in `account.json`. The command then stages **only** the pair and grant, and stops if the settings don’t match that digest. Replacing the index loses reservations and is unsafe. Never recycle an intent when a response is uncertain.
+
+## Advice from Hermes
+
+Each grant says whether the advice step may run, in one versioned field.
+
+```json
+"advice": {"version": 1, "adviser": "hermes", "maximum_microusd": 160000}
+```
+
+A new bucket permits Hermes unless you add `--adviser none`. The command prints the choice and the highest extra cost, USD 0.16 per pair with the current prices. **A grant without this field means no advice and the same ceiling as before**, even if the bucket prefers Hermes. An unknown version, or a maximum below the two requests, is refused before anything is sent.
+
+The queue wakes the worker once for both parts. The main review is saved first. Then the same delivery asks Hermes. Nothing stays running for advice, and an idle service makes no model call.
+
+| What happens | Result |
+|---|---|
+| The image has no Hermes, or its check fails | The review is complete. The advice says `not_configured` or `unreachable`. The next pair can run. |
+| The container stops between review and advice | The next delivery does only the advice. |
+| A second delivery arrives during the advice | It waits and sends nothing. |
+| The advice request has no clear receipt | It isn’t sent again. Its full ceiling stays on hold. Other pairs can run. |
+| The grant is withdrawn or expired after the review | No advice request is sent. The next delivery, or `/cancel`, lets go of the amount and the next pair runs. |
+
+To repeat a missing suggestion, read `/status` and send its `advice.confirm` to `/resume`. It has to fit into the original grant and ceiling.
 
 ## Build and configure both services
 
@@ -57,6 +80,14 @@ Build from an unmodified source ZIP. Keep the build context free of credentials 
 ```sh
 docker build --platform linux/amd64 -f integrations/hosted/Dockerfile -t private-review .
 ```
+
+That image is for main reviews. For advice, build the larger one. It adds a pinned Hermes release with its own locked Python. The build stops if the release doesn’t match its known commit.
+
+```sh
+docker build --platform linux/amd64 --target with-hermes -f integrations/hosted/Dockerfile -t private-review .
+```
+
+Hermes runs inside the worker container with an empty home and a fixed list of settings. It gets no cloud credential. A guard blocks Python network calls to anything but the local gateway. That guard isn’t a sandbox. Native code in the container could reach the metadata server, so only build from a release you trust, give the worker the narrowest role and restrict its egress. Plan for more memory and a longer cold start than the plain image, and measure both.
 
 Use an approved image registry and pin the same image digest for both services. Create a private HTTP queue in `us-central1`. Set one concurrent dispatch for the initial pilot. Choose retry backoff and age limits long enough to cover a worker lease and a temporary outage. Assign one concurrent request per Cloud Run instance, minimum zero, one instance per service initially, port 8080 and request timeout 1,440 seconds. The worker has one process, one thread and a fixed scratch path inside the container. The Cloud Tasks deadline is 1,500 seconds. Watch storage write throttling. Cloud Run local files [disappear on instance shutdown](https://docs.cloud.google.com/run/docs/container-contract#file_system_access).
 
@@ -84,7 +115,9 @@ The approved dashboard backend sends an OIDC identity token in the Authorization
 | API `/preview` | `{"intent":"winter-pair"}` | The exact settings, exposure and confirmation digest. No model call. |
 | API `/submit` | `{"intent":"winter-pair","confirm":"<preview digest>","allow_upload":true}` | Authorized submission. Queues the intent alone. |
 | API `/status` | `{"intent":"winter-pair"}` | One current review and receipts. Render all returned strings as plain text. |
-| API `/resume` | `{"intent":"winter-pair","confirm":"<fresh rate_limit.confirm from status>","allow_upload":true}` | Queue the original run after a confirmed quota refusal. |
+| API `/resume` | `{"intent":"winter-pair","confirm":"<fresh rate_limit.confirm or advice.confirm from status>","allow_upload":true}` | Queue the original run after a confirmed quota refusal, or repeat only its missing advice. |
+| API `/cancel` | `{"intent":"winter-pair"}` | Stop what hasn’t started. After a saved review this stops only the advice. HTTP 503 while a request is under way. |
+| API `/health` | `{}` | Adviser choice, active job, money on hold, and the last review and advice that worked. Reads the index only. |
 | Worker `/work` | `{"intent":"winter-pair"}` | Private Cloud Tasks delivery only. |
 
 A changed grant, approved input, policy or recipe requires investigation. Check the exact approval before proceeding. A failed queue submission may return HTTP 503 after the reservation was saved. Retry the same submission with its original intent and digest. Duplicate tasks can be delivered. [Cloud Tasks permits this](https://docs.cloud.google.com/tasks/docs/common-pitfalls). The job ledger checks pending, completed, uncertain and previously recorded steps before dispatch.
@@ -111,10 +144,14 @@ The mutable index uses object generation preconditions. Each job keeps its own s
 
 - Restore a queue outage by retrying the original confirmed submission. Wait for active work or its lease to complete first.
 - On a usage anomaly, the worker separately attempts to close the latest admission index and create a permanent `stop.json` marker. Either one blocks new work. If storage fails completely, the previously saved active run still blocks other reviews. Do not rely on a queue concurrency setting alone. To freeze new jobs deliberately, have the operator create this marker. Never remove it to reset a cap. Stop active work and reconcile the evidence separately.
-- To withdraw permission, remove the grant through the controlled intake process. This blocks future processing and status access. It does not erase a prior delivery, object history, exports or backups. Apply the approved retention procedure separately.
+- To withdraw permission, remove the grant through the controlled intake process. This blocks future processing and status access. `/cancel` still works, so a waiting job can be closed. It does not erase a prior delivery, object history, exports or backups. Apply the approved retention procedure separately.
 - Inspect `failed`, `reconcile` and any missing checkpoint offline with the original job, release and provider receipts. The hosted endpoints do not let callers resolve a charge, resume an unknown request or clear the workspace ceiling. Keep the hold until reviewed. No automatic monthly budget reset is provided.
 - Maximums per bucket are 2,000 intents, 2 MiB for the index, 1 MiB for workspace settings, 8 MiB per picture, 64 KiB for the copy table and 8 MiB per job checkpoint. Repeated conditional writes cost time and storage, especially with object versioning. Measure request duration, operation charges, retained versions and transfer costs in the pilot. Use a dedicated transactional store for larger workloads.
 
 If the worker reports an uncertain effect, pause the queue. Compare the current admission entry to its job snapshot and check the provider receipt. Retry only the same authorized job when the recorded state permits recovery. Do not acknowledge a charge, retry a model call or clear a hold on the basis of elapsed time. An unavailable provider receipt or an unexplained active permit requires an operator investigation. The hosted pilot has no automatic override for this state.
 
 Before promoting, test a real approved staging environment with fictional media. Check the two authenticated callers, stopped service recovery, an interrupted delivery, application logs without private text, approval withdrawal, a second deployment and billing readback. No live provider, IAM operation or deployed availability is proven by the offline example.
+
+On 1 January 2027 the image with Hermes was built on an ARM Mac. Hermes passed its own check inside it, without a network and with a read-only disk. No model was called.
+
+**Only a live deployment can prove these.** The Hermes image also builds for linux/amd64. Its first start fits into the request timeout. The worker’s identity may call the model for both advice requests. The metadata server and egress rules hold. Cloud Tasks delivers again after a crash. The bill matches the receipts. Test each one with fictional ads first.

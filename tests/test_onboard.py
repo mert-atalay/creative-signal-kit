@@ -274,6 +274,7 @@ class Onboarding(TestCase):
             "",
             "unknown",
             "advanced",
+            "",
         ]
         with (
             patch("builtins.input", side_effect=replies),
@@ -285,6 +286,7 @@ class Onboarding(TestCase):
         self.assertIn("press Enter to keep it", screen.getvalue())
         self.assertIn("Check review_level", screen.getvalue())
         self.assertEqual(read(self.out / "workspace.json")["review_level"], "advanced")
+        self.assertEqual(read(self.out / "workspace.json")["adviser"], "hermes")
         brand = read(self.out / "brand.json")
         self.assertEqual(brand["brand_name"], "Pâte")
         self.assertEqual(read(self.out / "workspace.json")["start_with"], "new_ad")

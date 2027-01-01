@@ -1,9 +1,26 @@
 """Materialize one local decision board. No remote assets or live credentials."""
 
 from html import escape
+from . import adviser
 from .operations import decode, now, require
 from .studio_read import scope_view
 from .creative_pair import _parts
+
+
+# The optional suggestion has its own state. None of these says anything about the review.
+ADVICE = {
+    "waiting": "The suggestion is still to come.",
+    "running": "Hermes is working on a suggestion.",
+    "attached": "Hermes suggested a next test.",
+    "failed": "Hermes gave no usable suggestion.",
+    "unavailable": "The saved suggestion no longer fits this review.",
+    "not_configured": "Hermes isn’t set up, so there is no suggestion.",
+    "unreachable": "Hermes didn’t answer its local check, so there is no suggestion.",
+    "not_permitted": "The suggestion isn’t permitted any more.",
+    "reconcile": "The provider may have charged for the suggestion. Check the bill first.",
+    "reconciled": "The charge is settled. The suggestion stays missing.",
+    "cancelled": "The suggestion was cancelled.",
+}
 
 
 def fmt(s):
@@ -34,7 +51,8 @@ def memory(data):
     for row in ctx["observations"]:
         header += note(
             row["brief"] + " · " + row["ad_revision"] + " · " + row["outcome"],
-            f"{row['results']} {row['metric']} from {' to '.join(row['window'])}. Reported through {row['reported_through']}.",
+            (sure["unclear"] + " " if (sure := row.get("certainty")) and not sure["clear"] else "")
+            + f"{row['results']} {row['metric']} from {' to '.join(row['window'])}. Reported through {row['reported_through']}.",
         )
         header += note(
             "Scope and source",
@@ -182,6 +200,77 @@ def full(log, row, data):
     return body + memory(data)
 
 
+def advice_note(obj):
+    """Say what happened to the suggestion, why, and whether only this step can be repeated."""
+    kind = obj.get("advisory_status")
+    if kind in (None, "not_requested", "attached"):
+        return ""
+    step = obj.get("advice") or {}
+    words = ["The review is saved and complete.", ADVICE.get(kind, "")]
+    if step.get("reason"):
+        words.append(step["reason"])
+    if step.get("manual_resume"):
+        words.append("You can repeat only this step with harness resume.")
+    return f'<p class="warn">{fmt(" ".join(filter(None, words)))}</p>'
+
+
+def adviser_line(log):
+    """Only for a workspace with cloud work. Easy never needs to read about Hermes."""
+    if not log.profile.get("project"):
+        return ""
+    ready = adviser.readiness(log, adviser.cloud_state(log))
+    return f"<p>Adviser · {fmt(ready['adviser'])} · {language(ready['state'])}. {fmt(ready['means'])}</p>"
+
+
+def usage(trace):
+    """One row per approved step. Counters and money only."""
+    if trace is None:
+        return (
+            '<p class="warn">A saved receipt can’t be read, so the steps and costs of'
+            " this review aren’t listed.</p>"
+        )
+    rows = ""
+    for t in trace:
+        units = (
+            f"{t['input_tokens']} in, {t.get('output_tokens', 0)} out"
+            if "input_tokens" in t
+            else f"{t['bytes_billed']} bytes"
+            if "bytes_billed" in t
+            else "not known"
+            if t["started"]
+            else "none"
+        )
+        cost = (
+            f"{t['settled_usd']:.6f}"
+            if t["settled_usd"] is not None
+            else f"up to {t['reserved_usd']:.6f}"
+        )
+        took = "" if t["seconds"] is None else f"{t['seconds']} s"
+        rows += (
+            "<tr>"
+            + "".join(
+                f"<td>{x}</td>"
+                for x in (
+                    fmt(t["step"]),
+                    language(t["state"]),
+                    fmt(t["model"] or "none"),
+                    fmt(units),
+                    fmt(cost),
+                    fmt(took),
+                )
+            )
+            + "</tr>"
+        )
+        if t["why"]:
+            rows += f'<tr><td></td><td colspan="5">{fmt(t["why"])}</td></tr>'
+    if not rows:
+        return ""
+    head = "".join(
+        f"<th>{x}</th>" for x in ("Step", "State", "Model", "Tokens", "USD", "Time")
+    )
+    return f'<div class="scroll" tabindex="0" role="region" aria-label="Steps and cost"><table><tr>{head}</tr>{rows}</table></div>'
+
+
 def render(log, current):
     status = log.status()
     cards = []
@@ -194,14 +283,15 @@ def render(log, current):
             state = "Analysis saved · " + (
                 "check billing" if state == "reconcile" else "advice " + state
             )
+        elif obj.get("advisory_status") not in (None, "not_requested", "attached"):
+            state += " · no suggestion"
         links.append(f'<a href="#{fmt(k)}"><b>{fmt(obj["intent"])}</b><br>{state}</a>')
         content = f'<div class="top"><small>{fmt(obj["intent"])}</small><span>{state}</span></div>'
         if obj.get("core_ready"):
             if not obj["current_contract"]:
                 content += '<p class="warn">Historical review. Read again before using the old recommendation.</p>'
-            if obj.get("advisory_status") == "unavailable":
-                content += '<p class="warn">Analysis saved. Optional suggestion unavailable. Check the task receipt before resuming.</p>'
-            if state != "completed" and obj.get("reason"):
+            content += advice_note(obj)
+            if obj["state"] != "completed" and obj.get("reason"):
                 content += note("Task status", obj["reason"])
             content += full(log, log.record(k), obj["result"])
         else:
@@ -211,13 +301,11 @@ def render(log, current):
                 else "Inspect this run for the next step."
             )
             content += f"<h2>{state.title()}</h2><p>{fmt(text)}</p>"
-        events = "".join(
-            f"<li>{fmt(x['step'])} · {language(x['status'])}</li>" for x in obj["steps"]
-        )
         content += details(
             "Task and receipts",
             note("Run", k)
-            + f"<p>Reserved USD {obj['reserved_usd']:.6f} · This is a safety hold, not an invoice. Use the budget command for evidence and estimates. Uncertain steps stay on hold.</p><ul>{events}</ul>",
+            + f"<p>Reserved USD {obj['reserved_usd']:.6f} · This is a safety hold, not an invoice. Use the budget command for evidence and estimates. Uncertain steps stay on hold.</p>"
+            + usage(obj["trace"]),
         )
         cards.append(f'<article id="{fmt(k)}">{content}</article>')
     if not cards:
@@ -233,12 +321,12 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.15;letter-spaci
 h2{font-size:clamp(30px,3.1vw,45px);margin:20px 0 4px}h3{font-size:24px;margin:16px 0 5px}p{margin:5px 0 12px}small{font:600 12px/1.45 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:#286957}
 main{display:grid;grid-template-columns:minmax(150px,19%) minmax(0,1fr);gap:24px;padding:24px 0}
 nav{align-self:start;position:sticky;top:20px;max-height:86vh;overflow:auto}nav a{display:block;padding:12px;color:#245a4d;border-bottom:1px solid #cbd7d1;text-decoration:none}nav a:hover{background:#dfece6}article{background:white;border:1px solid #d5ded7;border-radius:14px;padding:clamp(15px,3vw,34px);margin-bottom:24px}
-article:target{border-color:#246b59}.pair,.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}section{min-width:0}.facts{grid-template-columns:repeat(3,1fr);padding:14px 16px;background:#eef3ee;border-radius:8px;gap:10px}.facts p{font-weight:650;margin:2px 0;text-transform:capitalize}figure{margin:0;background:#f5f5f0;border-radius:8px;overflow:hidden}img{display:block;object-fit:contain;aspect-ratio:1;width:100%}.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.top span{background:#fbeaba;border-radius:18px;padding:4px 12px;font-size:14px}.lead{font-size:18px}.quiet,.note p,details{color:#476159}.lines{white-space:pre-wrap}.draft{border-left:4px solid #18634e;background:#ebf3ee;padding:16px 20px;margin:18px 0}.draft h3{margin-top:8px}details{border-top:1px solid #dae2dd;padding:13px 0}summary{cursor:pointer;color:#174e42;font-weight:620}dl{display:grid;grid-template-columns:1fr 1.4fr;gap:6px}dt{text-transform:capitalize}dd{margin:0;font-weight:600}.warn{background:#fbedcd;padding:10px}
+article:target{border-color:#246b59}.pair,.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}section{min-width:0}.facts{grid-template-columns:repeat(3,1fr);padding:14px 16px;background:#eef3ee;border-radius:8px;gap:10px}.facts p{font-weight:650;margin:2px 0;text-transform:capitalize}figure{margin:0;background:#f5f5f0;border-radius:8px;overflow:hidden}img{display:block;object-fit:contain;aspect-ratio:1;width:100%}.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.top span{background:#fbeaba;border-radius:18px;padding:4px 12px;font-size:14px}.lead{font-size:18px}.quiet,.note p,details{color:#476159}.lines{white-space:pre-wrap}.draft{border-left:4px solid #18634e;background:#ebf3ee;padding:16px 20px;margin:18px 0}.draft h3{margin-top:8px}details{border-top:1px solid #dae2dd;padding:13px 0}summary{cursor:pointer;color:#174e42;font-weight:620}dl{display:grid;grid-template-columns:1fr 1.4fr;gap:6px}dt{text-transform:capitalize}dd{margin:0;font-weight:600}.warn{background:#fbedcd;padding:10px}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px}th,td{text-align:left;white-space:nowrap;padding:5px 12px 5px 0;border-bottom:1px solid #dae2dd;vertical-align:top}td[colspan]{white-space:normal;min-width:260px}
 @media(max-width:780px){main{display:block}nav{position:static;margin-bottom:14px;max-height:190px}.pair{grid-template-columns:1fr}.facts{display:block}.facts div+div{margin-top:10px}.wrap,main{width:94%}article{padding:15px}}
 </style></head><body>"""
     count = status["count"]
     noun = "comparison" if count == 1 else "comparisons"
-    page += f'<header><div class="wrap"><small>Creative Signal Kit · Private snapshot</small><h1>Review desk</h1><p>{count} {noun} · {now()[:10]} UTC · Saved snapshot. Refresh after changes. No ad has been launched.</p></div></header>'
+    page += f'<header><div class="wrap"><small>Creative Signal Kit · Private snapshot</small><h1>Review desk</h1><p>{count} {noun} · {now()[:10]} UTC · Saved snapshot. Refresh after changes. No ad has been launched.</p>{adviser_line(log)}</div></header>'
     return (
         page
         + '<main><nav aria-label="Runs">'

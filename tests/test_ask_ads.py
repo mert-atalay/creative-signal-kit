@@ -50,13 +50,14 @@ class Money(Ask):
         self.assertEqual(row["spend"], "USD 280.00")
         self.assertEqual(row["cost_per_result"], "USD 20.00")
         self.assertEqual(row["share_of_spend"], "28%")
-        # 987 paid for 98 results, 10.07 each.
+        # Excluding ad 2 leaves USD 707 for 84 results. The rate shown rounds to 8.42.
         self.assertEqual(
             found["say"],
-            "1 of 4 running ads costs at least 20% more than your average of USD 10.07."
-            " It took USD 280.00, 28% of the spend. Look at Ad number 2 first. Its results"
-            " cost USD 139.02 more than they would at your average. 1 more ad is too"
-            " early to judge.",
+            "1 of 4 running ads clearly costs more."
+            " It took USD 280.00, 28% of the spend. Look at Ad number 2 first."
+            " It spent USD 162.17 more for its results than expected at USD 8.42"
+            " per result in your other ads. 1 more ad is too early to judge."
+            " The result isn’t clear yet for 1 running ad.",
         )
         self.assertIn("The kit never changes anything in Meta.", self.text)
 
@@ -70,10 +71,11 @@ class Money(Ask):
         ads = [*ADS, running(6, "15.00", 0), running(7, "36.00", 2)]
         found = self.ask("stop", ads)
         self.assertEqual(self.names(found["ads"]), ["ad-006", "ad-007", "ad-002"])
-        self.assertEqual(found["ads"][0]["above_average"], "USD 210.00")
-        self.assertIn(
-            "than your average of USD 13.50, or brought no result.", found["say"]
+        self.assertEqual(
+            [row["above_others"] for row in found["ads"]],
+            ["USD 210.00", "USD 162.00", "USD 102.38"],
         )
+        self.assertIn("USD 11.83 per result in your other ads", found["say"])
         self.assertIn("Look at Ad number 6 first.", found["say"])
         self.assertIn("It brought no result.", found["say"])
         found = self.ask("stop", settings=SETTINGS | {"goal": "8"})
@@ -84,7 +86,8 @@ class Money(Ask):
         self.assertEqual(found["ads"], [])
         self.assertEqual(
             found["say"],
-            "No running ad costs at least 20% more than your average of USD 10.00.",
+            "No running ad clearly costs more."
+            " The result isn’t clear yet for 2 running ads.",
         )
         paused = [running(n, "10.00", 1, running=False) for n in (1, 2)]
         for question in ("stop", "more"):
@@ -94,8 +97,12 @@ class Money(Ask):
     def test_one_running_ad_reads_well(self):
         one = [ADS[1], running(6, "10.00", 4, running=False)]
         said = self.ask("stop", one)["say"]
-        self.assertTrue(said.startswith("Your only running ad costs at least"), said)
-        self.assertEqual(self.ask("more", one)["say"], "No running ad works well yet.")
+        self.assertTrue(
+            said.startswith("Your only running ad clearly costs more"), said
+        )
+        self.assertEqual(
+            self.ask("more", one)["say"], "No running ad clearly works well yet."
+        )
 
     def test_files_without_a_status_name_no_ad_to_stop(self):
         """Nobody can stop an ad that may not run. Its cost so far stays visible."""
@@ -114,9 +121,10 @@ class Money(Ask):
     def test_a_filter_does_not_change_whose_average_it_is_in_silence(self):
         ads = [dict(one, campaign="Autumn") for one in ADS[:3]] + ADS[3:]
         found = self.ask("stop", ads, campaign="Autumn")
-        self.assertIn("than the average of these 3 ads, USD 10.00. ", found["say"])
-        self.assertIn("The average of these 3 ads is USD 10.00.", self.text)
-        self.assertNotIn("Your average", self.text)
+        self.assertIn("USD 8.00 per result in the other ads you see.", found["say"])
+        self.assertIn("the other ads you see", found["ads"][0]["why"])
+        self.assertEqual(found["ads"][0]["above_others"], "USD 168.00")
+        self.assertNotIn("your average", self.text.lower())
         # One ad alone has nothing to stand next to.
         alone = [dict(ADS[1], campaign="Autumn"), *ADS[3:]]
         one = self.ask("stop", alone, campaign="Autumn")
@@ -159,15 +167,21 @@ class Money(Ask):
 
     def test_a_goal_takes_the_place_of_the_average(self):
         found = self.ask("stop", settings=SETTINGS | {"goal": "8"})
-        self.assertEqual(self.names(found["ads"]), ["ad-002", "ad-004"])
+        self.assertEqual(self.names(found["ads"]), ["ad-002"])
+        self.assertEqual(self.names(found["leaning"]), ["ad-004"])
         self.assertIn("than your goal of USD 8.00.", found["say"])
+        # More evidence at the same cost moves the second ad into the clear list.
+        ads = [*ADS[:3], running(4, "100", 10), ADS[4]]
+        larger = self.ask("stop", ads, SETTINGS | {"goal": "8"})
+        self.assertEqual(self.names(larger["ads"]), ["ad-004", "ad-002"])
+        self.assertEqual(larger["ads"][0]["above_goal"], "USD 280.00")
 
     def test_more_names_what_works_well(self):
         cheap = running(6, "1.00", 1)
         found = self.ask("more", [*ADS, cheap])
         self.assertEqual(self.names(found["ads"]), ["ad-001"])
         self.assertEqual(self.names(found["early_signs"]), ["ad-006"])
-        self.assertIn("1 of 5 running ads works well.", found["say"])
+        self.assertIn("1 of 5 running ads clearly works well.", found["say"])
         self.assertIn("1 ad with little spend has a low cost so far.", found["say"])
         # With enough spend, it's in the first list only.
         own = self.ask("more", [*ADS, cheap], SETTINGS | {"minimum": "5"})
@@ -186,6 +200,221 @@ class Money(Ask):
         for question in ("stop", "more", "works"):
             found = self.ask(question, ads, {"currency": "USD"})
             self.assertIn("no result counts or none came", found["say"])
+
+
+class ClearAnswers(Ask):
+    def account(self, *totals):
+        return [
+            ad(
+                n,
+                [day(str(spend), leads=results)] + [day("0", leads=0)] * 9,
+                name=f"Test {n}",
+            )
+            for n, (spend, results) in enumerate(totals, 1)
+        ]
+
+    def after_gap(self, results, running=True):
+        old = week(1, 10, spend="10", leads=0)
+        old["2026-10-01"].update(leads=None, unknown=True)
+        now = week(11, 10, spend="20", leads=0)
+        now["2026-10-11"]["leads"] = results
+        grey = ad(1, [], daily=old | now, name="Grey", running=running)
+        versions = []
+        for n, days in enumerate((old, now), 1):
+            versions.append(
+                dict(
+                    grey["versions"][0],
+                    n=n,
+                    name=f"ad-001-v{n}",
+                    on=list(days),
+                    days=len(days),
+                    sums=questions.sums(days.values()),
+                    maybe=[],
+                )
+            )
+        grey["versions"] = versions
+        blue = ad(2, [day("100", leads=10)] * 20, name="Blue", running=False)
+        return [grey, blue]
+
+    def test_complete_version_uses_the_only_other_ad_despite_old_unknown_day(self):
+        for results, command, target, status in (
+            (1, "stop", "ads", "Costs more"),
+            (18, "stop", "leaning", "Not clear yet"),
+            (40, "more", "ads", "Works well"),
+        ):
+            with self.subTest(results=results):
+                ads = self.after_gap(results)
+                found = self.ask(command, ads)
+                self.assertEqual(self.names(found[target]), ["ad-001-v2"])
+                row = found[target][0]
+                self.assertEqual(row["status"], status)
+                self.assertIn("USD 10.00", row["why"])
+                latest = self.ask("ad", ads, ad=row["ad"])["ad"]
+                self.assertEqual(row["why"], latest["why"])
+                self.assertNotIn("no other ad", found["say"])
+                if command == "more":
+                    self.assertEqual(found["left_out"], [])
+                if results == 1:
+                    self.assertEqual(row["above_others"], "USD 190.00")
+                if results == 18:
+                    self.assertEqual((row["in_100"], found["not_clear_yet"]), (65, 1))
+                    self.assertEqual(found["ads"], [])
+
+    def test_no_reference_if_filter_removes_the_only_other_ad(self):
+        for command in ("stop", "more"):
+            ads = self.after_gap(1)
+            remaining = self.ask(command, ads, running="yes", days=10)
+            self.assertIn("no other ad", remaining["say"])
+            self.assertEqual(remaining["ads"], [])
+            self.assertEqual(remaining["leaning"], [])
+
+    def test_unknown_running_version_still_requires_confirmation(self):
+        for results, question in ((1, "stop"), (40, "more")):
+            found = self.ask(question, self.after_gap(results, running=None))
+            self.assertEqual(found["ads"], [])
+            self.assertEqual(self.names(found["ask_if_running"]), ["ad-001-v2"])
+            self.assertIn("USD 10.00", found["say"])
+
+    def test_filtered_days_or_versions_keep_the_comparison_scoped(self):
+        ads = self.after_gap(1)
+        ads[0]["versions"][0]["format"] = "video"
+        for filters in (dict(days=10), dict(kind="image")):
+            with self.subTest(**filters):
+                found = self.ask("stop", ads, **filters)
+                self.assertEqual(self.names(found["ads"]), ["ad-001-v2"])
+                self.assertIn("the other ads you see", found["say"])
+                self.assertIn("the other ads you see", found["ads"][0]["why"])
+
+    def test_leaning_is_a_watch_list_not_a_recommendation(self):
+        ads = self.account((400, 20), (400, 28))
+        for question, name, direction in (
+            ("stop", "ad-001", "dearer"),
+            ("more", "ad-002", "cheaper"),
+        ):
+            with self.subTest(question=question):
+                found = self.ask(question, ads)
+                self.assertEqual(found["ads"], [])
+                self.assertEqual(found["not_clear_yet"], 2)
+                self.assertEqual(self.names(found["leaning"]), [name])
+                self.assertIn("2", found["say"])
+                self.assertIn("clearly", found["say"])
+                item = found["leaning"][0]
+                self.assertEqual(item["status"], "Not clear yet")
+                self.assertEqual(item["leans"], direction)
+                self.assertEqual(item["in_100"], 82)
+                self.assertIn("82 in 100", item["why"])
+                self.assertEqual(self.ask("ad", ads, ad=name)["ad"]["why"], item["why"])
+
+    def test_unclear_ads_without_a_direction_are_counted_only(self):
+        ads = self.account((200, 10), (200, 10))
+        for question in ("stop", "more"):
+            found = self.ask(question, ads)
+            self.assertEqual(found["not_clear_yet"], 2)
+            self.assertEqual(found["leaning"], [])
+            self.assertEqual(found["ads"], [])
+
+    def test_open_goal_uses_only_which_side_of_the_goal(self):
+        ads = self.account((300, 10), (300, 9), (1500, 50), (300, 5))
+        for question, lean, clear in (
+            ("stop", "ad-002", "ad-004"),
+            ("more", "ad-001", "ad-003"),
+        ):
+            found = self.ask(question, ads, SETTINGS | {"goal": "30", "minimum": "200"})
+            self.assertEqual(found["not_clear_yet"], 2)
+            self.assertEqual(self.names(found["leaning"]), [lean])
+            self.assertEqual(self.names(found["ads"]), [clear])
+            self.assertNotIn("in_100", found["leaning"][0])
+            self.assertNotIn("in 100", found["leaning"][0]["why"])
+
+    def test_known_zero_with_explicit_minimum_and_goal_needs_no_average(self):
+        ads = self.account((300, 0))
+        settings = SETTINGS | {"goal": "30", "minimum": "100"}
+        stop = self.ask("stop", ads, settings)
+        self.assertNotIn("average", self.text.lower())
+        self.assertEqual(stop["ads"][0]["above_goal"], "USD 300.00")
+        self.assertEqual(stop["not_clear_yet"], 0)
+        self.assertIn("your goal of USD 30.00", stop["say"])
+        self.assertEqual(self.ask("more", ads, settings)["ads"], [])
+        self.assertNotIn("average", self.text.lower())
+
+    def test_unknown_running_status_and_paused_ads_are_not_watch_candidates(self):
+        ads = self.account((400, 20), (400, 28))
+        for first, second in ((None, False), (False, None), (False, False)):
+            for question in ("stop", "more"):
+                current = [dict(ads[0], running=first), dict(ads[1], running=second)]
+                found = self.ask(question, current)
+                self.assertEqual(found["not_clear_yet"], 0)
+                self.assertEqual(found["leaning"], [])
+                self.assertEqual(found["ads"], [])
+
+    def test_zero_results_and_small_reference_belong_in_the_watch_list(self):
+        ads = self.account((90, 6), (60, 4), (90, 0))
+        found = self.ask("stop", ads, SETTINGS | {"minimum": "50"})
+        self.assertEqual(found["ads"], [])
+        self.assertEqual(self.names(found["leaning"]), ["ad-003"])
+        self.assertEqual(found["leaning"][0]["in_100"], 88)
+        self.assertEqual(found["not_clear_yet"], 3)
+
+    def test_excess_uses_each_ads_exact_reference_before_rounding(self):
+        # The first ad paid 280 for 14 results. The other ads together paid
+        # 707 for 84. Multiplying the displayed 8.42 instead gives 117.88.
+        found = self.ask("stop")
+        row = found["ads"][0]
+        self.assertEqual(row["above_others"], "USD 162.17")
+        self.assertNotIn("above_average", row)
+        self.assertIn("USD 8.42", row["why"])
+        self.assertIn("USD 8.42", found["say"])
+        self.assertIn("USD 162.17", found["say"])
+
+
+class Among(Ask):
+    """A made-up account of 24 ads in which two stood out by luck. A real assistant named
+    them as clearly too dear, because the first sentence said so."""
+
+    usual = [running(n, "27.00", 1) for n in range(1, 22)]
+
+    def odd(self, n, name, spend, results):
+        """An ad with few results, one on each of its first days."""
+        daily = week(1, 14, spend=f"{spend / 14:.2f}", leads=0)
+        for k in range(results):
+            daily[f"2026-10-{k % 14 + 1:02d}"]["leads"] += 1
+        return ad(n, [], daily=daily, name=name)
+
+    def test_luck_in_a_list_of_many_is_in_the_first_sentence(self):
+        for question, spend, results, said in (
+            ("stop", 308, 5, "2 of 23 running ads cost more."),
+            ("more", 308, 20, "2 of 23 running ads work well."),
+        ):
+            odd = [self.odd(n, f"Odd {n}", spend, results) for n in (30, 31)]
+            with self.subTest(question):
+                found = self.ask(question, [*self.usual, *odd])
+                self.assertEqual([r["clear_among_all"] for r in found["ads"]], [False] * 2)
+                self.assertIn(said, found["say"])
+                self.assertIn("none of these stands out more than that", found["say"])
+                # Somebody in a hurry reads one sentence.
+                first = found["say"].split(". ")[0]
+                self.assertIn("No running ad clearly", first)
+                self.assertIn("luck alone can explain those that look", first)
+
+    def test_one_that_holds_up_comes_first_and_the_others_are_to_watch(self):
+        big = running(40, "60.00", 1, name="Really dear")
+        small = self.odd(41, "Bad luck", 200, 2)
+        found = self.ask("stop", [*self.usual, small, big])
+        rows = {row["name"]: row["clear_among_all"] for row in found["ads"]}
+        self.assertEqual(rows, {"Really dear": True, "Bad luck": False})
+        self.assertEqual(found["ads"][0]["name"], "Really dear")
+        self.assertIn("1 of 23 running ads clearly costs more: Really dear.", found["say"])
+        self.assertTrue(found["say"].startswith("1 of 23 running ads clearly costs more"))
+        self.assertIn("like this: Bad luck. So only watch it for now.", found["say"])
+        alone = self.ask("stop", [*self.usual, small])
+        self.assertIn("1 of 22 running ads costs more.", alone["say"])
+        self.assertIn("so watch it and decide with more results.", alone["say"])
+        self.assertIn("luck alone can explain the one that looks dear. ", alone["say"])
+
+    def test_a_small_account_reads_as_before(self):
+        found = self.ask("stop")
+        self.assertNotIn("luck alone", found["say"])
+        self.assertNotIn("clear_among_all", self.text)
 
 
 class Choice(Ask):
@@ -274,7 +503,7 @@ class Choice(Ask):
 
     def test_no_meta_id_gets_out(self):
         ads = [*ADS, running(6, "20.00", 2, campaign="Sale 120000000000009")]
-        for question in questions.QUESTIONS:
+        for question in questions.ANSWERS:
             self.ask(question, ads, ad="ad-001" if question == "ad" else None)
             self.assertIsNone(re.search(r"\d{10,}", self.text), question)
         self.ask("stop", ads, campaign="Sale …")
@@ -359,41 +588,56 @@ class Words(Ask):
         ]
 
     def test_works_lists_groups_with_their_cost(self):
-        found = self.ask("works", self.ads)
+        ads = [self.labelled(n, "orientation", "still_scene", 4) for n in range(1, 6)]
+        ads += [self.labelled(n, "materials", "step_sequence", 1) for n in range(6, 10)]
+        ads.append(self.labelled(10, "materials", "still_scene", 1))
+        found = self.ask("works", ads)
         (themes, looks) = (
             next(row for row in found["lists"] if row["title"] == title)
             for title in ("Themes", "Visual formats")
         )
-        # One ad is no pattern, so it doesn't stand next to the others.
-        self.assertEqual([g["name"] for g in themes["costs_more"]], ["Materials"])
-        self.assertEqual(themes["costs_more"][0]["cost_per_result"], "USD 20.00")
-        self.assertEqual(themes["works_well"], [])
-        self.assertEqual(themes["only_one_ad"], dict(works_well=["Orientation"]))
-        self.assertEqual([g["name"] for g in looks["works_well"]], ["Still scene"])
-        self.assertEqual(looks["only_one_ad"], dict(costs_more=["Step sequence"]))
+        (good,), (dear,) = themes["worth_a_test"], themes["often_costs_more"]
+        self.assertEqual((good["name"], dear["name"]), ("Orientation", "Materials"))
+        self.assertEqual(good["cost_per_result"], "USD 5.00")
+        self.assertEqual(dear["cost_per_result"], "USD 20.00")
+        self.assertEqual(good["each_ad"], "5 ads: 5 work well.")
+        self.assertEqual(dear["each_ad"], "5 ads: 5 cost more.")
+        self.assertIn("5 of the 5 ads with this", good["why"])
+        self.assertEqual([g["name"] for g in looks["worth_a_test"]], ["Still scene"])
+        # Four ads are no pattern, so Step sequence doesn't stand next to the others.
+        self.assertEqual(looks["often_costs_more"], [])
+        self.assertEqual(found["groups_compared"], 3)
         self.assertEqual(
             found["say"],
-            "These work well with two ads or more: Still scene (Visual formats). These"
-            " cost at least 20% more: Materials (Themes). 2 more groups stand out, but have"
-            " only one ad, so that’s no pattern yet.",
+            "Worth a test: Orientation (Themes), Still scene (Visual formats). That’s an"
+            " idea and no proof. Often costs more: Materials (Themes). 5 ads work well by"
+            " themselves: Ad number 1, Ad number 2, Ad number 3 and 2 more.",
         )
         self.assertIn("in several groups", " ".join(found["notes"]))
-        found = self.ask("works", self.ads[:2])
-        self.assertIn("No group with two ads or more", found["say"])
+
+    def test_works_names_the_ads_if_no_label_shows_a_pattern(self):
+        """One ad is no pattern, but it can work well by itself."""
+        found = self.ask("works", self.ads)
+        self.assertEqual((found["lists"], found["groups_compared"]), ([], 0))
+        self.assertEqual(
+            found["say"],
+            "No label shows a pattern. 1 ad works well by itself: Ad number 1.",
+        )
+        (row,) = found["ads"]
+        self.assertEqual((row["ad"], row["status"]), ("ad-001", "Works well"))
+        self.assertIn("Themes: Orientation", row["labels"])
+        found = self.ask("works", self.ads[1:])
+        self.assertEqual(found["ads"], [])
+        self.assertEqual(
+            found["say"], "No label shows a pattern. No ad clearly works well yet."
+        )
 
     def test_messages_come_before_the_way_it_looks(self):
-        ads = [
-            running(
-                n,
-                spend,
-                4,
-                labels=dict(messaging_theme="orientation", visual_format="still_scene")
-                if n < 3
-                else dict(visual_format="still_scene"),
-            )
-            for n, spend in enumerate(("20.00", "20.00", "25.00"), 1)
-        ]
-        ads += [running(4, "90.00", 1), running(5, "90.00", 1)]
+        """Also if the look has more of the spend."""
+        labels = dict(messaging_theme="orientation", visual_format="still_scene")
+        ads = [running(n, "20.00", 4, labels=labels) for n in range(1, 6)]
+        ads.append(running(6, "25.00", 4, labels=dict(visual_format="still_scene")))
+        ads += [running(n, "90.00", 1) for n in range(7, 12)]
         said = self.ask("works", ads)["say"]
         self.assertIn("Orientation (Themes), Still scene (Visual formats)", said)
 
@@ -419,9 +663,10 @@ class Words(Ask):
         self.assertEqual(
             idea["why"],
             [
-                "1 ad about Orientation, made as Still scene, cost USD 5.00 per result.",
-                "But 1 ad about Materials, made as Step sequence, cost USD 20.00 per"
-                " result.",
+                "ad-001 works well. It is about Orientation, made as Still scene, and"
+                " cost USD 5.00 per result.",
+                "But ad-002 costs more. It is about Materials, made as Step sequence,"
+                " and cost USD 20.00 per result.",
             ],
         )
         self.assertIn("1 idea", found["say"])
@@ -442,9 +687,10 @@ class Words(Ask):
         said = self.ask("make", ads)["say"]
         self.assertIn("already have an ad for every mix", said)
         alike = [self.labelled(n, "materials", "still_scene", 1) for n in (1, 2)]
-        self.assertIn(
-            "No mix of message and look works well", self.ask("make", alike)["say"]
-        )
+        self.assertIn("No ad clearly works well yet", self.ask("make", alike)["say"])
+        # An ad without labels works well, and nobody can build on its message or look.
+        alike.append(running(3, "20.00", 4))
+        self.assertIn("has a clear theme and look", self.ask("make", alike)["say"])
         self.assertIn("5 days are too short", self.ask("make", ads, days=5)["say"])
 
     def test_alike(self):

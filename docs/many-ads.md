@@ -54,7 +54,7 @@ Seven days are too short to pick a winner, so My ads and the board say that. The
 
 Say “Load my ads” again for newer results. It goes back to the last day you have, up to 90 days through the API. To change how you connect, just say so. Each ad account gets its own page. If neither way fits, [make the folder yourself](#make-the-folder-yourself).
 
-**Want labels?** Say “Label my ads”. Your assistant first suggests customer questions, audiences and themes from your ads, and saves the ones you agree with. It also asks once [how you want to label](#two-ways-to-label). [See what you get](#whats-on-the-page).
+**Want labels?** Say “Label my ads”. Your assistant first suggests customer questions, audiences and themes from your ads, and saves the ones you agree with. It also asks once [how you want to label](#two-ways-to-label). After the labels, it asks you about the ones it isn’t sure of, in [one short message](#labels-you-check). [See what you get](#whats-on-the-page).
 
 <details>
 <summary>The commands behind it</summary>
@@ -95,7 +95,7 @@ Open **My ads** from your workspace’s start page. The menu on the left has the
 |---|---|---|
 | **Overview** | The first page | How are your ads doing, and what’s the next step? |
 | **Your ads** | Top ads, What moved, New ads, All ads, Campaigns, Over time | Which ads got the spend, what came of it, and what changed? You can sort and search. |
-| **What’s next** | Variety check, Check a new ad, Briefs | Where are your ads too alike, is a new one really different, and what could you make next? |
+| **What’s next** | Variety check, [What Meta says](meta-signals.md), Check a new ad, Briefs | Where are your ads too alike, what does Meta say about that, is a new one really different, and what could you make next? |
 | **Set up** | Labels, Needs something, Compare two ads | What still needs your answer? |
 | **What they say** | Themes, Customer questions, Audiences, Reasons to care, Offers, Proof | What are your ads about, and who are they for? |
 | **How they look** | Hooks, Headlines, Picture types, Visual formats, Image or video, Season | What makes someone stop, and how is the ad made? |
@@ -105,7 +105,7 @@ Each group shows how many ads it has, its share of your spend, its results and w
 
 A group’s own page also splits its ads by hook, visual format, theme and audience, each with its cost, so you see what goes well with it. Below that, it counts the ads you started in this group, month by month.
 
-**A lower cost in a group is a hint, not proof.** Its ads ran in different places and at different times. A group with one ad says so.
+**A lower cost in a group is a hint, not proof.** Its ads ran in different places and at different times. Each group says how many of its ads [work well by themselves](#what-works-well).
 
 **Landing pages** are the web addresses your ads lead to. The kit doesn’t save what comes after a `?` or `#`, because that part can follow a person. Ads you loaded with an earlier version show only the site until you load them again.
 
@@ -123,16 +123,30 @@ Your choice stays in the page while it’s open. It changes nothing in your work
 
 ### What works well
 
-Each group gets one of four answers. They compare what a result cost with the average of the ads you see. That’s all your ads, or the ones you [chose](#choose-the-days-and-the-ads). The page says which.
+**Each ad gets one of five answers.** They compare what a result cost with the other ads you see. That’s all your ads, or the ones you [chose](#choose-the-days-and-the-ads).
 
 | Answer | When |
 |---|---|
-| **Works well** | A result cost at least 20% less |
-| **About average** | A result cost within 20% of it |
-| **Costs more** | A result cost at least 20% more, or none came |
-| **Too early to say** | The group spent too little, a number is missing, there is no other ad to compare with, or a week or less has a number of results |
+| **Works well** | A result cost at least 20% less than in your other ads, and it’s at least 90% sure that the ad really is cheaper |
+| **About average** | A result cost within 20% of theirs, with enough results to say so |
+| **Costs more** | A result cost at least 20% more or none came, and that’s at least 90% sure |
+| **Not clear yet** | There are too few results to tell luck from a real gap. If it leans one way, the answer says so, such as “Looks cheaper, 72 in 100” |
+| **Too early to say** | The ad spent too little, a number is missing, there is no other ad to compare with, or a week or less has a number of results |
 
-“Too little” is less than what five results cost on average. Spend on days without a number of results doesn’t count. You can choose the amount yourself. Tell your assistant “A group needs to spend 250 before you judge it”, or run:
+An ad that only leans one way is one to watch. **All ads** has a button for these, next to the ones that work well. Wait for more results before you move money.
+
+**A group gets no such answer.** One big ad can carry the total of a group while its other ads cost a lot. So each group counts how its ads do by themselves, such as “8 ads: 3 work well, 1 costs more, 4 not clear yet”. Next to it, it says if its ads show something together:
+
+| Together | When |
+|---|---|
+| **Worth a test** | At least five of its ads can be compared, most of them are in the cheaper half of all ads, and together they cost at least 20% less than the others. Random labels would do that 5 times in 100 or less |
+| **Often costs more** | The same in the dearer half, with a cost at least 20% higher |
+| **No pattern** | Luck gives this often, or the gap is small |
+| **Too few ads** | Fewer than five can be compared, or every ad has the label |
+
+**Worth a test is an idea, no lesson.** You have many groups, so one of them can look good by luck. Meta chose who saw each ad. Make one new ad with that label, and judge the new ad. Ads with the same picture and the same words count as one here, also if they run in several places.
+
+“Too little” is less than what five results cost on average. Spend on days without a number of results doesn’t count. You can choose the amount yourself. Tell your assistant “An ad needs to spend 250 before you judge it”, or run:
 
 ```sh
 python kit.py --workspace private/my-brand minimum-spend 250
@@ -141,7 +155,7 @@ python kit.py --workspace private/my-brand minimum-spend auto
 
 The second one goes back to the rule. If you set an amount, it also counts for a short load.
 
-Do you know what a result may cost you? Say “A booking may cost 40”, or run this. Then **Works well** means 40 or less, and up to 20% more is **Near your goal**:
+Do you know what a result may cost you? Say “A booking may cost 40”, or run this. Then **Works well** means 40 or less, if the ad is at least 90% sure to stay below 48, which is 20% more. In between is **Near your goal**. The goal changes the answer of each ad. It doesn’t change what a group shows:
 
 ```sh
 python kit.py --workspace private/my-brand good-cost 40
@@ -201,9 +215,11 @@ There are 42 hooks, 34 visual formats and many more labels to choose from, each 
 
 **Labels belong to one version.** Each ad in the list has a short code for its words and pictures, and the answer has to bring it back. If the ad changed in between, the kit refuses the old labels. If you correct an ad, its labels and your yes to them go away too.
 
-If you said yes to a label, the ad’s page shows the labeller’s reason next to it, and says that it isn’t yours.
+**One answer fills the groups.** A careful labeller is often less than 80% sure, and then a label stays out of its group. So your assistant asks you one short question after the labels: do these ads answer this customer question, speak to these people and have this theme? One yes counts for all of them. If one ad doesn’t fit, name it, and only that ad changes. A yes is only about the ads you were asked about. If one more ad has joined them since, the kit saves nothing for that row and asks again. Until you answer, My ads says for how many ads it isn’t clear, and doesn’t count what they say. Hooks and the other kinds can wait. They’re all on **Labels**. If you said yes to a label, the ad’s page shows the labeller’s reason next to it, and says that it isn’t yours.
 
-My ads groups supported tags immediately. The overview links to themes, audiences, hooks, headlines, picture types, visual formats, offers and seasonality. A low-confidence tag stays out of its group. The other tags still count. The default confidence threshold is 80%. You can inspect uncertain results on **Labels**.
+Some ads don’t show who they’re for. No yes changes that, and those ads stay open.
+
+My ads groups supported tags immediately. The overview links to themes, audiences, hooks, headlines, picture types, visual formats, offers and seasonality.
 
 **Correct one tag.** Open a group, choose an ad and expand **Correct one tag**. Select a value and give the displayed command to your assistant. The offline page creates a command. Running it updates the local report. It changes one revision and preserves the original observation. For example, change a hook and restore it with these commands.
 
@@ -236,11 +252,18 @@ Say a question to your assistant as you would to a colleague:
 - “What changed in the last days?” or “How are my new ads doing?”
 - “Where do my ads lose people?” or “What should I change in the mug ad?”
 - “Which messages and looks work?” or “What should I make next?”
-- “Which of my ads are too much alike?”
+- “Which of my ads are too much alike?” or “What does Meta say about my ads?”
+- “What did my tests show so far?”
 
 You can add days, a campaign or a kind, such as “in the last 14 days” or “only videos”. The kit works out every number and your assistant puts the answer in words. So it doesn’t add up a long table by itself, where mistakes happen. The numbers are the same as on the page for the same days. It only reads, and it never stops an ad for you.
 
 Is your best ad getting tired? Ask about that one ad. The answer shows its last days next to the days before.
+
+“Which messages and looks work?” names the labels that are worth a test and the ads that work well by themselves, with their labels. If there is no pattern, it says so.
+
+**Many ads, more luck.** With ten ads or more, luck alone often puts one in the list of what to stop or what could get more money. So the answer checks each of them once more as the most striking one of them all. It says which ones hold up, and that you should only watch the others for now. If none holds up, that is the first sentence. Sometimes a list is much longer than luck makes it. Then the answer says about how many of its ads luck alone can put there. The list as a whole means something, but it still can’t say which of these ads are the lucky ones.
+
+**This week.** Say “What needs a look this week?”. You get at most five lines, and they also stand at the top of the Overview: what clearly changed in cost, one ad to look at for stopping and one that could get more money, a test whose days are over or a lesson that no longer holds, one thing to make next, and what your numbers lack. Each line names its ad or brief and says why. The lines come from the other answers, with one rule more. This note picks one ad out of all of them, and the more ads you have, the more often luck alone makes one stand out. So here an ad has to be clearer the more ads there are. If none is, the note says “Nothing is clear enough to stop” and names the one that comes closest. An ad whose cost turned lately has to wait too. The note says which days it is about, and that your numbers are old if they end more than a week ago. The kit sends it to nobody and doesn’t make it by itself.
 
 **Stop or give more money?** An answer is about what was spent so far. It doesn’t say what the next result costs if you move money. If you edited an ad, only the version that runs now counts here. If that one is too young, the answer says so and leaves the ad out of the list. **What to change first** is also about the newest version only. A weak step of an earlier one is no advice for now, and the answer says that it was there. If you ask about days before the edit, or about `ad-001-v1`, you see what was weak then. If your files don’t say which ads run, the kit asks that first and names none to stop.
 
@@ -249,11 +272,14 @@ Is your best ad getting tired? Ask about that one ad. The answer shows its last 
 
 ```sh
 python kit.py --workspace private/my-brand ask-ads
+python kit.py --workspace private/my-brand ask-ads week
 python kit.py --workspace private/my-brand ask-ads stop --days 14
 python kit.py --workspace private/my-brand ask-ads works --from 2026-10-05 --to 2026-10-18 --campaign "Autumn"
 python kit.py --workspace private/my-brand ask-ads ad --ad ad-007 --days 14
 python kit.py --workspace private/my-brand ask-ads ad --ad ad-001-v2
 python kit.py --workspace private/my-brand ask-ads stop --running yes
+python kit.py --workspace private/my-brand ask-ads meta
+python kit.py --workspace private/my-brand ask-ads learned
 ```
 
 The first one lists the questions. `--kind` takes `image`, `carousel`, `video`, `mixed` or `by-placement`. `--running` takes `yes` or `no`. For an ad you edited, `ad-001` is the whole ad, and `ad-001-v1` and `ad-001-v2` are its versions, each with only its own days. `--workspace` is the workspace, not the folder with your files.
@@ -269,17 +295,75 @@ It checks two things apart.
 
 A table shows your customer questions next to your audiences, with the share of spend, and how much the ads expect people to know already. Each ad counts with its newest version, so what earlier versions spent isn’t in these shares. An empty box means that none of your ads with clear labels does that. If ads run in several places, the page says where the ones in a group ran. The same ad in two towns is no repeat, unless the same people see both, and the kit can’t check that. This isn’t a score from Meta, and your labels never go to Meta. [What Meta says about it](andromeda.md)
 
-**Which message works with which look?** A second table shows your themes next to your visual formats, with what a result cost. An empty box next to one that works well becomes an idea: the same message in another look, or the same look for another message. It keeps the message or the look of an ad that did well and changes the other. If that look or message has only cost more so far, the page says so and puts the idea last. That’s a reason to try it, not a promise.
+**Which message works with which look?** A second table shows your themes next to your visual formats, with what a result cost. An empty box next to an ad that works well becomes an idea: the same message in another look, or the same look for another message. It names that ad, keeps its message or its look and changes the other. If that look or message has only cost more so far, the page says so and puts the idea last. That’s a reason to try it, not a promise.
 
 ### The same words
 
-The **Headlines** page also lists ads that share a headline or a post text, or say nearly the same, such as for two towns. Their numbers are added up, so you see how the words did across several pictures. If some words differ, the row names them, such as “$200” instead of “$20”. Then look at those ads on their own, because the result may come from the other offer.
+The **Headlines** page also lists ads that share a headline or a post text, or say nearly the same, such as for two towns. Their numbers are added up, and the row says how each of these ads does by itself, so you see how the words did across several pictures. If some words differ, the row names them, such as “$200” instead of “$20”. Then look at those ads on their own, because the result may come from the other offer.
 
 ### Check a new ad
 
-Do this before you publish. Say “Check my new ad”, and give your assistant the picture, the headline and the post text. The kit compares it with every ad you loaded, and shows the closest ones with what they cost.
+Do this before you publish. Say “Check my new ad”, and give your assistant the picture, the headline and the post text. Or [drop it on the page](#drop-a-new-ad-on-the-page). The page answers six questions, in this order:
 
-| Answer | What it means |
+| Question | Where the answer comes from |
+|---|---|
+| **Is it really different?** | One of five answers: Close variation, Message variation, Visual refresh, Distinct concept or Insufficient evidence |
+| **What is it like?** | The ads that somebody read next to it, and the other new ads you saved |
+| **Why?** | The reader’s own words, and what the files and labels show |
+| **What to change, what to keep** | Follows from the answer. If you keep something from an ad, it also says how that ad does by itself |
+| **What to test next** | One test, or the next thing to read if it isn’t clear yet |
+
+| Answer | People see first | It promises |
+|---|---|---|
+| **Close variation** | Nearly the same | The same |
+| **Message variation** | Nearly the same | Something else |
+| **Visual refresh** | Something new | The same |
+| **Distinct concept** | Something new | Something else |
+| **Insufficient evidence** | Nobody read the two closely enough, or the reading left it open | |
+
+**Only a reading decides.** Labels, words and a comparison of the files find the ads to read. They can’t tell if two ads promise the same, so they never give one of the four answers. There is one exception: the same picture file with the same words is a close variation, and nobody has to read that. If a longer post text is all that changed, people still see the same opening, so it doesn’t become a new concept.
+
+**What a reader left open stays open.** Someone saw the two openings and couldn’t tell if the promise is the same, or two readers disagree? Then a reading of the whole ads doesn’t fill that in. And as long as an ad with the same start, the same photo or nearly the same words waits for a reader, the kit doesn’t call the new one a distinct concept. That also goes for the ads that somebody who saw all your pictures named as the closest. It names that ad instead. If the labels say that other ads have the same message, it asks for up to three of them too.
+
+**A picture without words leaves nothing open.** A photo shows no promise by itself, and the reader can say so. Then the look decides what people meet first, and the whole ads say if the promise is the same. A new promise counts as new only if the new ad shows it at once. Is it only in the post text? Then an ad with a familiar picture is a close variation, and one with a new picture stays open until the picture shows the promise too.
+
+**Two readings that don’t agree stay open.** If one reader saw the same photo in both ads and another says that they look different, that pair is open. Two readers then fill in the form of [the openings](opening.md#save-a-workspace-comparison), each without the answer of the other, and both are saved together. If both say that the two look different, that counts. If the same photo was named by mistake, save the reading of the sheets again without it. It’s the same with the sound of a video. If a reading with the sound and one without it don’t agree on how close two ads are, the pair stays open.
+
+**An answer about a pair is only about that pair.** “Close variation”, “Message variation” and “Visual refresh” name the ad they are about. Only “Distinct concept” is about all your ads. So the kit needs three ads read before it calls an ad new whose labels are open, because those labels can’t find the ads with the same message. It’s the same if most of the ads that ran have no clear labels. Under the answer, each ad that somebody read has a line of its own. If a line still waits for something, such as a promise that only the post text makes, it says what for.
+
+**Your assistant reads in three steps.**
+
+1. It looks at all your pictures once. `check-ad new-001 --look-at-all` puts them on numbered sheets, without names or results. A video is there too once it has stills. The assistant says which pictures show the same photo, which have the same layout, and which one to three come closest as a whole, such as the same collection in another room. Ads that use the very same picture file are named above the sheets and need no look. The answer comes back with `--looked FILE`, and the page says how many of your pictures were looked at.
+2. It reads the closest ads next to yours, one at a time, with `compare-ads new-001 ad-007`. The ones it named come first. The kit adds ads that seem to show [the same photo](#one-photo-in-two-ads), and ads that share words with yours that few others have, such as the name of a product. It doesn’t get labels, costs or results. `--review FILE --remember` keeps the reading. Without `--remember` nothing is saved.
+3. If the whole ads promise different things, it also reads [only the openings](opening.md). That settles if people notice it at once. Once that is settled, the other ads with another look and another promise need no reading of their openings, unless something about them looks close. A reading without the openings stays as it is. The kit doesn’t guess the missing part.
+
+The page says how many of your ads were read, and names the next one to read. Each new answer is kept with its date, its reason and the next test. If the ad, the other ad or a picture changes, an old reading no longer counts.
+
+**Several new ads at once.** The kit also compares them with each other, and says how many ideas they are once every pair was read.
+
+#### One photo in two ads
+
+Many new ads use a photo that already ran, in another cut, mirrored, in other colors, with other words or in another design. The kit looks for most of each picture inside the others, and names an ad that “seems to show the same photo”. Somebody then reads the two before the new ad counts as new. It works for the cards of a carousel too, and for the first still of a video once it has stills.
+
+It’s a hint and never an answer. In a trial with 36 pictures of real ads, it found 94 of 100 such copies. Among about 9,800 pairs of different photos, it named 3. It misses a picture with few things in it, such as a product on a white background that was cut a lot, and a photo that lies under large boxes of words in both ads. So your assistant still looks at all your pictures. The number of different pictures in **Variety check** doesn’t use this search.
+
+### Drop a new ad on the page
+
+Say “Open My ads to drop a new ad”, or run this and leave it open:
+
+```sh
+python kit.py --workspace private/my-brand desk
+```
+
+**Check a new ad** then has a place for the pictures or a video, the words and the place it runs. Put the cards of a carousel in order with **Earlier** and **Later**. It runs the same check as `check-ad`. Then it says what your assistant does next, such as “Go on with new-001”. You can also change the words of a saved draft or replace its picture.
+
+The page runs on your computer only and has a new secret address each time. It can’t delete anything or ask a provider. It stops after an hour without a visit, or with Ctrl+C. The saved page `ads/index.html` still works without it, but it can’t take files.
+
+#### The first look
+
+Before anybody reads, the kit compares the files, the words and the labels with every ad you loaded. This first look is under the six answers, with the closest ads and what they cost:
+
+| First look | What it means |
 |---|---|
 | **Same picture and nearly the same words. But check “20%” here and “$20” in “Mug”** | The words are nearly the same, and these differ. It can be one idea with two offers, or a promise that isn’t right. Read both ads before you combine them or drop one. |
 | **… But the labels disagree** | The words are nearly the same and the labels aren’t, or the other way round. The kit shows both and doesn’t choose. |
@@ -301,7 +385,7 @@ Do this before you publish. Say “Check my new ad”, and give your assistant t
 | **New mix** | You have the look and the message, but in two different ads. |
 | **New idea** | Every ad of yours was checked, and none looks like it or says this. |
 | **No match in 10 of 12 ads** | Ten ads were checked, and none says this. The page names the other two. Label them for a full answer. |
-| **New message. The look wasn’t compared** | It’s a video, and the kit can’t see if two video files look alike. |
+| **New message. The look wasn’t compared** | It’s a video file you don’t have yet. Whether it looks new is for somebody to see. |
 | **Not clear yet** | The new ad doesn’t show which question it answers, or fewer than half of your loaded ads could be checked and none of them says or asks the same. |
 
 The Variety page groups ads by customer question and audience. A group may contain several distinct promises. A new angle alone cannot establish a new message. Matching words can hide a change in eligibility or price.
@@ -316,6 +400,21 @@ The Variety page groups ads by customer question and audience. A group may conta
 | Audience | Who the ad addresses and whether that is clear on both sides |
 
 **What the answer covers.** Files and words can show a repeat without any label. They don’t show if both ads promise the same. So the answer counts the message and the offer apart, and says if nobody compared them. Then it gives you the command that lists what to label. A copy is still named at once.
+
+#### What people see first
+
+A carousel starts with one card, and a video with three seconds. Say “Read my new ad in order”. Your assistant goes through it step by step, and the page shows what it saw next to each picture.
+
+- **A carousel, card by card.** What does each card add? Does card 1 alone give a reason to swipe, and does a later card keep what it promises? Where do the offer and the proof first appear? Does a card repeat the one before?
+- **The first 3 seconds of a video.** The kit makes stills at 0, 0.5, 1, 2 and 3 seconds and one sheet of the whole video. This needs [ffmpeg](https://ffmpeg.org/download.html) on your computer. Without it, somebody can watch the video and [save what they saw](opening.md#save-a-workspace-comparison). Once a video has stills, My ads shows one of them as its picture.
+- **The same start.** If another ad starts with the same picture, or another video shows the same stills, the page names it. That’s a reason to look at both, not an answer. The same start can have another ending, and it can also be one video saved again.
+- **The spoken words.** Give the kit a transcript with times: an `.srt` or `.vtt` file, or a `.txt` file with lines such as `0:02 Make your own bowl`. The page shows what people hear in the first 3 seconds, and if the start also works with the sound off. The kit doesn’t listen to the video, so it can’t check the words against the sound. If one line goes on long after the start, nobody knows which of its words people hear first, and the page says that. If the times run past the end of the video, it asks if the file belongs to another one.
+
+You get one thing to test next, such as “Move the proof from card 4 to card 2”. That’s your assistant’s suggestion, and nobody checked what it saw.
+
+**What nobody saw or heard is named**, such as “Nobody listened to this video”. As long as such a part is open, the kit doesn’t call the ad a distinct concept. Stills never show movement, cuts or sound.
+
+The answer belongs to exactly these files in this order. If you swap two cards, it asks for a new reading. Stills, words and answers stay in `ads/in-order` in your workspace. They go when no ad uses the files any more.
 
 The detailed test view lists which words or pictures changed. With `--testing picture`, a different file calls for a check. Compare the subjects, prices and words inside both pictures before deciding what the test isolates. Missing evidence stays unknown. These comparisons cannot predict delivery or reveal a platform's internal classification.
 
@@ -333,9 +432,21 @@ Both drafts show the match. Drafts assigned to different markets are kept separa
 
 What it can’t see:
 
-- **Videos.** It only knows if it’s the same file. Whether two videos look alike is for you to see.
+- **Videos.** It knows if it’s the same file, and with [stills](#what-people-see-first) also if two start with the same pictures. Whether two videos feel alike is for you to see.
 - **Another shape.** It finds most square and tall versions of one picture. Ads made from the same template can look like another size too, so it says “may” and you look.
 - **Ads you didn’t load.** It only knows the ones in My ads.
+
+#### Offers and claims
+
+The check also reads the words of your new ad for prices, discounts, deadlines, superlatives and promises. Next to each one it shows the exact sentence and one of three answers:
+
+- **Approved words.** An approved claim in your brand file has exactly these words, and its proof hasn’t run out. The answer names it.
+- **Ask for a source.** No approved claim has these words. If one is close, the answer says what is left out or why it doesn’t count.
+- **Against a brand rule.** You said that no ad may use this word, or the button isn’t one of yours.
+
+It also shows a date or a season that is over, an offer that differs from the one in the closest ad, and a star or an amount that may lack its condition. Without approved claims you get no list. Then the answer names the words that need a proof, and says how to add approved claims.
+
+The kit finds exact words, and it knows the usual English ones, not all of them. Prices and percentages written with digits also count in other languages, and C$20 isn’t $20. A word your brand never says also counts with an ending, so “cure” finds “cures”, but not “secure”. What the picture or a sentence says between the lines is a question for your assistant and for you. The kit never says that a claim is true or that a law or Meta allows it.
 
 <details>
 <summary>The commands behind it</summary>
@@ -346,11 +457,14 @@ python kit.py --workspace private/my-brand check-ad new-001 --labels private/new
 python kit.py --workspace private/my-brand check-ad new-001 private/new-2.png
 python kit.py --workspace private/my-brand check-ad new-001 --market harbour --testing headline
 python kit.py --workspace private/my-brand check-ad new-001 --to-label
+python kit.py --workspace private/my-brand check-ad new-001 --in-order
+python kit.py --workspace private/my-brand check-ad new-001 --transcript private/words.srt
+python kit.py --workspace private/my-brand check-ad new-001 --seen private/seen.json
 python kit.py --workspace private/my-brand check-ad
 python kit.py --workspace private/my-brand check-ad --remove new-001
 ```
 
-The first one compares the picture and the words, and lists what to label. The second one saves the labels and gives the answer. The third one checks a changed picture. The fourth one says where the ad runs and the one thing you test: `picture`, `headline`, `text`, `button`, or `none` to take it back. The fifth one lists what to label, also if the ad has an answer from its picture and words. Without a picture, it lists your new ads. Several pictures are the cards of one carousel, in order. The kit compares every card. Write `none` if there’s no headline or post text. `--permission yes` means that you may use the picture, so the assistant may look at it and the page may show it.
+The first one compares the picture and the words, and lists what to label. The second one saves the labels and gives the answer. The third one checks a changed picture. The fourth one says where the ad runs and the one thing you test: `picture`, `headline`, `text`, `button`, or `none` to take it back. The fifth one lists what to label, also if the ad has an answer from its picture and words. `--in-order` lists the cards, or makes the stills of a video. `--transcript` saves the spoken words, and `--seen` what the assistant saw. Each of the three is a command of its own, and they also take an ad you loaded, such as `ad-002`. Without a picture, it lists your new ads. Several pictures are the cards of one carousel, in order. The kit compares every card. Write `none` if there’s no headline or post text. `--permission yes` means that you may use the picture, so the assistant may look at it and the page may show it.
 
 </details>
 
@@ -393,7 +507,7 @@ After labelling a draft, `check-ad` can suggest up to three direct comparisons. 
 
 Say “Suggest my next briefs”. Your assistant reads your groups, what works well, what moved and what nobody tried. Then it writes three to five ideas. Each one names its question, audience, hook and format, what people see, the ads it’s based on, and the facts to check first. Labels help to find ideas, but they decide nothing: two different promises can have the same labels, and so can two openings you want to test on purpose. The kit saves both and names the ads next to them. The kit flags repeats by comparing the message, what people see and the format. A new title, label, capitalization or space beside a currency or percent sign leaves the same brief. A comma or an emoji may change the meaning, so compare those versions yourself. If an ad you ran has the same labels, look at both yourself. Ads without labels are named too. A brief also keeps how many ads had clear labels when it was written, such as 10 of 12. “Not seen in your ads yet” is about those ten.
 
-**The best reason comes first.** An idea that builds on something that works for you stands above one that no ad of yours has tried. Then comes what your customers say, and last what another brand does. The kit checks the first one: your assistant can’t say that something works if your numbers don’t show it. The brief names what works, with its cost.
+**The best reason comes first.** An idea that builds on something that works for you stands above one that no ad of yours has tried. Then comes what your customers say, and last what another brand does. The kit checks the first one: your assistant can’t say that something works if your numbers don’t show it. It takes an ad that works well, or a label that is worth a test. The brief names which one, with the numbers.
 
 **Each brief has a finish line.** It says which number the idea should move, when to look at it, what is good, and what to change first if it fails. The kit works out these numbers from your own ads and keeps them with the brief. So you can’t move the line after you see the result. It asks for eight days, and for the spend that about ten results cost. Between good and not good, wait or test again, because with few results luck can decide. If you have only one or two ads like it, the number is a hint, and the brief says so.
 

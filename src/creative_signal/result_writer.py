@@ -60,9 +60,12 @@ def vision_writer(root, before, after):
 
 
 @contextmanager
-def _writer(root):
-    """Keep a stable inode. Process exit, including a hard stop, releases the lock."""
-    path = root / "brief-results.writer"
+def _writer(root, name="brief-results.writer", taken=ValueError):
+    """Keep a stable inode. Process exit, including a hard stop, releases the lock.
+
+    Another `name` is another lock. `taken` is the error if someone else holds it.
+    """
+    path = root / name
     check(
         not path.is_symlink() and (not path.exists() or path.is_file()),
         "Use an ordinary result lock file.",
@@ -84,7 +87,7 @@ def _writer(root):
 
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise ValueError(
+            raise taken(
                 "Another result may be saving. Wait and review the result again."
             ) from None
         check(

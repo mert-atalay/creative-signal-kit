@@ -112,6 +112,15 @@ def _binding(brand, tax, brief, record, assignment, metric):
     )
 
 
+def _withdrawn_since(link, history):
+    """If the result behind a saved link was taken back after it was linked."""
+    receipts = [entry["receipt"] for entry in history]
+    if link.get("source_receipt") not in receipts:
+        return False
+    later = history[receipts.index(link["source_receipt"]) :]
+    return any(entry["outcome"] == "withdrawn" for entry in later)
+
+
 def _preview(root, brief_id, assignment, metric):
     brand, tax, _, brief, _ = load_workspace(root)
     choices = {b["id"]: b for b in ad_briefs.saved(root)}
@@ -149,6 +158,8 @@ def _preview(root, brief_id, assignment, metric):
         ),
         "This assignment is already linked. Choose a different assignment.",
     )
+    if prior and _withdrawn_since(prior, row["history"]):
+        prior = None  # The person took that result back, so its link ended with it.
     check(
         not prior or all(prior.get(k) == v for k, v in candidate.items()),
         "This choice has another assignment. Do not replace a link implicitly.",
@@ -388,10 +399,24 @@ def _read_current(root, brand, tax, scope, files):
             chain[-2]["receipt"] if len(chain) > 1 else None,
         )
         outcome["corroboration"] = blocker or "confirmed_assignment"
+        outcome["certainty"] = brief_results.certainty(fresh, plan, parsed.ads)
         current.append(outcome)
     if len(current) > 1 and not scope["assignment"]:
         return [], ["choose_an_assignment"]
     return current, sorted(excluded or ([] if current else ["no_matching_observation"]))
+
+
+def facts(view):
+    """What was observed, without how sure the kit is of it.
+
+    The kit works that out again each time, also for a review saved by an older version.
+    If it counted here, each of those would say that its history changed.
+    """
+    seen = [
+        {key: value for key, value in row.items() if key != "certainty"}
+        for row in view.get("observations", ())
+    ]
+    return {**view, "observations": seen} if "observations" in view else view
 
 
 def _project(root, brand, tax, scope, files, selected, blocked=False):
@@ -452,7 +477,7 @@ def _project(root, brand, tax, scope, files, selected, blocked=False):
         network=False,
         saved=False,
     )
-    return dict(data, snapshot=digest([data, _policy(brand, tax)]))
+    return dict(data, snapshot=digest([facts(data), _policy(brand, tax)]))
 
 
 def resolve_context(

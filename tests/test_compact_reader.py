@@ -52,6 +52,8 @@ class Compact(unittest.TestCase):
         self.enterContext(patch.object(example, "synthetic", side_effect=reply))
         self.call(
             "init",
+            "--adviser",
+            "none",
             "--configuration",
             "fiction",
             "--project",

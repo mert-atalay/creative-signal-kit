@@ -11,6 +11,7 @@ from src.creative_signal.dashboard import render
 from src.creative_signal.workspace import KPI
 
 CORE_COMMANDS = (
+    "start",
     "launch",
     "load-ads",
     "onboard",
@@ -161,6 +162,9 @@ def parser():
         description="Check local tools and optional settings offline",
     )
     a.add_argument("--html", type=Path, help="Save a private setup report")
+    actions.add_parser(
+        "start", description="Say where you are and what to do next. It changes nothing"
+    )
     actions.add_parser(
         "launch", description="Open the interactive offline demo in your browser"
     )
@@ -357,6 +361,23 @@ def parser():
         action="store_true",
         help="Open the private token file for the person to paste into",
     )
+    a.add_argument(
+        "--meta-signals",
+        action="store_true",
+        help="Also ask what Meta itself says about variety and fatigue, with your own"
+        " API access. Your ads and results don’t depend on it",
+    )
+    a = actions.add_parser(
+        "meta-signals",
+        description="Ask Meta what it says about variety and fatigue",
+    )
+    a.add_argument("--days", type=int, metavar="N", help="1 to 90 days back (30)")
+    a.add_argument("--account", metavar="NAME", help="If the kit asks which one")
+    a.add_argument(
+        "--open-token-file",
+        action="store_true",
+        help="Open the private token file for the person to paste into",
+    )
     a = actions.add_parser(
         "ask-ads",
         description="Answer a question about your ads from their numbers",
@@ -376,7 +397,11 @@ def parser():
     a.add_argument(
         "--running", choices=RUNNING, help="yes for the ads that run now, no for others"
     )
-    a.add_argument("--ad", metavar="NAME", help="For the question ad, such as ad-001")
+    a.add_argument("--ad", metavar="NAME", help="For ad or meta, such as ad-001")
+    actions.add_parser(
+        "mcp",
+        description="Let an app without a terminal ask about your ads",
+    )
     from src.creative_signal import message_review
 
     message_review.arguments(
@@ -394,10 +419,21 @@ def parser():
         "save-topics",
         description="Add customer questions, audiences and themes to a workspace",
     )
-    a.add_argument("file", type=Path, help="JSON with needs, audiences and themes")
+    a.add_argument(
+        "file",
+        type=Path,
+        nargs="?",
+        help="JSON with needs, audiences and themes. Without it, see what your ads say",
+    )
+    a = actions.add_parser(
+        "brand-rules",
+        description="Show or change what your ads may and may never say",
+    )
+    a.add_argument("--rules", type=Path, metavar="FILE", help="Only the parts that change")
+    a.add_argument("--confirm", action="store_true", help="Save it after their yes")
     a = actions.add_parser(
         "minimum-spend",
-        description="Set the spend a group in My ads needs for a status",
+        description="Set the spend an ad in My ads needs for a status",
     )
     a.add_argument(
         "amount", help="In the currency of the ads, such as 250, or auto for the rule"
@@ -407,7 +443,7 @@ def parser():
         description="Set what a result may cost for My ads to say it works well",
     )
     a.add_argument(
-        "amount", help="In the currency of the ads, such as 40, or auto for the average"
+        "amount", help="In the currency of the ads, such as 40, or auto for your other ads"
     )
     a = actions.add_parser(
         "save-labels",
@@ -480,7 +516,9 @@ def parser():
         help="Bind the opening form to the viewing conditions",
     )
     a.add_argument(
+        "--remember",
         "--remember-opening",
+        dest="remember_opening",
         action="store_true",
         help="Save a checked comparison of two workspace revisions",
     )
@@ -524,6 +562,28 @@ def parser():
         action="store_true",
         help="List what to label in a new ad you checked, such as new-001",
     )
+    a.add_argument(
+        "--look-at-all",
+        action="store_true",
+        help="Put all your pictures on sheets, to find the same photo or layout",
+    )
+    a.add_argument(
+        "--looked", type=Path, metavar="FILE", help="What the assistant saw there"
+    )
+    a.add_argument(
+        "--in-order",
+        action="store_true",
+        help="List the cards of a carousel, or make stills of a video’s first seconds",
+    )
+    a.add_argument(
+        "--seen", type=Path, metavar="FILE", help="What the assistant saw in that order"
+    )
+    a.add_argument(
+        "--transcript",
+        type=Path,
+        metavar="FILE",
+        help="The spoken words of this video with their times, as .srt, .vtt or .txt",
+    )
     a.add_argument("--market", metavar="PLACE", help="Where it runs, such as harbour")
     a.add_argument(
         "--testing",
@@ -532,6 +592,18 @@ def parser():
     )
     a.add_argument("--agree", nargs="+", default=[], metavar="LABEL=VALUE")
     a.add_argument("--remove", nargs="+", default=[], metavar="ID")
+    actions.add_parser(
+        "desk",
+        description="Open My ads in the browser, with a place to drop a new ad",
+    )
+    a = actions.add_parser(
+        "check-labels",
+        description="Count how often the labels are right, with two people",
+    )
+    a.add_argument("--ads", type=int, default=100, metavar="N", help="At most this many")
+    a.add_argument(
+        "--raters", type=Path, nargs=2, metavar="FILE", help="What both people saved"
+    )
     a = actions.add_parser(
         "next-briefs",
         description="Suggest briefs for new ads, and save the chosen ones",
@@ -817,6 +889,7 @@ def _load_ads(args):
         result=args.result,
         read_on=args.read_on,
         advice=advice,
+        signals=args.meta_signals,
     )
 
 
@@ -859,6 +932,10 @@ def execute(args):
 
     if cmd == "load-ads":
         return _load_ads(args)
+    if cmd == "start":
+        from src.creative_signal.first_step import start
+
+        return start(args.workspace)
     cfg = brief = criteria = None
     if args.workspace:
         check(
@@ -1159,10 +1236,19 @@ def execute(args):
             confirm=args.confirm,
         )
     if cmd == "save-topics":
-        from src.creative_signal.load_ads import save_topics
+        from src.creative_signal.load_ads import list_topics, save_topics
 
         check(cfg, "Use --workspace FOLDER before save-topics.")
+        if not args.file:
+            return list_topics(args.workspace)
         return save_topics(args.workspace, read(args.file))
+    if cmd == "brand-rules":
+        from src.creative_signal.brand_rules import brand_rules
+
+        check(cfg, "Use --workspace FOLDER before brand-rules.")
+        return brand_rules(
+            args.workspace, read(args.rules) if args.rules else None, args.confirm
+        )
     if cmd == "add-ads":
         from src.creative_signal.ad_import import add_ads
 
@@ -1225,7 +1311,7 @@ def execute(args):
             remember=args.remember_opening,
         )
     if cmd == "check-ad":
-        from src.creative_signal.new_ads import check_ad
+        from src.creative_signal.desk import check_one as check_ad
 
         check(cfg, "Use --workspace FOLDER before check-ad.")
         return check_ad(
@@ -1241,10 +1327,42 @@ def execute(args):
             agree=args.agree,
             remove=args.remove,
             label=args.to_label,
+            look_at_all=args.look_at_all,
+            looked=args.looked,
+            order=args.in_order,
+            seen=args.seen,
+            transcript=args.transcript,
             market=args.market,
             testing=args.testing,
             advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
         )
+    if cmd == "desk":
+        from src.creative_signal.desk import serve
+
+        check(cfg, "Use --workspace FOLDER before desk.")
+        return serve(args.workspace, explain=reason)
+    if cmd == "check-labels":
+        from src.creative_signal import quality_check
+
+        check(cfg, "Use --workspace FOLDER before check-labels.")
+        return quality_check.run(args.workspace, args.raters or (), args.ads)
+    if cmd == "meta-signals":
+        from src.creative_signal import learning
+        from src.creative_signal.load_ads import refresh_signals
+
+        check(cfg, "Use --workspace FOLDER before meta-signals.")
+        return refresh_signals(
+            args.workspace,
+            days=args.days,
+            account=args.account,
+            open_token=args.open_token_file,
+            advice=lambda b: learning.editor_hints(args, brand, tax, cfg, brief, b),
+        )
+    if cmd == "mcp":
+        from src.creative_signal.mcp_server import serve
+
+        check(cfg, "Use --workspace FOLDER before mcp.")
+        return serve(args.workspace, reason)
     if cmd == "ask-ads":
         from src.creative_signal.ad_questions import ask
 

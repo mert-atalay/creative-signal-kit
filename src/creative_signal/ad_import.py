@@ -13,14 +13,15 @@ from decimal import Decimal, InvalidOperation
 from functools import partial
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PIL import Image, ImageOps
 
-from . import ad_briefs, new_ads, board as boards
+from . import ad_briefs, in_order, new_ads, board as boards
 from .ad_folder import AD_COLUMNS, read_folder
 from .ad_groups import PAGES, READ, choices, coverage, known, plain_guide, to_check
-from .ad_groups import EDITABLE, unlike
+from .ad_groups import ASKED_FIRST, EDITABLE, MESSAGE, unlike, waiting
 from .ad_store import State, Store, _dump, built, counted_as, filled, gaps, plan
 from .ad_store import revision, status_day, verified
 from .ad_status import WEEK, cents, explain, no_status, quick_look, rule
@@ -59,7 +60,7 @@ def _covers(store, ads, left):
 
     `left` gets a sentence for each ad whose file is missing or isn't the loaded one.
     """
-    covers, parts, cards = {}, [], []
+    covers, parts, cards, kept = {}, [], [], in_order.Kept(store.root.parent)
     for ad in ads:
         version = ad["versions"][-1]
         if version["permission"] != "documented":
@@ -74,7 +75,18 @@ def _covers(store, ads, left):
                 covers[part["sha256"]] = _small(store, part)
             except (ValueError, OSError):
                 left.append(_not_shown(name))
+        elif part and part["media"] == "video" and (still := _still(kept, part)):
+            covers[part["sha256"]] = still
     return covers
+
+
+def _still(kept, part):
+    """A small copy of one still of a video, if somebody made them."""
+    home = kept.folder(part)
+    with suppress(ValueError, OSError):
+        if row := in_order.showing(kept, part):
+            return _small(SimpleNamespace(root=home, media=home), row)
+    return None
 
 
 def _not_shown(name):
@@ -131,6 +143,7 @@ def small(workspace):
 def _fresh(workspace, covers, left):
     """The new ads for the page. Their pictures join the others in `covers`."""
     rows, drafts = new_ads.shown(workspace), new_ads.Drafts(workspace)
+    kept = in_order.Kept(workspace)
     for row in rows:
         first = row.pop("parts")[0]
         said = row.pop("permission")
@@ -141,7 +154,10 @@ def _fresh(workspace, covers, left):
             if said == "restricted":
                 row["art"] = "Hidden, because you may not use it"
         elif first["media"] != "image":
-            row["art"] = "Video"
+            if still := _still(kept, first):
+                covers[first["sha256"]], row["pic"] = still, first["sha256"]
+            else:
+                row["art"] = "Video"
         else:
             try:
                 covers[first["sha256"]] = _small(drafts, first)
@@ -149,7 +165,36 @@ def _fresh(workspace, covers, left):
             except (ValueError, OSError):
                 row["art"] = "Not shown. Its saved file is missing or was changed"
                 left.append(new_ads.restore_picture(row["id"]))
+        if one := row.get("in_order"):
+            row["in_order"] = _steps(workspace, drafts, one, covers)
     return rows
+
+
+def _steps(workspace, store, one, covers):
+    """The cards or stills of one ad with small copies. A lost one only has its words."""
+    steps = []
+    for row in one["steps"]:
+        row, part = {k: v for k, v in row.items() if k != "part"}, row["part"]
+        folder = store
+        if one["kind"] == "video":  # Its stills have a folder of their own.
+            home = Path(one["folder"])
+            folder = SimpleNamespace(root=home, media=home)
+        with suppress(ValueError, OSError):
+            if part["sha256"] not in covers:
+                covers[part["sha256"]] = _small(folder, part)
+            row["pic"] = part["sha256"]
+        steps.append(row)
+    return {k: v for k, v in one.items() if k != "folder"} | dict(steps=steps)
+
+
+def _in_order(workspace, store, ads, covers):
+    """What somebody read in order of the ads that ran, for the version people see now."""
+    kept, found = in_order.Kept(workspace), {}
+    if kept.root.is_dir():
+        for ad in ads:
+            if one := in_order.panel(kept, ad["versions"][-1]):
+                found[ad["ad"]] = _steps(workspace, store, one, covers)
+    return found
 
 
 def _names(store, ads):
@@ -270,28 +315,34 @@ def load(workspace):
     return brand, tax, ads, plain_guide(), state.settings
 
 
-def refresh(workspace, *, advice=None, sheet=None, report=None):
-    """Build My ads, the board and the files behind them from the saved ads."""
+def refresh(workspace, *, advice=None, sheet=None, report=None, board=True):
+    """Build My ads, the board and the files behind them from the saved ads.
+
+    A new ad is in none of the other files. So `board=False` writes only My ads.
+    """
     store = Store(workspace)
     brand, tax, cfg, brief, _ = load_workspace(Path(workspace))
     state = store.load()
     result = built(state, brand, _here(state), taxonomy=tax["version"])
-    for name, text in (
-        ("batch.json", result.batch and _dump(result.batch)),
-        ("delivery.csv", result.delivery),
-    ):
-        if text:
-            write_current(store.root / name, text)
-        else:
-            (store.root / name).unlink(missing_ok=True)
-    named, quick, early = state.settings.get("result"), _on_board(state), _quick(state)
-    problem = _board(
-        store, result, brand, tax, cfg, brief, advice, named, quick, bool(early)
-    )
+    problem = None
+    if board:
+        for name, text in (
+            ("batch.json", result.batch and _dump(result.batch)),
+            ("delivery.csv", result.delivery),
+        ):
+            if text:
+                write_current(store.root / name, text)
+            else:
+                (store.root / name).unlink(missing_ok=True)
+        named, quick = state.settings.get("result"), _on_board(state)
+        early = bool(_quick(state))
+        problem = _board(
+            store, result, brand, tax, cfg, brief, advice, named, quick, early
+        )
     left = []
     guide, covers = plain_guide(), _covers(store, result.ads, left)
     from .pair_review import opening_history
-    from . import message_review
+    from . import message_review, signals_view, week
 
     readings, notice = message_review.saved_with_notice(store, brand, tax, result.ads)
     if notice:
@@ -304,9 +355,22 @@ def refresh(workspace, *, advice=None, sheet=None, report=None):
         covers,
         state.settings,
         fresh=_fresh(workspace, covers, left),
+        in_order=_in_order(workspace, store, result.ads, covers),
         opening_comparisons=opening_history(workspace, include_evidence=True),
         message_reviews=readings,
         message_review_notice=notice,
+        meta_signals=signals_view.shown(
+            workspace, result.ads, brand, guide, state, _here(state)
+        ),
+        week=week.shown(
+            workspace,
+            result.ads,
+            state.settings,
+            brand,
+            guide,
+            choices(brand, tax),
+            _here(state),
+        ),
         guide=guide,
         lists=choices(brand, tax),
         left_out=result.left_out,
@@ -904,8 +968,7 @@ def label_ads(
     check(
         set(brand["needs"]) != {NOT_SORTED},
         "This workspace has no topics yet. Labels need customer questions, audiences and"
-        " themes. Suggest some from the ads’ words, ask the person, and save them with"
-        " save-topics.",
+        " themes. Run save-topics first. It lists what your ads say and what to write.",
     )
     state = store.load()
     batch = built(state, brand, _here(state), taxonomy=tax["version"]).batch
@@ -939,10 +1002,10 @@ def label_ads(
                     " The offers under offers_to_reread don’t count yet, because the"
                     " labels don’t prove them. Those ads need new labels."
                 )
-            if ask := _to_ask(workspace):
-                reply["ask"] = ask
+            asked = _to_ask(workspace)
+            if asked["ask"]:
                 reply["then"] += f" {ASK_ONCE}"
-            return reply
+            return reply | asked
         listed = job(
             brand,
             tax,
@@ -963,6 +1026,8 @@ def label_ads(
             )
         listed["not_ready"] = not_ready
         listed["next"] += " " + NOT_READY if not_ready else ""
+        if _show_films(workspace, batch, listed["to_label"]):
+            listed["next"] += " " + STILLS
         from .pages import shown
 
         path = store.root / "to-label.json"
@@ -986,20 +1051,14 @@ def label_ads(
     )
     _remember(store, state, chosen or "assistant")
     problem = _keep_labels(workspace, state, batch, advice)
-    ask = _to_ask(workspace)
-    report["next"] = (
-        ASK_ONCE
-        if ask
-        else "Tell the person what you found. Then suggest briefs with "
-        + _command(workspace)("next-briefs")
-        + "."
-    )
+    asked = _to_ask(workspace)
+    report["next"] = _after(workspace, asked)
     del report["held_back"]
     alike = _look_alikes(workspace)
     bare, reread = _no_question(workspace), _to_reread(workspace)
     report["next"] += (" " + ASK_ALIKE if alike else "") + (" " + BARE if bare else "")
     report["next"] += " " + REREAD if reread else ""
-    waits = dict(ask=ask, look_alikes=alike, no_question=bare, offers_to_reread=reread)
+    waits = dict(asked, look_alikes=alike, no_question=bare, offers_to_reread=reread)
     # The list is about versions. My ads counts ads, so the report says both.
     report["versions_ready"] = report.pop("ads")
     report["versions_labelled"] = report.pop("labelled")
@@ -1017,6 +1076,13 @@ def _counted(workspace):
             f" An ad you edited has more than one version, so that is"
             f" {n['versions_labelled']} of {n['versions']} versions."
         )
+    if open_ := n["labelled"] - n["clear"]:
+        said += f" For {n['clear']} it’s clear" if n["clear"] else " It isn’t clear yet"
+        said += " which question they answer and who they speak to."
+        if asked := waiting(ads, MESSAGE):
+            said += f" {asked} {'waits' if asked == 1 else 'wait'} for a yes."
+        if silent := open_ - asked:
+            said += f" {silent} {'doesn’t' if silent == 1 else 'don’t'} show it clearly."
     if waits := n["ads"] - n["ready"]:
         what = "it needs" if waits == 1 else "they need"
         said += f" {waits} can’t take labels before you add what {what}."
@@ -1100,11 +1166,11 @@ def _to_reread(workspace):
 
 def _all_labelled(workspace, count, not_ready):
     """Nothing to list. Say what still waits for an answer instead."""
-    ask, alike = _to_ask(workspace), _look_alikes(workspace)
+    asked, alike = _to_ask(workspace), _look_alikes(workspace)
     bare, reread = _no_question(workspace), _to_reread(workspace)
     steps = ["All ads that are ready have labels."]
+    steps += [ASK_ONCE] if asked["ask"] else []
     steps += [REREAD] if reread else []
-    steps += [ASK_ONCE] if ask else []
     steps += [ASK_ALIKE] if alike else []
     steps += [BARE] if bare else []
     steps += [NOT_READY] if not_ready else []
@@ -1116,7 +1182,7 @@ def _all_labelled(workspace, count, not_ready):
         versions_labelled=count,
         to_label=[],
         not_ready=not_ready,
-        ask=ask,
+        **asked,
         look_alikes=alike,
         no_question=bare,
         offers_to_reread=reread,
@@ -1134,10 +1200,37 @@ def _remember(store, state, labeller):
 
 
 ASK_ONCE = (
-    "Use the supported labels now. The rows under ask stay out of their own groups."
-    " If the person wants to review them, show the first few by group, not per ad."
-    " Use if_yes only for an explicit correction. The rest can stay unresolved."
+    "Ask the person about the rows under ask before anything else, in one short message."
+    " Until they say yes, these ads stay out of their groups and nothing compares what"
+    " they say. Ask by group and not per ad, with the names of its ads. If it’s too much,"
+    " the first few rows matter most. After a yes to all of them run yes_to_all, or else"
+    " if_yes of the rows they agree to. If one ad doesn’t fit its group, run the yes first"
+    " and then save-labels --correct AD:LABEL=VALUE. What they don’t know can stay open."
 )
+AT_ONCE, FEW = 12, 5  # Nobody answers fifty rows.
+STILLS = (
+    "If you can’t play a video, open its stills and whole_video. If it has none yet, run"
+    " see_it first. Under inspection its picture is then partial, and a sound that you"
+    " didn’t hear is unknown."
+)
+
+
+def _show_films(workspace, batch, listed):
+    """Say next to each video how to see it. True if there is one."""
+    units = {unit["revision_id"]: unit for unit in batch["units"]}
+    films = [ad for ad in listed if ad["format"] == "video"]
+    for ad in films:
+        make = _command(workspace)(f"check-ad {ad['ad']} --in-order")
+        ad |= in_order.to_see(in_order.Kept(workspace), units[ad["ad"]], make)
+    return bool(films)
+
+
+def _after(workspace, asked):
+    """What comes after the labels: the answer of the person, or new briefs."""
+    if asked["ask"]:
+        return ASK_ONCE
+    briefs = _command(workspace)("next-briefs")
+    return f"Tell the person what you found. Then suggest briefs with {briefs}."
 
 
 ASK_ALIKE = (
@@ -1189,20 +1282,43 @@ def _see(store, problem):
 
 
 def _to_ask(workspace):
-    """The unsure labels, one row per label and not per ad."""
+    """The unsure labels to ask about now, one row per label, and one yes for all.
+
+    What an ad is about and who it speaks to comes first, because all groups and
+    comparisons need it. The other kinds are one sentence, and a page lists them.
+    """
     brand, _, ads, guide, _ = load(workspace)
-    return [
-        dict(
-            label=row["title"],
-            says=row["name"],
-            ads=row["ads"],
-            why=row["why"],
-            answer=row["answer"],
-            **(dict(sentence=row["sentence"]) if row["sentence"] else {}),
-            if_yes=_command(workspace)(f"save-labels --agree {row['answer']}"),
+    every = rows = to_check(ads, brand, guide)
+    if len(rows) > FEW:
+        order = (*ASKED_FIRST, "offer_type")
+        rows = [row for key in order for row in rows if row["key"] == key][:AT_ONCE]
+    agree_to = lambda some: _command(workspace)(
+        "save-labels --agree " + " ".join(row["yes"] for row in some)
+    )
+    found = dict(
+        ask=[
+            dict(
+                label=row["title"],
+                says=row["name"],
+                ads=row["ads"],
+                why=row["why"],
+                answer=row["answer"],
+                **(dict(sentence=row["sentence"]) if row["sentence"] else {}),
+                if_yes=agree_to([row]),
+            )
+            for row in rows
+        ]
+    )
+    # A yes to an offer is about one sentence and its terms, so it is never one of many.
+    if plain := [row for row in rows if row["key"] != "offer_type"]:
+        found["yes_to_all"] = agree_to(plain)
+    if later := len(every) - len(rows):
+        found["unsure_too"] = (
+            f"{many(later, 'more label')} {'waits' if later == 1 else 'wait'} for a yes,"
+            " such as for hooks or reasons to care. They can wait. Each stays out of its"
+            " own group, and the page Labels in My ads lists them."
         )
-        for row in to_check(ads, brand, guide)
-    ]
+    return found
 
 
 def _look_alikes(workspace):
@@ -1320,22 +1436,51 @@ def settle(workspace, answers, *, advice=None):
     )
 
 
+def _still_asked(answers, rows):
+    """The rows that a yes is about, and those where other ads came in since the question.
+
+    A row from a question that got its answer in the meantime needs nothing more.
+    """
+    found, later = {}, []
+    for text in answers:
+        answer, _, code = text.partition("@")
+        row = rows.get(answer)
+        if not row and not code:
+            waiting = [*rows]
+            more = f" and {len(waiting) - FEW} more" if len(waiting) > FEW else ""
+            check(
+                False,
+                f"No label waits for {answer}. "
+                + (
+                    f"These do: {', '.join(waiting[:FEW])}{more}."
+                    if waiting
+                    else "Nothing waits for an answer."
+                ),
+            )
+        if row and code and text != row["yes"]:
+            later.append(row)
+        elif row:
+            found[answer] = row
+    names = ", ".join(f"“{row['name']}”" for row in later[:FEW])
+    check(
+        found or not later,
+        f"Nothing was saved. The ads behind {names} changed after you asked. Run"
+        " save-labels and ask again.",
+    )
+    check(found, "Nothing to save. None of these labels waits for a yes any more.")
+    return found, later
+
+
 def agree(workspace, answers, *, advice=None):
     """Keep that a person looked at an unsure label and said it's right."""
     store = Store(workspace)
     brand, _, ads, guide, _ = load(workspace)
     rows = {row["answer"]: row for row in to_check(ads, brand, guide)}
+    rows, later = _still_asked(answers, rows)
     # One yes can be for several ads. It is kept for each with that ad's own evidence.
     own = {v["name"]: v["labels"] or {} for ad in ads for v in ad["versions"]}
-    unknown = [text for text in answers if text not in rows]
-    check(
-        not unknown,
-        f"No label waits for {', '.join(unknown)}. "
-        + (f"These do: {', '.join(rows)}." if rows else "Nothing waits for an answer."),
-    )
     state = store.load()
-    for text in answers:
-        row = rows[text]
+    for row in rows.values():
         for name, record in state.records.items():
             for version in record["versions"]:
                 name = revision(record, version)
@@ -1346,11 +1491,23 @@ def agree(workspace, answers, *, advice=None):
     for name, record in state.records.items():
         write_current(store.root / "records" / f"{name}.json", _dump(record))
     problem = _again(workspace, advice)
+    asked = _to_ask(workspace)
     return dict(
+        _counted(workspace),
         network=False,
         saved=True,
-        agreed={text: rows[text]["ads"] for text in answers},
-        ask=_to_ask(workspace),
+        agreed={answer: row["ads"] for answer, row in rows.items()},
+        **(
+            dict(
+                ask_again=[row["answer"] for row in later],
+                why_again="The ads behind these labels changed after you asked, so the yes"
+                " didn’t count for them. They wait for a new one.",
+            )
+            if later
+            else {}
+        ),
+        **asked,
+        next=_after(workspace, asked),
         see_them=_see(store, problem),
     )
 
@@ -1403,7 +1560,8 @@ def tag_loaded(
     brand, tax, ads, _, _ = load(workspace)
     check(
         set(brand["needs"]) != {NOT_SORTED},
-        "This workspace has no topics yet. Save them with save-topics first.",
+        "This workspace has no topics yet. Run save-topics first. It lists what your ads"
+        " say and what to write.",
     )
     state = store.load()
     batch = built(state, brand, _here(state), taxonomy=tax["version"]).batch
@@ -1476,9 +1634,11 @@ def tag_loaded(
     checked = new_ads.keep(workspace, done)
     problem = _keep_labels(workspace, state, done, advice)
     kept.unlink(missing_ok=True)
+    asked = _to_ask(workspace)
     return dict(
         report,
-        ask=_to_ask(workspace),
+        **asked,
+        **({} if "next" in report else dict(next=_after(workspace, asked))),
         look_alikes=_look_alikes(workspace),
         new_ads=checked,
         see_them=_see(store, problem),

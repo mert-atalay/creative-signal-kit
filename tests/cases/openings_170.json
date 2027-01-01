@@ -1,0 +1,307 @@
+{
+ "about": "Saved by version 1.7.0 in the pottery example. All fictional.",
+ "draft": {
+  "schema": "creative-signal/new-ad-v1",
+  "id": "new-001",
+  "added": "2027-01-01",
+  "name": "",
+  "headline": "Give them an afternoon with clay.",
+  "text": "(no post text)",
+  "button": "",
+  "permission": "documented",
+  "parts": [
+   {
+    "sha256": "617f7b26a441abe102939b448d3c6f0f4fd74ed91294310212136ed2b7a744ea",
+    "dhash64": "cccccccccccc71aa",
+    "width": 540,
+    "height": 675,
+    "duration_ms": null,
+    "media": "image",
+    "file": "617f7b26a441abe102939b448d3c6f0f4fd74ed91294310212136ed2b7a744ea.png"
+   }
+  ],
+  "format": "static",
+  "vision": {
+   "evidence": [
+    {
+     "part": null,
+     "box": null,
+     "start_ms": null,
+     "end_ms": null,
+     "id": "words",
+     "source": "headline",
+     "note": "“Give them” speaks to someone who looks for a present"
+    },
+    {
+     "part": 1,
+     "box": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "start_ms": null,
+     "end_ms": null,
+     "id": "look",
+     "source": "pixels",
+     "note": "A wrapped box with a ribbon"
+    }
+   ],
+   "axes": {
+    "asset_type": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "look"
+     ],
+     "value": "graphic"
+    },
+    "visual_format": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "look"
+     ],
+     "value": "still_scene"
+    },
+    "intended_audience": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "words"
+     ],
+     "value": "gift_givers"
+    },
+    "need": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "words"
+     ],
+     "value": "good_present"
+    },
+    "messaging_theme": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "words"
+     ],
+     "value": "first_pot"
+    },
+    "angle": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "words"
+     ],
+     "value": "benefit"
+    },
+    "hook_tactic": {
+     "confidence": 0.9,
+     "evidence_ids": [
+      "words"
+     ],
+     "value": "direct_address"
+    },
+    "headline_tactic": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "seasonality": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "offer_type": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "story_structure": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "proof_type": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "objection": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "benefit": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "call_to_action": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "first_reveal": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "audio_role": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "sound_off": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "sequence_logic": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "mechanism": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "use_case": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "speaker_role": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "voice_style": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "opening_channel": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "awareness_cue": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    },
+    "cta_commitment": {
+     "value": "unclear",
+     "confidence": null,
+     "evidence_ids": []
+    }
+   },
+   "segments": [
+    {
+     "part": 1,
+     "start_ms": null,
+     "end_ms": null,
+     "tags": {
+      "layout": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "subject": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "setting": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "framing": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "camera": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "style": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "text_density": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "brand_mark": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "visible_cta": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "action": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "attention_anchor": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "contrast": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "transition_in": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "role": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      },
+      "visual_device": {
+       "value": "unclear",
+       "confidence": null,
+       "evidence_ids": []
+      }
+     }
+    }
+   ],
+   "taxonomy_version": "strategy-v2",
+   "source": "model",
+   "model_ref": "assistant-example",
+   "prompt_version": "assistant-v8",
+   "observed_at": "2027-01-01T05:19:26Z",
+   "locale": "en"
+  },
+  "agreed": {},
+  "result": {
+   "key": "nomatch",
+   "title": "No match in 10 of 12 ads",
+   "on": "2027-01-01",
+   "ads": 12,
+   "checked": 10,
+   "twin": null,
+   "twins": []
+  }
+ },
+ "sql": [
+  "BEGIN TRANSACTION;",
+  "CREATE TABLE readings(seq INTEGER PRIMARY KEY, pair TEXT NOT NULL, stamp TEXT NOT NULL UNIQUE, recorded TEXT NOT NULL, record TEXT NOT NULL);",
+  "INSERT INTO \"readings\" VALUES(1,'e51475f21549bc5bb93eac4b712c33f7ac73ffd4f2413d92af2e36e55538834c','1e1aa2a8e8362f74839824418bef55093463fb9ad33911429404dc2ed665d79f','2027-01-01T05:19:29Z','{\"left\": \"new-001\", \"right\": \"ad-007\", \"sound\": \"muted\", \"first\": {\"code\": \"07d3da1b3e77cb08479b79b26b55ad17496db0ca82136a12aad94fc55912cd1c\", \"visual\": \"different\", \"promise\": \"similar\", \"left\": {\"part\": 1, \"detail\": \"Hands on clay\", \"gain\": \"An afternoon out\"}, \"right\": {\"part\": 1, \"detail\": \"A mug on a shelf\", \"gain\": \"A mug that holds its shape\"}}, \"second\": null, \"full\": null}');",
+  "INSERT INTO \"readings\" VALUES(2,'e51475f21549bc5bb93eac4b712c33f7ac73ffd4f2413d92af2e36e55538834c','2d2443605c56f9178983b3595fe10b267f8bd38eb12e4999b1bccca8f9b9709f','2027-01-01T05:19:33Z','{\"left\": \"new-001\", \"right\": \"ad-007\", \"sound\": \"muted\", \"first\": {\"code\": \"07d3da1b3e77cb08479b79b26b55ad17496db0ca82136a12aad94fc55912cd1c\", \"visual\": \"different\", \"promise\": \"different\", \"left\": {\"part\": 1, \"detail\": \"Hands on clay\", \"gain\": \"An afternoon out\"}, \"right\": {\"part\": 1, \"detail\": \"A mug on a shelf\", \"gain\": \"A mug that holds its shape\"}}, \"second\": null, \"full\": {\"code\": \"a4ada7fe156526e09668cadd8bf29150262039fc549bb77dedf3dc88aa241f74\", \"promise\": \"different\", \"template\": \"different\", \"left\": {\"part\": 1, \"detail\": \"Hands on clay\"}, \"right\": {\"part\": 1, \"detail\": \"A mug on a shelf\"}, \"why\": \"A present and a mug\"}}');",
+  "INSERT INTO \"readings\" VALUES(3,'d36252a4206281701b310870f75963037e38c60360bef019c01af4f1501de82d','0edc9adde7b25395986400216162a912b144afe59f018349df6c7ab1ae8ff8f1','2027-01-01T05:19:36Z','{\"left\": \"ad-008\", \"right\": \"new-001\", \"sound\": \"muted\", \"first\": {\"code\": \"792a9f543401751bfa18e5fa6ca71dfe28598fd3f60f91576bd31ca37cfcbbce\", \"visual\": \"unclear\", \"promise\": \"similar\", \"left\": {\"part\": 1, \"detail\": \"Hands on clay\", \"gain\": \"An afternoon out\"}, \"right\": {\"part\": 1, \"detail\": \"A mug on a shelf\", \"gain\": \"A mug that holds its shape\"}}, \"second\": null, \"full\": null}');",
+  "INSERT INTO \"readings\" VALUES(4,'b6597916c76d36461a50047ce1eed041dbc897b776e1bbf7f06f3b023b0e8cd5','b2c8f50fe9dbc322f28ea8e8d0aedbb1e9a504cff703fde5441bc5ef53facecf','2027-01-01T05:19:39Z','{\"left\": \"ad-007\", \"right\": \"ad-008\", \"sound\": \"muted\", \"first\": {\"code\": \"db6dd80a43a88a80f8cf6b7a95664181da207fa2094c176dcf28bff848b286fc\", \"visual\": \"similar\", \"promise\": \"similar\", \"left\": {\"part\": 1, \"detail\": \"Hands on clay\", \"gain\": \"An afternoon out\"}, \"right\": {\"part\": 1, \"detail\": \"A mug on a shelf\", \"gain\": \"A mug that holds its shape\"}}, \"second\": null, \"full\": null}');",
+  "COMMIT;"
+ ]
+}

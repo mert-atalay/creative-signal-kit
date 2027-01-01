@@ -6,18 +6,20 @@
 
 | You want to… | Start with |
 |---|---|
-| Pick Easy, Advanced or Agentic | [Compare the three options](levels.md) · [Optional Hermes and a queue that stays ready](always-on.md) |
+| Pick Easy or Advanced | [Compare the options](levels.md) · [Hermes and a queue that stays ready](always-on.md) |
 | Compare the opening and the reason to buy | [Evidence-first review and model choices](evidence-first.md) · [Partial tag checks](tag-batch.md#inspect-independent-fields) |
 | See why the choice of metric matters | [Interactive demo](https://mert-atalay.github.io/creative-signal-kit/) · [Worked calculation](case.md) |
 | See what’s in one ad | [Vision agent on a sample ad](https://mert-atalay.github.io/creative-signal-kit/#vision) · [Four ways to run it](vision.md#four-ways-to-run-it) |
 | Use a chat assistant with no installation | [Five Markdown skills](../skills/README.md#five-core-skills) · [Assistant guide](assistant-guide.md) |
+| Say what your ads may never say, and which promises are approved | [Brand rules](onboarding.md#add-or-change-your-rules-later) |
 | Open the project in Claude Code or Codex | [Agent setup and commands](agent-quickstart.md) |
 | Brief a new ad | [Brand setup](onboarding.md), then `brief.html` in your workspace · [Check the finished ad](first-ad.md#use-a-real-ad) |
 | See all your Meta ads in groups, and brief the next ones | [Load, label and brief](many-ads.md) · [Example page](https://mert-atalay.github.io/creative-signal-kit/my-ads.html) |
 | Ask which ads to stop, what changed, or what to change in an ad | [Ask your ads](many-ads.md#ask-your-ads) · [What to change first](many-ads.md#what-to-change-first) |
+| See what Meta itself says about variety and tired ads | [Meta’s own signals](meta-signals.md) · [Example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#meta) |
 | Compare a pair, revisit an offer or follow a chosen brief | [Two original pictures](creative-pair.md) · [Missing terms](offer-reread.md) · [Brief results](brief-results.md) |
 | Compare a few pictures without setting anything up | [Three to five ads in one folder](many-ads.md#three-to-five-ads-in-one-folder) |
-| Check if a new ad is really different, before you publish it | [Check a new ad](many-ads.md#check-a-new-ad) · [Example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new) |
+| Check if a new ad is really different, before you publish it | [Check a new ad](many-ads.md#check-a-new-ad) · [Drop it on the page](many-ads.md#drop-a-new-ad-on-the-page) · [Example](https://mert-atalay.github.io/creative-signal-kit/my-ads.html#new) |
 | Compare ads you already ran | [Two ads](first-campaign.md) · [Many ads](many-ads.md) · [Label them](vision.md#let-an-assistant-label-many-ads) · [Get your results from Meta](meta.md) |
 | Set up or upgrade a local project | [Install and run](commands.md) · [Check this computer](setup.md) · [Upgrade safely](history-upgrades.md) |
 
@@ -46,8 +48,8 @@
 Use these when the work calls for them. A local comparison needs no provider account.
 
 - **Model-assisted review** · [Vision agent](vision.md), [Gemini](gemini.md) · [Optional second reading of an offer](decision-offers.md), [batch tagging](tag-batch.md), [observer comparisons](model-runs.md), [embeddings](embeddings.md) and the [Strategy field guide](../examples/labels.html).
-- **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md).
-- **Data sources** · [Access checks](connections.md), [warehouse exports](connectors.md), [Meta results](meta.md) and [read-only refresh](meta-refresh.md).
+- **Calibration** · [Review a sample](calibration-playbook.md), [set local thresholds](calibration.md), [benchmark labels](benchmark.md) and [evaluate the workflow](evaluation.md). Try the kit [with a few marketers](pilot.md), or compare an assistant [with and without it](with-and-without.md).
+- **Data sources** · [Access checks](connections.md), [an app without a terminal](connections.md#an-app-without-a-terminal), [warehouse exports](connectors.md), [Meta results](meta.md) and [read-only refresh](meta-refresh.md).
 - **Method and research** · [Diversification](diversification.md), [Meta Andromeda](andromeda.md), [research](research.md), [field notes](field-research.md), [Motion comparison](motion-review.md) and [interface review](ui-audit.md).
 - **Maintainers** · [Contributing](../CONTRIBUTING.md), [demo releases and hosting](publishing.md), [privacy](../SECURITY.md) and [release history](../CHANGELOG.md).
 

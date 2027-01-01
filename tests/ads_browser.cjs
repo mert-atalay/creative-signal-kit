@@ -43,6 +43,9 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(found.answer, "One step left");
       run("check-ad", found.ad, "--labels", example("new-labels.json"), "--assistant", "example");
     }
+    // Made-up signals of Meta, from long ago. So the page has to call them old.
+    const page_py = join(root, "examples/many-ads");
+    execFileSync(python, ["-c", "import sys, pathlib; sys.path.insert(0, sys.argv[1]); import page; page.signals(pathlib.Path(sys.argv[2]))", page_py, brand], {cwd: root});
 
     // Same fingerprint chain as test_look_alike.Views. The middle pair is close
     // but split across two groups. Only the data changes, leaving script checks intact.
@@ -130,6 +133,23 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
         assert.equal(await menu.isVisible(), false, "It also closes on the page that is open");
       }
 
+      // Meta's view and the kit's are side by side, and a set's word stays with the set.
+      await go("What Meta says");
+      const meta = await main.innerText();
+      for (const words of [/Old\. Meta’s signals|Old\. They were read on/, /MADE_UP_LOW/, /Meta doesn’t publish what counts as good/, /The kit sees in your loaded ads/, /Not available/]) assert.match(meta, words);
+      assert.doesNotMatch(meta, /\d{14}/);
+      await main.getByRole("link", {name: "Seat"}).first().click();
+      await heading("Seat");
+      const ofMeta = main.locator(".box", {has: page.getByRole("heading", {name: "What Meta says"})});
+      assert.match(await ofMeta.innerText(), /SEEN_OFTEN[^]*The rating is about the set, not about this ad/);
+      assert.doesNotMatch(await ofMeta.innerText(), /MADE_UP_LOW/);
+      await check("an ad with a signal of its own");
+      await ofMeta.getByRole("link", {name: "Harbour (First class)"}).click();
+      await heading("What Meta says");
+      assert.match(await main.innerText(), /MADE_UP_LOW/);
+      assert.doesNotMatch(await main.innerText(), /MADE_UP_HIGH/);
+      await check("one ad set");
+
       // Groups: all ads are in one of them, and a group shows its own.
       await go("Themes");
       const chips = await main.locator(".card .chip").allInnerTexts();
@@ -156,10 +176,11 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
 
       // How a group is doing comes with its rule, and what nobody tried stays closed.
       await go("Hooks");
-      assert.match(await main.locator("a.card", {hasText: "How to"}).innerText(), /Works well/);
-      assert.match(await main.locator("a.card", {hasText: "Direct address"}).innerText(), /Costs more/);
+      assert.match(await main.locator("a.card", {hasText: "How to"}).innerText(), /Too few ads[^]*1 ad: 1 works well\./);
+      assert.match(await main.locator("a.card", {hasText: "Direct address"}).innerText(), /Too few ads[^]*2 ads: 1 costs more, 1 not clear yet\./);
       assert.equal(await main.locator("a.card", {hasText: "Needs your check"}).locator(".chip").count(), 1);
-      await main.getByText("How the kit decides what works well").click();
+      await main.getByText("How the kit compares ads and groups").click();
+      assert.match(await main.locator(".rule").innerText(), /Worth a test\. At least 5 of its ads[^]*Works well\. A result cost at least 20% less than in your other ads/);
       assert.match(await main.locator(".rule").innerText(), /USD 7\d\.00 is what 5 results cost[^]*minimum-spend 250/);
       assert.equal(await main.getByText("Starts with a customer’s own words.").isVisible(), false);
       await main.getByText(/^\d+ ideas$/).click();
@@ -282,6 +303,11 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(await main.getByRole("region", {name: "The new ads"}).locator("tbody tr").count(), fresh.length);
       assert.match(await main.innerText(), new RegExp(`${12 - fresh.length} ads aren’t counted, because they may have run before`));
       assert.match(await main.innerText(), /Too early to say[^]*Works well/);
+      // The ad has enough spend, but its cost advantage could still be luck.
+      const uncertain = main.getByRole("region", {name: "The new ads"}).getByRole("row").filter({hasText: "Test tiles"}).locator(".chip");
+      assert.match(await uncertain.innerText(), /Not clear yet\s+Looks cheaper\s+72 in 100/);
+      assert.match(await uncertain.getAttribute("title"), /USD 13\.20.+other ads cost USD 16\.05/);
+      assert.equal(await uncertain.evaluate(e => e.classList.contains("good")), false);
       assert.match(await tile("Average or less").innerText(), /\d+\s+of the \d+ with enough spend/);
       assert.match(await main.innerText(), /Enough spend is USD \d+\.00\. The last number counts ads whose results cost your average of USD 15\.88 or less\./);
       if (phone) await openBar.click();
@@ -336,8 +362,12 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.equal(parts.length, 2);
       const ofGroup = usd(await tile("Share of spend").innerText());
       assert.ok(Math.abs(parts[0] + parts[1] - ofGroup) < 0.011, `${parts} ${ofGroup}`);
-      assert.match(await looks.first().innerText(), /Still scene[^]*(Costs more|Works well|About average)/);
-      for (const line of await looks.allInnerTexts()) assert.equal(/Only 1 ad/.test(line), line.split("\t").at(2).trim() === "1", line);
+      assert.match(await looks.first().innerText(), /Still scene\s+3 ads: 1 works well, 2 cost more\.\s+Too few ads/);
+      // Each row says how its own ads do, and for how many of them.
+      for (const line of await looks.allInnerTexts()) {
+        const count = line.split("\t").at(2).trim();
+        assert.ok(line.includes(count === "1" ? "1 ad: 1 " : count + " ads: "), line);
+      }
       const monthly = main.getByRole("region", {name: "New ads in this group per month"}).locator("tbody tr");
       const own = ["99000000000006", "99000000000007", "99000000000008", "99000000000009"].filter(id => starts[id] > "2026-10-05");
       assert.deepEqual((await monthly.allInnerTexts()).map(text => Number(text.split("\t")[1])), [own.length, 0]);
@@ -357,8 +387,16 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
 
       // Ready questions, with the days a person chose in the command.
       await go("Overview");
+      // The weekly note says what ask-ads week says, in the same order, and it is about
+      // all ads, so the choices below don’t change it. These made-up days are long over.
+      const week = main.getByRole("region", {name: "This week"}), note = run("ask-ads", "week");
+      assert.deepEqual(await week.locator("dt").allInnerTexts(), note.lines.map(line => line.about));
+      const weekly_ = (await week.innerText()).replace(/\s+/g, " ");
+      for (const part of note.lines.flatMap(line => line.parts)) assert.ok(weekly_.includes(part.say), part.say);
+      assert.match(weekly_, /more than a week ago. Load newer days/);
+      await check("weekly note");
       const asks = main.getByRole("region", {name: "Ask your ads"});
-      assert.equal(await asks.locator("li").count(), 8);
+      assert.equal(await asks.locator("li").count(), 10);
       assert.match(await asks.innerText(), /“Which ads should I stop\?”[^]*ask-ads$/);
       if (await openBar.isVisible() && !await pickDays.isVisible()) await openBar.click();
       await pickDays.selectOption({label: "Last 7 days"});
@@ -375,25 +413,25 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(await main.getByRole("table").filter({hasText: "Step sequence"}).innerText(), /Studio orientation[^]*USD 1,126 · 2 ads/);
       await go("Themes");
       await main.getByRole("link", {name: "Studio orientation"}).first().click();
-      assert.match(await main.getByRole("region", {name: "Visual formats in this group"}).innerText(), /Still scene\s+About average\s+2\s+USD 1,126\.00/);
+      assert.match(await main.getByRole("region", {name: "Visual formats in this group"}).innerText(), /Still scene\s+2 ads: 1 works well, 1 costs more\.\s+Too few ads\s+2\s+USD 1,126\.00/);
       await go("Variety check");
 
       // Which message works with which look: an empty box next to a good one is an idea.
       const byLook = main.getByRole("region", {name: "Which message works with which look"});
       const firstPot = byLook.locator("tbody tr", {hasText: "First pot"});
-      assert.match(await firstPot.innerText(), /Works well\s+USD 9\.57\s+USD 593 · 1 ad/);
-      assert.match(await main.locator(".ideas li").first().innerText(), /First pot as [^\n]+\s+1 ad about First pot, made as Step sequence, cost USD 9\.57 per result\./);
+      assert.match(await firstPot.innerText(), /Too few ads\s+USD 9\.57\s+USD 593 · 1 ad\s+1 works well\./);
+      assert.match(await main.locator(".ideas li").first().innerText(), /First pot as [^\n]+\s+“First hour” works well\. It’s about First pot, made as Step sequence, and cost USD 9\.57 per result\./);
       assert.equal(await main.locator(".ideas li").count(), 5);
-      const against = (await main.locator(".ideas li").allInnerTexts()).map(text => / But \d+ ads? about /.test(text));
+      const against = (await main.locator(".ideas li").allInnerTexts()).map(text => / But “[^”]+” costs more\. /.test(text));
       assert.deepEqual(against, [...against].sort((a, b) => a - b), "What speaks against an idea puts it last");
-      assert.match(await main.innerText(), /keeps the message or the look of an ad that did well and changes the other/);
+      assert.match(await main.innerText(), /keeps the message or the look of an ad that works well and changes the other/);
       await check("message by look");
       await byLook.getByRole("link", {name: "Step sequence"}).click();
       await heading("Step sequence");
       await go("Headlines");
       const same = main.getByRole("region", {name: "Same post text"}).locator("tbody tr");
       assert.equal(await same.count(), 1);
-      assert.match(await same.innerText(), /Stoneware forgives a slow start[^]*About average\s+2\s/);
+      assert.match(await same.innerText(), /Stoneware forgives a slow start[^]*2 ads: [^]*Too few ads\s+2\s/);
       assert.equal(await same.locator(".strip a").count(), 2);
       await check("same words");
       await go("Labels");
@@ -401,8 +439,14 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       assert.match(text, /Easy: your AI assistant\s+You use this[^]*Advanced: your own vision agent[^]*save-labels --with hosted/);
       assert.match(text, /Look-alike ads with different labels[^]*On the screen[^]*save-labels --same ad-001-v2:visual_device=/);
       await go("Check a new ad");
+      // No claims are approved in this made-up studio, so each draft has one sentence on it.
+      const promised = main.locator(".claims");
+      assert.equal(await promised.count(), 2);
+      assert.match(await promised.first().innerText(), /No approved claims are saved yet/);
+      assert.equal(await promised.locator("li").count(), 0);
       const checked = new Set(names.filter(name => labels[name].axes.need).map(name => name.slice(0, 6))).size;
-      assert.deepEqual(await main.locator("article h2").allInnerTexts(), [`No match in ${checked} of 12 ads`, "Same picture, other words. The labels match"]);
+      // The answer comes first. Nobody has read these drafts next to the ads yet, so it stays open.
+      assert.deepEqual(await main.locator("article h2").allInnerTexts(), ["Insufficient evidence", `No match in ${checked} of 12 ads`, "Insufficient evidence", "Same picture, other words. The labels match"]);
       const firstPair = main.locator("article").nth(1).locator(".pair").first();
       assert.deepEqual(await firstPair.locator(":scope > dl > dt").allInnerTexts(), ["Look", "Offer", "Proof", "Audience"]);
       await firstPair.getByText("Compare labels and evidence").click();
@@ -424,7 +468,7 @@ const kit = (...words) => JSON.parse(execFileSync(python, [join(root, "kit.py"),
       const lines = await main.locator(".finish").allInnerTexts();
       assert.equal(lines.length, 3);
       assert.match(lines[0], /Click rate\s+When\s+At least 8 days and USD 158\.00 of spend, about what 10 results cost\.\s+Good\s+1\.\d\d% or more\. Your usual is 1\.\d\d%\.\s+Not good[^]*In between\s+Wait or test it again\.[^]*Also check the cost\s+A result for USD 12\.70 or less[^]*If it fails\s+Keep the picture/);
-      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*A result is\s+Class bookings \(7-day click\)/);
+      assert.match(lines[2], /Cost per result[^]*USD 12\.70 or less\. Your average is USD 15\.88\.[^]*USD 19\.06 or more, or no result[^]*Clear or luck\s+At USD 158\.00, 1\d results or more are clearly good, \d or fewer clearly bad\.[^]*A result is\s+Class bookings \(7-day click\)/);
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `briefs-${width}.png`)});
 
       // Sharing a brief is on hold. The person still sees what they approved, and its picture.
@@ -515,8 +559,11 @@ change("results.csv", results)
       assert.doesNotMatch(await open("#top", "Top ads"), /Not running/);
       assert.doesNotMatch(await open("#g/format/static", "Image"), /\d running/);
       await page.getByRole("combobox", {name: "Campaign", exact: true}).selectOption({label: "First class"});
-      await main.getByText("How the kit decides what works well").click();
-      assert.match(await main.locator(".rule").innerText(), /less than the average of these \d ads, USD 0\.00\d+\./);
+      await main.getByText("How the kit compares ads and groups").click();
+      assert.match(await main.locator(".rule").innerText(), /less than in the other ads you see, [^]*USD 0\.01 is what 5 results cost on average in the ads you see\./);
+      await page.evaluate(() => { location.hash = "#ad/ad-003"; });
+      await page.locator("h1", {hasText: "First hour"}).waitFor();
+      assert.match(await main.locator(".stands").innerText(), /A result cost USD 0\.00\d+\. A result in the other ads you see cost USD 0\.00\d+\./);
       assert.deepEqual(errors, []);
       await page.close();
     }
@@ -714,7 +761,7 @@ change("results.csv", results)
       const row = page.getByRole("region", {name: "Same headline"}).locator("tbody tr");
       await row.first().waitFor();
       const said = (await row.first().innerText()).replace(/\s+/g, " ");
-      assert.match(said, /^Save \S+ on your first class Not the same in each ad: “\S+” instead of “\S+” in “[^”]+”; “\S+” instead of “\S+” in “[^”]+”\./);
+      assert.match(said, /^Save \S+ on your first class 3 ads: 2 work well, 1 costs more\. Not the same in each ad: “\S+” instead of “\S+” in “[^”]+”; “\S+” instead of “\S+” in “[^”]+”\./);
       for (const amount of ["$20", "20%", "$200"]) assert.ok(said.includes(`“${amount}”`) || said.startsWith(`Save ${amount} on`), amount);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (process.env.SHOTS) await page.screenshot({fullPage: true, path: join(process.env.SHOTS, `offers-${width}.png`)});

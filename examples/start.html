@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-TWodcD0+aSFk76clEr792L+xyrjzMaB7X9K240hLR8s='; script-src 'sha256-+xPL5CgY3gWrcIr+RdvvXFacSddaxffxAKFgyLvt4mM='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-TWodcD0+aSFk76clEr792L+xyrjzMaB7X9K240hLR8s='; script-src 'sha256-XSTqxI/6x/v+2nfoR1QA6CobyTUlYMreSwGK+FQJ95U='">
 <title>Set up a brand · Creative Signal Kit</title>
 <style>
 :root{--ink:#173b36;--spruce:#0d332e;--muted:#526b64;--lime:#c0f578;--cream:#f5f5ef;--paper:#fffefa;--line:#d5dfd5;--sea:#09604e}
@@ -137,11 +137,11 @@ a{color:#075b47}
           </div>
           <p class="hint" id="reviewHelp" role="status"></p>
           <details id="reviewOptions" hidden>
-            <summary>Optional test suggestion</summary>
+            <summary>Test suggestion after each review</summary>
             <div class="choices">
               <label><input type="checkbox" id="withHermes" aria-describedby="hermesHelp" disabled>Use Hermes for a test suggestion</label>
             </div>
-            <p class="hint" id="hermesHelp">This saves the Agentic preference. Hermes needs a separate installation. You decide which jobs use it.</p>
+            <p class="hint" id="hermesHelp">Hermes suggests a next test once the review is saved. It needs its own installation. Each preview names the extra cost. Clear this for the main review only.</p>
           </details>
           <p class="hint">This saves a preference only. Nothing connects, uploads or starts.</p>
         </fieldset>
@@ -353,16 +353,15 @@ const reviewMode = () => get("review_level").querySelector("input[type=radio]:ch
 const level = () => reviewMode() === "advanced" && get("withHermes").checked ? "agentic" : reviewMode();
 function reviewHelp() {
   const easy = reviewMode() === "easy";
+  // Advanced starts with Hermes. Clearing the box is one choice for the whole setup.
+  if (easy || get("withHermes").disabled) get("withHermes").checked = !easy;
   get("reviewOptions").hidden = easy;
   get("withHermes").disabled = easy;
-  if (easy) {
-    get("withHermes").checked = false;
-    get("reviewOptions").open = false;
-  }
+  if (easy) get("reviewOptions").open = false;
   get("reviewHelp").textContent = {
     easy: "Your assistant compares the ads. No extra API key needed.",
     advanced: "Use Vertex AI to tag and compare the ads. Set a spending limit before your first review.",
-    agentic: "Vertex AI compares the ads. Hermes can suggest what to test next."
+    agentic: "Use Vertex AI to tag and compare the ads. Hermes then suggests what to test next. Set a spending limit before your first review."
   }[level()];
 }
 get("review_level").addEventListener("change", reviewHelp);
@@ -519,6 +518,7 @@ function answers() {
   const result = {
     ...(start() && {start_with: start().value}),
     review_level: level(),
+    ...(level() === "advanced" && {adviser: "none"}),
     workspace_id: sample && name === example.brand_name ? example.workspace_id : slug(name, "brand"),
     brand_name: name, location_id: slug(value("location_id"), "site"), host: value("host").toLowerCase(),
     mark: slug(value("mark"), "mark"), voice: lines("voice"), palette: palette(),
@@ -546,7 +546,7 @@ function review() {
   document.querySelectorAll("[data-start]").forEach(p => p.hidden = p.dataset.start !== a.start_with);
   const rows = [
     ["First step", start()?.closest("label").querySelector("b").textContent], ["Brand", [a.brand_name, a.product, a.host].filter(Boolean).join(" · ")],
-    ["Pair reviews", {easy:"Easy", advanced:"Advanced", agentic:"Advanced with Hermes (Agentic)"}[a.review_level] + " · preference only"],
+    ["Pair reviews", {easy:"Easy", advanced:"Advanced, main review only", agentic:"Advanced with Hermes (Agentic)"}[a.review_level] + " · preference only"],
     ["Decision", a.decision], ["Question", a.needs[a.need]],
     ["Audience", a.audience && display("audience")], ["Theme", a.theme && display("theme")],
     ["Message", a.message], ["First ad", [display("objective"), display("placement"), a.allowed_ctas[0]].join(" · ")],

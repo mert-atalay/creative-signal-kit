@@ -72,6 +72,37 @@ def clean(s):
     return " ".join(unicodedata.normalize("NFKC", s).casefold().split())
 
 
+# A phone writes its own apostrophe and dash.
+_MARKS = str.maketrans(dict.fromkeys("’‘´`′ʼ", "'") | dict.fromkeys("‐‑–", "-"))
+
+
+def _flat(text):
+    """A text without what can hide a word: case, accents on İ, and signs nobody sees."""
+    text = "".join(
+        sign
+        for sign in unicodedata.normalize("NFKC", text)
+        if sign in "\u200c\u200d" or unicodedata.category(sign) != "Cf"
+    )
+    text = clean(text.translate(_MARKS)).replace("i\u0307", "i")
+    return text.replace("ı", "i")
+
+
+def says(term, text):
+    """If a text has this word or phrase, also with an ending: “cure” is in “cures”.
+
+    It has to begin a word, so “cure” isn't in “secure”. Scripts without capital letters
+    may put no space between words, so there it can stand anywhere.
+    """
+    term, text = _flat(term), _flat(text)
+    joins = lambda sign: sign.isdigit() or sign.lower() != sign.upper()
+    at = text.find(term) if term else -1
+    while at >= 0:
+        if not at or not (joins(term[0]) and joins(text[at - 1])):
+            return True
+        at = text.find(term, at + 1)
+    return False
+
+
 def box_ok(b):
     return b[0] < b[2] and b[1] < b[3]
 
@@ -455,7 +486,7 @@ def findings(u, brand, batch, ready, peers):
     if c["cta"] not in brand["allowed_ctas"]:
         add("Hold", "cta", "Select an approved call to action.")
     if any(
-        clean(s) in clean(c[k])
+        says(s, c[k])
         for k in ("primary", "headline", "cta")
         for s in brand["forbidden_terms"]
     ):

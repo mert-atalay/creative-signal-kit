@@ -1,0 +1,7 @@
+body{margin:0 auto;max-width:720px;padding:28px 18px 60px;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#163a35;background:#f5f5ef}
+h1{font:normal 34px/1.1 Georgia,serif;margin:0 0 8px}h2{font-size:18px;margin:0 0 8px}[hidden]{display:none!important}
+section{background:#fffefa;border:1px solid #d9e3da;border-radius:13px;padding:16px 18px;margin:14px 0}fieldset{border:0;padding:0;margin:14px 0 12px}legend{font-weight:620;padding:0;margin:0 0 4px}
+label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]{width:20px;height:20px;margin:0;accent-color:#12564a}
+input[type=number]{font:inherit;min-height:44px;width:110px;border:1px solid #6f8d7f;border-radius:8px;padding:5px 10px}
+button{font:inherit;font-weight:620;min-height:44px;padding:5px 20px;border:0;border-radius:22px;background:#123831;color:white;cursor:pointer}
+:focus-visible{outline:3px solid #c28a31;outline-offset:2px}p[role=status]:empty{display:none}

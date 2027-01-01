@@ -189,9 +189,14 @@ class Ledger:
             if not self.closed(db):
                 self.log(db, "workspace", reason)
                 self.log(db, "workspace", "cloud closed")
+                from .advice_run import pending
+
+                for run in pending(db):  # Their advice can’t run any more.
+                    self._retain_attempts(db, run)
 
     def save_core(self, run, lease, data):
-        """Seal the first complete reading before calling an optional adviser."""
+        """Seal a reading inside a job that isn’t complete, as versions before the separate
+        advice step did. New jobs complete their review instead. Stored ones must still open."""
         require(isinstance(data, dict) and data, "Supply the core reading.")
         raw = encode(data)
         with self.tx() as db:
@@ -322,7 +327,14 @@ class Ledger:
         return row
 
     def _quota(self, db, run):
+        from . import advice_run
+
         row = self.record(run, db)
+        if row["state"] == "completed":
+            wait = advice_run.refusal(self, db, run)
+            return wait and dict(
+                wait, confirm=advice_run.view(self, db, row)["confirm"]
+            )
         if row["state"] != "failed" or row["reason"] != QUOTA_REJECTION:
             return None
         import math
@@ -372,7 +384,7 @@ class Ledger:
     def _record_refusal(self, r, lease, step, key, retry_after):
         """Commit the failed state and the non-delivery together, before releasing ownership."""
         with self.tx() as db:
-            self.owned(db, r, lease)
+            self.holder(db, r, lease, step)
             require(
                 db.execute(
                     "DELETE FROM effects WHERE run=? AND step=? AND request=? AND status='in_doubt'",
@@ -388,14 +400,21 @@ class Ledger:
                 "INSERT INTO refusals(run,step,request,until) VALUES (?,?,?,?)",
                 (r, step, key, time.time() + retry_after),
             )
-            db.execute(
-                "UPDATE tasks SET state='failed',lease=NULL,until=NULL,updated=?,reason=? WHERE run=?",
-                (now(), QUOTA_REJECTION, r),
-            )
-            self._retain_attempts(db, r)
+            if self.record(r, db)["state"] == "completed":
+                from .advice_run import refuse
+
+                refuse(db, r)
+            else:
+                db.execute(
+                    "UPDATE tasks SET state='failed',lease=NULL,until=NULL,updated=?,reason=? WHERE run=?",
+                    (now(), QUOTA_REJECTION, r),
+                )
+                self._retain_attempts(db, r)
             self.log(db, r, "quota refused " + step)
 
     def status(self, run=None):
+        from . import advice_run
+
         with self.tx() as db:
 
             def brief(row):
@@ -425,6 +444,13 @@ class Ledger:
                 ):
                     stat["state"] = "reconcile"
                     stat["may_resume"] = False
+                if advice := advice_run.view(self, db, row):
+                    stat["advice"] = advice
+                    if row["state"] == "completed":
+                        stat["may_resume"] = advice["may_resume"]
+                        stat["manual_resume"] = advice["manual_resume"]
+                        if limit := self._quota(db, row["run"]):
+                            stat["rate_limit"] = limit
                 return stat
 
             if run:
@@ -450,7 +476,7 @@ class Ledger:
                 )
             rows = list(
                 db.execute(
-                    "SELECT run,intent,state,created,updated,reason,reserved,until,plan FROM tasks ORDER BY rowid DESC"
+                    "SELECT run,intent,state,created,updated,reason,reserved,until,plan,digest FROM tasks ORDER BY rowid DESC"
                 )
             )
             total = sum(row["reserved"] for row in rows)
@@ -476,7 +502,11 @@ class Ledger:
         retain(db, run)
 
     def pending(self):
-        """Never load completed reviews, ad copy or vectors on the idle path."""
+        """Never load completed reviews, ad copy or vectors on the idle path.
+
+        Main reviews come first. Nothing an adviser does may delay the next one."""
+        from .advice_run import pending as waiting
+
         with self.tx() as db:
             return [
                 r[0]
@@ -487,7 +517,7 @@ class Ledger:
                 ORDER BY rowid""",
                     (time.time(),),
                 )
-            ], self.closed(db)
+            ] + waiting(db), self.closed(db)
 
     def claim(self, run, *, recover=False, observe_busy=False):
         with self.tx() as db:
@@ -561,8 +591,25 @@ class Ledger:
         )
         return row
 
-    def advance(self, r, lease, state, reason=None, artifact=None, result=None):
-        require(state in TERMINAL | {"awaiting_reading"}, "Invalid change.")
+    def holder(self, db, r, lease, step):
+        """The main worker owns the review. After that the adviser owns only its own steps."""
+        row = self.record(r, db)
+        if row["state"] != "completed":
+            return self.owned(db, r, lease)
+        from .advice_run import owned
+
+        owned(db, r, lease, step)
+        return row
+
+    def advance(
+        self, r, lease, state, reason=None, artifact=None, result=None, *, advice=False
+    ):
+        """Close the main part of a job. With `advice` its optional step starts to wait."""
+        require(
+            state in TERMINAL | {"awaiting_reading"}
+            and (not advice or state == "completed"),
+            "Invalid change.",
+        )
         with self.tx() as db:
             self.owned(db, r, lease)
             if db.execute(
@@ -586,6 +633,10 @@ class Ledger:
             )
             if state in ("completed", "stale"):
                 self._discard_core(db, r, keep_selection=state == "completed")
+            if advice and state == "completed":
+                from .advice_run import start
+
+                start(db, r)
             if state in ("completed", "stale", "failed"):
                 self._retain_attempts(db, r)
             self.log(db, r, state)
@@ -593,6 +644,11 @@ class Ledger:
     def cancel(self, r):
         with self.tx() as db:
             row = self.record(r, db)
+            if row["state"] == "completed":
+                from . import advice_run
+
+                if advice_run.cancel(self, db, r):
+                    return
             require(
                 row["state"] != "completed",
                 "A completed result cannot be cancelled. Use revoke to withdraw access.",
@@ -613,6 +669,9 @@ class Ledger:
                 (now(), r),
             )
             db.execute("UPDATE effects SET response=NULL WHERE run=?", (r,))
+            from .advice_run import discard
+
+            discard(db, r)
             self._retain_attempts(db, r)
             self._discard_core(db, r)
             self.log(db, r, "revoked")
@@ -661,9 +720,11 @@ class Ledger:
         meter_model=None,
     ):
         """Reserve exactly one planned request. An unknown reply is never re-sent."""
+        from . import advice_run
+
         key = digest(request)
         with self.tx() as db:
-            row = self.owned(db, r, lease)
+            row = self.holder(db, r, lease, step)
             plan = decode(row["plan"])
             require(step in plan["limits"], "This step was not authorized.")
             past = db.execute(
@@ -689,7 +750,7 @@ class Ledger:
         before()
         require(digest(request) == key, "Request changed during preparation.")
         with self.tx() as db:
-            self.owned(db, r, lease)
+            advising = self.holder(db, r, lease, step)["state"] == "completed"
             require(not self.closed(db), "Cloud spending is closed.")
             if at_reservation is not None:
                 at_reservation()
@@ -697,10 +758,13 @@ class Ledger:
                 "INSERT INTO effects VALUES(?,?,?,'in_doubt',?,NULL,NULL,?,?)",
                 (r, step, key, plan["limits"][step], now(), now()),
             )
-            db.execute(
-                "UPDATE tasks SET until=?,updated=? WHERE run=?",
-                (time.time() + LEASE, now(), r),
-            )
+            if advising:
+                advice_run.extend(db, r)
+            else:
+                db.execute(
+                    "UPDATE tasks SET until=?,updated=? WHERE run=?",
+                    (time.time() + LEASE, now(), r),
+                )
             self.log(db, r, "reserved " + step)
         try:
             value = send()
@@ -712,10 +776,13 @@ class Ledger:
             from .settlement import record_usage, late_delivery
 
             receipt = digest(text.encode())
+            state = self.record(r, db)["state"]
+            if advising and state == "completed":
+                state = advice_run.record(db, r)["state"]
             changed = db.execute(
                 "UPDATE effects SET status='received',response=?,receipt=?,updated=? WHERE run=? AND step=? AND request=? AND status='in_doubt'",
                 (
-                    text if self.record(r, db)["state"] == "running" else None,
+                    text if state == "running" else None,
                     receipt,
                     now(),
                     r,
@@ -729,10 +796,10 @@ class Ledger:
                 record_usage(
                     db, r, step, key, receipt, meter_model, value, plan["limits"][step]
                 )
-            if self.record(r, db)["state"] in ("cancelled", "stale", "reconcile"):
+            if state in ("cancelled", "stale", "reconcile"):
                 # The provider has now replied. Hold its step, release only unstarted work.
                 self._retain_attempts(db, r)
             self.log(db, r, "receipt " + step)
         with self.tx() as db:
-            self.owned(db, r, lease)
+            self.holder(db, r, lease, step)
         return value

@@ -6,14 +6,23 @@ import io
 import os
 from pathlib import Path
 from types import SimpleNamespace
-from src.creative_signal import creative_pair, studio_read, studio_cloud
+from src.creative_signal import adviser, creative_pair, studio_read, studio_cloud
 from src.creative_signal.folder_compare import _rows
 from src.creative_signal.operations import digest, handle, ordinary, require, decode
 from .app import PAIR, WORKSPACE
 from .store import MIB, encoded
 
 
-def bootstrap(workspace, project, identity, limit, *, expires=None, metering="ceiling"):
+def bootstrap(
+    workspace,
+    project,
+    identity,
+    limit,
+    *,
+    expires=None,
+    metering="ceiling",
+    advice=None,
+):
     selection = studio_read.settings(workspace)
     config = encoded(
         {name: decode((workspace / name).read_bytes()) for name in WORKSPACE}
@@ -29,6 +38,7 @@ def bootstrap(workspace, project, identity, limit, *, expires=None, metering="ce
             limit_usd=limit,
             metering=metering,
             expires=expires,
+            adviser=None if advice is None else adviser.setting(advice),
         ),
         selection["workspace"],
     )
@@ -49,6 +59,7 @@ def pair(
     *,
     evidence_first=False,
     compact_reader=False,
+    advice=None,
 ):
     handle(intent)
     studio_cloud.reader_for(
@@ -92,9 +103,31 @@ def pair(
             evidence_first=evidence_first,
             compact_reader=compact_reader,
             files={k: digest(v) for k, v in data.items()},
+            # Left out unless it was decided, so an older grant reads exactly as before.
+            **({} if advice is None else {"advice": permission(advice)}),
         )
     )
     return files
+
+
+def permission(advice):
+    """The grant names the adviser and the most that its step may cost for this pair."""
+    setting = adviser.setting(advice)
+    most = round(adviser.maximum_usd() * 1e6) if advice == adviser.HERMES else 0
+    return dict(
+        version=setting["version"], adviser=setting["choice"], maximum_microusd=most
+    )
+
+
+def setup(binding, build):
+    """The adviser default that a running bucket was set up with. None for an older one."""
+    for advice in (None, *adviser.CHOICES):
+        files = build(advice)
+        if digest(decode(files["account.json"])["profile"]) == binding:
+            return advice
+    raise ValueError(
+        "These settings don’t match that profile digest. Use the values from its first setup."
+    )
 
 
 def main():
@@ -109,18 +142,39 @@ def main():
     p.add_argument("--evidence-first", action="store_true")
     p.add_argument("--compact-reader", action="store_true")
     p.add_argument("--judge", action="store_true")
+    p.add_argument(
+        "--adviser",
+        choices=adviser.CHOICES,
+        help="hermes suggests a next test after the main review (default for a new bucket). none for the main review only.",
+    )
+    p.add_argument(
+        "--existing",
+        metavar="PROFILE_DIGEST",
+        help="Add a pair to a bucket that already runs. Stages only the pair and its grant.",
+    )
     p.add_argument("--approved-us-processing", action="store_true", required=True)
     a = p.parse_args()
     os.umask(0o077)
-    files = bootstrap(
-        a.workspace.resolve(),
-        a.project,
-        a.service_account,
-        a.limit_usd,
-        expires=a.expires,
-        metering=a.metering,
-    )
-    binding = digest(decode(files["account.json"])["profile"])
+
+    def build(advice):
+        return bootstrap(
+            a.workspace.resolve(),
+            a.project,
+            a.service_account,
+            a.limit_usd,
+            expires=a.expires,
+            metering=a.metering,
+            advice=advice,
+        )
+
+    if a.existing:
+        # The pair follows what the bucket was set up with, unless it is told otherwise.
+        advice, binding, files = setup(a.existing, build), a.existing, {}
+    else:
+        advice = a.adviser or adviser.HERMES
+        files = build(advice)
+        binding = digest(decode(files["account.json"])["profile"])
+    advice = a.adviser or advice
     files.update(
         pair(
             a.folder.resolve(),
@@ -131,6 +185,7 @@ def main():
             a.judge,
             evidence_first=a.evidence_first,
             compact_reader=a.compact_reader,
+            advice=advice,
         )
     )
     a.output.mkdir(mode=0o700)
@@ -140,6 +195,13 @@ def main():
         with path.open("xb") as f:
             f.write(raw)
     print("Profile digest", binding)
+    if advice == adviser.HERMES:
+        print(
+            "Advice: Hermes, after the main review is saved. Up to USD "
+            f"{adviser.maximum_usd():.2f} more for this pair. It needs the image with Hermes."
+        )
+    else:
+        print("Advice: none. Main review only.")
     print("Private files staged locally. Never replace an existing account.json.")
 
 

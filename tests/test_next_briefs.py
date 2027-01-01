@@ -223,12 +223,14 @@ class Briefs(TestCase):
         self.assertIn("own_gap, research, competitor", said)
         self.assertIn("evidence", self.refused(self.brief(evidence="a feeling")))
 
-    def with_results(self, *skip):
+    def with_results(self, *skip, multiplier=1):
         """Two ads, 14 days each. The first one costs far less per result."""
         rows = [[*row, 4] for row in made.days(1, 14)]
         rows += [[*row, 1] for row in made.days(2, 14, spend="20.00")]
         for row in rows[-7:]:
             row[2] = "30.00"  # The second one spends more in the last week.
+        for row in rows:
+            row[-1] *= multiplier
         rows = [row for row in rows if row[1] not in skip]
         head = (*made.RESULTS, "Results (Website leads, 7-day click)")
         made.table(self.ads / "results.csv", head, rows)
@@ -245,10 +247,10 @@ class Briefs(TestCase):
 
     def test_what_moved_needs_all_days(self):
         titles = lambda: [row["title"] for row in self.run_kit("next-briefs")["moved"]]
-        self.with_results("2026-10-08", "2026-10-09", "2026-10-10")
+        self.with_results("2026-10-08", "2026-10-09", "2026-10-10", multiplier=10)
         self.tag()
         self.assertNotIn("The cost changed", titles())
-        self.with_results()
+        self.with_results(multiplier=10)
         self.assertIn("The cost changed", titles())
 
     def test_a_brief_from_an_older_version_stays(self):

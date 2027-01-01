@@ -8,7 +8,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.creative_signal.brief_results import result
+from src.creative_signal.brief_results import result, withdraw
 
 
 def main():
@@ -29,8 +29,26 @@ def main():
     parser.add_argument(
         "--correct", action="store_true", help="Check the same days after a correction"
     )
+    parser.add_argument(
+        "--withdraw",
+        metavar="REASON",
+        help="Take a saved result back, such as one for the wrong ad",
+    )
+    given = vars(parser.parse_args())
+    reason = given.pop("withdraw")
     try:
-        reply = result(**vars(parser.parse_args()))
+        if reason is None:
+            reply = result(**given)
+        else:
+            if given["ad"] or given["first"] or given["last"] or given["correct"]:
+                raise ValueError("Use --withdraw without --ad, dates or --correct.")
+            reply = withdraw(
+                given["workspace"],
+                given["brief"],
+                reason,
+                confirm=given["confirm"],
+                preview_code=given["preview_code"],
+            )
     except (OSError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
         parser.error(
             "Check the private workspace, its saved results and file permissions."

@@ -274,6 +274,13 @@ b.result(sys.argv[1],'brief-001','ad-003-v1','2026-10-17','2026-10-26',
         with self.assertRaises(ValueError):
             learning._writing_observations(choice, payload, True, False)
         learning._writing_observations(choice, payload, True, True)
+        # These days were read before all results could come in. So it's no lesson yet,
+        # and a reader without the numbers must not take it for one.
+        (row,) = choice["evidence_context"]["observations"]
+        self.assertEqual((row["outcome"], row["certainty"]["clear"]), ("worked", False))
+        self.assertEqual(payload, {"prior_outcome": ["unclear"]})
+        sure = dict(observations=[dict(row, certainty={"clear": True})])
+        learning._writing_observations(dict(evidence_context=sure), payload, True, True)
         self.assertEqual(payload, {"prior_outcome": ["worked"]})
         inbox = root / "learning/inbox"
         inbox.mkdir(exist_ok=True)
@@ -445,7 +452,7 @@ class ScopedBriefing(unittest.TestCase):
                 send.assert_not_called()
                 c.case.run_kit(*args, "--share-context")
                 body = send.call_args.kwargs["brief"]
-                self.assertEqual(json.loads(body)["prior_outcome"], ["worked"])
+                self.assertEqual(json.loads(body)["prior_outcome"], ["unclear"])
                 for private in (
                     "a-local-only-alias",
                     "spend_minor",

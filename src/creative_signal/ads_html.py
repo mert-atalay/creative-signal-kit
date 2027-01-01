@@ -15,13 +15,16 @@ from .ad_groups import (
     naming,
     page_of,
     to_check,
+    wait_for_yes,
     unlike,
     variety,
 )
 from .ad_store import confirmed, unsure
 from .ad_questions import QUESTIONS
+from .draft_answer import together
 from .ads_data import figures, many, old_status, titles
 from .ad_days import loaded
+from .signals_view import NOT_ASKED
 from .workspace_html import GUIDE
 
 WHY = {
@@ -51,7 +54,9 @@ def _art(version, covers):
         )
         return dict(art=said)
     if first["media"] == "video":
-        return dict(art="Video")
+        if first["sha256"] not in covers:
+            return dict(art="Video")
+        return dict(pics=[first["sha256"]], still=True)
     rows = [p["sha256"] for p in version["parts"] if p and p["sha256"] in covers]
     if not rows:
         return dict(art="Not shown. Its saved file is missing or was changed")
@@ -203,7 +208,7 @@ def _next(ads, command, sheet, waiting, briefs):
     needs = [a for a in ads if a["lacking"]]
     bare = [a for a in ads if a["ready"] and not a["labelled"]]
     done = [a for a in ads if a["sorted"]]
-    said, line, to = [], "", ""
+    said, line, to, see = [], "", "", ""
     if bare:
         verb = "ad is" if len(bare) == 1 else "ads are"
         said.append(
@@ -211,6 +216,16 @@ def _next(ads, command, sheet, waiting, briefs):
             " “Label my ads” to your assistant. It starts with this command:"
         )
         line, to = command("save-labels"), "labels"
+    elif open_ := wait_for_yes(ads):
+        said.append(
+            f"For {many(open_, 'ad')} it isn’t clear yet what {'it says' if open_ == 1 else 'they say'}"
+            f" or who {'it speaks' if open_ == 1 else 'they speak'} to. One short answer"
+            " from you puts them in their groups. Say “Ask me about the labels that aren’t"
+            " clear” to your assistant. It starts with this command:"
+        )
+        line, to, see = command("save-labels"), "labels", "See these labels"
+        if not briefs:
+            said.append("After that, say “Suggest my next briefs”.")
     elif done and not briefs:
         said.append(
             "Your ads are in groups. Say “Suggest my next briefs” to your assistant. You"
@@ -235,7 +250,7 @@ def _next(ads, command, sheet, waiting, briefs):
         said.append(f"{waiting} isn’t compared yet, because of what is missing.")
     if not said:
         said.append("Nothing is open. Add new results when you have them.")
-    return dict(said=said, command=line, to=to)
+    return dict(said=said, command=line, to=to, **(dict(see=see) if see else {}))
 
 
 def ads_data(
@@ -249,9 +264,12 @@ def ads_data(
     lists=None,
     briefs=(),
     fresh=(),
+    in_order=None,
     opening_comparisons=(),
     message_reviews=None,
     message_review_notice=None,
+    meta_signals=None,
+    week=None,
     board=False,
     sheet=False,
     left_out=None,
@@ -310,6 +328,8 @@ def ads_data(
         unlike=unlike(ads, brand, guide),
         briefs=list(briefs),
         fresh=list(fresh),
+        **({"fresh_pairs": together(fresh)} if len(fresh) > 1 else {}),
+        **({"in_order": in_order} if in_order else {}),
         **({"message_reviews": message_reviews} if message_reviews else {}),
         **(
             {"message_review_notice": message_review_notice}
@@ -321,6 +341,8 @@ def ads_data(
             if opening_comparisons
             else {}
         ),
+        **({"week": week} if week else {}),
+        meta=meta_signals or dict(state="not_asked", say=NOT_ASKED),
         labeller=settings.get("labeller", ""),
         corrections={
             key: [
@@ -331,7 +353,7 @@ def ads_data(
             for key, values in (lists or {}).items()
             if key in EDITABLE
         },
-        questions=[said for key, said in QUESTIONS.items() if key != "ad"],
+        questions=[said for key, said in QUESTIONS.items() if key not in ("ad", "week")],
         next=_next(ads, command, sheet, waiting, briefs),
         commands=dict(
             labels=command("save-labels"),
@@ -347,6 +369,7 @@ def ads_data(
             ask=command("ask-ads"),
             minimum=command("minimum-spend"),
             goal=command("good-cost"),
+            meta=command("meta-signals"),
         ),
         windows=os.name == "nt",  # Names in a command need other quotes there.
         board=board,
@@ -356,23 +379,37 @@ def ads_data(
     )
 
 
+def parts():
+    """The style and the script of the page."""
+    here = Path(__file__)
+    part = lambda name: here.with_name(name).read_text(encoding="utf8")
+    return part("ads.css"), part("ads_numbers.js") + part("ads.js")
+
+
+def policy(styles, scripts, more="img-src data:"):
+    """What the page may load: its own style and script by their hash, and `more`."""
+    hashes = lambda texts: " ".join(f"'sha256-{_hash(text)}'" for text in texts)
+    return (
+        f"default-src 'none'; {more}; style-src {hashes(styles)};"
+        f" script-src {hashes(scripts)}; base-uri 'none'; form-action 'none'"
+    )
+
+
+def as_data(value):
+    """JSON for a page. Nothing in an ad's words can end the data early."""
+    text = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    for sign in "<>&":
+        text = text.replace(sign, f"\\u{ord(sign):04x}")
+    return text
+
+
 def render_ads(*args, **options):
     """The page as one file that needs no network."""
     data = ads_data(*args, **options)
-    text = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    for sign in "<>&":  # Nothing in an ad's words can end the data early.
-        text = text.replace(sign, f"\\u{ord(sign):04x}")
-    here = Path(__file__)
-    part = lambda name: here.with_name(name).read_text(encoding="utf8")
-    style, script = part("ads.css"), part("ads_numbers.js") + part("ads.js")
-    policy = (
-        "default-src 'none'; img-src data:; "
-        f"style-src 'sha256-{_hash(style)}'; script-src 'sha256-{_hash(script)}'; "
-        "base-uri 'none'; form-action 'none'"
-    )
-    page = part("ads.html")
+    text, (style, script) = as_data(data), parts()
+    page = Path(__file__).with_name("ads.html").read_text(encoding="utf8")
     for name, value in (
-        ("policy", policy),
+        ("policy", policy([style], [script])),
         ("title", e(data["brand"])),
         ("style", style),
         ("script", script),

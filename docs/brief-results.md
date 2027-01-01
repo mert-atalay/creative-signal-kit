@@ -2,7 +2,7 @@
 
 Ask your assistant to show the target for a chosen brief. After the ad runs, tell it which version came from that brief and the dates to check. Check the preview together before saving. Everything stays in the private [My ads](many-ads.md) workspace.
 
-This is an observation about one ad. It cannot tell you why the result changed. Use [Learning](learning.md) for planned studies with a reviewer.
+This is an observation about one ad. It cannot tell you why the result changed. The results so far are in My ads under **What you learned**. Use [Learning](learning.md) for planned studies with a reviewer.
 
 ## Before the ad runs
 
@@ -13,7 +13,15 @@ python kit.py --workspace private/studio next-briefs --choose brief-001
 python tools/brief_result.py --workspace private/studio brief-001
 ```
 
-Look for the brief under `result_targets` after choosing it. The second command shows the promise and the original target. Until you save an observation, the outcome is `pending`. A later renewal of the brief leaves this target in place.
+Look for the brief under `result_targets` after choosing it. The second command shows the promise and the original target. These stay fixed from now on, before the ad runs:
+
+- the goal, and from how many results on the answer is clear, such as “At USD 200.00, 17 results or more are clearly good, 5 or fewer clearly bad”
+- the spend and results behind the average it is compared with (`behind`), and how sure the answer has to be (`sure`, out of 100)
+- what counts as a result, in which currency and time zone
+- the days: from the first full day the ad runs until it has eight days and the minimum spend
+- how many days to wait after that for late results (`wait`). It follows your attribution setting, such as 7 days for a 7-day click
+
+Until you save an observation, the outcome is `pending`. A later renewal of the brief leaves this target in place.
 
 If the brief has no target here, start with a new cost-per-result brief before running a new ad. Older choices, clicks, video views and unclear goals cannot supply this record.
 
@@ -23,18 +31,22 @@ Load the results as usual. Ask the person which version ran for this brief. Comp
 
 ```sh
 python tools/brief_result.py --workspace private/studio brief-001 \
-  --ad ad-003-v1 --from 2026-10-17 --to 2026-10-26
+  --ad ad-003-v1
 ```
 
-Use your own dates. Both ends count. Choose full days in the account time zone, after the day you chose the brief and after the data used to set the target. The version must have permission and complete details. Use an export after the last day, including the result column. The period cannot start before creation. Each day needs spend and a result count for this version alone. Avoid days when the ad changed.
+The kit works out the days from the plan. You can still give other days with `--from` and `--to`. The kit then shows that result and saves it if you want, but it doesn’t count as clear, because days chosen afterwards can make any ad look good. A brief from before this version fixed no days, so it always needs both dates. Both ends count. Choose full days in the account time zone, after the day you chose the brief and after the data used to set the target. The version must have permission and complete details. Use an export after the last day, including the result column. The period cannot start before creation. Each day needs spend and a result count for this version alone. Avoid days when the ad changed.
+
+**If the ad was paused for a day,** Meta leaves that day out. The kit counts it as a pause only if the same export has another ad on that day, and lists it under `paused`. Otherwise nobody can tell a pause from a day that is missing, and the answer is `cannot_compare`. Ask the person about a pause before you save.
 
 | Outcome | What it means |
 |---|---|
-| `worked` | Cost per result met the original target. |
-| `missed` | Cost reached the brief’s upper limit or there were no results. |
-| `inconclusive` | Cost fell between the two limits. |
+| `worked` | Cost per result met the original target, and luck alone would hardly do that. |
+| `missed` | Cost reached the brief’s upper limit or there were no results, and luck alone would hardly do that. |
+| `inconclusive` | Cost fell between the two limits, or there are too few results to be sure. |
 | `too_early` | Wait for the minimum spend and at least eight days of delivery. |
 | `cannot_compare` | Check the dates, version, goal, market and counting rules. An empty count is unknown. |
+
+`clear` says if the outcome is a lesson. If it is false, `unclear` has the reason: too few results, other days than planned, or numbers that were read before late results could come in. A brief from before this version keeps its own rule for `worked` and `missed`, and `clear` tells you if luck could explain it.
 
 The kit compares spend before rounding. Its displayed cost per result can be rounded. Results can still change when another export arrives. The suggestion in `next_test` is the brief writer’s original idea for what to change if the ad misses. It is separate from the figures.
 
@@ -51,9 +63,21 @@ python tools/brief_result.py --workspace private/studio brief-001 \
 
 After confirmation, repeat with `--correct --confirm --preview-code CODE` from the correction preview. Run the command with just the workspace and brief to read the history, oldest first. The first result stays there.
 
+## Take a result back
+
+Was it the wrong ad, or did something else go wrong? Say so, and the result stops counting. Its history stays.
+
+```sh
+python tools/brief_result.py --workspace private/studio brief-001 --withdraw "This was the wrong ad"
+```
+
+Check the preview, then repeat with `--confirm --preview-code CODE`. Every brief that used this result says so from now on. To save the right ad afterwards, use `--ad` with `--correct`.
+
 ## When you make the next brief
 
-Run `next-briefs` again. Read `what_we_learned` for the latest record of each chosen brief. If the evidence changed, the kit withholds the old outcome until you review it. Use the promise, market and goal to decide what applies. Name the earlier version and dates. Label any explanation as a guess. Suggest one change and say what you would keep.
+Run `next-briefs` again. Read `what_we_learned` for the latest record of each chosen brief. A new brief names the tests it uses in `learned_from`, each with a reason. The kit takes only those with `can_use`: a clear result, for the same market and goal as the ads the brief is based on. If another test ended the other way for the same question, audience and reason, it is under `against`, and the brief has to name both. My ads shows with each brief what it learned from, and warns you if one of those results changes or is taken back. Your assistant reads this from the kit each time. It should not keep a copy in its own memory. Ask `ask-ads learned` for all tests at once.
+
+If the evidence changed, the kit withholds the old outcome until you review it. Use the promise, market and goal to decide what applies. Name the earlier version and dates. Label any explanation as a guess. Suggest one change and say what you would keep.
 
 The private files are `ads/briefs.json`, `ads/brief-results.jsonl` and the refreshed `ads/to-brief.json`. Keep the workspace together and back it up. Avoid running imports and recording a result at the same time. Never edit or send the history. These files are local and unencrypted.
 

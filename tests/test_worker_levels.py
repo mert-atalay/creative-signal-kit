@@ -9,7 +9,7 @@ import os
 import unittest
 from unittest.mock import patch
 import kit
-from src.creative_signal import studio_run, studio_cloud, hermes_bridge, operations
+from src.creative_signal import studio_run, studio_cloud, operations
 from src.creative_signal.contracts import ROOT, read
 from src.creative_signal.onboard import onboard
 
@@ -40,6 +40,8 @@ class Levels(unittest.TestCase):
         )
         self.cmd(
             "init",
+            "--adviser",
+            "none",
             "--configuration",
             "sample",
             "--project",
@@ -88,12 +90,15 @@ class Levels(unittest.TestCase):
 
     def test_missing_sdk_cannot_spend_or_starve_easy(self):
         self.advanced()
-        with patch.object(hermes_bridge, "available", return_value=True):
-            run = self.task("cloud", "--advanced", "--hermes")
+        # Hermes is missing, and it was missing when the job was approved.
+        run = self.task("cloud", "--advanced", "--hermes")
         local = self.task("simple")
-        with self.assertRaisesRegex(ValueError, "Hermes"):
+        self.access.side_effect = ValueError("No sign-in here")
+        with self.assertRaisesRegex(ValueError, "Job stopped"):
             self.cmd("worker", "--allow-upload")
-        self.access.assert_not_called()
+        # The main review got its turn. It stopped at the sign-in, not at Hermes.
+        self.access.assert_called_once()
+        self.post.assert_not_called()
         self.assertEqual("failed", self.cmd("status", run)["state"])
         self.assertEqual(0, self.cmd("status", run)["reserved_usd"])
         self.assertEqual(local, self.cmd("worker")["run"])

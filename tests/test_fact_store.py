@@ -115,6 +115,8 @@ class LedgerCache(unittest.TestCase):
         onboard(self.w, read(ROOT / "examples/onboarding.json"))
         self.call(
             "init",
+            "--adviser",
+            "none",
             "--project",
             "studio-example",
             "--configuration",

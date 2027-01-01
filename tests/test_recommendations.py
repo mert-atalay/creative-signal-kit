@@ -26,8 +26,18 @@ class Edited(Studio):
         self.results(change, lambda row: of(row, DOOR))
         self.load()
 
-    def test_a_young_version_is_not_stopped_for_the_one_before(self):
+    def test_uncertain_history_does_not_stop_a_young_version(self):
         self.door("0", "1", "1.00")
+        line = self.ask("ad", "--ad", "ad-001")["ad"]
+        self.assertEqual(line["status"], "Not clear yet")
+        self.assertEqual(line["in_100"], 86)
+        self.assertIn("USD 16.70", line["why"])
+        found = self.ask("stop")
+        self.assertNotIn("Door cost more before", found["say"])
+        self.assertNotIn("ad-001", names(found["ads"] + found["leaning"]))
+
+    def test_a_young_version_is_not_stopped_for_the_one_before(self):
+        self.door("0", "0", "1.00")
         self.assertEqual(
             self.ask("ad", "--ad", "ad-001-v2")["ad"]["status"], "Too early to say"
         )

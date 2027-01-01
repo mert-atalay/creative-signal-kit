@@ -1,7 +1,7 @@
 """Build examples/my-ads.html: My ads for the made-up studio, with labels and briefs.
 
 It runs the same steps as a person: add the ads, agree on topics, save the labels an
-assistant gave, choose a brief and check two new ads. Needs ffprobe, which comes with ffmpeg.
+assistant gave, choose a brief, check three new ads and read them next to the others. Needs ffprobe, which comes with ffmpeg.
 """
 
 import json
@@ -15,24 +15,121 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.creative_signal import ad_briefs, ad_import, new_ads, pages  # noqa: E402
+from src.creative_signal import (  # noqa: E402
+    ad_briefs,
+    ad_import,
+    lineup,
+    meta_signals,
+    new_ads,
+    pages,
+)
+from src.creative_signal.brand_rules import brand_rules  # noqa: E402
 from src.creative_signal.contracts import read  # noqa: E402
 from src.creative_signal.load_ads import save_topics  # noqa: E402
+from src.creative_signal.meta_ads import Refused  # noqa: E402
 from src.creative_signal.onboard import onboard  # noqa: E402
+from src.creative_signal.pair_review import compare_ads  # noqa: E402
 
 READ_ON = "2026-11-03"  # Two days after the last result.
 SHOWN = "private/my-brand"  # The folder in the commands on the page.
-# Two ads that aren't published yet: headline and post text.
+# Three ads that aren't published yet: picture, headline and post text.
 NEW = {
     "vase-new": (
+        "new-ads/vase-new.png",
         "Tall vases need grog.",
         "Ground, fired clay helps a tall wall stand up.",
     ),
     "gift": (
+        "new-ads/gift.png",
         "Give them an afternoon with clay.",
         "One class, one bowl, wrapped for you.",
     ),
+    "first-mug": (
+        "my-ads/media/mug.png",
+        "Take your first mug home.",
+        "We glaze it, and your first mug is fired for free. Only until November 30.",
+    ),
 }
+
+
+class Recorded:
+    """The made-up answers in meta-signals.json, asked for like Meta's own. No network."""
+
+    version, _headers = "v27.0", {"Authorization": "Bearer made-up"}
+
+    def __init__(self, said):
+        self.said = said
+
+    def pages(self, path, fields, level="adset", **_):
+        sets, asked = self.said["sets"], fields.split(",")
+        if "adset_name" in asked:
+            return [
+                dict(
+                    ad_id=ad,
+                    adset_id=one["id"],
+                    adset_name=one["name"],
+                    campaign_name=one["campaign"],
+                )
+                for one in sets
+                for ad in one["ads"]
+            ]
+        if set(asked) & set(self.said["refused"]):
+            refused = Refused("odd")
+            refused.code = 100
+            raise refused
+        of_set = path.endswith("/adsets")
+        answers = self.said["answers"]["adset" if of_set else "adsinsights"]
+        idents = dict(
+            ad=[ad for one in sets for ad in one["ads"]],
+            adset=[one["id"] for one in sets],
+            account=[self.said["account"]["id"]],
+        )[level]
+        key = "id" if of_set else f"{level}_id"
+        return [{key: ident, **answers.get(ident, {})} for ident in idents]
+
+
+def signals(home):
+    """What the made-up Meta says about the made-up ads."""
+    said = read(HERE / "meta-signals.json")
+    with patch.object(meta_signals, "now", return_value=f"{READ_ON}T09:00:00Z"):
+        reading = meta_signals.fetch(
+            Recorded(said), said["account"], said["first"], said["last"], READ_ON
+        )
+    meta_signals.save(home, reading)
+    ad_import.refresh(home)
+
+
+def numbered(home, ad, named):
+    """Each named ad with the number that its picture has on the sheets."""
+    desk = new_ads._Desk(home)
+    shown, _ = lineup._pictures(desk, desk.drafts.one(ad))
+    where = {row["ad"]: n for n, one in enumerate(shown, 1) for row in one["ads"]}
+    return [dict(n=where[name], detail=detail) for name, detail in named.items()]
+
+
+def readings(home):
+    """What the made-up reader saw: every picture once, then the new ads next to others."""
+    said = read(HERE / "readings.json")
+
+    def reply(answer):
+        path = home / "reading.json"
+        path.write_text(json.dumps(answer), encoding="utf8")
+        return path
+
+    for ad, seen in said["looked"].items():
+        form = new_ads.check_ad(home, [ad], look_at_all=True)["write"]
+        close = numbered(home, ad, seen["comes_close"])
+        new_ads.check_ad(home, [ad], looked=reply(form | seen | dict(comes_close=close)))
+    for row in said["pairs"]:
+        pair = (home, row["left"], row["right"])
+        form = compare_ads(*pair)["write"]
+        compare_ads(*pair, reply(form | row["whole"]), remember=True)
+        form = compare_ads(*pair, opening_only=True)["write"]
+        for side in ("left", "right"):
+            form[side] |= row["first"][side]
+        words = {key: row["first"][key] for key in ("visual", "promise")}
+        compare_ads(*pair, openings=reply(form | words), remember=True)
+    (home / "reading.json").unlink()
 
 
 def build(home):
@@ -49,11 +146,14 @@ def build(home):
         ad_import.label_ads(home, [HERE / "labels.json"], "example")
         ad_briefs.save_briefs(home, [read(HERE / "briefs.json")], "example")
         ad_briefs.mark(home, chosen=["brief-001"])
-        for name, (headline, text) in NEW.items():
+        brand_rules(home, read(HERE / "rules.json"), confirm=True)
+        for name, (picture, headline, text) in NEW.items():
             words = dict(name=name, headline=headline, text=text, permission="yes")
-            found = new_ads.check_ad(home, [HERE / f"new-ads/{name}.png"], **words)
+            found = new_ads.check_ad(home, [HERE / picture], **words)
             given = dict(labels_file=[HERE / "new-labels.json"], assistant="example")
             new_ads.check_ad(home, [found["ad"]], **given)
+        readings(home)
+        signals(home)
     return home
 
 

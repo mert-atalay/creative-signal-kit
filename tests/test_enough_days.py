@@ -10,6 +10,41 @@ SALES = "Results (Sales, 7-day click)"
 WEEK = [f"2026-10-{day}" for day in range(25, 32)] + ["2026-11-01"]
 
 
+class Grouped(Studio):
+    """Ten ads, and the five with a dear result lead to another page."""
+
+    CHEAP, DEAR = (2, 3, 4, 6, 7), (8, 9, 10, 11, 12)
+
+    def put(self, days, on):
+        rows = [
+            self.row[n] | {"Day": day, SPEND: "100.00", BOOKINGS: count}
+            for some, count in ((self.CHEAP, "10"), (self.DEAR, "4"))
+            for n in some
+            for day in days
+        ]
+        self.write("results.csv", rows)
+        self.load(on)
+        return {r["name"]: r["status"]["name"] for r in self.view()["pages"]["page"]}
+
+    def test_a_group_needs_more_than_a_week_too(self):
+        every = (*self.CHEAP, *self.DEAR)
+
+        def links(rows):
+            rows = [row for row in rows if any(of(row, n) for n in every)]
+            for row in rows:
+                page = "cheap" if any(of(row, n) for n in self.CHEAP) else "dear"
+                row["Link"] = f"https://kiln.example/{page}"
+            return rows
+
+        self.edit("ads.csv", links)
+        rows = self.rows("results.csv")
+        self.row = {n: next(r for r in rows if of(r, n)) for n in every}
+        early = dict.fromkeys(("/cheap", "/dear"), "Too early to say")
+        self.assertEqual(self.put(WEEK[:7], "2026-11-01"), early)
+        found = self.put(WEEK, "2026-11-02")
+        self.assertEqual(found, {"/cheap": "Worth a test", "/dear": "Often costs more"})
+
+
 class Measured(Studio):
     """First hour and Apron spend USD 100 a day each. Apron's results cost much less."""
 
@@ -53,9 +88,10 @@ class Measured(Studio):
         view = self.view(**choice)
         self.assertEqual(view["quick"], days)
         rows = [row for page in view["pages"].values() for row in page]
-        states = {row["status"]["key"] for row in rows if row["status"]}
-        self.assertLessEqual(states, {"early"})
-        self.assertTrue(states)
+        states = [row["status"] for row in rows if row["status"]]
+        states += view["own"].values()
+        self.assertEqual({state["key"] for state in states}, {"early"})
+        self.assertEqual({state["name"] for state in states}, {"Too early to say"})
         lists = {row["key"] for row in view["moved"]["lists"]}
         self.assertFalse(lists & {"cheap", "dear"})
         if not window:
@@ -70,13 +106,11 @@ class Measured(Studio):
         )
         view = self.view()
         self.assertEqual(view["quick"], 0)
-        states = {
-            row["status"]["key"]
-            for page in view["pages"].values()
-            for row in page
-            if row["status"]
-        }
-        self.assertTrue(states - {"early"})
+        own = {ad["title"]: view["own"][ad["ad"]]["key"] for ad in self.data()["ads"]}
+        self.assertEqual(own, {"First hour": "costly", "Apron": "good"})
+        # Two ads are no pattern, but not because of the days.
+        groups = [row["status"] for page in view["pages"].values() for row in page]
+        self.assertEqual({said["name"] for said in groups if said}, {"Too few ads"})
         self.assertTrue(self.proven("Apron"))
 
     def proven(self, name):
@@ -144,7 +178,7 @@ class Measured(Studio):
         self.assertNotIn("cheap", lists)
 
     def test_an_amount_of_their_own_still_counts(self):
-        self.put(WEEK[:1], "2026-10-26")
+        self.put(WEEK[:1], "2026-10-26", cells={HOUR: "4", APRON: "40"})
         self.put(WEEK[1:], "2026-11-03", name=None)
         self.run_kit("minimum-spend", "50")
         self.assertEqual([row["name"] for row in self.ask("more")["ads"]], ["Apron"])

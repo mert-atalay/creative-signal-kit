@@ -200,8 +200,11 @@ def _steps(db, run=None):
 
 def retain(db, run):
     """A single unresolved dispatch keeps the full job reserve intact."""
+    from .advice_run import hold
+
     rows = list(_steps(db, run))
-    charge = sum(r["amount_microusd"] for r in rows)
+    # Advice that may still run keeps its own two ceilings beside the finished review.
+    charge = sum(r["amount_microusd"] for r in rows) + hold(db, run)
     if any(r["status"] == "in_doubt" for r in rows):
         db.execute(
             "UPDATE tasks SET reserved=max(reserved,?) WHERE run=?", (charge, run)
@@ -340,11 +343,19 @@ def reconcile(log, run, data, confirm=None):
             in ("failed", "completed", "cancelled", "stale", "reconcile", "reconciled"),
             "Wait for the active operation to stop before reconciliation.",
         )
+        from . import advice_run
+
+        require(
+            not advice_run.busy(db, run),
+            "Wait for the active advice step to stop before reconciliation.",
+        )
         other = db.execute(
             "SELECT coalesce(sum(reserved),0) FROM tasks WHERE run<>?", (run,)
         ).fetchone()[0]
-        new_charge = amount + sum(
-            e["amount_microusd"] for e in entries if e["step"] != step
+        new_charge = (
+            amount
+            + sum(e["amount_microusd"] for e in entries if e["step"] != step)
+            + advice_run.hold(db, run)
         )
         if any(e["status"] == "in_doubt" and e["step"] != step for e in entries):
             new_charge = max(new_charge, task["reserved"])
@@ -405,6 +416,7 @@ def reconcile(log, run, data, confirm=None):
                         run,
                     ),
                 )
+            advice_run.settled(db, run)
         if closes and not log.closed(db):
             log.log(db, "workspace", "charge above reviewed maximum")
             log.log(db, "workspace", "cloud closed")

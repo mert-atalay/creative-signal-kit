@@ -1,12 +1,14 @@
 # Keep a review queue ready
 
-**For repeated Advanced reviews, keep one worker watching an approved workspace.** For Agentic, install Hermes separately and use it only when a job requests its help. For occasional work, run `harness resume RUN_ID` instead. You can stop the worker and keep the workspace.
+**For repeated Advanced reviews, keep one worker watching an approved workspace.** In a new Advanced setup the worker also asks Hermes for a next test after each saved review. Install Hermes once for that. For occasional work, run `harness resume RUN_ID` instead. You can stop the worker and keep the workspace.
 
-The worker checks its local task list. It makes no model call while idle. An explicit SDK check runs a fictional exchange on this computer. A real Agentic review uses the configured cloud project and can add up to two paid requests. The worker runs on a single trusted host. It has no public address, chat bot, ad publishing tool or personal Hermes memory.
+**Before you update the kit, let waiting reviews finish.** A review that was approved with the older version doesn’t run in the newer one. It sends nothing, and you approve it again under a new name.
 
-## Install Hermes only if you want it
+The worker checks its local task list. It makes no model call while idle. An explicit SDK check runs a fictional exchange on this computer. Advice on a real review uses the configured cloud project and adds up to two paid requests. The worker runs on a single trusted host. It has no public address, chat bot, ad publishing tool or personal Hermes memory.
 
-Skip to [the queue](#keep-the-queue-ready) for Easy or Advanced. Use a trusted, separate copy of the SDK. The following macOS and Linux example uses [Hermes Agent v1.1.2](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.2) and its [locked Python environment](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/uv.lock). Run in a terminal at the kit root. You need Git, uv and network access for installation. This does not start a Hermes gateway.
+## Install Hermes
+
+Skip to [the queue](#keep-the-queue-ready) for Easy or for the main review only. Without Hermes, Advanced reviews still run. Each one then says that Hermes isn’t set up. Use a trusted, separate copy of the SDK. The following macOS and Linux example uses [Hermes Agent v1.1.2](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.2) and its [locked Python environment](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/uv.lock). Run in a terminal at the kit root. You need Git, uv and network access for installation. This does not start a Hermes gateway.
 
 ```sh
 export CSK_HERMES_ROOT="$HOME/.local/share/csk/hermes-1.1.2"
@@ -53,11 +55,11 @@ uv run --locked kit.py --workspace private/brand harness status
 uv run --locked kit.py --workspace private/brand harness worker --watch --allow-upload --interval 15
 ```
 
-For Agentic, set the SDK variables for the worker and the person queuing work. Use `--advanced --hermes` on both preview and enqueue. An Agentic job runs a local SDK check before the first provider request even if the watcher started without a probe. The model can inspect the changed fields once and propose one experiment. The kit keeps the decision and the job history.
+For advice, set the two SDK variables in the shell that starts the worker. The shell that queues a job doesn’t need them. If your setup chose Hermes, the watcher checks it once at the start. Before each suggestion it checks again with fictional answers, after the main review is saved and before the first paid advice request. Hermes can inspect the changed fields once and propose one test. The kit keeps the decision and the job history.
 
 ## Start on login
 
-Use a stable source folder and a local disk. Stop the terminal watcher. Generate **one** definition and inspect it. By default it carries no upload permission or SDK settings. Append `--hermes` to the generator command to check and include the two SDK paths. Only append `--allow-upload` if this worker has explicit authorization to handle the workspace’s queued cloud jobs. Inspect the entire queue first. Run under a trusted local user with the intended gcloud configuration.
+Use a stable source folder and a local disk. Stop the terminal watcher. Generate **one** definition and inspect it. By default it carries no upload permission or SDK settings. With `--allow-upload` it includes the two SDK paths if your setup chose Hermes and the paths are set in this shell. It tells you if they are missing. `--hermes` includes them in any case and checks the SDK first. Only append `--allow-upload` if this worker has explicit authorization to handle the workspace’s queued cloud jobs. Inspect the entire queue first. Run under a trusted local user with the intended gcloud configuration.
 
 ### macOS
 
@@ -110,10 +112,39 @@ Stop after work has finished with `systemctl --user disable --now creative-revie
 | `stopped` | No live watcher lock. Start a worker or use one explicit resume. |
 | `unverified` or `check_progress` | Inspect job status. A slow operation can delay a poll. Check the service before restarting. |
 | `restart_required` | Stop between jobs and restart with the reviewed folder. Never edit a running installation. |
-| `hermes_probe: failed` | Check the installed runtime. Easy remains available. Affected paid jobs wait for repair and explicit resume. |
+| `hermes_probe: failed` | Check the installed runtime. Easy and main reviews go on. [Repeat the missing suggestions](#check-the-suggestion) after the repair. |
 | `closed` or `expired` | New cloud requests are blocked. Keep the existing ledger. |
 | `awaiting_reading` | Return the requested [local form](review-desk.md#try-the-review-desk-with-an-assistant). |
 | `failed` | Fix the cause. Resume the same run explicitly. Saved, validated replies can be reused. |
 | `reconcile` | Delivery is uncertain. Inspect the provider receipt. Keep the reserve and avoid repeating the request. |
+
+`health` also counts `idle_model_calls`, which must be 0, and names the last job that worked under `last_completed` and `last_advice`.
+
+### Check the suggestion
+
+`harness status`, `harness health` and the board use the same words for Hermes.
+
+| `adviser.state` | Meaning |
+|---|---|
+| `ready` | Installed, checked and permitted here |
+| `not_checked` | Installed. Run `harness check-hermes`. |
+| `not_configured` | Never set up in this shell or service |
+| `unreachable` | Set up, but missing or not answering |
+| `not_permitted` | Cloud work is closed, expired or not approved |
+
+One job has its own state in `advice.state`. The main review is complete in every one of these cases.
+
+| `advice.state` | What to do |
+|---|---|
+| `waiting`, `running` | Nothing. The worker does it. |
+| `attached` | Read the suggestion on the board. |
+| `not_configured`, `unreachable`, `failed` | Repair Hermes. Then run `harness resume RUN_ID --allow-upload`. It repeats only the missing step and uses saved replies again. An empty or cut answer stays as it is. If `manual_resume` is false, the reason says why. |
+| `not_permitted` | The approval, sources or kit changed. Restore them, or start a new review. |
+| `reconcile` | A request may have been charged. It isn’t sent again. [Settle the charge](settlement.md). |
+| `cancelled` | You stopped the suggestion with `harness cancel RUN_ID`. The review stays. |
+
+An answer outside the permitted options is thrown away and not asked for again. Use [your own assistant](agent-advice.md#use-your-own-assistant) for that review. A worker that dies three times during one suggestion stops trying.
+
+`harness status RUN_ID` lists each step under `trace`. It shows the model, tokens, the amount on hold, the settled amount, the time, the state and why it stopped. It contains no ad text.
 
 Use `harness status RUN_ID` for each job and `harness board` to refresh a local snapshot. Stopping a watcher does not cancel queued tasks. Never remove a live lock. For an uncertain charge follow the [operator reconciliation procedure](settlement.md). Never use a new intent to replay an uncertain provider call. Keep the job ledger for the life of that workspace, including when you update a service file. [Spending, expiry, recovery and revocation](review-desk.md#queue-and-recovery)

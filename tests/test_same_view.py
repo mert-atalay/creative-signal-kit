@@ -9,7 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import kit
 from ads_folder import table
-from pottery import APRON, DOOR, MUG, WHEEL, Studio, of
+from pottery import APRON, DOOR, MUG, SEAT, WHEEL, Studio, of
 from src.creative_signal.ad_groups import percent
 
 
@@ -66,7 +66,8 @@ class SameView(Studio):
         self.assertEqual(told["looked_at"]["running"], "yes")
         stop = self.ask("stop", "--running", "yes")
         self.assertEqual(stop["ads"], [])
-        self.assertIn("No running ad costs at least 20% more", stop["say"])
+        self.assertIn("No running ad clearly costs more", stop["say"])
+        self.assertEqual(stop["not_clear_yet"], 2)
         self.assertEqual(self.ask("more", "--running", "yes")["ads"], [])
         self.assertEqual(len(self.ask("stop")["ads"]), 2)
         self.assertEqual(self.view(running=True)["rule"]["average"], "30.35")
@@ -143,6 +144,11 @@ class SameView(Studio):
 class OneShare(Studio):
     """A share is a part of all the spend in the choice, wherever it stands."""
 
+    def setUp(self):
+        """Six ads get six times the results, so some labels show a pattern."""
+        super().setUp()
+        self.multiply(DOOR, APRON, SEAT, MUG, 8, 9, results=6)
+
     def edited(self):
         """Three ads get new words, and nobody knows on which day. Door did before."""
         every = self.rows("results.csv")
@@ -168,10 +174,14 @@ class OneShare(Studio):
                 self.assertAlmostEqual(row["share"], part(row["spend"]), msg=key)
         titles = {page["title"]: page["key"] for page in self.data()["pages"]}
         said = []
-        for found in self.ask("works", *words)["lists"]:
+        works = self.ask("works", *words)
+        for found in works["lists"]:
             rows = {row["name"]: row for row in view["pages"][titles[found["title"]]]}
-            for row in found["works_well"] + found["costs_more"]:
+            for row in found["worth_a_test"] + found["often_costs_more"]:
                 said.append((row["share_of_spend"], rows[row["name"]]["spend"]))
+        self.assertGreater(len(said), 1)
+        for row in works["ads"]:  # The ads that work well stand next to the labels.
+            said.append((row["share_of_spend"], view["each"][row["ad"]]["spend"]))
         self.assertGreater(len(said), 3)
         if not choice:
             for rows in self.run_kit("next-briefs")["groups"].values():

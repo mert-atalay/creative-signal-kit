@@ -1,22 +1,29 @@
-"""How a group is doing and which ads moved, each with the rule behind it.
+"""How an ad is doing and which ads moved, each with the rule behind it.
 
-A status compares one number, what a result cost, with the average of the same ads. The
-ads ran in different places and at different times, so it is a hint and never proof.
+An ad is compared with the other eligible ads in the same view, or with a chosen goal.
+ad_patterns.py says what several ads show together. Delivery can affect both.
 """
 
 from decimal import Decimal
+from math import isinf
 
-from .ad_days import LESS, MORE, back, between, changes, did_run, length, loaded, within
-from .ad_groups import members, sums, together, total
+from .ad_days import back, between, changes, did_run, length, loaded, within
+from .ad_groups import amount, members, sums, together, total
 
-# Without a number from the person, a group has to spend what five results cost.
+# Without a number from the person, an ad has to spend what five results cost.
 RESULTS = 5
+PRIOR_RESULTS = 8  # Assumption: begin each comparison with eight ordinary results.
+CLEAR = 0.90
+WEEKLY_CLEAR = 0.95
+ENOUGH_INFORMATION = 43
+MILLION = 1_000_000
 FEW = 3  # An ad with one lucky result isn't cheap yet.
 NAMES = {
     "good": "Works well",
     "usual": "About average",
     "costly": "Costs more",
     "early": "Too early to say",
+    "open": "Not clear yet",
 }
 NEAR = "Near your goal"  # Instead of about average, if the person has a goal.
 SAID = {  # The same inside a sentence.
@@ -24,6 +31,7 @@ SAID = {  # The same inside a sentence.
     "usual": "is about average",
     "costly": "costs more",
     "early": "is too early to judge",
+    "open": "isn’t clear yet",
 }
 MOVED = (
     ("up", "Spend is growing", "At least 20% more than in the days before."),
@@ -34,8 +42,8 @@ MOVED = (
 COST = (
     "cost",
     "The cost changed",
-    "A result cost at least 20% more or less than in the days before. With few results,"
-    " luck alone can do that.",
+    "A result cost at least 20% more or less than before, with at least three results"
+    " in each period. The gap is unlikely to be due to luck alone.",
 )
 
 
@@ -147,7 +155,7 @@ def cents(value):
 def uneven(goal=None):
     """The two lists of ads where cost and spend don't fit, with what they mean."""
     cheap, dear = "at least 20% less than", "at least 20% more than"
-    than = "your goal" if goal else "the average"
+    than = "your goal" if goal else "in the other ads"
     cheap = "your goal or less" if goal else f"{cheap} {than}"
     return (
         (
@@ -159,8 +167,8 @@ def uneven(goal=None):
         (
             "dear",
             "High spend at a high cost",
-            "The ad got more spend than an ad gets here on average. A result cost"
-            f" {dear} {than}, or none came.",
+            "The ad got at least the average spend and clearly costs more."
+            f" A result cost {dear} {than}, or none came.",
         ),
     )
 
@@ -185,17 +193,29 @@ def rule(ads, settings, quick=0, *, some=False):
 
     `some` says that a person picked these ads out of more, such as one campaign.
     """
-    rows = [sums(ad["daily"].values()) for ad in ads]
-    sure = [r for r in rows if r["known"] and not r["unknown"] and not r["bare"]]
-    count = sum(row["count"] for row in sure)
-    paid = sum((row["paid"] for row in sure), Decimal(0))
-    if not count or not paid:
-        return None  # Nothing counts as a result, none came yet, or it cost nothing.
-    average = paid / count
-    enough, own = average * RESULTS, settings.get("minimum")
+    # Index each parent once. A version must exclude its siblings as well.
+    by_ad = {}
+    for ad in ads:
+        row = sums(ad["daily"].values())
+        if not row["known"] or row["unknown"] or row["bare"]:
+            continue
+        base = ad["ad"].partition("-v")[0]
+        old, n = by_ad.get(base, ("0", 0))
+        by_ad[base] = [str(int(old) + millionths(row["paid"])), n + row["count"]]
+    count = sum(n for _, n in by_ad.values())
+    micros = sum(int(value) for value, _ in by_ad.values())
+    paid = Decimal(micros) / MILLION
+    own = settings.get("minimum")
+    # With both limits supplied, a measured zero needs no inferred cost.
+    if not paid or (not count and not (own and settings.get("goal"))):
+        return None
+    average = paid / count if count else None
+    enough = average * RESULTS if average is not None else None
     quick, days = 0 if own else quick, len(_loaded(ads))
     return dict(
-        average=format(average, ".2f" if average >= 1 else ".6f"),
+        average=format(average, ".2f" if average >= 1 else ".6f")
+        if average is not None
+        else None,
         minimum=own or format(enough, ".0f" if enough >= 10 else ".2f"),
         own=bool(own),
         goal=settings.get("goal"),
@@ -203,7 +223,8 @@ def rule(ads, settings, quick=0, *, some=False):
         quick=quick,
         loaded=days if 0 < quick < days else 0,  # Most of them have no results.
         currency=settings.get("currency", ""),
-        ads=len(sure),
+        ads=len(by_ad),
+        basis=dict(paid=str(micros), count=count, by_ad=by_ad),
         some=some,
     )
 
@@ -236,61 +257,188 @@ def _open(row):
     return " ".join(said)
 
 
-def of(row, rule):
-    """The status of a group or an ad: one of four names, and why."""
-    if not rule or row.get("value", "").startswith("@"):
-        return None
-    spend, average = Decimal(row["spend"]), Decimal(rule["average"])
-    enough = money(rule["minimum"], rule)
-    if rule["quick"]:
-        key, why = "early", f"{few(rule)} too short to say."
-    elif spend < Decimal(rule["minimum"]):
-        key, why = "early", f"It spent less than {enough}."
-        if row["blank"]:
-            why = "The spend of some days is missing."
-    elif row["results"] is None or row["unknown"]:
-        key, why = "early", _open(row)
-    elif Decimal(row["paid"]) < Decimal(rule["minimum"]):
-        key, why = "early", f"Only {money(row['paid'], rule)} of its spend is from days"
-        why += " with a number of results."
-    elif _partly(row, rule):
-        key, why = "early", f"Only {_counted(row['known'], row['days'])}."
-    elif row["results"] and not row["each"]:
-        key, why = "early", _open(row)
-    elif not row["results"]:
-        key, why = "costly", "No result came of it yet."
-    elif rule["ads"] == 1 and not rule["goal"]:
-        key, why = "early", "There is no other ad with results to compare it with."
+def millionths(value):
+    """Money inputs have at most six decimal places."""
+    return int(Decimal(value) * MILLION)
+
+
+def reference(rule, ad_id):
+    """Exact spend and result count behind this ad's comparison."""
+    if rule["goal"]:
+        return millionths(rule["goal"]), 1
+    base = ad_id.partition("-v")[0]
+    pool = rule["basis"]
+    own, n = pool["by_ad"].get(base, ("0", 0))
+    return int(pool["paid"]) - int(own), pool["count"] - n
+
+
+def chance(paid, results, spend, count=None, times=1):
+    """Chance of beating times the peer cost, or a fixed cost if count is None.
+
+    Start at the cut with unit mass. A ratio of the two tails cancels that
+    arbitrary scale. Use the same operation order as ads_numbers.js.
+    """
+    fixed = count is None
+    m = (float(paid * (1 if fixed else count)) / float(spend) + PRIOR_RESULTS) / times
+    top = results + PRIOR_RESULTS - 1
+    n = top + (count or 0)
+    low = term = 1.0
+    for j in range(top, 0, -1):
+        term *= j / m if fixed else j / (n - j + 1) * count / m
+        low += term
+        if isinf(low):
+            return 1.0
+        if term < low * 1e-18:
+            break
+    high, term, j = 0.0, 1.0, top
+    while fixed or j < n:
+        term *= m / (j + 1) if fixed else (n - j) / (j + 1) * m / count
+        high += term
+        if isinf(high):
+            return 0.0
+        if term < high * 1e-18:
+            break
+        j += 1
+    return 1.0 / (1.0 + high / low)
+
+
+def ad_verdict(paid, results, spend, count=None):
+    """Compare exact money ratios. The probability is never rounded for a decision."""
+    fixed = count is None
+    left, right = paid * (1 if fixed else count), spend * results
+    if fixed:
+        if results and left <= right:
+            key = "good" if chance(paid, results, spend, None, 1.2) >= CLEAR else "open"
+        elif not results or 5 * left >= 6 * right:
+            key = "costly" if 1 - chance(paid, results, spend) >= CLEAR else "open"
+        else:
+            key = (
+                "usual"
+                if paid >= (ENOUGH_INFORMATION - PRIOR_RESULTS) * spend
+                else "open"
+            )
+        return dict(key=key)
+
+    lower = chance(paid, results, spend, count)
+    higher = 1 - lower
+    key = "open"
+    if results and 5 * left <= 4 * right:
+        if lower >= CLEAR:
+            key = "good"
+    elif not results or 5 * left >= 6 * right:
+        if higher >= CLEAR:
+            key = "costly"
     else:
-        each, goal = _cost(row), rule["goal"]
-        aim = Decimal(goal) if goal else average
-        good = each <= aim if goal else each <= average * LESS
-        key = "costly" if each >= aim * MORE else "good" if good else "usual"
-        than = "your goal" if goal else whose(rule)
-        why = f"A result cost {money(row['each'], rule)}."
-        why += f" {than[0].upper()}{than[1:]} is {money(aim, rule)}."
-    return dict(key=key, name=_name(key, rule), why=why)
+        # 1 / (1 / (E + K) + 1 / C) >= 43, without division or rounding.
+        enough = (left + PRIOR_RESULTS * spend) * (count - ENOUGH_INFORMATION)
+        if enough >= ENOUGH_INFORMATION * spend * count or max(lower, higher) >= CLEAR:
+            key = "usual"
+
+    side, probability = ("cheaper", lower) if left < right else ("dearer", higher)
+    if key == "usual" or left == right or probability < 0.60:
+        return dict(key=key, leans=None, in_100=None)
+    return dict(key=key, leans=side, in_100=min(99, int(probability * 100)))
+
+
+def result_price(paid, count, rule):
+    """Name a positive cost below the smallest display unit without calling it zero."""
+    if 0 < paid < count:
+        return "less than " + money("0.000001", rule)
+    return money(amount(Decimal(paid) / (MILLION * count)), rule)
+
+
+def _individual(row, rule, ad_id):
+    spend, count = reference(rule, ad_id)
+    if not spend or not count:
+        return dict(
+            key="early",
+            name=NAMES["early"],
+            why="There is no other ad with results to compare it with.",
+        )
+    paid, n = millionths(row["paid"]), row["results"]
+    goal = rule["goal"]
+    status = ad_verdict(paid, n, spend, None if goal else count)
+    if n:
+        why = f"A result cost {result_price(paid, n, rule)}."
+    else:
+        expected = (2 * paid * count + spend) // (2 * spend)
+        unit = "result" if expected == 1 else "results"
+        basis = "your goal" if goal else "the other ads’ cost per result"
+        why = f"No result came of it yet. At {basis}, this spend would normally bring about {expected} {unit}."
+    if goal:
+        why += f" Your goal is {money(goal, rule)}."
+        if status["key"] == "open":
+            side = "meets" if n and paid <= spend * n else "is over"
+            why += f" So far it {side} your goal, but with so few results that can be luck."
+    else:
+        who = "the other ads you see" if rule["some"] else "your other ads"
+        why += f" A result in {who} cost {result_price(spend, count, rule)}."
+        if status["key"] == "open":
+            if side := status["leans"]:
+                why += f" It looks {side}, but that could be luck. The chance it really is {side} is {status['in_100']} in 100."
+            else:
+                why += " There is no clear difference so far."
+    return dict(status, name=_name(status["key"], rule), why=why)
+
+
+def ad_explain(rule):
+    """The basis for the answer of one ad."""
+    if not rule:
+        return ""
+    minimum = money(rule["minimum"], rule)
+    if rule["goal"]:
+        comparison = (
+            f"Compare with your goal of {money(rule['goal'], rule)}. A good ad meets the goal"
+            " and is likely to stay below 120% of it. A costly ad is at least 20% over."
+        )
+    else:
+        who = "the other ads you see" if rule["some"] else "your other ads"
+        comparison = (
+            f"Compare each ad with {who}. A result must cost at least 20% less or more"
+            " for a clear win or a high cost."
+        )
+    return (
+        f"The minimum spend is {minimum}. {comparison} A strong or costly result needs at least 90 in 100."
+        " A lean is only a reason to watch. This check covers luck alone."
+        " Meta chose who saw each ad, so a clear difference cannot tell you why."
+    )
+
+
+def unready(row, rule, *, ignore_minimum=False):
+    """Why an ad's numbers can't be judged yet, or nothing if they can."""
+    least = 0 if ignore_minimum else Decimal(rule["minimum"])
+    if rule["quick"]:
+        return f"{few(rule)} too short to say."
+    if Decimal(row["exact"]) < least:
+        if row["blank"]:
+            return "The spend of some days is missing."
+        return f"It spent less than {money(rule['minimum'], rule)}."
+    if row["results"] is None or row["unknown"]:
+        return _open(row)
+    if Decimal(row["paid"]) < least:
+        paid = money(row["paid"], rule)
+        return f"Only {paid} of its spend is from days with a number of results."
+    if _partly(row, rule):
+        return f"Only {_counted(row['known'], row['days'])}."
+    return _open(row) if row["blank"] else ""
+
+
+def of(row, rule, ad_id, *, ignore_minimum=False):
+    """What one ad's own numbers say. Several ads together get a pattern instead."""
+    if not rule:
+        return None
+    if why := unready(row, rule, ignore_minimum=ignore_minimum):
+        return dict(key="early", name=NAMES["early"], why=why)
+    return _individual(row, rule, ad_id)
 
 
 def explain(rule):
-    """The rule in words, for an assistant that tells a person about a group."""
+    """Both rules in words, for an assistant: for one ad and for several together."""
+    from .ad_patterns import explain as together_said
+
     if not rule:
         return ""
-    enough, usual = money(rule["minimum"], rule), money(rule["average"], rule)
-    why = "The person set that amount."
-    if not rule["own"]:
-        why = f"That is what {rule['results']} results cost on average."
-    good = f"at least 20% less than {whose(rule)} of {usual}"
-    middle = f"{NAMES['usual']}: within 20% of it."
-    if rule["goal"]:
-        good = f"the person’s goal of {money(rule['goal'], rule)} or less"
-        middle = f"{NEAR}: up to 20% more."
-    said = (
-        f"{NAMES['good']}: it spent at least {enough}, and a result cost {good}."
-        f" {middle} {NAMES['costly']}: at least 20% more, or no result came."
-        f" {NAMES['early']}: it spent less than {enough}, or a number is missing."
-        f" {why} It’s a hint, not proof."
-    )
+    said = f"{ad_explain(rule)} {together_said(rule)}"
     if rule["quick"]:
         said += f" {few(rule)} too short, so nothing gets a verdict yet."
     return said
@@ -298,37 +446,66 @@ def explain(rule):
 
 def _uneven(ads, rule):
     """Ads where what they cost and what they got don't go together."""
-    rows = [(ad, total([sums(ad["daily"].values())])) for ad in ads]
-    rows = [(ad, row) for ad, row in rows if Decimal(row["spend"]) and not row["blank"]]
-    if not rows or not rule or rule["quick"]:
+    if not rule or rule["quick"]:
         return
-    usual = sum(Decimal(row["spend"]) for _, row in rows) / len(rows)
-    aim = Decimal(rule["goal"] or rule["average"])
-    low = aim if rule["goal"] else aim * LESS
+    rows = [(ad, total([sums(ad["daily"].values())])) for ad in ads]
+    rows = [(ad, row) for ad, row in rows if not row["blank"]]
+    spent = [millionths(row["exact"]) for _, row in rows if millionths(row["exact"])]
+    if not spent:
+        return
+    total_spend, number = sum(spent), len(spent)
     cheap, dear = [], []
     for ad, row in rows:
-        if _partly(row, rule):
-            continue
-        spend, each = Decimal(row["spend"]), _cost(row)
-        if each is not None and row["results"] >= FEW and each <= low:
-            if spend < usual / 2:
+        paid = millionths(row["exact"])
+        if paid * 2 * number < total_spend:
+            state = of(row, rule, ad["ad"], ignore_minimum=True)
+            if state and state["key"] == "good":
                 cheap.append(ad)
-        none = row["results"] == 0 and not row["unknown"]
-        if spend >= usual and Decimal(row["paid"]) >= Decimal(rule["minimum"]):
-            if none or (each is not None and each >= aim * MORE):
+        elif paid * number >= total_spend:
+            state = of(row, rule, ad["ad"])
+            if state and state["key"] == "costly":
                 dear.append(ad)
     yield from zip(uneven(rule["goal"]), (cheap, dear))
 
 
-def _dearer(was, now):
+def among(clear, many_):
+    """How sure one ad has to be if it's picked as the most striking of so many.
+
+    With a 1 in 10 chance for each, luck names somebody in most accounts of ten. Sharing
+    that chance among all of them keeps it at 1 in 10 for the one that gets picked.
+    """
+    return 1 - (1 - clear) / max(many_, 1)
+
+
+def stands_out(row, rule, ad_id, many_):
+    """If a good or a costly ad would also be clear as the one picked out of so many."""
+    paid, results, (spend, count) = millionths(row["paid"]), row["results"], reference(rule, ad_id)
+    fixed = bool(rule["goal"])
+    dear = not results or paid * (1 if fixed else count) > spend * results
+    if fixed:
+        sure = chance(paid, results, spend, None, 1 if dear else 1.2)
+    else:
+        sure = chance(paid, results, spend, count)
+    return (1 - sure if dear else sure) >= among(CLEAR, many_)
+
+
+def _dearer(was, now, clear=WEEKLY_CLEAR):
     """If a result cost a fifth more or less than before, with enough results."""
     if any(row["each"] is None or row["results"] < FEW for row in (was, now)):
         return False
-    old, new = (
-        Decimal(one["paid"]) * other["results"]
-        for one, other in ((was, now), (now, was))
-    )
-    return bool(old) and (new >= old * MORE or new <= old * LESS)
+    old, new = millionths(was["paid"]), millionths(now["paid"])
+    if not old:
+        return False
+    left, right = new * was["results"], old * now["results"]
+    if 4 * right < 5 * left < 6 * right:
+        return False
+    lower = chance(new, now["results"], old, was["results"])
+    return (lower if left < right else 1 - lower) >= clear
+
+
+def shifted(was, now, many_):
+    """If a change in cost would also be clear as the biggest one of so many ads."""
+    return _dearer(was, now, among(WEEKLY_CLEAR, many_))
 
 
 def moved(ads, rule, two, shown=None):
@@ -377,7 +554,7 @@ def started(shown, rule, span):
             unsure.append(ad["ad"])
         if ad["began"] and ad["began"] >= span[0]:
             row = total([sums(ad["daily"].values())])
-            state = of(row, rule)
+            state = of(row, rule, ad["ad"])
             enough = bool(state) and state["key"] != "early"
             good = enough and _met(row, rule)
             row.update(ad=ad["ad"], began=ad["began"], status=state)
@@ -424,9 +601,8 @@ def _months(span):
 
 def detail(shown, axis, value, rule, span, brand, guide):
     """One group: what else its ads have, how that did, and what started in it."""
-    pairs = {
-        other: [dict(row, status=of(row, rule)) for row in rows]
-        for other, rows in together(shown, axis, value, brand, guide).items()
-    }
+    from .ad_patterns import judge
+
+    pairs = together(shown, axis, value, brand, guide, judge(shown, rule))
     mine = started(members(shown, axis, value), rule, span)
     return dict(pairs=pairs, months=mine["months"])

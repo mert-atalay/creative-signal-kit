@@ -1,15 +1,15 @@
 """Which message works with which look, and which ads share their words.
 
-An empty box next to one that works well is an idea with a reason behind it. It isn't a
+An empty box next to an ad that works well is an idea with a reason behind it. It isn't a
 promise. ads_numbers.js does the same for the page. tests/test_same_numbers.py compares
 the two.
 """
 
-import re
 from decimal import Decimal
 
 from .ad_groups import NO_IDEA, _group_of, _sorted, _versions, by_words, naming
-from .ad_groups import tokens, total
+from .ad_groups import parts_of, tokens, total
+from .ad_patterns import base, judge, of_one
 from .ad_status import of
 from .quotes import differences, given
 
@@ -25,67 +25,93 @@ def by_look(ads, rule, brand, guide):
     for ad, version in rows:
         where = tuple(_group_of(axis, version) or "@none" for axis in (THEME, LOOK))
         if not any(value.startswith("@") for value in where):
-            boxes.setdefault(where, []).append(version)
+            boxes.setdefault(where, []).append((ad, version))
             placed.add(ad["ad"])
     lists = []
     for place, axis in enumerate((THEME, LOOK)):
         spent = {}
         for where, inside in boxes.items():
-            both = sum(version["sums"]["spend"] for version in inside)
+            both = sum(version["sums"]["spend"] for _, version in inside)
             spent[where[place]] = spent.get(where[place], 0) + both
         order = sorted(spent, key=lambda value: (-spent[value], value))
         lists.append(
             [dict(value=v, name=naming(axis, v, brand, guide)[0]) for v in order]
         )
     themes, looks = lists
+    say = judge(ads, rule)
     found = [
-        dict(theme, cells=[_box(boxes, theme, look, rule) for look in looks])
+        dict(theme, cells=[_box(boxes, theme, look, say) for look in looks])
         for theme in themes
     ]
+    alone = {where: _alone(inside, rule) for where, inside in boxes.items()}
     return dict(
         columns=looks,
         rows=found,
         missing=len({ad["ad"] for ad, _ in rows} - placed),
-        ideas=_ideas(found, looks),
+        # If any ad in this table works well by itself, so that it can start an idea.
+        starts=any(key == "good" for ads in alone.values() for key, _ in ads),
+        ideas=_ideas(found, looks, alone),
     )
 
 
-def _box(boxes, theme, look, rule):
+def _box(boxes, theme, look, say):
     inside = boxes.get((theme["value"], look["value"]))
     if not inside:
         return None
-    row = total(version["sums"] for version in inside)
-    return dict(row, ads=[v["name"] for v in inside], status=of(row, rule))
+    row = total(version["sums"] for _, version in inside)
+    ads = [version["name"] for _, version in inside]
+    return dict(row, ads=ads, status=say(parts_of(inside)))
 
 
-def _best(pairs, key="good"):
-    """The box with the most spend behind it, of those that work well."""
-    good = [
-        dict(name=name, spend=box["spend"], each=box["each"], ads=box["ads"])
-        for name, box in pairs
-        if box and box["status"] and box["status"]["key"] == key
-    ]
+def _alone(inside, rule):
+    """Each ad of a box with its own answer. Only an ad by itself starts an idea."""
+    found = {}
+    for ad, version in inside:
+        found.setdefault(base(ad["ad"]), []).append(version)
+    rows = []
+    for name, versions in found.items():
+        # The newest version that has enough to judge speaks for the ad, with its own
+        # numbers. If none has, all of them together do, under the name of the ad.
+        newest = sorted(versions, key=lambda version: -version["n"])
+        tries = [(version["name"], [version["sums"]]) for version in newest]
+        if len(versions) > 1:
+            tries.append((name, [version["sums"] for version in versions]))
+        for said, sums in tries:
+            row = of_one(sums)
+            key = (of(row, rule, name) or {}).get("key")
+            if key != "early":
+                break
+        rows.append((key, dict(ad=said, each=row["each"], spend=row["spend"])))
+    return rows
+
+
+def _best(line, key="good"):
+    """The ad with the most spend behind it, of those that work well by themselves."""
+    good = [dict(name=name, **ad) for name, state, ad in line if state == key]
     return max(good, key=lambda row: Decimal(row["spend"]), default=None)
 
 
-def _against(pairs):
-    """The box with the most spend, if all that say something cost more."""
-    pairs = [(name, box) for name, box in pairs if box and box["status"]]
-    if {box["status"]["key"] for _, box in pairs} & {"good", "usual"}:
+def _against(line):
+    """The ad with the most spend that costs more, if none there did better."""
+    if {state for _, state, _ in line} & {"good", "usual"}:
         return None
-    return _best(pairs, "costly")
+    return _best(line, "costly")
 
 
-def _ideas(rows, looks):
-    """Empty boxes in line with one that works well. Those with two reasons go first, and
+def _ideas(rows, looks, alone):
+    """Empty boxes in line with an ad that works well. Those with two reasons go first, and
     those with something against them go last."""
     found = []
     for row in rows:
         for n, look in enumerate(looks):
             if row["cells"][n] or {row["value"], look["value"]} & NO_IDEA:
                 continue
-            across = list(zip((one["name"] for one in looks), row["cells"]))
-            down = [(other["name"], other["cells"][n]) for other in rows]
+            line = lambda name, *where: [(name, *ad) for ad in alone.get(where, ())]
+            across, down = [], []
+            for one in looks:
+                across += line(one["name"], row["value"], one["value"])
+            for other in rows:
+                down += line(other["name"], other["value"], look["value"])
             message, seen = _best(across), _best(down)
             if message or seen:
                 idea = dict(
@@ -108,24 +134,19 @@ def _ideas(rows, looks):
 def reasons(idea, cost):
     """What speaks for an idea and against it, in words. `cost` says an amount."""
     theme, look = idea["theme"]["name"], idea["look"]["name"]
-    made = lambda about, form, box: (
-        f"{_count(box)} about {about}, made as {form}, "
-        + (f"cost {cost(box['each'])} per result." if box["each"] else "got no result.")
+    made = lambda about, form, one, how: (
+        f"{one['ad']} {how}. It is about {about}, made as {form}, and "
+        + (f"cost {cost(one['each'])} per result." if one["each"] else "got no result.")
     )
     said = []
     if best := idea["message"]:
-        said.append(made(theme, best["name"], best))
+        said.append(made(theme, best["name"], best, "works well"))
     if best := idea["seen"]:
-        said.append(made(best["name"], look, best))
+        said.append(made(best["name"], look, best, "works well"))
     if worst := idea["against"]:
         pair = (worst["name"], look) if idea["message"] else (theme, worst["name"])
-        said.append("But " + made(*pair, worst))
+        said.append("But " + made(*pair, worst, "costs more"))
     return said
-
-
-def _count(box):
-    count = len({re.sub(r"-v\d+$", "", name) for name in box["ads"]})
-    return "1 ad" if count == 1 else f"{count} ads"
 
 
 def wordings(ads):
@@ -178,7 +199,7 @@ def repeated(ads, families, rule):
     """What the ads with the same words did together, if two or more of them ran."""
     here = {version["name"]: (ad, version) for ad, version in _versions(ads)}
     others = reworded(ads, families)
-    found = {}
+    found, say = {}, judge(ads, rule)
     for field, sets in families.items():
         rows = []
         for text, names in sets:
@@ -191,7 +212,7 @@ def repeated(ads, families, rule):
                     if name in others[field]:
                         differ.setdefault(others[field][name], []).append(name)
                 more = dict(differ=[list(pair) for pair in differ.items()])
-                more.update(text=text, ads=mine, status=of(row, rule))
+                more.update(text=text, ads=mine, status=say(parts_of(inside)))
                 rows.append(row | more)
         found[field] = sorted(rows, key=lambda row: -Decimal(row["spend"]))
     return found

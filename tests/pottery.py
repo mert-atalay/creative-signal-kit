@@ -6,6 +6,7 @@ import io
 import json
 import shutil
 from contextlib import redirect_stderr
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -20,7 +21,7 @@ from src.creative_signal.onboard import onboard
 EXAMPLE = ROOT / "examples/many-ads"
 BOOKINGS = "Results (Class bookings, 7-day click)"
 SPEND = "Amount spent (USD)"
-DOOR, APRON, WHEEL, SEAT, MUG, SHELF = 1, 2, 4, 5, 7, 11
+DOOR, APRON, HOUR, WHEEL, SEAT, MUG, SHELF = 1, 2, 3, 4, 5, 7, 11
 
 
 def of(row, n):
@@ -92,6 +93,20 @@ class Studio(TestCase):
                 change(row)
 
         self.edit("results.csv", every)
+
+    def multiply(self, *ads, results=1, spend=1):
+        """These ads get so many times the results and the spend on each day.
+
+        The same for both keeps what a result costs and gives a clear answer about it.
+        """
+
+        def more(row):
+            if row[BOOKINGS]:
+                row[BOOKINGS] = str(results * int(row[BOOKINGS]))
+            if row[SPEND]:
+                row[SPEND] = str(spend * Decimal(row[SPEND]))
+
+        self.results(more, lambda row: any(of(row, n) for n in ads))
 
     def load(self, on="2026-11-02", *more):
         """Bring the folder in, as a person does after they read the preview."""

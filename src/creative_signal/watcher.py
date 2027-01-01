@@ -7,7 +7,9 @@ from pathlib import Path
 import stat
 import time
 
-from .operations import decode, encode, output, private, require
+from . import adviser
+from .advice_run import view
+from .operations import decode, encode, output, private, require, table_exists
 from .studio_read import recipe
 
 
@@ -54,6 +56,34 @@ def _slot(log, *, inspect=False):
         os.close(fd)
 
 
+def _record(log, db):
+    """Counted from the ledger, so a request without a claimed job would show up here."""
+    last = db.execute(
+        """SELECT e.run,e.at FROM events e JOIN tasks t ON t.run=e.run
+        WHERE e.what='completed' AND t.state='completed' ORDER BY e.seq DESC LIMIT 1"""
+    ).fetchone()
+    advice, good = {}, None
+    if table_exists(db, "advice_runs"):
+        for task in db.execute(
+            "SELECT t.* FROM tasks t JOIN advice_runs a ON a.run=t.run WHERE t.state='completed'"
+        ).fetchall():
+            state = view(log, db, task)["state"]
+            advice[state] = advice.get(state, 0) + 1
+        good = db.execute(
+            "SELECT run,updated AS at FROM advice_runs WHERE state='attached' ORDER BY updated DESC LIMIT 1"
+        ).fetchone()
+    idle = db.execute(
+        """SELECT count(*) FROM effects f WHERE NOT EXISTS (SELECT 1 FROM events e
+        WHERE e.run=f.run AND e.what IN ('worker claimed','advice claimed'))"""
+    ).fetchone()[0]
+    return dict(
+        idle_model_calls=idle,
+        last_completed=dict(last) if last else None,
+        advice=advice,
+        last_advice=dict(good) if good else None,
+    )
+
+
 def health(log, capabilities):
     """No original images, per-job histories, private paths, paid calls or SDK imports."""
     result = dict(
@@ -65,6 +95,7 @@ def health(log, capabilities):
         hermes_paths="unknown",
         hermes_probe="not_run",
         last_poll_seconds=None,
+        adviser=adviser.readiness(log, capabilities["vertex"]),
     )
     with log.tx() as db:
         rows = db.execute(
@@ -79,6 +110,7 @@ def health(log, capabilities):
         result["held"] = sum(
             result["queue"].get(k, 0) for k in ("failed", "reconcile", "stale")
         )
+        result.update(_record(log, db))
     with _slot(log, inspect=True) as busy:
         if not busy:
             return result
@@ -130,6 +162,9 @@ def _files():
             "settlement.py",
             "agent_advice.py",
             "advice_store.py",
+            "advice_run.py",
+            "adviser.py",
+            "run_trace.py",
             "creative_pair.py",
             "embeddings.py",
             "decision_offers.py",
@@ -145,6 +180,9 @@ def _files():
 def watch(log, queue, interval, allow_upload, sleep, *, check_hermes=False):
     from .hermes_bridge import available
 
+    # A setup with Hermes as its adviser gets its local check without another switch.
+    chosen = adviser.choice(log.profile.get("adviser")) == adviser.HERMES
+    check_hermes = check_hermes or (chosen and available())
     paths = _files() + [log.db, log.root / "watch.lock"]
 
     def identity():
@@ -166,10 +204,8 @@ def watch(log, queue, interval, allow_upload, sleep, *, check_hermes=False):
         )
         output(stamp, encode(state).encode())
         if check_hermes:
-            from .hermes_bridge import self_test
-
             try:
-                self_test()
+                adviser.check(log)
                 state["probe"] = "passed"
             except (ValueError, OSError):
                 state["probe"] = "failed"

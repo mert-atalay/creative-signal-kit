@@ -2,6 +2,34 @@
 
 Use this protocol to test your configuration. The sample data demonstrates the software and carries no measured model accuracy. Its purpose is to decide which observations a reviewer can use, which comparisons deserve attention and when the system should stay silent.
 
+To see if an assistant answers better with the kit than without it, use [this comparison](with-and-without.md). To see if marketers find their way, use [the pilot](pilot.md).
+
+## Measure your own labels
+
+Nobody has to do this to use the kit. It shows how far you can trust the labels in your account. It takes two people.
+
+```sh
+python kit.py --workspace private/my-brand check-labels
+```
+
+This makes `ads/quality/rate.html` with up to 100 of your ads. An ad with the same picture or nearly the same words counts once, so copies can’t make the result look better. The page shows no label, no result and no reason why two ads stand next to each other. Each person judges alone and saves a file. Then count:
+
+```sh
+python kit.py --workspace private/my-brand check-labels --raters private/answers-a.json private/answers-b.json
+```
+
+| Part of the answer | What it counts |
+|---|---|
+| `labels` → `people_agree` | How often both people gave the same answer. If they often don’t, the question isn’t clear, and no label for it can be trusted |
+| `right`, `wrong` | The labels that the kit really uses, next to the answer both people gave |
+| `answered`, `left_open` | How often the kit had a usable label at all |
+| `claims_too_much` | The kit was sure, but both people couldn’t tell from the ad |
+| `by_confidence` | If labels with a high confidence are right more often. If they aren’t, that number means nothing for this label |
+| `pairs` → `finding` | How many of the pairs that look alike, or promise the same, the kit finds. The look and the promise are apart |
+| `pairs` → `judging` | If saved readings of two ads had the right answer. `called_new_but_repeats` is the mistake that costs most |
+
+Each share comes with a likely range. With 20 ads the range is wide, so don’t compare two models on that. Finding has one gap: people only see the pairs that the kit found and a few others by chance, so the real share can be lower. The season is about what the ad itself shows, never about the day it ran. Keep the files private. Don’t change the labels with these answers and then measure with the same ads again.
+
 ## Build a blind test
 
 Use licensed or synthetic images, videos, audio and copy. Record permission, permitted uses, retention dates and who can inspect each asset. Check that permission covers any external processing. Strip unnecessary identifiers before testing. Keep source media, transcripts, private mappings and raw responses in restricted storage. Use opaque fixture IDs.

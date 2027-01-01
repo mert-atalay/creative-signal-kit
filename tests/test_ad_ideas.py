@@ -14,6 +14,11 @@ def made(n, theme, look, spend="50.00", results=10, **more):
     return ad(n, [day(spend, leads=results)], labels=labels, **more)
 
 
+def plain(n, spend, results):
+    """An ad without labels. It isn't in the table, but the others are compared with it."""
+    return ad(n, [day(spend, leads=results)])
+
+
 def said(n, headline="", text="", **more):
     one = ad(n, [day("50.00", leads=n)], **more)
     one["versions"][0].update(headline=headline, text=text)
@@ -26,12 +31,13 @@ class ByLook(TestCase):
         return ideas.by_look(ads, rule, BRAND, GUIDE)
 
     def test_each_theme_stands_next_to_each_look(self):
-        found = self.look(
+        ads = [
             made(1, "orientation", "still_scene"),
             made(2, "orientation", "still_scene", "30.00", 2),
             made(3, "material", "step_sequence", "200.00", 10),
-            made(4, "material", ("check", "still_scene")),
-        )
+            made(4, "material", ("check", "still_scene"), "5.00", 1),  # Under 10.
+        ]
+        found = self.look(*ads)
         self.assertEqual(
             [column["value"] for column in found["columns"]],
             ["step_sequence", "still_scene"],
@@ -44,10 +50,22 @@ class ByLook(TestCase):
         self.assertIsNone(empty)
         self.assertEqual((cheap["spend"], cheap["each"]), ("80.00", "6.67"))
         self.assertEqual(cheap["ads"], ["ad-001", "ad-002"])
-        self.assertEqual(
-            (cheap["status"]["key"], dear["status"]["key"]), ("good", "costly")
-        )
+        states = lambda: (cheap["status"]["key"], dear["status"]["key"])
+        self.assertEqual(states(), ("early", "early"))
         self.assertEqual(found["missing"], 1)
+        # A box shows a pattern from five ads on. So the same ads come again.
+        for count, want in ((4, ("early", "early")), (5, ("good", "costly"))):
+            ads += [
+                made(n, "orientation", "still_scene") for n in range(10, 8 + count)
+            ]
+            ads += [
+                made(n, "material", "step_sequence", "200.00", 10)
+                for n in range(20, 19 + count)
+            ]
+            (dear, _), (_, cheap) = (row["cells"] for row in self.look(*ads)["rows"])
+            self.assertEqual((len(cheap["ads"]), len(dear["ads"])), (count, count))
+            self.assertEqual(states(), want)
+            del ads[4:]
 
     def test_an_edited_ad_is_missing_only_once_or_not_at_all(self):
         one, two = made(1, "orientation", "still_scene"), made(2, "", "")
@@ -59,9 +77,10 @@ class ByLook(TestCase):
 
     def test_an_empty_box_next_to_what_works_is_an_idea(self):
         found = self.look(
-            made(1, "orientation", "still_scene"),  # Works well.
-            made(2, "material", "step_sequence", "60.00", 12),  # Works well too.
-            made(3, "small", "testimonial_card", "700.00", 100),
+            made(1, "orientation", "still_scene", "500.00", 100),  # Works well.
+            made(2, "material", "step_sequence", "600.00", 120),  # Works well too.
+            made(3, "small", "testimonial_card", "7000.00", 1000),  # About average.
+            plain(4, "3000.00", 300),
         )["ideas"]
         rows = [(i["theme"]["value"], i["look"]["value"]) for i in found]
         self.assertEqual(
@@ -74,16 +93,37 @@ class ByLook(TestCase):
                 ("small", "step_sequence"),  # Only the look does.
             ],
         )
-        self.assertEqual(found[0]["message"]["name"], "Step sequence")
-        self.assertEqual(found[0]["seen"]["name"], "Orientation")
+        message, seen = found[0]["message"], found[0]["seen"]
+        self.assertEqual((message["name"], message["ad"]), ("Step sequence", "ad-002"))
+        self.assertEqual((seen["name"], seen["ad"]), ("Orientation", "ad-001"))
         self.assertIsNone(found[2]["seen"])
+
+    def test_few_results_or_a_good_box_start_no_idea(self):
+        """The same costs with a tenth of the results can be luck, so nobody builds on it."""
+        few = (
+            made(1, "orientation", "still_scene", "50.00", 10),
+            made(3, "small", "testimonial_card", "700.00", 100),
+            plain(4, "300.00", 30),
+        )
+        found = self.look(*few)
+        self.assertEqual((found["starts"], found["ideas"]), (False, []))
+        # Six such ads are worth a test together. An idea still needs one clear ad.
+        box = [made(n, "orientation", "still_scene", "50.00", 8) for n in range(10, 16)]
+        rest = [made(n, "small", "testimonial_card", "90.00", 10) for n in range(20, 26)]
+        found = self.look(*box, *rest)
+        self.assertEqual(
+            [c["status"]["key"] for row in found["rows"] for c in row["cells"] if c],
+            ["costly", "good"],
+        )
+        self.assertEqual((found["starts"], found["ideas"]), (False, []))
 
     def test_what_speaks_against_an_idea_is_there_too(self):
         """The look has only cost more so far. So this idea comes after the others."""
         ads = [
-            made(1, "orientation", "still_scene"),  # Works well.
-            made(2, "material", "testimonial_card", "200.00", 5),  # Costs more.
-            made(3, "small", "step_sequence", "700.00", 100),
+            made(1, "orientation", "still_scene", "500.00", 100),  # Works well.
+            made(2, "material", "testimonial_card", "2000.00", 50),  # Costs more.
+            made(3, "small", "step_sequence", "7000.00", 1000),  # About average.
+            plain(4, "5000.00", 1000),
         ]
         found = {
             (i["theme"]["value"], i["look"]["value"]): i["against"]
@@ -103,15 +143,16 @@ class ByLook(TestCase):
         self.assertEqual((against["name"], against["each"]), ("Material", "40.00"))
         self.assertEqual(found["material", "still_scene"]["name"], "Testimonial card")
         # Once it did fine somewhere, nothing speaks against it.
-        ads.append(made(4, "wheel", "testimonial_card", "70.00", 10))
+        ads.append(made(5, "wheel", "testimonial_card", "700.00", 100))
         found = [i["against"] for i in self.look(*ads)["ideas"] if i["message"]]
         self.assertEqual(found, [None] * len(found))
 
     def test_the_reasons_in_words(self):
         """Also for ads that spent money and brought nothing."""
         ads = [
-            made(1, "orientation", "still_scene"),
-            made(2, "material", "testimonial_card", "200.00", 0),
+            made(1, "orientation", "still_scene", "500.00", 100),
+            made(2, "material", "testimonial_card", "2000.00", 0),
+            plain(3, "1000.00", 100),
         ]
         idea = next(
             idea
@@ -121,8 +162,10 @@ class ByLook(TestCase):
         self.assertEqual(
             ideas.reasons(idea, lambda value: f"USD {value}"),
             [
-                "1 ad about Orientation, made as Still scene, cost USD 5.00 per result.",
-                "But 1 ad about Material, made as Testimonial card, got no result.",
+                "ad-001 works well. It is about Orientation, made as Still scene, and"
+                " cost USD 5.00 per result.",
+                "But ad-002 costs more. It is about Material, made as Testimonial card,"
+                " and got no result.",
             ],
         )
 
@@ -190,7 +233,25 @@ class SameWords(TestCase):
         self.assertEqual(
             (row["spend"], row["results"], row["each"]), ("100.00", 4, "25.00")
         )
-        self.assertEqual(row["status"]["key"], "usual")
+        self.assertEqual(row["status"]["key"], "early")
+        self.assertEqual(row["status"]["name"], "Too few ads")
+
+    def test_five_ads_with_the_same_words_can_show_a_pattern(self):
+        """Ad 1 has one result for 50.00, and ad 10 has ten."""
+        for same, want in (
+            ((7, 8, 9, 10), "early"),
+            ((6, 7, 8, 9, 10), "good"),
+            ((1, 3, 5, 7, 9), "usual"),
+            ((1, 2, 3, 4, 5), "costly"),
+        ):
+            with self.subTest(same):
+                own = lambda n: " ".join(f"word{n}{k}" for k in range(8))
+                text = lambda n: self.LONG.format(f"town {n}") if n in same else own(n)
+                ads = [said(n, f"Headline {n}", text(n)) for n in range(1, 11)]
+                rule = status.rule(ads, {"minimum": "10"})
+                (row,) = ideas.repeated(ads, ideas.wordings(ads), rule)["text"]
+                self.assertEqual(row["ads"], [f"ad-{n:03d}" for n in same])
+                self.assertEqual(row["status"]["key"], want)
 
     def test_words_that_differ_are_named_with_their_ads(self):
         """One row adds up a price of 20 and of 200. The row says so."""

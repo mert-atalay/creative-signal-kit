@@ -96,6 +96,12 @@ def profile(args, workspace_id):
     if getattr(args, "metering", "ceiling") == "verified":
         require(args.project, "Choose a cloud project before estimating usage.")
         p["metering"] = "verified"
+    # Written once at setup. Without it a profile keeps its earlier meaning.
+    if args.project and getattr(args, "adviser", None) is not None:
+        from .adviser import choice
+
+        choice(args.adviser)
+        p["adviser"] = args.adviser
     if args.project:
         if args.expires:
             x = datetime.fromisoformat(args.expires)

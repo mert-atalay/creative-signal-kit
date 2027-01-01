@@ -1,0 +1,231 @@
+{
+  "looked": {
+    "new-001": {
+      "same_photo": [],
+      "same_layout": [],
+      "comes_close": {
+        "ad-008": "One tall vase on the same table, in front of the same green wall",
+        "ad-009": "One pot on the same table, in front of a plain wall"
+      }
+    },
+    "new-002": {
+      "same_photo": [],
+      "same_layout": [],
+      "comes_close": {
+        "ad-007": "One thing in the middle, in the same brown and pink"
+      }
+    },
+    "new-003": {
+      "same_photo": [],
+      "same_layout": [],
+      "comes_close": {
+        "ad-009": "One pot on the same table, in front of a plain wall"
+      }
+    }
+  },
+  "pairs": [
+    {
+      "left": "new-001",
+      "right": "ad-008",
+      "whole": {
+        "promise": "same",
+        "template": "same",
+        "left": {
+          "field": "headline",
+          "quote": "Tall vases need grog."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "A tall vase wants grog."
+        },
+        "why": "Both say that grog keeps a tall wall up, and both show one vase on a table."
+      },
+      "first": {
+        "visual": "similar",
+        "promise": "similar",
+        "left": {
+          "detail": "One tall dark vase on a wooden table, sage green wall",
+          "gain": "Know which clay holds a tall vase"
+        },
+        "right": {
+          "detail": "One tall brown vase on a wooden table, sage green wall",
+          "gain": "Know which clay holds a tall vase"
+        }
+      }
+    },
+    {
+      "left": "new-001",
+      "right": "ad-009",
+      "whole": {
+        "promise": "different",
+        "template": "same",
+        "left": {
+          "field": "headline",
+          "quote": "Tall vases need grog."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "Thin bowls start with porcelain."
+        },
+        "why": "One is about tall walls, the other about thin ones."
+      },
+      "first": {
+        "visual": "similar",
+        "promise": "different",
+        "left": {
+          "detail": "One tall dark vase on a wooden table, sage green wall",
+          "gain": "Know which clay holds a tall vase"
+        },
+        "right": {
+          "detail": "One white bowl on a wooden table, pale blue wall",
+          "gain": "Know which clay makes a thin bowl"
+        }
+      }
+    },
+    {
+      "left": "new-002",
+      "right": "ad-007",
+      "whole": {
+        "promise": "different",
+        "template": "different",
+        "left": {
+          "field": "headline",
+          "quote": "Give them an afternoon with clay."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "A mug wants stoneware."
+        },
+        "why": "One is a present for somebody else. The other helps you choose clay."
+      },
+      "first": {
+        "visual": "different",
+        "promise": "different",
+        "left": {
+          "detail": "A cream box with a pink bow on a brown wall",
+          "gain": "Give somebody an afternoon with clay"
+        },
+        "right": {
+          "detail": "One brown mug in front of a pink wall",
+          "gain": "Know which clay suits a mug"
+        }
+      }
+    },
+    {
+      "left": "new-003",
+      "right": "ad-007",
+      "whole": {
+        "promise": "different",
+        "template": "same",
+        "left": {
+          "field": "headline",
+          "quote": "Take your first mug home."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "A mug wants stoneware."
+        },
+        "why": "The same mug. Now you take it home, and before it was about the clay."
+      },
+      "first": {
+        "visual": "similar",
+        "promise": "similar",
+        "left": {
+          "detail": "One brown mug in front of a pink wall",
+          "gain": "Know which clay suits a mug"
+        },
+        "right": {
+          "detail": "One brown mug in front of a pink wall",
+          "gain": "Know which clay suits a mug"
+        }
+      }
+    },
+    {
+      "left": "new-002",
+      "right": "new-003",
+      "whole": {
+        "promise": "different",
+        "template": "different",
+        "left": {
+          "field": "headline",
+          "quote": "Give them an afternoon with clay."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "Take your first mug home."
+        },
+        "why": "One is a present. The other is what you take home yourself."
+      },
+      "first": {
+        "visual": "different",
+        "promise": "different",
+        "left": {
+          "detail": "A cream box with a pink bow on a brown wall",
+          "gain": "Give somebody an afternoon with clay"
+        },
+        "right": {
+          "detail": "One brown mug in front of a pink wall",
+          "gain": "Take home the mug you made"
+        }
+      }
+    },
+    {
+      "left": "new-001",
+      "right": "new-002",
+      "whole": {
+        "promise": "different",
+        "template": "different",
+        "left": {
+          "field": "headline",
+          "quote": "Tall vases need grog."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "Give them an afternoon with clay."
+        },
+        "why": "One explains a clay. The other is a present."
+      },
+      "first": {
+        "visual": "different",
+        "promise": "different",
+        "left": {
+          "detail": "One tall dark vase on a wooden table, sage green wall",
+          "gain": "Know which clay holds a tall vase"
+        },
+        "right": {
+          "detail": "A cream box with a pink bow on a brown wall",
+          "gain": "Give somebody an afternoon with clay"
+        }
+      }
+    },
+    {
+      "left": "new-001",
+      "right": "new-003",
+      "whole": {
+        "promise": "different",
+        "template": "different",
+        "left": {
+          "field": "headline",
+          "quote": "Tall vases need grog."
+        },
+        "right": {
+          "field": "headline",
+          "quote": "Take your first mug home."
+        },
+        "why": "One explains a clay. The other lets you take a mug home."
+      },
+      "first": {
+        "visual": "different",
+        "promise": "different",
+        "left": {
+          "detail": "One tall dark vase on a wooden table, sage green wall",
+          "gain": "Know which clay holds a tall vase"
+        },
+        "right": {
+          "detail": "One brown mug in front of a pink wall",
+          "gain": "Take home the mug you made"
+        }
+      }
+    }
+  ]
+}

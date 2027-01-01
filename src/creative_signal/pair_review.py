@@ -96,8 +96,9 @@ def _anchor(ad, point):
         return dict(point, sentence=said)
     if set(point) == {"field", "quote"}:
         field, quote = point["field"], point["quote"]
-        wrong = "The quote must come from that side and field."
-        check(field in ("text", "headline"), wrong)
+        check(field in ("text", "headline"), "Quote the headline or the text.")
+        called = "post text" if field == "text" else field
+        wrong = f"This quote isn’t in its {called}. Copy the words exactly as they stand."
         return dict(point, sentence=_sentence(quote, ad[field], wrong))
     n = point.get("part")
     check(
@@ -131,7 +132,10 @@ def validate(job, reply):
         "Give two choices and a short reason.",
     )
     for side in SIDES:
-        _anchor(job[side], reply[side])
+        try:
+            _anchor(job[side], reply[side])
+        except ValueError as error:
+            raise ValueError(f"On the {side} side: {error}") from None
     return dict(reply)
 
 
@@ -158,6 +162,12 @@ def _source(desk, name):
                 "Media changed. Check the imported files.",
             )
     return ad, root
+
+
+CONFLICT = (
+    "The labels say something else about the promise than this reading. check-ad goes by the"
+    " reading, so check those labels."
+)
 
 
 def reconcile(tag_message, direct_promise):
@@ -209,6 +219,33 @@ def workspace_job(desk, a, b):
     return job
 
 
+SAME_OPENING = (
+    "Both ads start with the very same picture or video, so what people see first is the"
+    " same. Answer “similar” for the look and for the promise. If the words promise"
+    " something else, that belongs in the reading of the whole ads."
+)
+
+
+SAME_PHOTO = (
+    "A reader of all pictures saw the same photo in both ads. The look can still be"
+    " different, such as in another design. One reading is enough if the two look alike to"
+    " you. If they look different, let a second reader fill in this form too, without your"
+    ' answer, and save both as [{"first": FORM, "second": FORM}].'
+)
+
+
+def _photo(desk, *pair):
+    """If somebody saw the same photo in these two. It goes next to the form."""
+    from . import lineup
+
+    for new, other in (pair, pair[::-1]):
+        if new["id"] not in desk.versions:
+            seen = lineup.found(desk, desk.drafts.one(new["id"])) or {}
+            if other["id"] in {row["ad"] for row in seen.get("same_photo", ())}:
+                return dict(same_photo=SAME_PHOTO)
+    return {}
+
+
 def compare_ads(
     workspace,
     left,
@@ -224,13 +261,15 @@ def compare_ads(
     from .new_ads import _Desk
 
     check(left != right, "Choose two different ads.")
+    if openings is not None and review is None:
+        opening_only = False  # Somebody who gives a filled form wants to save it.
     desk = _Desk(Path(workspace))
     a, folder_a = _source(desk, left)
     b, folder_b = _source(desk, right)
     job = packet(a, b)
     check(
-        not remember or openings is not None,
-        "Supply the completed openings to remember them.",
+        not remember or openings is not None or review is not None,
+        "Supply a completed reading to remember it.",
     )
     check(
         sound == "muted" or opening_only or openings is not None,
@@ -245,21 +284,35 @@ def compare_ads(
         from . import opening
 
         bound = workspace_job(desk, a, b)
+        twin = a["parts"][0]["sha256"] == b["parts"][0]["sha256"]
         if opening_only:
             return dict(
                 network=False,
                 saved=False,
+                then=_to_save(desk, left, right, "openings", sound),
+                **({"same_opening": SAME_OPENING} if twin else _photo(desk, a, b)),
                 **opening.plan(bound, sound),
                 media={
                     k: str(root / row["parts"][0]["file"])
                     for k, root, row in zip(SIDES, (folder_a, folder_b), (a, b))
                 },
+                **_moments(desk, a, b, sound=sound),
             )
         primary, second = opening.submissions(openings)
         source = opening.plan(bound, sound)["code"]
         check(
             set(primary) == {source},
             "The opening, order or workspace changed. Read both ads again.",
+        )
+        check(
+            not (twin and remember)
+            or all(
+                one[axis] != "different"
+                for one in (primary[source], second.get(source))
+                if one
+                for axis in ("visual", "promise")
+            ),
+            SAME_OPENING,
         )
         full = validate(job, read(review)) if review is not None else None
         data = dict(
@@ -272,23 +325,34 @@ def compare_ads(
         )
         projection = _resolve_saved(desk, a, b, data)
         if remember:
-            _remember(desk, data)
-            from .ad_import import refresh
-
-            refresh(workspace)
+            data = _keep(desk, data)
         if review is None:
             return dict(
-                network=False, saved=remember, left=left, right=right, **projection
+                network=False,
+                saved=remember,
+                left=left,
+                right=right,
+                **_told(data, projection),
             )
     if review is None:
         return dict(
             network=False,
             saved=False,
+            then=_to_save(desk, left, right, "review"),
             **job,
             media_folders=dict(left=str(folder_a), right=str(folder_b)),
+            **_moments(desk, a, b, sound="on"),
         )
     result = validate(job, read(review))
+    if remember and openings is None:
+        # The whole ads, read on their own. The openings stay as they were, or open.
+        data = dict(left=left, right=right, sound=sound, first=None, second=None)
+        data = _keep(desk, data | dict(full=result))
+        projection = _resolve_saved(desk, a, b, data)
+    if projection:
+        projection = _told(data, projection)
     signal = _signal(desk, a, b, folder_a, folder_b)
+    both = reconcile(signal["message"], result["promise"])
     return dict(
         network=False,
         saved=remember,
@@ -304,12 +368,29 @@ def compare_ads(
             signal["layout"]["state"]
         ),
         layout_check=signal["layout"],
-        **reconcile(signal["message"], result["promise"]),
+        **both,
+        **(dict(conflict_says=CONFLICT) if both["conflict"] else {}),
         source="Assistant interpretation",
         note="The kit checked that each quote is in its ad and shows its whole sentence"
         " under evidence_in_ad. The promise, the template and why are the assistant’s own"
         " judgement. Nobody checked them, and there are no results here.",
     )
+
+
+def _moments(desk, a, b, *, sound):
+    """Saved stills and spoken words, for a reader that can't play a video.
+
+    They come next to the form and aren't a part of its code, so saved readings stay.
+    """
+    from .in_order import Kept, moments
+
+    kept = Kept(desk.workspace)
+    found = {
+        side: more
+        for side, ad in zip(SIDES, (a, b))
+        if (more := moments(kept, ad, sound=sound))
+    }
+    return dict(video_moments=found) if found else {}
 
 
 def _resolve_saved(desk, a, b, data):
@@ -329,6 +410,121 @@ def _resolve_saved(desk, a, b, data):
         testing=a.get("testing") or b.get("testing"),
     )
     return dict(diversity=result, answer=opening.answer(result))
+
+
+def _saved_pair(desk, data):
+    """The current record of this pair, whichever ad came first, or None."""
+    import sqlite3
+    from . import opening
+
+    path = _ledger(desk)
+    if not path.exists():
+        return None
+    con = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+    try:
+        row = con.execute(
+            "SELECT stamp, record FROM readings WHERE pair=? ORDER BY seq DESC LIMIT 1",
+            (_pair_key(desk, data),),
+        ).fetchone()
+    except sqlite3.DatabaseError as error:
+        raise ValueError("Check stored opening records before reusing them.") from error
+    finally:
+        con.close()
+    if not row:
+        return None
+    saved = json.loads(row[1])
+    return saved if opening.binding(saved) == row[0] else None
+
+
+def _together(data, projection):
+    """What both halves of a reading say, with the same rule as the page and check-ad."""
+    from .draft_answer import CLASSES, of_reading
+
+    kind, basis = of_reading(
+        dict(
+            diversity=projection["diversity"],
+            full=data["full"],
+            opened=data["first"] is not None,
+            left=data["left"],
+            right=data["right"],
+        )
+    )
+    return dict(kind=kind, title=CLASSES[kind][0], basis=basis)
+
+
+def _told(data, projection):
+    """The reading with one answer. Without the openings, the whole ads give it."""
+    from .draft_answer import CLASSES
+
+    reading = _together(data, projection)
+    if data["first"] is None:
+        says = f"{CLASSES[reading['kind']][1]} " if reading["kind"] else ""
+        answer = f"{reading['title']}. {says}{reading['basis']}"
+        projection = projection | dict(answer=answer)
+    return dict(reading=reading, **projection)
+
+
+def _to_save(desk, left, right, half, sound="muted"):
+    """What comes after the form, so nobody has to guess the command."""
+    more = f" --sound {sound}" if sound != "muted" else ""
+    run = desk.command(f"compare-ads {left} {right} --{half} FILE{more} --remember")
+    return f"Fill in write, keep it as a file in private/ and save it with {run}"
+
+
+def _keep(desk, data):
+    """Save one half of a reading without losing the other half, if that still holds."""
+    from .ad_import import refresh
+
+    saved = _saved_pair(desk, data)
+    same_way = saved and (saved["left"], saved["right"]) == (data["left"], data["right"])
+    if same_way:
+        merged = dict(data)
+        if data["first"] is None:
+            merged.update(first=saved["first"], second=saved["second"])
+        elif data["full"] is None:
+            merged["full"] = saved["full"]
+        a, b = (_source(desk, data[side])[0] for side in SIDES)
+        try:
+            _resolve_saved(desk, a, b, merged)
+            data = merged
+        except ValueError:
+            pass  # The ads changed since, so the other half is about something else.
+    elif saved and any(
+        data[half] is None and saved[half] is not None for half in ("first", "full")
+    ):
+        raise ValueError(
+            f"This pair is saved as {saved['left']} next to {saved['right']}. Read it in"
+            " that order too, so that both readings stay together."
+        )
+    _remember(desk, data)
+    _look_again(desk, data)
+    refresh(desk.workspace)
+    return data
+
+
+def _look_again(desk, data):
+    """A draft keeps its answer with a date, so a new reading gives it a new one."""
+    from .desk import changing
+    from .new_ads import _Desk
+
+    names = [data[side] for side in SIDES if data[side].startswith("new-")]
+    if names:
+        with changing(desk.workspace):
+            fresh = _Desk(desk.workspace)
+            for name in names:
+                fresh.look(fresh.drafts.one(name))
+
+
+def _pair_key(desk, data):
+    from . import opening
+
+    return opening.binding(
+        [
+            desk.brand["workspace_id"],
+            sorted([data["left"], data["right"]]),
+            data["sound"],
+        ]
+    )
 
 
 def _ledger(desk):
@@ -353,13 +549,7 @@ def _remember(desk, data):
             os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         except FileExistsError:
             pass
-    key = opening.binding(
-        [
-            desk.brand["workspace_id"],
-            sorted([data["left"], data["right"]]),
-            data["sound"],
-        ]
-    )
+    key = _pair_key(desk, data)
     con = sqlite3.connect(_ledger(desk))
     try:
         with con:
@@ -393,10 +583,38 @@ def _remember(desk, data):
         con.close()
 
 
+def _whole(job, reading, include_evidence):
+    """What a reader said about the two whole ads, with its sentences if asked."""
+    reading = validate(job, reading)
+    said = {key: reading[key] for key in ("promise", "template")}
+    if include_evidence:
+        said["why"] = reading["why"]
+        said["evidence"] = {side: _anchor(job[side], reading[side]) for side in SIDES}
+    return said
+
+
+def _superseded(desk, name):
+    return desk.versions[name][0]["versions"][-1]["name"] != name
+
+
+def _only_look(desk, name):
+    """An earlier version whose picture is gone from the newest one.
+
+    A new ad can repeat that picture, and no reading of the newest version would show it.
+    """
+    ad, version = desk.versions[name]
+    newest = ad["versions"][-1]
+    files = lambda v: {part["sha256"] for part in v["parts"] if part}
+    return newest.get("permission") == "documented" and not (
+        files(version) & files(newest)
+    )
+
+
 def opening_history(
     workspace, refs=None, *, market=None, desk=None, include_evidence=False
 ):
     """Private, same-market facts for the board and next brief. No free-form annotations."""
+    from .draft_answer import CLASSES, of_reading
     from .new_ads import _Desk
     from . import opening, gemini
     import sqlite3
@@ -430,21 +648,28 @@ def opening_history(
             ):
                 continue
             # A current-only brief cannot inherit a superseded, replaced or restricted source.
+            draft = not {left, right} <= desk.versions.keys()
+            brief = market is not None or allowed is not None
             if any(
-                k in desk.versions and desk.versions[k][0]["versions"][-1]["name"] != k
+                _superseded(desk, k) and (brief or not draft or not _only_look(desk, k))
                 for k in (left, right)
+                if k in desk.versions
             ):
                 continue
             a, b = (_source(desk, n)[0] for n in (left, right))
-            scope = desk.place(a)
-            if (
-                not scope
-                or scope != desk.place(b)
-                or market is not None
-                and scope != market
-            ):
+            here, there = desk.place(a), desk.place(b)
+            scope = here or there
+            # Nobody said where a new ad runs: it counts next to any ad, but in no brief.
+            if here != there and (here and there or market is not None):
+                continue
+            if market is not None and scope != market:
                 continue
             d = _resolve_saved(desk, a, b, data)["diversity"]
+            full = data["full"] and _whole(packet(a, b), data["full"], include_evidence)
+            opened = data["first"] is not None
+            kind, basis = of_reading(
+                dict(diversity=d, full=full, opened=opened, left=left, right=right)
+            )
         except (
             KeyError,
             TypeError,
@@ -461,6 +686,15 @@ def opening_history(
                 market=scope,
                 sound=data["sound"],
                 revision=stamp,
+                **(dict(full=full) if full else {}),
+                opened=opened,  # If somebody read the two openings apart.
+                **(dict(second=True) if include_evidence and data["second"] else {}),
+                reading=dict(
+                    kind=kind,
+                    title=CLASSES[kind][0],
+                    says=CLASSES[kind][1],
+                    basis=basis,
+                ),
                 diversity={
                     k: v
                     for k, v in d.items()

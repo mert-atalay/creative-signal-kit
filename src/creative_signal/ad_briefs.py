@@ -16,15 +16,15 @@ from .ad_groups import FORMATS, axes, choices, coverage, known, naming, share_sa
 from .ad_groups import CLICK_GAPS, click_numbers, variety
 from .ad_status import cents, explain, moved, quick_look, rule
 from .ad_store import _dump
-from .ad_status import of as status
+from .ad_patterns import judge
 from .ad_steps import STEPS, advice
 from .ads_data import campaigns, many, titles
-from . import brief_results, brief_sheet as sheets
+from . import brief_results, brief_sheet as sheets, lessons
 from .brief_finish import EVIDENCE, faults, line, now_counts, order, rests_on
 from .brief_finish import since, support
 from .contracts import NOT_SORTED, read, vocab
 from .quotes import MONEY, spelled
-from .review import check
+from .review import check, says
 
 STATUS = ("suggested", "chosen", "dropped")
 MOST = 10  # In one go. More than a person can choose from isn't a help.
@@ -46,7 +46,7 @@ LOOK = ("picture_type", "visual_format", "format")
 # What the next request says about a brief, so an idea isn't told by its labels alone.
 REMEMBERED = (
     *("id", "status", "title", "message", "show", "hook", "changes", "keeps"),
-    *("kind", "beside", *REASON, *LOOK),
+    *("kind", "beside", "learned_from", *REASON, *LOOK),
 )
 WORDS = {"title": 80, "message": 300, "show": 600, "why": 600, "if_it_fails": 300}
 LISTS = {"based_on": 20, "check": 10}
@@ -76,6 +76,13 @@ SHAPE = dict(
             changes="What is different from the ad it’s based on: the promise, the"
             " opening or something else. You can leave this out",
             keeps="What stays the same on purpose. You can leave this out",
+            learned_from=[
+                dict(
+                    brief="brief-001",
+                    why="What its result says about this idea. Leave the whole list out"
+                    " if no earlier test has can_use",
+                )
+            ],
         )
     ]
 )
@@ -90,8 +97,8 @@ RULES = (
     "Use groups, moved, who_and_what and no_ad_yet to find ideas and to explain them."
     " Say in why what you saw there, with the numbers.",
     "Go by what speaks for an idea, the best reason first, and say which it is in"
-    " evidence. own_result: an ad or a group they have works well, and this shows it in"
-    " another way, as under ideas. own_gap: none of the ads with clear labels does"
+    " evidence. own_result: an ad they have works well by itself, or a label of it is"
+    " worth a test, and this shows it in another way, as under ideas. own_gap: none of the ads with clear labels does"
     " this. research: their"
     " customers say so, in reviews, calls or a survey. competitor: another brand does"
     " it, which says little about what works. For the last two, say in why where it"
@@ -107,6 +114,8 @@ RULES = (
     " clear labels.",
     "Name in based_on the version that the numbers come from, if an ad changed while it"
     " ran: ad-001-v1 or ad-001-v2. ad-001 alone means the newest version.",
+    "A group never works well or badly. “Worth a test” is an idea and no lesson. each_ad"
+    " says how each of its ads does, and “not clear yet” is an answer.",
     "Don’t call an ad or a group a winner. These numbers come from ads that ran in"
     " different places and at different times.",
     "Don’t make up facts, prices, dates, reviews or results. What has to be true goes"
@@ -156,7 +165,7 @@ def listed(workspace, *, assignment=None):
     first = {ad["ad"]: ad["ad"] + "-v1" for ad in ads if len(ad["versions"]) > 1}
     rows = over_time(ads)["rows"]
     groups, now = {}, rule(ads, settings, quick_look(ads))
-    pages = axes(ads, brand, guide, choices(brand, tax))
+    pages = axes(ads, brand, guide, choices(brand, tax), judge=judge(ads, now))
     blank = sum(day["spend"] is None for ad in ads for day in ad["daily"].values())
     for page in pages:
         groups[page["title"]] = [
@@ -170,7 +179,7 @@ def listed(workspace, *, assignment=None):
                 cost_per_result=cents(group["each"]),
                 **click_numbers(group, group["ctr"] and round(group["ctr"], 5)),
                 which=[first.get(name, name) for name in group["ads"][:10]],
-                status=(status(group, now) or {}).get("name"),
+                **_pattern(group["status"]),
             )
             for group in page["groups"]
         ]
@@ -198,7 +207,12 @@ def listed(workspace, *, assignment=None):
             " spend. A share of null means that nobody knows it."
         )
     earlier = {b["id"]: b for b in saved(workspace)}
-    lessons = brief_results.learned(workspace, brand, ads, settings, earlier)
+    learned = brief_results.learned(workspace, brand, ads, settings, earlier)
+    tests = lessons.cards(learned, earlier)
+    for row, card in zip(learned, tests):
+        row.update(
+            can_use=card["state"] in ("worked", "missed"), against=card["against"]
+        )
     # What to do comes first. A long reply can get cut off at the end.
     job = dict(
         whole_list=f"If this reply is cut off, all of it is in {where(path)}.",
@@ -207,7 +221,7 @@ def listed(workspace, *, assignment=None):
         + ".",
         write=shape,
         rules=list(RULES),
-        what_we_learned=lessons,
+        what_we_learned=learned,
         choices=allowed,
         **(dict(notes=[*filter(None, notes)]) if any(notes) else {}),
         network=False,
@@ -217,10 +231,15 @@ def listed(workspace, *, assignment=None):
         counted=(settings.get("result") or {}).get("name"),
         looked_at=_looked_at(ads),
         status_rule=explain(now),
-        ideas=by_look(ads, now, brand, guide)["ideas"],
+        ideas=_from_exact(by_look(ads, now, brand, guide)["ideas"], first),
         weak_steps=_weak(ads),
         questions={k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
-        briefs=[{k: b[k] for k in REMEMBERED if k in b} for b in earlier.values()],
+        briefs=[
+            {k: b[k] for k in REMEMBERED if k in b}
+            # What became of the tests it used. The saved words can be out of date.
+            | ({"learned_from": lessons.uses(b, tests)} if "learned_from" in b else {})
+            for b in earlier.values()
+        ],
         almost_the_same=dict(
             ads=found["ads"],
             different_pictures=found["pictures"],
@@ -242,16 +261,21 @@ def listed(workspace, *, assignment=None):
         moved=moved(ads, now, periods(loaded(ads), missing=holes(ads)))["lists"],
         groups=groups,
     )
-    if lessons:
+    if learned:
         job["rules"].append(
             "Read what_we_learned before suggesting another test. Compare the actual"
             " promise, goal and market. Name the relevant brief and version. Treat a"
-            " proposed change as a suggestion and any explanation as a guess."
+            " proposed change as a suggestion and any explanation as a guess. If clear is"
+            " false, luck can explain the outcome, so don’t repeat or avoid an idea"
+            " because of it. Name the tests you use in learned_from and say why. The kit"
+            " takes only those with can_use. If against names a test, it ended the other"
+            " way for the same reason, so name both. Don’t copy a result into your own"
+            " memory, because it can change or be withdrawn."
         )
     from .evidence_context import resolve_context
 
     if (
-        lessons
+        learned
         or assignment is not None
         or (Path(workspace) / "learning/history.sqlite").exists()
     ):
@@ -263,7 +287,7 @@ def listed(workspace, *, assignment=None):
             or "choose_an_assignment" in view["excluded"]
         ):
             current = {x["source_revision"] for x in view["observations"]}
-            job["what_we_learned"] = [v for v in lessons if v.get("receipt") in current]
+            job["what_we_learned"] = [v for v in learned if v.get("receipt") in current]
         job["rules"].append(
             "Use the current evidence_context for this assignment. A withheld or"
             " unlinked result is not verified guidance. Keep observations separate"
@@ -280,6 +304,23 @@ def listed(workspace, *, assignment=None):
         job["opening_comparisons"] = opening
     write_current(path, _dump(job))
     return job
+
+
+def _from_exact(ideas, first):
+    """Each idea with the exact version that it starts from."""
+    for idea in ideas:
+        for key in ("message", "seen", "against"):
+            if idea[key]:
+                name = idea[key]["ad"]
+                idea[key] = dict(idea[key], ad=first.get(name, name))
+    return ideas
+
+
+def _pattern(status):
+    """What the ads of a group show together, and how each of them does."""
+    if not status:
+        return dict(status=None)
+    return dict(status=status["name"], why=status["why"], each_ad=status["says"])
 
 
 def _unlabelled(ads):
@@ -315,7 +356,7 @@ def _faults(brief, choices, names, forbidden):
     every = [*choices, *WORDS, *LISTS]
     said = [
         f"Leave out {key}. The kit doesn’t know it."
-        for key in sorted(brief.keys() - {*every, *MORE}, key=str)
+        for key in sorted(brief.keys() - {*every, *MORE, "learned_from"}, key=str)
     ]
     said += [f"Add {key}." for key in every if key not in brief]
     for key in choices:
@@ -344,7 +385,7 @@ def _faults(brief, choices, names, forbidden):
                     else "Name at least one ad it’s based on."
                 )
     text = " ".join(str(brief.get(key, "")) for key in WORDS | MORE).casefold()
-    said += [f"The brand doesn’t use “{t}”." for t in forbidden if t.casefold() in text]
+    said += [f"The brand doesn’t use “{t}”." for t in forbidden if says(t, text)]
     return said
 
 
@@ -446,6 +487,10 @@ def save_briefs(workspace, files, assistant):
         new += file["briefs"]
     check(0 < len(new) <= MOST, f"Give 1 to {MOST} briefs at a time.")
     choices, before = _choices(brand, tax), saved(workspace)
+    past = {brief["id"]: brief for brief in before}
+    tests = lessons.cards(
+        brief_results.learned(workspace, brand, ads, settings, past), past
+    )
     names = {ad["ad"] for ad in ads}
     names |= {f"{ad['ad']}-v{v['n']}" for ad in ads for v in ad["versions"]}
     ran, wrong, ideas, alike = _ideas(ads), [], {}, {}
@@ -461,6 +506,7 @@ def save_briefs(workspace, files, assistant):
         said = _faults(brief, choices, names, brand["forbidden_terms"])
         if said and isinstance(brief, dict):  # Say all that's wrong at once.
             said += faults(brief, ads, now, brand, guide)
+            said += lessons.faults(brief, tests, ads)
         elif not said:
             brief["kind"], brief["beside"] = _kind(brief, ran)
             alike.setdefault(tags(brief), []).append(ids[place - 1])
@@ -476,7 +522,9 @@ def save_briefs(workspace, files, assistant):
                     " label doesn’t change the idea. Keep one of them."
                 ]
             said += faults(brief, ads, now, brand, guide)
+            said += lessons.faults(brief, tests, ads)
             if not said:
+                lessons.keep(brief, tests)
                 brief["finish"] = _finish(brief, ads, now, settings, brand, guide)
         wrong += [f"Brief {place}: {text}" for text in said]
     if wrong:
@@ -549,7 +597,7 @@ def approve(workspace, file):
             said += [
                 f"The brand doesn’t use “{term}”."
                 for term in brand["forbidden_terms"]
-                if term.casefold() in text
+                if says(term, text)
             ]
         check(not said, "\n- ".join([f"Nothing was saved. {name}:", *said]))
         kept = given | (dict(pictures=found) if found else {})
@@ -582,7 +630,7 @@ def _renewed(brief, ads, settings, brand, guide):
     if said := faults(brief, ads, now, brand, guide):
         return None, said
     new = _finish(brief, ads, now, settings, brand, guide)
-    own = {"written", "rests_on", "from", "works"}
+    own = {"written", "rests_on", "from", "works", "clear", "behind"}
     fixed = lambda row: {key: row[key] for key in row if key not in own}
     late = since(brief, ads, now, settings, brand, guide)
     return (new if fixed(new) != fixed(was) or late else None), []
@@ -644,10 +692,28 @@ def mark(workspace, chosen=(), dropped=()):
     _write(workspace, briefs)
     refresh(workspace)
     of = lambda status: [b["id"] for b in briefs if b["status"] == status]
+    based = [name for name in chosen if known[name].get("learned_from")]
+    changed = {}
+    if based:  # A lesson can change between the suggestion and the yes.
+        tests = tested(workspace, brand, settings, ads, briefs)
+        for name in based:
+            uses = lessons.uses(known[name], tests)
+            if gone := [use for use in uses if not use["still"]]:
+                changed[name] = gone
     return dict(
         network=False,
         saved=True,
         chosen=of("chosen"),
+        **(
+            dict(
+                lessons_changed=changed,
+                say_first="Tell the person now which earlier test under lessons_changed no"
+                " longer says what the brief was built on, and why. Ask if they still want"
+                " the brief. If not, run next-briefs --drop with its name.",
+            )
+            if changed
+            else {}
+        ),
         result_targets={
             name: known[name]["result_plan"]["target"]
             for name in chosen
@@ -692,7 +758,7 @@ def _account(workspace, ads):
     )
 
 
-def _shown(brief, brand, guide, settings, ads, small, account):
+def _shown(brief, brand, guide, settings, ads, small, account, tests=()):
     """One brief with names in place of ids, for the person alone.
 
     A chosen one also has the words and pictures they approved so far.
@@ -715,7 +781,7 @@ def _shown(brief, brand, guide, settings, ads, small, account):
         if brief["status"] != "dropped" and "other" not in more["finish"]:
             now = rule(ads, settings, quick_look(ads))
             said = since(brief, ads, now, settings, brand, guide)
-            if twin := _made(brief, ads):
+            if twin := made(brief, ads):
                 said.append(twin)
             if said:
                 more["finish"] = more["finish"] | dict(since=said)
@@ -723,13 +789,21 @@ def _shown(brief, brand, guide, settings, ads, small, account):
                 new, wrong = _renewed(brief, ads, settings, brand, guide)
                 if new and not wrong:
                     more["finish"]["renew"] = True
+    if "learned_from" in brief:
+        more["uses"] = lessons.uses(brief, tests)
+    if "result_plan" in brief:
+        card = next((card for card in tests or () if card["id"] == brief["id"]), None)
+        if brief["status"] == "chosen":
+            more["tested"] = card or dict(
+                state="waiting" if tests is not None else "unreadable"
+            )
     if brief["status"] == "chosen":
         more["private"] = _approved(brief, ads, small, account)
     # An earlier kit could keep a finished file for a designer here. It stays closed.
     kept = {
         k: row
         for k, row in brief.items()
-        if k not in ("approved", "sheet", "result_plan")
+        if k not in ("approved", "sheet", "result_plan", "learned_from")
     }
     return kept | more
 
@@ -746,7 +820,7 @@ def _approved(brief, ads, small, account):
     )
 
 
-def _made(brief, ads):
+def made(brief, ads):
     """If an ad got the same labels since this brief was written, a sentence."""
     _, names = _kind(brief, _ideas(ads))
     names = [name for name in names if name not in brief.get("beside", ())]
@@ -763,4 +837,15 @@ def shown(workspace, brand, guide, settings, ads, small):
     """The briefs for the page. `small` gives the copy of a picture for that page."""
     briefs = saved(workspace)
     about = (brand, guide, settings, ads, small, briefs and _account(workspace, ads))
-    return sorted((_shown(brief, *about) for brief in briefs), key=order)
+    tests = tested(workspace, brand, settings, ads, briefs)
+    return sorted((_shown(brief, *about, tests) for brief in briefs), key=order)
+
+
+def tested(workspace, brand, settings, ads, briefs):
+    """The cards of the tests so far, or none if their saved history can't be read."""
+    past = {brief["id"]: brief for brief in briefs}
+    try:
+        rows = brief_results.learned(workspace, brand, ads, settings, past)
+    except ValueError:
+        return None  # The command for results says what is wrong with it.
+    return lessons.cards(rows, past)

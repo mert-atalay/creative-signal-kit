@@ -24,6 +24,19 @@ def brief(**changes):
     )
 
 
+STEP = {"visual_format": "step_sequence"}
+
+
+def working(*numbers, labels=STEP, **more):
+    """Ads that clearly work well. Five with one label make it worth a test."""
+    return [ad(n, [day("400.00", leads=80)], labels=labels, **more) for n in numbers]
+
+
+def others(*numbers):
+    """Ads without a label that clearly cost more."""
+    return [ad(n, [day("600.00", leads=5)]) for n in numbers]
+
+
 def line(ads, settings=None, quick=0, **changes):
     rule = status.rule(ads, dict(currency="USD") | (settings or {}), quick)
     return finish.line(brief(**changes), ads, rule)
@@ -171,59 +184,116 @@ class Faults(TestCase):
         (said,) = self.faults([cheap, dear], based_on=["ad-002"], **own)
         self.assertIn("Base it on an ad that works well", said)
         self.assertIn("ad-002 (USD 40.00 per result)", said)
-        self.assertIn("Your average is USD 10.00", said)
+        self.assertIn("A result in your other ads cost USD 2.50", said)
+        self.assertNotIn("Your average is USD 10.00", said)
         self.assertIn("own_gap, research, competitor", said)
 
     def test_a_group_that_works_does_not_speak_for_an_ad_that_costs_more(self):
-        step = {"visual_format": "step_sequence"}
-        dear = ad(2, [day("200.00", leads=5)], labels=step)
-        early = ad(3, [day("20.00", leads=2)], labels=step)
-        good = ad(4, [day("400.00", leads=80)], labels=step)
-        other = ad(5, [day("600.00", leads=5)])
-        ads, own = [dear, early, good, other], dict(evidence="own_result")
+        dear = ad(2, [day("200.00", leads=5)], labels=STEP)
+        early = ad(3, [day("20.00", leads=2)], labels=STEP)
+        ads = [dear, early, *working(*range(11, 16)), *others(*range(21, 27))]
+        own = dict(evidence="own_result")
         self.assertTrue(self.faults(ads, based_on=["ad-002"], **own))
         self.assertTrue(self.faults(ads, based_on=["ad-003", "ad-002"], **own))
-        # Too early to say, but the ads made like it do work.
+        # Too early to say, but the ads made like it are worth a test.
         self.assertEqual(self.faults(ads, based_on=["ad-003"], **own), [])
+        # With four of them, one fewer than it takes, nobody knows that.
+        few = [one for one in ads if one["ad"] not in ("ad-002", "ad-011")]
+        self.assertTrue(self.faults(few, based_on=["ad-003"], **own))
+
+    def test_withheld_ad_needs_another_contributor_for_group_support(self):
+        paid = lambda n: ad(n, [day("100", leads=10)] * 10, labels=STEP)
+        first = ad(1, [day("200", leads=14)] + [day("0", leads=0)] * 9, labels=STEP)
+        ads = [first, *map(paid, (4, 5, 6))]
+        ads += [ad(n, [day("600", leads=30)] * 10) for n in (2, 7, 8, 9, 10)]
+        for days in ([], [day("0", leads=0)] * 10, [day("5", leads=None)] * 10):
+            with self.subTest(days=len(days)):
+                held = [*ads, ad(3, days, labels=STEP)]
+                self.assertIsNone(self.works(held, evidence="own_result"))
+        found = self.works([*ads, paid(3)], evidence="own_result")
+        self.assertIn("5 ads with Step sequence", found)
+
+    def test_changed_goal_or_peers_do_not_blame_the_new_rule(self):
+        first = ad(1, [day("100", leads=10)] * 10)
+        before = [first, ad(2, [day("300", leads=10)] * 10)]
+        new = [first, ad(2, [day("50", leads=10)] * 10)]
+        common = dict(currency="USD", minimum="200")
+        own = brief(evidence="own_result", judge_by="result")
+        for ads, old, now in (
+            (new, common, common),
+            (before, dict(common, goal="20"), dict(common, goal="6")),
+        ):
+            old_rule = status.rule(before, old)
+            was = finish.line(own, before, old_rule) | finish.support(
+                own, before, old_rule, BRAND, GUIDE
+            )
+            messages = finish.since(
+                dict(own, finish=was), ads, status.rule(ads, now), now, BRAND, GUIDE
+            )
+            self.assertTrue(messages)
+            self.assertNotIn("stricter", " ".join(messages))
+
+    def test_old_proof_with_same_money_can_fall_short(self):
+        first = ad(1, [day("200", leads=14)] + [day("0", leads=0)] * 9)
+        ads = [first, ad(2, [day("600", leads=30)] * 10)]
+        settings = dict(currency="USD")
+        rule = status.rule(ads, settings)
+        own = brief(evidence="own_result", judge_by="result")
+        row = status.total([first["versions"][0]["sums"]])
+        for selected in (
+            dict(kind="revision", ad="ad-001", version=1),
+            dict(
+                kind="group",
+                axis="visual_format",
+                value="step_sequence",
+                revisions=["ad-001-v1"],
+            ),
+        ):
+            was = finish.line(own, ads, rule) | finish._supported(
+                "Earlier evidence.", selected, row
+            )
+            messages = finish.since(
+                dict(own, finish=was), ads, rule, settings, BRAND, GUIDE
+            )
+            self.assertIn("stricter", " ".join(messages))
+            self.assertNotIn("numbers of these days are different", " ".join(messages))
 
     def test_the_page_says_what_works(self):
         """Not only that something does. The number is there to check."""
-        step = {"visual_format": "step_sequence"}
-        early = ad(3, [day("20.00", leads=2)], labels=step)
-        good = ad(4, [day("400.00", leads=80)], labels=step, name="Three pots")
-        dear = ad(5, [day("600.00", leads=5)])
+        early = ad(3, [day("20.00", leads=2)], labels=STEP)
+        ads = [early, *working(4, name="Three pots"), *working(*range(11, 15))]
+        ads += others(5, *range(21, 25))
         own = dict(evidence="own_result")
-        found = lambda *names: self.works(
-            [early, good, dear], based_on=list(names), **own
-        )
+        found = lambda *names: self.works(ads, based_on=list(names), **own)
         self.assertEqual(found("ad-004"), "Three pots: USD 5.00 per result.")
         self.assertEqual(
             found("ad-003"),
-            "2 ads with Step sequence (Visual formats): USD 5.12 per result.",
+            "6 ads with Step sequence (Visual formats). 5 of the 5 ads with this that can"
+            " be compared are in the cheaper half of your ads. Meta chose who saw them, so"
+            " test it. Together: USD 5.02 per result.",
         )
         self.assertIsNone(found("ad-005"))
-        self.assertIsNone(
-            self.works([early, good, dear], based_on=["ad-004"], evidence="own_gap")
-        )
+        self.assertIsNone(self.works(ads, based_on=["ad-004"], evidence="own_gap"))
 
     def works(self, ads, **changes):
         rule = status.rule(ads, dict(currency="USD"))
         return finish.works(brief(**changes), ads, rule, BRAND, GUIDE)
 
     def test_a_good_group_of_other_ads_proves_nothing(self):
-        cheap = ad(1, [day("50.00", leads=20)], labels={"visual_format": "flat_lay"})
         dear = ad(2, [day("200.00", leads=5)], labels=LABELS)
-        said = self.faults([cheap, dear], based_on=["ad-002"], evidence="own_result")
-        self.assertEqual(len(said), 1)
+        own = dict(evidence="own_result")
+        flat = working(*range(11, 16), labels={"visual_format": "flat_lay"})
+        ads = [*flat, dear, *others(*range(21, 25))]
+        self.assertEqual(len(self.faults(ads, based_on=["ad-002"], **own)), 1)
         # Not even if the brief is made like that group, but the ad behind it isn't.
-        good = ad(
-            1, [day("50.00", leads=20)], labels={"visual_format": "step_sequence"}
-        )
-        early = ad(3, [day("1.00", leads=0)], labels={})
-        said = self.faults(
-            [good, dear, early], based_on=["ad-003"], evidence="own_result"
-        )
+        early = lambda labels: ad(3, [day("1.00", leads=0)], labels=labels)
+        ads = [*working(*range(11, 16)), dear, *others(*range(21, 25))]
+        said = self.faults([*ads, early({})], based_on=["ad-003"], **own)
         self.assertEqual(len(said), 1)
+        # With the label of the group, the same ad gets its support.
+        self.assertEqual(
+            self.faults([*ads, early(STEP)], based_on=["ad-003"], **own), []
+        )
 
     def test_too_few_days_prove_nothing(self):
         cheap = ad(1, [day("50.00", leads=20)], labels=LABELS)

@@ -20,6 +20,8 @@ PAGES = [
     *sorted((ROOT / "examples").rglob("*.html")),
 ]
 INTERNAL = re.compile(r"\b(revisions?|concepts?)\b", re.I)
+# The name of one answer about a new ad. The page says next to it what it means.
+NAMED = "Distinct concept"
 STRING = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`")
 
 
@@ -57,7 +59,7 @@ class PlainWords(TestCase):
             f"{page.name}: {text.strip()}"
             for page in PAGES
             for text in shown(page)
-            if INTERNAL.search(text)
+            if INTERNAL.search(text.replace(NAMED, ""))
         ]
         self.assertEqual(found, [])
 

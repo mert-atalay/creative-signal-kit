@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import shlex
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,9 +87,21 @@ def demo(target):
     output(ws / "full.json", encode(full).encode())
     run("answer", r, "--assessment", str(ws / "full.json"))
     require(run("status", r)["state"] == "completed", "Inspect the sample task.")
+    # What an assistant would send back for this form. Nothing is attached until you do it.
+    form = run("advice", r)["packet"]
+    choice = ws / "choice.json"
+    output(
+        choice,
+        encode(dict(form["write"], action="separate_visual", focus="picture")).encode(),
+    )
+    ask = f"kit.py --workspace {shlex.quote(str(ws))} harness advice {r}"
     return dict(
         run("board"),
         source="Fictional ads and scripted readings. Local walkthrough only.",
+        next_test=dict(
+            read_the_form=ask,
+            attach_the_answer=f"{ask} --answer {shlex.quote(str(choice))}",
+        ),
     )
 
 

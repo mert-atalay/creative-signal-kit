@@ -11,10 +11,11 @@ import html
 import json
 import re
 from hashlib import sha256
+from itertools import combinations
 from unicodedata import category
 
 from .evidence_basis import CALLED, COPY, VISUAL, card_headline, uninspected
-from .offer_amounts import _places as _amount_places, check_amounts
+from .offer_amounts import _places as _amount_places, _support, check_amounts, value
 from .quotes import (
     given,
     left_out,
@@ -35,6 +36,38 @@ NOTED = {"ocr", "speech"}  # Notes that hold words from a picture or a sound.
 # A quotation mark at the edge of a word, not the sign in “don’t” or “6’”.
 _QUOTED = re.compile(r"[“”„«»\"]|(?<![\w])['‘‚‹](?=\w)|(?<=[^\W\d])['’›](?!\w)")
 _AMOUNT = re.compile(r"\d\s?%|%\s?\d|\b[A-Z]{3}\s?\d|\d\s?[A-Z]{3}\b")
+# A line that a label set aside can still take money off or limit the offer. These words
+# only hold a label back until a person looked. What they say never gets into it.
+_NUMBER = r"\d+(?:[.,]\d+)*"
+_CODE = r"(?-i:[A-Z]{3})"
+_SUM = (
+    rf"(?:{_NUMBER}\s?(?:[%٪％$€£¥₺₹]|(?:percent|per cent|prozent|procent|TL|{_CODE})\b)"
+    rf"|(?:[%٪％$€£¥₺₹]|\b{_CODE})\s?{_NUMBER})"
+)
+_SAVING = re.compile(
+    r"\b(?:sav(?:e|es|ed|ings?)|spar\w*|économis\w*|ahorr\w*|risparmi\w*|bespaar\w*)"
+    rf"(?:\s\w+){{0,3}}\s({_SUM})"
+    rf"|({_SUM})(?:\s\w+){{0,2}}\s(?:off|discount\w*|savings?|rabatt\w*|rabais|remise"
+    r"|réduction|descuento|desconto|sconto|korting|indirim\w*)\b"
+    rf"|(?<!\w)[-−–]\s?({_NUMBER}\s?[%٪％])"
+    rf"|^(?:up to\s)?({_NUMBER}\s?[%٪％])\W*$",
+    re.I,
+)
+_GIVES = re.compile(
+    r"\b(?:free|gratis|kostenlos\w*|kostenfrei\w*|gratuit\w*|ücretsiz|bedava)\b", re.I
+)
+_BUYS = r"(?:orders?|purchases?|baskets?|spend)"
+_SOME = r"(?:\d|two\b|three\b|four\b|five\b)"
+_LIMITS = re.compile(
+    rf"\b{_BUYS}\s(?:over|above|of|from|at least|more than)\s\D{{0,5}}\d"
+    rf"|\bminimum\s{_BUYS}\b|\bwhen you (?:buy|order|spend)\s\D{{0,8}}{_SOME}"
+    rf"|\b(?:buy|order)\s{_SOME}\w*\sor\smore\b"
+    rf"|\b(?:minimum|at least|over|above|more than)\s(?:[$€£¥₺₹]|{_CODE}\s)\s?\d"
+    r"|\b(?:members|subscribers|students|new customers|online|in[- ]store) only\b"
+    r"|\b(?:with|use)(?: the)? code\b|\bmindest(?:bestell|einkauf)\w*|\bachat minimum\b"
+    r"|\b(?:pedido|compra|ordine|acquisto)\sm[ií]nim[oa]\b|\b(?:en az|asgari)\s\D{0,3}\d",
+    re.I,
+)
 
 
 def _clean(text):
@@ -128,6 +161,25 @@ def _states(said, text):
     """If a text has exactly this sentence. “No free pouch” isn't “free pouch”."""
     around = sentence_around(_clean(said), text)
     return bool(around) and _signs(around) == _signs(said)
+
+
+def _own_line(said, text, others):
+    """If this sentence stands in a text, next to nothing but lines that the label names.
+
+    “30% off mugs. 15% off for members.” has one full stop that could also belong to an
+    abbreviation. The label copied both lines, so there they are two.
+    """
+    if _states(said, text):
+        return True
+    around, cut = sentence_around(_clean(said), text) or "", False
+    for piece in others:
+        for start, end in locate(piece, around, any_case=True):
+            before, after = around[:start].rstrip(), around[end:]
+            # A part of a sentence, such as “for members”, stays in.
+            ends = not after or around[end - 1] in ".!?" or after[0] in ".!?"
+            if before and before[-1] in ".!?" and ends:
+                around, cut = before + " " * (end - len(before)) + after, True
+    return cut and _signs(around.rstrip(" .")) == _signs(_clean(said).rstrip(" ."))
 
 
 def _wrapped_claim(unit, tag, cited):
@@ -279,7 +331,7 @@ def _doubt(tag, cited, unit, wrapped):
     ):
         return "Check the whole offer in order on one picture, including every line."
     return (
-        _unproven(said, kind, limits, cited, copy)
+        _unproven(said, kind, limits, cited, copy, tag.get("not_terms") or ())
         or _loose_condition(tag, limits, cited, unit)
         or _incomplete(tag, limits, cited, copy)
         or _unexplained(tag, vision, copy, wrapped)
@@ -351,10 +403,35 @@ def _amount_gap(tag, claim, limits, cited, copy, wrapped):
                 for q in amounts
             ):
                 sources[ref] = [whole]
-    return check_amounts(tag, _clean(claim), limits, sources)
+    terms, shown = tag.get("amounts"), [_clean(claim), *limits]
+    if again := [a for a in terms or () if _said_again(a, shown, excluded, sources)]:
+        # A sale ad often says its offer in the picture and in the text. The second time
+        # its line is under not_terms, and the same amount there adds nothing.
+        terms = [a for a in terms if a not in again]
+        is_ = lambda a: (a["role"], value(a["quote"]))
+        others = [is_(a) for a in terms]
+        if left := [a["quote"] for a in again if is_(a) not in others]:
+            return (
+                "Cite the amounts of the offer sentence itself, and leave"
+                f" {' and '.join(f'“{one}”' for one in left)} out of amounts, because that"
+                " line is under not_terms. If it’s a part of this offer, put the line into"
+                " condition."
+            )
+    return check_amounts(tag | dict(amounts=terms), _clean(claim), limits, sources)
 
 
-def _unproven(said, kind, limits, cited, copy):
+def _said_again(amount, shown, excluded, sources):
+    """If an amount only stands in a line that the label put under not_terms."""
+    quote = spelled(_clean(amount.get("quote") or ""))
+    if not quote or amount["role"] == "restriction":
+        return False
+    here = sources.get(amount["evidence_id"], ())
+    return not any(any(_support(quote, spelled(line), here)) for line in shown) and any(
+        any(_amount_places(quote, spelled(line))) for line in excluded
+    )
+
+
+def _unproven(said, kind, limits, cited, copy, others=()):
     """Why the exact sentence doesn't stand where the label says, or None."""
     sentences_, spots = _in_text(said, copy), _spots(cited)
     in_picture = any(_states(said, text) for _, text in spots)
@@ -377,7 +454,12 @@ def _unproven(said, kind, limits, cited, copy):
     if not sentences_:
         return "The sentence it gives isn’t in the headline or the post text."
     # Another sentence with the same words has to be explained, as every other line.
-    same = [one for one in sentences_ if _signs(one) == _signs(said)]
+    others = [*limits, *map(_clean, others)]
+    same = [
+        one
+        for one in sentences_
+        if _signs(one) == _signs(said) or _own_line(said, one, others)
+    ]
     if not same and len(sentences_) > 1:
         return (
             "The headline and the post text both say something about it. Copy the one"
@@ -398,7 +480,7 @@ def _unproven(said, kind, limits, cited, copy):
         pieces = [_clean(piece) for piece in quotes(e["note"])]
         if any(not _holds(piece, field) for piece in pieces):
             return "The quoted words aren’t in the cited field."
-        if e["source"] != "platform_cta" and _states(said, field):
+        if e["source"] != "platform_cta" and _own_line(said, field, others):
             supports |= not pieces or any(
                 _holds(piece, _clean(said)) or _stands(_clean(said), piece)
                 for piece in pieces
@@ -498,13 +580,54 @@ def _unexplained(tag, vision, copy, wrapped):
     noted = any(called not in CALLED.values() for called, _ in rows)
     return (
         f"The label doesn’t say if this limits the offer: {said}{more}. Add each line to"
-        " condition or to not_terms."
+        " condition or to not_terms. A line that says the same offer again goes to not_terms."
         + (
             " Only if these are your own words and not the ad’s, leave them out of the note."
             if noted
             else ""
         )
     )
+
+
+def _sums(text):
+    """The percentages and the amounts of money in a text, each as a number."""
+    found = set()
+    for one in re.findall(_SUM, text, re.I):
+        number = re.search(_NUMBER, one)[0]
+        number = re.sub(r"[.,](?=\d{3}(?:\D|$))", "", number).replace(",", ".")
+        percent = re.search(r"[%٪％]|per ?cent|prozent|procent", one, re.I)
+        if number.count(".") < 2:
+            found.add((float(number), bool(percent)))
+    return found
+
+
+def _aside(tag):
+    """What a person has to know about a line that the label set aside, or None.
+
+    Nobody can tell from the words if “Minimum order $30” is about this offer. Without the
+    question, the offer would say more than the ad does.
+    """
+    shown = _clean(tag.get("full_sentence"))
+    known = _sums(" · ".join([shown, *_pieces(tag.get("condition"))]))
+    prices = sorted(number for number, percent in known if not percent)
+    for low, high in combinations(prices, 2):  # “Was $30, now $24” is also “20% off”.
+        known |= {(round(high - low, 2), False), (round(100 - 100 * low / high), True)}
+    for line in map(_clean, tag.get("not_terms") or ()):
+        if line.casefold().rstrip(" .!") in shown.casefold():
+            continue  # A full stop that ends no sentence, as in “1.5%”.
+        quote = f"“{' '.join(line.split())}”"
+        if _sums(" · ".join(map(" ".join, _SAVING.findall(line)))) - known:
+            return (
+                f"The ad names another saving too: {quote}. Which of the two is the offer"
+                " of this ad? A yes means the sentence above, without the other one."
+            )
+        # “Free shipping on orders over $75” limits itself and nothing else.
+        if _LIMITS.search(line) and not _GIVES.search(line):
+            return (
+                f"The ad also says {quote}. If that limits this offer, it belongs into"
+                " condition. A yes means that the offer holds without it."
+            )
+    return None
 
 
 def _unseen(unit):
@@ -515,6 +638,22 @@ def _unseen(unit):
         f"Nobody said that they looked at all of {listed(gaps)}. So a condition can be"
         " missing."
     )
+
+
+def _only_film(unit):
+    """If all that nobody saw or heard belongs to a video. A person can watch that."""
+    stills = [
+        part
+        for part in unit["parts"]
+        if not (part["media"] == "video" if "media" in part else part["duration_ms"])
+    ]
+    return not uninspected(unit["vision"], stills)
+
+
+WATCH = (
+    "Nobody watched the whole video with its sound, so a condition can be missing. Watch it"
+    " once. Say yes only if nothing in it limits this offer."
+)
 
 
 def offer(unit):
@@ -536,6 +675,13 @@ def offer(unit):
     ask = not doubt and tag.get("offers_now") == "unclear"
     if ask:
         doubt = "The labeller couldn’t tell if the ad offers this now."
+    elif doubt and doubt == _unseen(unit) and tag["offers_now"] == "yes" and _only_film(unit):
+        # An assistant sees stills of a video and hears nothing. The words are all there.
+        limits = _pieces(tag.get("condition"))
+        if not _amount_gap(tag, said, limits, cited, copy, wrapped):
+            doubt, ask = WATCH, True
+    if (ask or not doubt) and (aside := _aside(tag)):
+        doubt, ask = " ".join(filter(None, (doubt, aside))), True
     notes = [e["note"].strip() for e in cited]
     pieces = [piece for note in notes for piece in quotes(note)]
     sentence = said or " ".join(
