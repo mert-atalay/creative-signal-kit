@@ -389,6 +389,8 @@ class Variety(TestCase):
         )
         self.assertEqual(clay["cells"][0]["knows"], [["Not clear", 0.1]])
         self.assertEqual((found["missing"], round(found["apart"], 4)), (1, 0.1))
+        # The last ad answers this question too. Only who it speaks to isn't clear.
+        self.assertEqual([row["open"] for row in found["rows"]], [[], ["ad-005"]])
 
     def test_the_table_waits_for_labels(self):
         self.assertIsNone(groups.variety([ad(1, [day()])], BRAND, GUIDE)["grid"])

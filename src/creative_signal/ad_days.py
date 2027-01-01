@@ -224,7 +224,8 @@ def between(ad, first, last):
 def changes(ads, two):
     """How each ad's spend moved from the days before to the chosen ones.
 
-    A day without a number for spend leaves that open.
+    A day without a number for spend leaves that open. So does an ad that began after the
+    first of the days before. Its spend goes up by itself, because it had fewer days.
     """
     found = {}
     for ad in ads if two else ():
@@ -241,7 +242,7 @@ def changes(ads, two):
             found[ad["ad"]] = dict(kind="off")
         elif new and ad["began"] and ad["began"] >= two[0][0]:
             found[ad["ad"]] = dict(kind="new")
-        elif old and not blank:
+        elif old and not blank and (ad["began"] or "") <= two[1][0]:
             kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
             change = float((new / old - 1).quantize(Decimal("1e-12")))
             found[ad["ad"]] = dict(kind=kind or "steady", spend=change)

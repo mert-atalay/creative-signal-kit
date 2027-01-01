@@ -517,7 +517,9 @@ class SameNumbers(Same, TestCase):
             moved = ad(1, [], daily=before | week(8, 7, spend=spend, leads=got))
             fresh = ad(2, [], daily=week(8, 7, spend="10.00", leads=5))
             fresh["began"] = "2026-10-08"
-            cases.append(([moved, fresh], SETTINGS, {}))
+            young = ad(3, [], daily=week(5, 10, spend="10.00", leads=5))
+            young["began"] = "2026-10-05"
+            cases.append(([moved, fresh, young], SETTINGS, {}))
         lists = [
             {row["title"] for row in answers(*case)["moved"]["lists"]} for case in cases
         ]

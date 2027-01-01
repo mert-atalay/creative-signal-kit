@@ -716,7 +716,8 @@ const numbers = (() => {
     return before[0] < span[0] || hole ? null : [[first, last], before];
   }
 
-  // How each ad's spend moved from the days before to the chosen ones.
+  // How each ad's spend moved from the days before to the chosen ones. An ad that began
+  // after the first of the days before had fewer days there, so its spend goes up by itself.
   function changes(ads, two) {
     const found = {};
     for (const ad of two ? ads : []) {
@@ -731,7 +732,7 @@ const numbers = (() => {
       );
       if (ad.running === false) found[ad.ad] = { kind: 'off' };
       else if (now && ad.began !== null && ad.began >= two[0][0]) found[ad.ad] = { kind: 'new' };
-      else if (before && !blank) {
+      else if (before && !blank && (ad.began ?? -1) <= two[1][0]) {
         const up = now * 10n >= before * 12n,
           down = now * 10n <= before * 8n;
         found[ad.ad] = {
@@ -1308,6 +1309,10 @@ const numbers = (() => {
             rows: data.needs.map(([need, name]) => ({
               name,
               cells: data.who.map(([who]) => cell(messages.get(`${need}\n${who}`))),
+              // They answer it too. Only who they speak to isn't clear.
+              open: names(
+                runs.filter((run) => !labelled.includes(run) && label('need', run)?.value === need),
+              ),
             })),
             missing: runs.length - labelled.length,
             apart: share(runs.filter((run) => !labelled.includes(run))),

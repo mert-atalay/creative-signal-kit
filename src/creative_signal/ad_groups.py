@@ -928,6 +928,8 @@ def _grid(rows, everything, messages, brand, guide):
             dict(
                 name=naming(MESSAGE[0], need, brand, guide)[0],
                 cells=[cell(messages.get((need, who))) for who in lists[1]],
+                # They answer it too. Only who they speak to isn't clear.
+                open=[v["name"] for _, v in apart if _group_of(MESSAGE[0], v) == need],
             )
             for need in lists[0]
         ],

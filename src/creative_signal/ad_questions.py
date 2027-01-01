@@ -1487,8 +1487,11 @@ def _one(at):
         said += (
             f" {'On' if span[0] == span[1] else 'From'} {_days(*span)} a result cost"
         )
-        said += f" {now['cost_per_result']}, and in the {many(length(span), 'day')}"
-        said += f" before {lately['before']['cost_per_result']}."
+        then, start = lately["before"], at.by[base]["began"] if base in at.by else None
+        before = f"in the {many(length(span), 'day')} before"
+        if start and then["first"] < start <= then["last"]:  # It wasn't there all the time.
+            before = f"in its first {many(length([start, then['last']]), 'day')} before that"
+        said += f" {now['cost_per_result']}, and {before} {then['cost_per_result']}."
     return dict(
         say=said,
         ad=line,

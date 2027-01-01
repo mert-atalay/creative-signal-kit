@@ -800,11 +800,11 @@ function onePage(name) {
           : h('p', {}, ad.state === 'Not compared' ? 'This ad can’t have labels, because nobody can tell what people saw.' : 'No labels yet. ', ad.state !== 'Not compared' && link('labels', 'See how to add them')))))];
 }
 function grid(found) {
-  const cell = c => !c ? h('span', {class: 'none'}, 'No ad') : [h('b', {}, share(c.share)), h('small', {}, many(c.count, 'ad')), c.knows.map(([name, part]) => h('small', {}, name + (c.knows.length > 1 && part !== null ? ' ' + share(part) : '')))];
+  const cell = (c, open) => !c ? h('span', {class: 'none'}, open ? 'Not clear' : 'No ad') : [h('b', {}, share(c.share)), h('small', {}, many(c.count, 'ad')), c.knows.map(([name, part]) => h('small', {}, name + (c.knows.length > 1 && part !== null ? ' ' + share(part) : '')))];
   return [h('h2', {}, 'Who gets which answer'), h('p', {class: 'sub'}, 'Your customer questions next to your audiences, with the share of ' + theSpend() + '. ' + (found.rows.some(r => r.cells.some(c => c && c.knows.length)) ? 'The small words say how much the ads expect people to know already.' : '')),
     h('div', {class: 'wrap grid', tabindex: 0, role: 'region', 'aria-label': 'Who gets which answer'}, h('table', {},
       h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, 'Question'), found.columns.map(name => h('th', {scope: 'col'}, name)))),
-      h('tbody', {}, found.rows.map(row => h('tr', {}, h('th', {scope: 'row'}, row.name), row.cells.map(c => h('td', {class: c ? '' : 'empty'}, cell(c)))))))),
+      h('tbody', {}, found.rows.map(row => h('tr', {}, h('th', {scope: 'row'}, row.name, row.open.length > 0 && h('small', {}, many(row.open.length, 'ad') + ' with no clear audience')), row.cells.map(c => h('td', {class: c ? '' : 'empty'}, cell(c, row.open.length)))))))),
     found.missing > 0 && h('p', {class: 'muted'}, many(found.missing, 'ad') + (found.apart === null ? ' ' : ' with ' + ofSpend(found.apart) + ' ') + (found.missing === 1 ? 'isn’t' : 'aren’t') + ' in this table, because the question or the audience isn’t clear.'),
     view.ads.some(ad => ad.whole.length > 1) && h('p', {class: 'muted'}, 'Each ad counts with its newest version. What earlier versions spent isn’t in these shares.'),
     h('p', {class: 'muted'}, 'An empty box isn’t a mistake. Not every question matters to everyone.')];

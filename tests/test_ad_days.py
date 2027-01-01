@@ -170,6 +170,15 @@ class Changes(TestCase):
         self.assertEqual(found["ad-002"], {"kind": "new"})
         self.assertEqual(set(found), {"ad-001", "ad-002"})
 
+    def test_an_ad_from_the_middle_of_the_days_before_is_not_compared(self):
+        """It had three days there and seven now, so its spend goes up by itself."""
+        ads = [ad(1, [], daily=month(1, 14)), ad(2, [], daily=month(5, 10))]
+        two = days.periods(days.loaded(ads))
+        self.assertEqual(ads[1]["began"], "2026-10-05")
+        self.assertEqual(set(days.changes(ads, two)), {"ad-001"})
+        lists = {row["key"]: row["ads"] for row in status.moved(ads, None, two)["lists"]}
+        self.assertNotIn("up", lists)
+
     def kinds(self, *pairs):
         """Spend per day in the first and in the second week, for each ad."""
         ads = [
