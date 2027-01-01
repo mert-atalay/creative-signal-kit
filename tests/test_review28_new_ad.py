@@ -399,6 +399,8 @@ class OneAnswer(Steps):
         (pair,) = self.page_data()["fresh_pairs"]["rows"]
         self.assertEqual(pair["says"], "Insufficient evidence")
         self.assertIsNone(said["reading"]["kind"])
+        (row,) = self.page_data()["opening_comparisons"]
+        self.assertEqual((row["reading"]["kind"], row["reading"]["clash"]), (None, True))
 
 
 class GrayPhotos(unittest.TestCase):

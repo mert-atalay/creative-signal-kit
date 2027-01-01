@@ -881,8 +881,8 @@ function openingReview(record) {
     return [record[side], [x.detail || 'Detail missing', x.gain || (d.silent?.includes(side) ? 'Shows no promise by itself' : 'Gain missing'), x.end_ms && '0 to '+x.end_ms+' ms'].filter(Boolean).join(' · ')];
   };
   return h('details', {class:'pair'},
-    h('summary', {}, (whole.kind ? whole.title : d.title)+' · '+names+' · '+record.market+' · '+record.sound),
-    h('p',{}, d.overall_diversity ? d.summary+' '+d.next : whole.says+' '+whole.basis),
+    h('summary', {}, (whole.kind || whole.clash ? whole.title : d.title)+' · '+names+' · '+record.market+' · '+record.sound),
+    h('p',{}, d.overall_diversity && !whole.clash ? d.summary+' '+d.next : whole.says+' '+whole.basis),
     record.full?.why && h('p', {dir: 'auto'}, record.full.why),
     facts([['Look',d.visual_diversity], ['Leading promise',d.semantic_diversity.opening_promise],
       ['Full message',d.semantic_diversity.full_message],cue('left'),cue('right')].filter(Boolean),true),

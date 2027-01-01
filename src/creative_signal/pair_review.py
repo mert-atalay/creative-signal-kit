@@ -614,7 +614,7 @@ def opening_history(
     workspace, refs=None, *, market=None, desk=None, include_evidence=False
 ):
     """Private, same-market facts for the board and next brief. No free-form annotations."""
-    from .draft_answer import CLASSES, of_reading
+    from .draft_answer import CLASSES, SAME_PHOTO as CLASH, clashes, of_reading
     from .new_ads import _Desk
     from . import opening, gemini
     import sqlite3
@@ -670,6 +670,9 @@ def opening_history(
             kind, basis = of_reading(
                 dict(diversity=d, full=full, opened=opened, left=left, right=right)
             )
+            clash = clashes(data, kind, _one_photo(desk, a, b))
+            if clash:  # The card of the new ad says the same.
+                kind, basis = None, CLASH
         except (
             KeyError,
             TypeError,
@@ -694,6 +697,7 @@ def opening_history(
                     title=CLASSES[kind][0],
                     says=CLASSES[kind][1],
                     basis=basis,
+                    **(dict(clash=True) if clash else {}),
                 ),
                 diversity={
                     k: v

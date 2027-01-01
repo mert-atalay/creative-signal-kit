@@ -636,6 +636,11 @@ def _plain_words(text):
     }
 
 
+_PLACE = re.compile(
+    r"\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\b"
+)
+
+
 def _says_more(line, shown, known):
     """If a line says the offer again and has something that the label doesn't have.
 
@@ -647,6 +652,9 @@ def _says_more(line, shown, known):
     if not again and _GIVES.search(line) and _GIVES.search(shown):
         gives = _plain_words(" ".join(_GIVES.findall(f"{line} {shown}")))
         again = bool(here & told_ - gives - _ADDS_NOTHING)
+        # “Your tenth class is free too” is another gift than “Your first class is free”.
+        places = [set(_PLACE.findall(text.casefold())) for text in (shown, line)]
+        again &= not all(places) or bool(places[0] & places[1])
     if not again:
         return False
     rest = re.sub(_SUM, lambda m: " " if _sums(m[0]) <= known else m[0], line, flags=re.I)
