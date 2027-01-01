@@ -1146,7 +1146,7 @@ function toCheck(rows) {
   const soon = now.slice(12), later = rows.filter(row => !now.includes(row));
   const box = row => h('div', {class: 'box'}, h('h3', {}, row.title + ': ' + row.name), h('p', {class: 'muted'}, many(howManyAds(row.ads), 'ad') + ' · ' + row.why), strip(row.ads),
     row.sentence ? oneOffer(row) : [h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.yes)],
-    h('p', {class: 'muted'}, 'Can’t you tell either? Say “I don’t know”. It then stays open and nobody asks again:'), h('code', {}, data.commands.unknown + ' ' + row.yes));
+    h('details', {}, h('summary', {}, 'You can’t tell?'), h('p', {class: 'muted'}, 'Say “I don’t know”. It then stays open and nobody asks again:'), h('code', {}, data.commands.unknown + ' ' + row.yes)));
   const plain = first.filter(row => row.key !== 'offer_type');  // A yes to an offer is about its own terms.
   return [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Nobody can count on these yet, so no group uses them. Look at the pictures. One answer counts for all ads in a box. Each offer has a box of its own, because the words around it can turn it.'),
     plain.length > 1 && h('div', {class: 'box'}, h('h3', {}, 'One answer for all of them'), h('p', {}, 'Are these ' + plain.length + ' labels right, or nearly all? Say “All of these are right” to your assistant. It then runs:'), h('code', {}, data.commands.agree + ' ' + plain.map(row => row.yes).join(' ')),
