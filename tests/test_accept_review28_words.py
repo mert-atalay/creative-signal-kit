@@ -17,6 +17,8 @@ from pottery import EXAMPLE
 from test_offer_said_twice import amount, sale
 from test_offers_now import FREE, Loaded, offer
 
+# Loaded here, so that the changed clock below can't stay in it for the tests after this one.
+from src.creative_signal import field_recovery  # noqa: F401
 from src.creative_signal.first_step import start
 
 SALE = "Set a new table and save up to 30% during the Spring Sale."

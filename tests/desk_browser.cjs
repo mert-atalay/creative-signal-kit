@@ -91,8 +91,15 @@ function start(brand) {
 
       // Three cards, put in order with the keyboard only.
       await page.locator("#new-files").focus();
-      await page.waitForTimeout(700);  // Chrome ignores a key right after the page or its focus changed.
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+      // Chrome can ignore a key right after a change of focus, also on an empty page. A person
+      // presses it again.
+      let chooser;
+      for (let n = 0; n < 5 && !chooser; n++) {
+        const opened = page.waitForEvent("filechooser", {timeout: 3000}).catch(() => null);
+        await page.keyboard.press("Enter");
+        chooser = await opened;
+      }
+      assert.ok(chooser, "Enter opens the file picker");
       await chooser.setFiles(cards);
       assert.deepEqual((await names()).map(name => name.slice(0, 6)), ["card-1", "card-2", "card-3"]);
       await form.getByRole("button", {name: "Move card 3 earlier"}).focus();

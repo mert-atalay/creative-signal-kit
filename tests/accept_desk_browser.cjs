@@ -82,8 +82,15 @@ async function desk(browser, home) {
   await step("Keyboard only: two cards, put in order, sent, and changed again", async () => {
     const page = await open({viewport: {width: 1280, height: 900}});
     await tabTo(page, now => now.id === "new-files");
-    await page.waitForTimeout(700);  // Chrome ignores a key right after the page or its focus changed.
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+    // Chrome can ignore a key right after a change of focus, also on an empty page. A person
+    // presses it again.
+    let chooser;
+    for (let n = 0; n < 5 && !chooser; n++) {
+      const opened = page.waitForEvent("filechooser", {timeout: 3000}).catch(() => null);
+      await page.keyboard.press("Enter");
+      chooser = await opened;
+    }
+    assert.ok(chooser, "Enter opens the file picker");
     await chooser.setFiles([picture(1), picture(2)]);
     await page.locator(".files li").nth(1).waitFor();
     await tabTo(page, now => now.aloud === "Move card 2 earlier");
