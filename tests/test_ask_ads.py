@@ -393,7 +393,7 @@ class Among(Ask):
                 self.assertIn("none of these stands out more than that", found["say"])
                 # Somebody in a hurry reads one sentence.
                 first = found["say"].split(". ")[0]
-                self.assertIn("No running ad clearly", first)
+                self.assertRegex(first, "^No running ad .* for sure, because")
                 self.assertIn("luck alone can explain those that look", first)
 
     def test_one_that_holds_up_comes_first_and_the_others_are_to_watch(self):

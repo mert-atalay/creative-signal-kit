@@ -130,7 +130,9 @@ class Sentences(Luck):
 
     def test_the_only_running_ad_is_one_of_many_that_were_judged(self):
         found, first = self.first("stop", [*self.unknown(*self.usual), self.bad])
-        self.assertEqual(first, "Your only running ad costs more")
+        self.assertEqual(
+            first, "Your only running ad costs more, but luck alone can explain that"
+        )
         self.assertIn("22 ads here have enough numbers, also ones that may not run", found["say"])
         found, _ = self.first("stop", [*self.usual, self.bad])
         self.assertNotIn("may not run", found["say"])

@@ -623,6 +623,7 @@ def _by_luck(at, some, sure):
         return [f"{said} Start with the first one and look at the others again next week."]
     if _more_than_luck(at, some):
         return [f"{said} It doesn’t explain most of them. Say so, and take one small step."]
+    said += _half_by_luck(at, some)
     return [f"{said} None has clear_among_all, so suggest to watch them and do nothing yet."]
 
 
@@ -632,11 +633,34 @@ def _judged(at):
     return sum(key not in ("early", None) for *_, key in every)
 
 
-def _more_than_luck(at, some):
+def _longer_than_luck(at, some):
     """If a list is so long that luck hardly fills it. Luck puts one in ten ads there."""
     count, one = _judged(at), 1 - CLEAR
     ways = (comb(count, n) * one**n * CLEAR ** (count - n) for n in range(len(some), count + 1))
     return sum(ways) < 0.01
+
+
+def _by_chance(at):
+    """About how many of the judged ads luck alone puts in a list."""
+    return round(_judged(at) * (1 - CLEAR))
+
+
+def _more_than_luck(at, some):
+    """If luck can't fill such a list, and also gives less than half of it.
+
+    Among hundreds of ads, a list can be too long for luck while most of it still is luck.
+    """
+    return _longer_than_luck(at, some) and 2 * _by_chance(at) < len(some)
+
+
+def _half_by_luck(at, some):
+    """The numbers for a list that is longer than luck alone, but not by much."""
+    if not _longer_than_luck(at, some):
+        return ""
+    return (
+        f" Luck alone can put about {_by_chance(at)} of {_judged(at)} ads there, and that is"
+        " half of it or more."
+    )
 
 
 def _one_of_many(at):
@@ -683,8 +707,18 @@ def _sentence(at, rows, some, sure, one, many_):
     said += one if len(clear or some) == 1 else many_
     if clear and len(clear) < len(some):
         said += f": {_listed(at, clear)}"
+    if len(rows) == 1 and _all_by_luck(at, some, sure):
+        said += ", but luck alone can explain that"
     said += f". {'It' if len(clear or some) == 1 else 'They'} took"
     return f"{said} {_took(at, clear or some)}."
+
+
+def _all_by_luck(at, some, sure):
+    return sure is not None and not sure and not _more_than_luck(at, some)
+
+
+def _only_one(at):
+    return len(at.running()) == 1
 
 
 def _none_clear(at, some, sure, says, looks):
@@ -692,10 +726,10 @@ def _none_clear(at, some, sure, says, looks):
 
     Somebody in a hurry reads one sentence, and a list on its own sounds like a verdict.
     """
-    if sure is None or sure or _more_than_luck(at, some):
+    if not _all_by_luck(at, some, sure) or _only_one(at):
         return ""
     which = "the one that looks" if len(some) == 1 else "those that look"
-    return f"No running ad clearly {says}, because luck alone can explain {which} {looks}. "
+    return f"No running ad {says} for sure, because luck alone can explain {which} {looks}. "
 
 
 def _luck(at, some, sure, looks):
@@ -704,14 +738,19 @@ def _luck(at, some, sure, looks):
         return ""
     if _more_than_luck(at, rest):
         # With a goal, nearly all ads can be on one side of it.
-        count = _judged(at)
         more = "" if len(rest) == len(some) else f" {many(len(rest), 'more ad')} {looks}."
         return (
-            f"{more} Luck alone can put about {round(count * (1 - CLEAR))} of {count} ads in"
+            f"{more} Luck alone can put about {_by_chance(at)} of {_judged(at)} ads in"
             " this list, so it doesn’t explain most of them. But it can be any of them, so"
             " change little at once and look again next week."
         )
     luck = _one_of_many(at)
+    if said := _half_by_luck(at, rest):
+        more = "" if len(rest) == len(some) else f" {many(len(rest), 'more ad')} {looks}."
+        return (
+            f"{more}{said} None of these stands out more than that, so watch them and decide"
+            " with more results."
+        )
     if len(rest) == len(some):
         none = " and none of these stands out more than that," if len(some) > 1 else ""
         them = "them" if len(some) > 1 else "it"
