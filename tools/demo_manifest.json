@@ -45,7 +45,7 @@
   "examples/labels.html": "070bdd990f77753968c5c438ec152c5d5958164914fb460d03f7ea4fc14804e4",
   "examples/learning/index.html": "a44b595a77c6a5ce50053860b6af924398a576a6b9c4fe0441ab3083f09e4af4",
   "examples/metrics.html": "b180fd9bbc0381f5adc61140b3709440a39b1bc5e9583567862f6d97eb2298db",
-  "examples/my-ads.html": "3c94fdb4d6f435737726ea29d5467df95ace080a22aad63b1503f2501cf16221",
+  "examples/my-ads.html": "5f2f53b1ec51b23ee0395acc51f8026312c6f53d9f207ad2e7a4f5961005c8ae",
   "examples/my-ads.webp": "7aba408f15f5affef765e623d7a28834672a60b173e4786e08b838cbce774988",
   "examples/portfolio.html": "9b286a9708adc5ceada0fb8358b57c68aca81c924475d1889e22ef27963c802e",
   "examples/share.png": "5e91842b9d2135db903abb60b9b0d9b978818a00808e672775acd04de7d9a26b",
@@ -62,6 +62,6 @@
   "skills/concept-diversification/SKILL.md": "c44d35e98c391dbba5c462385b276f01f7969d00e3c8e9f8e216a422c680c439",
   "skills/controlled-iteration/SKILL.md": "2f38b804a3da036235d08693d5ed527f6549f2d33f271924828447d64a1f2b12",
   "skills/evidence-selection/SKILL.md": "92b603fa59fb2ce8d8a204b18a71d173a01c785b2e2b12b3230dabf952aec807",
-  "skills/evidence-tagging/SKILL.md": "08ff49b3e76eb81234f969255a09ea838632b7b2fa6a8d23fdf70b29f0927d51",
+  "skills/evidence-tagging/SKILL.md": "7eefb713ab90c0334d679ebf392a3533c23db68ef9106f03fa834e4dcef640a8",
   "skills/performance-diagnosis/SKILL.md": "1db16eae56c3685f8e0eb547840dfebac5d9b44223224b7750793a7bcd2038dd"
 }
