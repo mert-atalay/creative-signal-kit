@@ -716,6 +716,7 @@ Then tell me the ad account’s timezone, the number of ads, the first and last 
 | **Carousel** | It needs every card, in order. Labels use the post text and the ad’s own headline. |
 | **Video** | It needs the MP4. A still never stands in for it. |
 | **Meta picks which words or pictures go together** | Write `mixed`. The ad shows in My ads and its spend counts, but it isn’t compared. Nobody can tell which mix people saw. |
+| **Words from your product catalog** | If all of a headline or post text is a field such as `{{product.name}}`, Meta fills it in for each person, and your files don’t have those words. The kit says so, treats that part as empty and goes by the picture and the other words. So two such ads don’t count as ads with the same words. |
 | **An empty cell in the results** | The ad waits and the others go on. Look the day up in Ads Manager. If Ads Manager shows 0 or a dash for all the empty clicks, add `--zeros-checked`. Empty days of leads or purchases don’t hold an ad back. It only gets no cost per result. |
 | **Newer results** | They replace older ones for the same day. An older file never replaces newer results. Meta can change a day’s results for 28 days, so My ads says how many days can still change. |
 | **An older file** | It can add an ad, an earlier version or what was still empty. It changes no name, campaign, goal, link, placement or result that a newer file gave. |
