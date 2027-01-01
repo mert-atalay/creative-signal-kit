@@ -8,6 +8,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 from hashlib import sha256
+from urllib.parse import unquote
 
 from .contracts import NOT_SORTED, ROOT, read, vocab
 from .look_alike import edges, families, mark
@@ -456,7 +457,18 @@ NO_PAGE = {
 def page_of(version):
     """Where an ad leads. Ads from before the kit kept the page only have the site."""
     page = version.get("page") or version.get("host")
-    return "" if page in (None, "none") or page.strip("/").casefold() in NO_PAGE else page
+    if page in (None, "none") or page.strip("/").casefold() in NO_PAGE:
+        return ""
+    return _CODED.sub(_letters, page)
+
+
+# “caf%C3%A9” is how a link writes “café”. Signs such as %2F keep their code.
+_CODED = re.compile(r"(?:%[89A-Fa-f][0-9A-Fa-f])+")
+
+
+def _letters(found):
+    said = unquote(found[0], errors="replace")
+    return said if said.isprintable() and "\ufffd" not in said else found[0]
 
 
 def only_platform(version):

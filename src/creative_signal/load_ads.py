@@ -1303,6 +1303,7 @@ def _plain_text(topics):
 
 def list_topics(workspace):
     """What the loaded ads say, so that somebody can suggest topics. Saves nothing."""
+    from . import in_order
     from .ad_import import _command, load
     from .ad_store import Store
 
@@ -1327,6 +1328,9 @@ def list_topics(workspace):
                 files=[str(media / part["file"]) for part in mine if part],
             )
         )
+        if mine and mine[0] and version["format"] == "video":
+            make = _command(workspace)(f"check-ad {version['name']} --in-order")
+            rows[-1] |= in_order.to_see(in_order.Kept(workspace), version, make)
     used = {
         "needs": {k: v for k, v in brand["needs"].items() if k != NOT_SORTED},
         **{k: [v for v in brand[k] if v != NOT_SORTED] for k in ("audiences", "themes")},
@@ -1340,10 +1344,25 @@ def list_topics(workspace):
         ads=rows,
         in_use=used if used["needs"] else {},
         write=SHAPE,
-        next="Keep every topic under in_use as it is, and add the new ones next to them in"
+        next=(f"{FILMS} " if any({"see_it", "stills"} & {*row} for row in rows) else "")
+        + _next_topics(workspace, used),
+    )
+
+
+FILMS = (
+    "What a video says and shows isn’t in this list. Open its stills too, or play it. If it"
+    " has none yet, run see_it."
+)
+
+
+def _next_topics(workspace, used):
+    from .ad_import import _command
+
+    return (
+        "Keep every topic under in_use as it is, and add the new ones next to them in"
         f" one JSON file. Then run {_command(workspace)('save-topics FILE')}."
         if used["needs"]
-        else topics_first(workspace),
+        else topics_first(workspace)
     )
 
 

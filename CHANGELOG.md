@@ -19,7 +19,7 @@
 - **Pictures for other places are named.** Whoever labels an ad or looks at all your pictures now hears if the ad may have another picture in stories or elsewhere, and where the file is.
 - **Fair spend for ads that began later.** An ad that ran only a part of the days is no longer said to get little spend, or more than before.
 - **[Words from a product catalog](docs/many-ads.md#what-the-kit-does-with-each-ad).** In an ad from a catalog, your files have only the name of the field, such as `{{product.name}}`. The kit no longer takes that for the words of the ad. It says so, and goes by the picture.
-- **Topics from your own ads.** `save-topics` without a file lists what your loaded ads say and the form for customer questions, audiences and themes.
+- **Topics from your own ads.** `save-topics` without a file lists what your loaded ads say and the form for customer questions, audiences and themes. For a video it names the stills, because the post text leaves out what the video says.
 - **Videos have a picture.** Once a video has stills, My ads and the board show one of them. The form for labels names the stills of each video, or the command that makes them.
 - **Say “Start”.** One command, `start`, finds your workspace, says where you are and gives one next step. Your assistant no longer has to read a long guide first, and it can go on where you stopped.
 - **[Brand rules without editing a file](docs/onboarding.md#add-or-change-your-rules-later).** `brand-rules` adds forbidden words, approved promises, buttons and voice at any time. It shows the change first, and names the loaded ads that break it.

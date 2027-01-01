@@ -95,6 +95,15 @@ class FirstStill(unittest.TestCase):
         self.assertIsNone(self.shown(lambda draw: None))
 
 
+class Letters(unittest.TestCase):
+    def test_a_link_reads_like_its_page(self):
+        page = lambda link: page_of({"page": link})
+        self.assertEqual(page("clay.example/caf%C3%A9-kiln"), "clay.example/café-kiln")
+        # What stands for a sign, or for nothing that anybody can read, stays as it is.
+        for link in ("clay.example/a%2Fb", "clay.example/%E9t%E9", "clay.example/%C2%85"):
+            self.assertEqual(page(link), link)
+
+
 class OtherPlaces(draft_case.Draft):
     """A picture for stories that may be another one. Before, nobody was told to open it."""
 

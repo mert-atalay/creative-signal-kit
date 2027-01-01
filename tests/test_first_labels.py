@@ -46,6 +46,13 @@ class Careful(Studio):
 
 
 class OneQuestion(Careful):
+    def test_a_video_in_the_topics_list_says_how_to_see_it(self):
+        """Its own words are often the theme, and the post text doesn't have them."""
+        found = self.run_kit("save-topics")
+        films = [ad for ad in found["ads"] if "see_it" in ad or "stills" in ad]
+        self.assertEqual(len(films), 1)
+        self.assertIn("isn’t in this list", found["next"])
+
     def test_one_yes_fills_the_groups(self):
         done = self.unsure()
         self.assertEqual(done["counts"]["clear"], 0)
