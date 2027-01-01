@@ -207,6 +207,20 @@ def _before(new):
     return saved if saved and saved["mine"] == mine else None
 
 
+def _looked_from(desk, new):
+    """Other new ads whose own reader had this picture on a sheet.
+
+    Somebody looked at both then. So a new ad that came later and was looked at doesn't
+    open the answer of an earlier one again.
+    """
+    mine, found = {part["sha256"] for part in new["parts"]}, set()
+    for other in desk.drafts.saved():
+        saved = other["id"] != new["id"] and _before(other)
+        if saved and mine <= {*saved["seen"]}:
+            found.update(saved["mine"])
+    return found
+
+
 def make(desk, new):
     """Write the sheets into the private workspace and say how to answer."""
     check(
@@ -252,7 +266,7 @@ def make(desk, new):
     elsewhere = [n for n in desk.versions if n in shown and other_places(desk.versions[n][1])]
     before = _before(new) or {}
     seen = {*before.get("seen", ())}
-    open_ = _open_sheets(pictures, seen)
+    open_ = _open_sheets(pictures, seen and seen | _looked_from(desk, new))
     some = f" Sheets that nobody opened yet: {', '.join(map(str, open_))}." * bool(open_)
     some = some if seen else ""
     then = ""
@@ -398,6 +412,7 @@ def found(desk, new):
         return None  # It was about another picture.
     pictures, left = _pictures(desk, new)
     here = {row["sha256"]: row["ads"] for row in pictures}
+    seen = {*saved["seen"]} | _looked_from(desk, new)
 
     def named(find):
         told = set()
@@ -414,8 +429,8 @@ def found(desk, new):
 
     return dict(
         on=saved["on"],
-        seen=len(here.keys() & {*saved["seen"]}),
-        open_sheets=_open_sheets(pictures, {*saved["seen"]}),
+        seen=len(here.keys() & seen),
+        open_sheets=_open_sheets(pictures, seen),
         # Nobody said what comes closest, which is another answer than that nothing does.
         unnamed=bool(pictures)
         and not saved.get("comes_close")

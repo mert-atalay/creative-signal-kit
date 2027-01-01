@@ -70,8 +70,8 @@ def _others(version, covers):
                 if other["same"] is False
                 else "This file wasn’t saved, so it isn’t checked."
             )
-        elif part["media"] == "video":
-            pass
+        elif part["media"] == "video":  # The page plays no video, so it names the file.
+            row["said"].append(f"Its file is “{other['name']}”.")
         elif part["sha256"] in covers and version["permission"] == "documented":
             row["pic"] = part["sha256"]
         elif version["permission"] == "documented":

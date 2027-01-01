@@ -234,3 +234,19 @@ class Page(Again):
 
 
 del Again
+
+
+class Films(TestCase):
+    def test_a_video_of_another_place_is_named_by_its_file(self):
+        """The page plays no video. So nobody could tell which two to look at."""
+        from src.creative_signal.ads_html import _others
+
+        part = dict(media="video", sha256="a" * 64, file="a.mp4")
+        version = dict(
+            permission="documented", same_idea=None,
+            others=[dict(part=part, same=None, name="Bowl story.mp4")],
+        )
+        with patch("src.creative_signal.ads_html.unsure", lambda version: True):
+            (row,) = _others(version, {})["rows"]
+        self.assertEqual(row["said"][0], "Its file is “Bowl story.mp4”.")
+        self.assertIn("Look at both", row["said"][1])

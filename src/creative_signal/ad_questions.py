@@ -1336,7 +1336,8 @@ def _alike(at):
         without_clear_labels=look["message_unknown"],
         notes=[
             "same_picture compares the first picture of each ad. same_cards is about all"
-            " pictures of a carousel.",
+            " pictures of a carousel. A video counts as a picture of its own unless the"
+            " file is the same. same_start names two that start alike, if both have stills.",
             "The same ad in two places is no repeat, unless the same people see both.",
             "This compares the person’s own ads. It isn’t a score from Meta.",
         ],

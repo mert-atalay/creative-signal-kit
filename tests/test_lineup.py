@@ -292,6 +292,21 @@ class Looking(Sheets):
         count = form["pictures"]
         self.assertIn(f"{count} of {count + 1} pictures", self.answered(NEW)["looked"])
 
+    def test_who_looked_from_the_later_ad_saw_this_one_too(self):
+        """Before, each new ad opened the finished answers of the earlier ones again."""
+        self.looked(self.sheets())
+        later = self.add(self.plain("more.png", "#8FA98F"), "One more plate")
+        again = lambda: self.sheets()["open_sheets"]
+        self.assertTrue(again())
+        form = self.sheets(later)
+        self.looked(form, later)
+        count = form["pictures"]
+        self.assertIn(f"{count} of {count} pictures", self.answered(NEW)["looked"])
+        self.assertEqual(again(), [])
+        # Another picture of the later ad is one that nobody saw next to this one.
+        self.check(later, self.plain("other.png", "#3355AA"), "--permission", "yes")
+        self.assertTrue(again())
+
 
 class Hostile(Sheets):
     def setUp(self):
