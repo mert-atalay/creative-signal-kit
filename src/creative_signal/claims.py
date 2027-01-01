@@ -20,7 +20,8 @@ ADD = (
 )
 QUIET = "The kit found no price, discount, deadline, superlative or promise in the words."
 READ = (
-    "The kit only finds exact words, and it knows the usual English ones. What the picture"
+    "The kit only finds exact words. It knows the usual English ones, and in a few other"
+    " languages those for a saving, a gift and a last day. What the picture"
     " or a sentence says between the lines is for a person to read."
 )
 ASK = (
@@ -138,10 +139,41 @@ _HARM = (
     r"|shatter|sweat|uv|chip|crack|frost|oil|dirt|slip|pet|kid|child|sound|oven|dishwasher"
     r"|smudge|spill|mou?ld|tarnish"
 )
+# The words shops use most in German, French, Spanish, Italian, Portuguese, Dutch and
+# Turkish. Only a saving, a gift, an end or a pain is in here, and not every promise.
+_LESS = (
+    r"rabatt|nachlass|ermäßigung|reduziert|günstiger|(?:de\s)?(?:réduction|rabais|remise)"
+    r"|(?:de\s)?(?:descuento|desconto)|(?:di\s)?sconto|korting|[iİ]nd[iİ]r[iİ]m(?:l[iİ])?"
+)
+_KEEP = (
+    r"(?:spare?(?:n sie)?(?:\sdir)?(?:\sbis zu)?|(?:économisez|épargnez)(?:\sjusqu['’]à)?"
+    r"|(?:ahorra|risparmia|economize|bespaar)(?:\s(?:hasta|fino a|até|tot))?|sconto)"
+)
 # The first kind that fits some words keeps them, so “save $20” is no price.
 CUES = (
+    ("discount", rf"\b{_KEEP}\s(?:{_AMOUNT}|{_PERCENT})(?:\s(?:{_LESS})\b)?"),
+    ("discount", rf"(?:{_PERCENT}|{_AMOUNT})\s(?:{_LESS})\b"),
+    (
+        "discount",
+        r"\b(?:gratis|kostenlos(?:e[mnrs]?)?|gratuite?s?|gratuitement|gratuit[oa]s?|grátis"
+        r"|ücretsiz|bedava)\b"
+        r"|\b(?:livraison|consultation|essai|frais de port)\s(?:est\s|sont\s)?offerte?s?\b",
+    ),
+    (
+        "deadline",
+        r"\bnur (?:für )?kurze zeit\b|\bnur noch (?:heute|\w+ (?:tage?|stunden?|plätze?))\b"
+        r"|\bsolange (?:der )?vorrat reicht\b|\b(?:endet|expire) (?:in|dans) \w+ "
+        r"(?:tagen|stunden|jours?|heures?)\b"
+        r"|\b(?:durée|temps) limitée?\b|\bjusqu['’]à épuisement des stocks\b"
+        r"|\bderni(?:ers?|ères?) (?:jours?|chances?|places?|heures?)\b"
+        r"|\b(?:tiempo|tempo) limitado\b|\btempo limitato\b|\búltim[oa]s? (?:días?|horas?|plazas?)\b"
+        r"|\bsınırlı süre\b|\bson (?:gün|\d+ gün|saatler)\b|\bstoklarla sınırlı",
+    ),
+    ("promise", r"\bsans (?:aucune )?douleur\b|\bschmerz(?:frei|los)\w*|\bağrısız\b"),
     ("discount", rf"\bsave\s(?:up to\s|over\s)?(?:{_AMOUNT}|{_PERCENT})"),
     ("discount", rf"(?:{_PERCENT}|{_AMOUNT})\s(?:off|discount|cheaper|less)\b"),
+    ("discount", rf"\b(?:extra|additional)\s{_PERCENT}"),
+    ("discount", r"\bcomplimentary\b"),
     ("discount", r"\bhalf[\s-](?:price|off)\b|\bbuy one,?\sget one\b|\bbogo\b"),
     ("discount", r"\b(?:2|3|two|three) for (?:1|2|one|two)\b"),
     ("discount", r"\bdiscount(?:s|ed)?\b|\bon sale\b|\b(?:clearance|flash)\ssale\b"),
@@ -154,7 +186,7 @@ CUES = (
     (
         "deadline",
         rf"\b(?:until|till|by|before|through|ends?|ending|expires?|valid)\s"
-        rf"(?:on\s|at\s|to\s|until\s|the\s)?{_WHEN}(?:\s{_DAY}\b)?",
+        rf"(?:on\s|at\s|to\s|until\s|the\s)?(?-i:[A-Z]{{2,4}}\s)?{_WHEN}(?:\s{_DAY}\b)?",
     ),
     (
         "deadline",
@@ -163,11 +195,12 @@ CUES = (
         r"|\bwhile (?:supplies|stocks?|they) last\b"
         r"|\bonly \d+ (?:spots?|seats?|places?|days?|hours?|left)\b"
         r"|\b\d+ (?:spots?|seats?|places?|days?|hours?) left\b"
-        r"|\b\d+ (?:hours?|days?) only\b|\b(?:ends?|closes?) in \w+ (?:hours?|days?)\b",
+        r"|\b\d+ (?:hours?|days?) only\b"
+        r"|\b(?:ends?|closes?|expires?) in (?:just |only )?\w+ (?:hours?|days?|weeks?)\b",
     ),
     (
         "superlative",
-        r"(?<!at )(?<!your )(?<!my )(?<!their )(?<!his )(?<!her )\b(?:best|cheapest|fastest"
+        r"(?<!at )(?<!suits you )(?<!your )(?<!my )(?<!their )(?<!his )(?<!her )\b(?:best|cheapest|fastest"
         r"|easiest|lowest|highest|largest|biggest|strongest|safest|finest|simplest|smartest"
         r"|greatest|softest|lightest|healthiest|freshest)\b"
         r"(?!\s(?:friends?|wishes|before|of luck|man)\b)",
@@ -185,6 +218,8 @@ CUES = (
         r"\b(?:lose|drop|shed)\s(?:up to\s)?\d+\s?(?:kg|kilos?|lbs?|pounds?|stone|inches)\b"
         r"|\b(?:results?|relief)\s(?:in|within|after)\s(?:just\s|only\s)?\w+\s"
         r"(?:minutes?|hours?|days?|weeks?|months?)\b"
+        r"|\bhalf the (?:cost|price)\b|\bpain[\s-]?(?:free|less(?:ly)?)\b"
+        r"|\b(?:no|zero|without)\s(?:any\s)?pain\b(?!\s(?:au|aux|de)\b)"
         r"|\b(?:no|zero|without)\sside[\s-]effects?\b|\bheals?\b|\btwice as \w+\b"
         r"|\btrusted by\s(?:over\s|more than\s)?\d[\d,.]*\b"
         r"|\bguarantee(?:s|d)?\b|\b(?:clinically|scientifically)\s\w+\b|\bproven\b"

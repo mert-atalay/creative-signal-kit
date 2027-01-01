@@ -450,7 +450,7 @@ The check also reads the words of your new ad for prices, discounts, deadlines, 
 
 It also shows a date or a season that is over, an offer that differs from the one in the closest ad, and a star or an amount that may lack its condition. Without approved claims you get no list. Then the answer names the words that need a proof, and says how to add approved claims.
 
-The kit finds exact words, and it knows the usual English ones, not all of them. Prices and percentages written with digits also count in other languages, and C$20 isn’t $20. A word your brand never says also counts with an ending, so “cure” finds “cures”, but not “secure”. What the picture or a sentence says between the lines is a question for your assistant and for you. The kit never says that a claim is true or that a law or Meta allows it.
+The kit finds exact words, and it knows the usual English ones, not all of them. In German, French, Spanish, Italian, Portuguese, Dutch and Turkish it knows the usual words for a saving, a gift and a last day, such as “Rabatt”, “gratuit” or “indirim”. Prices and percentages written with digits count in every language, and C$20 isn’t $20. A word your brand never says also counts with an ending, so “cure” finds “cures”, but not “secure”. What the picture or a sentence says between the lines is a question for your assistant and for you. The kit never says that a claim is true or that a law or Meta allows it.
 
 <details>
 <summary>The commands behind it</summary>

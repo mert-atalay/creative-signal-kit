@@ -1,0 +1,115 @@
+"""Offers and dates in the words that shops and clinics really use. The ads are made up."""
+
+import unittest
+
+from src.creative_signal.claims import found
+
+
+def kinds(text):
+    return [(kind, text[start:end]) for kind, start, end in found(text)]
+
+
+class English(unittest.TestCase):
+    def test_an_extra_percentage_is_a_discount(self):
+        self.assertEqual(
+            kinds("40% off + extra 15% on 2 mugs"),
+            [("discount", "40% off"), ("discount", "extra 15%")],
+        )
+        self.assertEqual(kinds("An additional 10% at checkout")[0][0], "discount")
+
+    def test_an_offer_that_expires_is_a_deadline(self):
+        for text in (
+            "Offer expires in 30 days.",
+            "The sale ends in just two weeks",
+            "This deal closes in 5 hours",
+            "Ends EST 19 February 2027.",
+        ):
+            self.assertEqual(kinds(text)[0][0], "deadline", text)
+
+    def test_a_complimentary_visit_is_free(self):
+        self.assertEqual(kinds("Complimentary first visit"), [("discount", "Complimentary")])
+
+    def test_half_the_cost_needs_a_proof(self):
+        self.assertEqual(kinds("Half the cost of a café")[0][0], "promise")
+
+    def test_no_pain_is_a_promise(self):
+        for text in ("No braces, no pain.", "A pain-free visit", "Painless cleaning"):
+            self.assertEqual(kinds(text)[0][0], "promise", text)
+        self.assertEqual(kinds("No pain au chocolat left"), [])
+
+    def test_what_suits_you_best_is_no_superlative(self):
+        self.assertEqual(kinds("At a time that suits you best"), [])
+        self.assertEqual(kinds("The best mug")[0][0], "superlative")
+
+
+class OtherLanguages(unittest.TestCase):
+    def test_a_saving_is_a_discount_and_no_price(self):
+        for text in (
+            "Bis zu 120 € Rabatt auf Becher",
+            "Spare bis zu 120 €",
+            "Spar dir 20 %",
+            "Économisez jusqu'à 1 280$ sur le cours",
+            "Économisez jusqu’à 20 %",
+            "30 % DE RÉDUCTION sur les tasses",
+            "15 % de rabais",
+            "20% de descuento",
+            "Ahorra hasta 20 €",
+            "%20 İNDİRİM",
+            "200 TL indirim",
+            "Sconto 20%",
+            "20% korting",
+        ):
+            self.assertEqual([k for k, _ in kinds(text)], ["discount"], text)
+
+    def test_free_is_a_discount(self):
+        for text in (
+            "Becher gratis",
+            "Gratis-Becher zum Kurs",
+            "Kostenloser Versand",
+            "Consultation gratuite",
+            "Livraison offerte",
+            "Envío gratis",
+            "Ücretsiz kargo",
+            "Kargo bedava",
+        ):
+            self.assertEqual([k for k, _ in kinds(text)], ["discount"], text)
+
+    def test_a_short_time_is_a_deadline(self):
+        for text in (
+            "Nur für kurze Zeit!",
+            "Nur noch 3 Tage",
+            "Solange der Vorrat reicht",
+            "*L'offre expire dans 30 jours.",
+            "Pour une durée limitée",
+            "Offre à durée limitée",
+            "Jusqu’à épuisement des stocks",
+            "Por tiempo limitado",
+            "Sınırlı süre için",
+            "Son 3 gün",
+            "Stoklarla sınırlıdır",
+        ):
+            self.assertEqual([k for k, _ in kinds(text)], ["deadline"], text)
+
+    def test_no_pain_is_a_promise(self):
+        for text in ("Sans douleur", "Völlig schmerzfrei", "Ağrısız tedavi"):
+            self.assertEqual([k for k, _ in kinds(text)], ["promise"], text)
+
+    def test_other_words_stay_quiet(self):
+        for text in (
+            "Sparsam im Verbrauch",
+            "Ein Sparschwein aus Ton",
+            "Eine gratinierte Schale",
+            "Ils sont reconnaissants",
+            "La réduction du bruit",
+            "Limitli üretim",
+            "Gratitude",
+        ):
+            self.assertEqual(kinds(text), [], text)
+
+    def test_a_plain_price_stays_a_price(self):
+        for text in ("Nur 300 €", "Seulement 300$ par mois", "Sadece 300 TL"):
+            self.assertEqual([k for k, _ in kinds(text)], ["price"], text)
+
+
+if __name__ == "__main__":
+    unittest.main()
