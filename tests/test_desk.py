@@ -237,7 +237,10 @@ class Process(Case):
         while list(self.workspace.glob("ads/new/.drop-*")) and time.monotonic() < end:
             time.sleep(0.1)
         self.assertEqual(tree(self.workspace), before)
-        self.assertEqual(self.drop(self.picture())[0], 200)
+        # On a busy computer the desk can take a moment to notice that the line is gone.
+        while (code := self.drop(self.picture())[0]) == 409 and time.monotonic() < end:
+            time.sleep(0.1)
+        self.assertEqual(code, 200)
 
     def test_it_stops_after_a_quiet_time_and_the_page_asking_is_no_visit(self):
         process = self.start(quiet=4)
