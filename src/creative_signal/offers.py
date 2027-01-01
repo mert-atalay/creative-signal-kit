@@ -63,34 +63,40 @@ _LIMITS = re.compile(
     rf"|\bminimum\s{_BUYS}\b|\bwhen you (?:buy|order|spend)\s\D{{0,8}}{_SOME}"
     rf"|\b(?:buy|order)\s{_SOME}\w*\sor\smore\b"
     rf"|\b(?:minimum|at least|over|above|more than)\s(?:[$€£¥₺₹]|{_CODE}\s)\s?\d"
-    rf"|\bmin(?:\.|imum)?\s{_BUYS}|{_SUM}\s(?:minimum|min)\b|\bspend\s(?:over\s|at least\s)?{_SUM}"
+    rf"|\bmin(?:\.|imum)?\s{_BUYS}|\bmin\.?\s{_SUM}|\borders?\s{_SUM}|^\W*from\s{_SUM}|{_SUM}\s(?:minimum|min)\b|\bspend\s(?:over\s|at least\s)?{_SUM}"
     r"|\b(?:members|subscribers|students|new customers|online|in[- ]store|first (?:order|purchase)"
-    r"|today|this week(?:end)?) only\b|^\W*new customers\W*$|\bwhile (?:stocks?|supplies) lasts?\b"
+    r"|today|app|days?|hours?|this week(?:end)?)[ -]only\b|\bonly (?:online|in[- ](?:store|app))\b"
+    r"|^\W*(?:new customers|members|subscribers|students)\W*$|\bstudent id\b|\bexclud\w+"
+    r"|\b(?:one|1|limit) per (?:customer|person|household|order)\b|\b(?:terms|conditions) apply\b|\bwhile (?:stocks?|supplies) lasts?\b"
     r"|\bfor (?:our )?(?:members|subscribers|students|new customers|first[- ]time \w+)\b"
     r"|\b(?:your|a|the|on) first (?:order|purchase)\b"
     r"|\b(?:until|till|ends?|expires?|valid)\s(?:(?:on|until|through|this)\s)?(?:\d|midnight\b"
     r"|tonight\b|tomorrow\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"
     r"|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\s\d)"
-    # “Monday through Friday” are the hours of a shop.
-    r"|(?<!day )\b(?:through|thru|before)\s(?:tonight\b|tomorrow\b"
+    # “Monday through Friday” and “Open through Sunday” are the hours of a shop.
+    r"|(?<!day )(?<!mon )(?<!tue )(?<!tues )(?<!wed )(?<!thu )(?<!thurs )(?<!fri )(?<!sat )"
+    r"(?<!sun )(?<!open )\b(?:through|thru|before)\s(?:tonight\b|tomorrow\b|\d+[/.]\d"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
     r"|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"
     r"|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\s\d)"
-    r"|\bcode\s(?-i:[A-Z][A-Z0-9]{2,})\b"
+    r"|(?<!dress )(?<!post )(?<!zip )(?<!qr )(?<!scan )(?<!area )\bcode:?\s(?-i:[A-Z][A-Z0-9]{2,})\b"
     r"|\b(?:with|use)(?: the)? code\b|\bmindest(?:bestell|einkauf)\w*|\bachat minimum\b"
     r"|\b(?:pedido|compra|ordine|acquisto)\sm[ií]nim[oa]\b|\b(?:en az|asgari)\s\D{0,3}\d",
     re.I,
 )
+# A bare “$20” is a price, but “$20 for teachers” can be the saving again with a limit.
+_FOR_WHOM = re.compile(r"\b(?:for|with|when|if|only|less|vouchers?|get)\b", re.I)
 # What can stand in a second copy of an offer without saying anything more.
 _ADDS_NOTHING = frozenset(
     "a an the of on in at to up and or our your you all any every each this that is are be"
     " it get take enjoy now just extra off save saving savings discount discounts sale offer"
     " deal price free bis zu auf alle der die das und jusqu à sur tout tous les et hasta en"
     " todo todos y fino su tutto tutti e tot op van de en korting"
-    " shop book learn more see come by for with here".split()  # Also the words of a button.
+    " shop book learn more see come by for with here too also".split()  # Also the words of a button.
 )
 # “Spring sale” is a name. “Members sale” says who it's for.
 _SALE = re.compile(
-    r"\b(?!exclud|except|not?\b|member|student|subscriber|customer|online|store|app\b|club|vip)[^\W\d_]+\ssale\b",
+    r"\b(?!exclud|except|outside|clearance|final|not?\b|member|teacher|student|subscriber|customer|online|store|app\b|club|vip)[^\W\d_]+\ssale\b",
     re.I,
 )
 # Without a saving or a sale in the offer, such as for a free trial, this is about the sale.
@@ -650,15 +656,22 @@ def _plain_words(text):
 
 _PLACE = re.compile(
     r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))"
-    r"\s(?:free\s)?([^\W_]+)",
-    re.I,
+    r"\s([^\W_]+)(?:\s([^\W_]+))?"  # “First class”, also “first free class”.
 )
+_NUMBERED = dict(zip("first second third fourth fifth sixth seventh eighth ninth tenth".split(),
+                     "1st 2nd 3rd 4th 5th 6th 7th 8th 9th 10th".split()))
 
 
 def _places(text, words_):
-    """Which one of these things a text means, such as the tenth class."""
+    """Which one of these things a text means, such as the tenth class.
+
+    Each way to write it, as “first” and “1st”.
+    """
     found = _PLACE.findall(text.casefold())
-    return {place for place, thing in found if _plain_words(thing) & words_}
+    said = {place for place, *things in found if _plain_words(" ".join(things)) & words_}
+    both = {word: {word, n} for word, n in _NUMBERED.items()}
+    both |= {n: {word, n} for word, n in _NUMBERED.items()}
+    return set().union(*(both.get(place, {place}) for place in said))
 
 
 def _ways(text):
@@ -675,17 +688,23 @@ def _says_more(line, shown, known, offered):
     a price that is as high as the minimum order isn't the offer again.
     """
     again = bool(_ways(line) & offered)
+    if not again and _FOR_WHOM.search(line):
+        again = bool(_sums(line) & {amount for amount, _ in offered})
+    places = set()
     told_, here = _plain_words(shown), _plain_words(line)
     if not again and _GIVES.search(line) and _GIVES.search(shown):
         gives = _plain_words(" ".join(_GIVES.findall(f"{line} {shown}")))
         shared = here & told_ - gives - _ADDS_NOTHING
         # “Your tenth class is free too” is another gift than “Your first class is free”.
-        again = bool(shared) and _places(shown, shared) == _places(line, shared)
+        here_, there = _places(line, shared), _places(shown, shared)
+        again = bool(shared) and (not here_ or not there or bool(here_ & there))
+        # “Your first class is free” next to “Free class today” has no condition in it.
+        places = here_
     if not again:
         return False
     rest = re.sub(_SUM, lambda m: " " if _sums(m[0]) <= known else m[0], line, flags=re.I)
     rest = _SALE.sub(" ", _GIVES.sub(" ", rest))
-    return bool(_plain_words(rest) - told_ - _ADDS_NOTHING)
+    return bool(_plain_words(rest) - told_ - _ADDS_NOTHING - places)
 
 
 def _aside(tag):

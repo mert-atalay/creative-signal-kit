@@ -482,7 +482,7 @@ def answer(desk, new, result, lineup=None):
                 lead = Step(says, _read(desk, new, name))
     if kind == "distinct_concept" and not lead and lineup and lineup["unnamed"]:
         # Somebody has to say which ads come closest. The same photo is such an answer too.
-        if not lineup["open_sheets"] and not lineup["same_photo"]:
+        if not lineup["same_photo"]:
             lead = Step(NO_CLOSEST, desk.command(f"check-ad {new['id']} --look-at-all"))
     if lead:
         kind = None
