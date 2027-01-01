@@ -73,7 +73,7 @@ LOOSE = {
     "@unclear": ("Not clear", "The ad itself doesn’t show this."),
     "@check": ("Needs your check", "The label is saved, but its proof isn’t strong."),
     "@none": ("No label yet", "Ask your assistant to label these ads."),
-    "@nolink": ("No link", "These ads have no link, or it isn’t loaded."),
+    "@nolink": ("No link", "These ads have no link, it isn’t loaded, or it’s only an address of Meta."),
 }
 # In a real account, the same text for another place shared over 80% of its words and
 # other texts less. Very short texts are only the same if every word is.
@@ -183,11 +183,14 @@ def labels(unit, minimum, agreed=None, settled=None, unknown=None):
         given, chosen = (settled or {}).get(axis, (None, None))
         if axis == "offer_type":  # A choice for two ads can't be about one sentence.
             given = None
-        if given == tag["value"] and found[axis]["state"] == "sure":
+        # A person's other value also settles a label that only waited for their yes.
+        waits = found[axis]["state"] == "check" and not blocked and chosen != given
+        if given == tag["value"] and (found[axis]["state"] == "sure" or waits):
             found[axis]["settled"] = given
             if chosen != given:
                 changed = dict(
                     value=chosen,
+                    state="sure",
                     seen=[],
                     agreed=True,
                     chosen=True,
@@ -441,10 +444,25 @@ def naming(axis, value, brand, guide):
     return words(value), about
 
 
+# Meta writes one of these for an ad that opens a form, a chat or a profile. Eight ads with
+# it don't share a page, and nobody can tell from it where they lead.
+NO_PAGE = {
+    *("fb.me", "m.me", "wa.me", "ig.me", "facebook.com", "instagram.com", "messenger.com"),
+    *("m.facebook.com", "l.facebook.com", "www.facebook.com", "www.instagram.com"),
+    *("whatsapp.com", "api.whatsapp.com"),
+}
+
+
 def page_of(version):
     """Where an ad leads. Ads from before the kit kept the page only have the site."""
     page = version.get("page") or version.get("host")
-    return "" if page in (None, "none") else page
+    return "" if page in (None, "none") or page.strip("/").casefold() in NO_PAGE else page
+
+
+def only_platform(version):
+    """If the link of an ad is only Meta's own address, so its page isn't known."""
+    page = version.get("page") or version.get("host") or ""
+    return page.strip("/").casefold() in NO_PAGE
 
 
 def _group_of(axis, version):

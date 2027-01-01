@@ -27,6 +27,7 @@ from .ad_groups import (
     naming,
     same_words,
     sums,
+    to_check,
     tokens,
     total,
     variety,
@@ -373,7 +374,7 @@ class _Pictures:
             for a, b in pairs
         ]
         if not any(templates.readable(one) for pair in found for one in pair):
-            return skipped("Neither has text or a panel to compare.")
+            return skipped("The kit found no line of text and no panel in either picture.")
         # A shared end card by itself cannot identify a carousel template.
         matches = sum(templates.matches(*pair) for pair in found)
         return dict(state="match" if matches > len(cards) / 2 else "no_match")
@@ -2641,6 +2642,14 @@ def _close(desk, result):
     photos, close = (
         {row["ad"] for row in seen.get(find, ())} for find in ("same_photo", "comes_close")
     )
+    # Somebody read both and couldn’t tell. That isn’t “not compared”.
+    both = {
+        desk.versions[name][0]["ad"]
+        for row in result["read"]
+        for name in (row["left"], row["right"])
+        if name in desk.versions
+    }
+    whole = seen and not seen["open_sheets"]
     state = {"same": "same", "new": "different", "unknown": "not known"}
     runs = {True: "Running", False: "Not running", None: "Not known"}
     for row in result["nearest"][:CLOSEST]:
@@ -2650,6 +2659,10 @@ def _close(desk, result):
         looks = _looks(row, result["cards"])
         if row["ad"] in photos and row["looks"] in ("other", "perhaps", "unseen"):
             looks = "The same photo"
+        elif whole and looks == LOOKS["photo"]:
+            looks = "Another photo"  # A reader saw all pictures and named others.
+        if not read and ad["ad"] in both:
+            read = "Read, still open"
         rows.append(
             dict(
                 ad=row["ad"],
@@ -2709,17 +2722,25 @@ def _job(desk, new):
     options = dict(replace=True, imported=True, fields=FIELDS)
     made = job(desk.brand, desk.tax, batch, media, **options)
     kept = ("to_label", "choices", "names", "sources", "proof", "guide", "inspection")
-    return {key: made[key] for key in (*kept, "write") if key in made}
+    made = {key: made[key] for key in (*kept, "write") if key in made}
+    if fields := new.get("from_catalog"):
+        called_ = dict(headline="headline", text="primary")
+        for row in made["to_label"]:
+            row["from_catalog"] = [called_[key] for key in fields]
+    return made
 
 
 def _write_labels(desk, new, choices):
     """What to do with the list of one new ad."""
+    from .ad_import import FIELDS_ONLY
+
     hosted = "Give this to the person’s own agent, or save it for them. It does this: "
+    unknown = f" {FIELDS_ONLY}" if new.get("from_catalog") else ""
     return (
         (hosted if desk.settings.get("labeller") == "hosted" else "")
         + "Look at the picture and the words, and label this ad for what it shows."
         " Don’t copy the labels of the ads it looks like. Write the labels to a JSON"
-        f" file in the shape under write. {_asks(desk.brand, choices['axes'])} Then run "
+        f" file in the shape under write. {_asks(desk.brand, choices['axes'])}{unknown} Then run "
         + desk.command(f"check-ad {new['id']} --labels FILE --assistant NAME")
         + "."
     )
@@ -2798,6 +2819,41 @@ def _open_message(desk, new, result):
     return dict(why=why, commands=commands)
 
 
+def copied(result):
+    """If the same file with the same words is loaded already. Nothing can be closer."""
+    return (result["answer"] or {}).get("basis") == draft_answer.COPY
+
+
+def _opens_more(desk, new, result, more):
+    """What brings the ads into the comparison that couldn't be checked, if anything does."""
+    left, again = {*result["unchecked"]}, desk.command(f"check-ad {new['id']}")
+    ads = [ad for ad in desk.ads if ad["ad"] in left]
+    if any(not ad["versions"][-1]["labels"] and ad["ready"] for ad in ads):
+        return (
+            f" Offer to label the ads that couldn’t be checked. {desk.command('save-labels')}"
+            f" lists them. After that, run {again} for an answer about all ads."
+        )
+    rows = [row for row in to_check(ads, desk.brand, desk.guide) if row["key"] in REASON]
+    if not rows:
+        return ""
+    # The code of a yes is about every ad with that label, and not only about these.
+    every = {row["answer"]: row for row in to_check(desk.ads, desk.brand, desk.guide)}
+    rows = [every[row["answer"]] for row in rows[:CLOSEST]]
+    more["ask_loaded"] = [
+        dict(
+            label=row["title"],
+            says=row["name"],
+            ads=row["ads"],
+            if_yes=desk.command(f"save-labels --agree {row['yes']}"),
+        )
+        for row in rows
+    ]
+    return (
+        " Some loaded ads couldn’t be checked, because a label of theirs waits for a yes."
+        f" Ask about the rows under ask_loaded. After that, run {again} again."
+    )
+
+
 def _then(desk, new, result, twin):
     """The one next step, and what the assistant needs for it."""
     ident, more = new["id"], {}
@@ -2833,13 +2889,7 @@ def _then(desk, new, result, twin):
                 " both."
             )
         if result["unchecked"] and result["key"] in (*NO_MATCH, *HALF):
-            text += (
-                " Offer to label the ads that couldn’t be checked. "
-                + desk.command("save-labels")
-                + " lists them. After that, run "
-                + desk.command(f"check-ad {ident}")
-                + " for an answer about all ads."
-            )
+            text += _opens_more(desk, new, result, more)
     elif lacking:
         text = (
             f"Ask for the {listed(lacking)}. If there isn’t one, write the word none."
@@ -2894,12 +2944,26 @@ def _then(desk, new, result, twin):
             more["read_in_order"] = desk.command(f"check-ad {ident} --in-order")
             what = "stills of its first seconds" if result["video"] else "its cards"
             text += f" Also run read_in_order and read {what} one by one."
+    offer = (_labels(new, desk.brand, desk.tax) or {}).get("offer_type") or {}
+    if offer.get("needs_evidence") and "to_label" not in more:
+        more["offer_to_fix"] = dict(
+            says=desk.named("offer_type", offer["value"]),
+            sentence=offer.get("sentence", ""),
+            why=offer["why"],
+            then="The offer of this ad isn’t compared yet. Correct the offer_type of its"
+            " labels as why says, and save the whole file again with "
+            + desk.command(f"check-ad {ident} --labels FILE --assistant NAME")
+            + ". Nobody can settle it with a yes.",
+        )
+        text += " Look at offer_to_fix too."
+    # Once somebody read the two ads, or the files are the same, labels add nothing.
     if gap := _open_message(desk, new, result):
         more["to_compare_message"] = gap
-        text += (
-            " The answer doesn’t cover what the ads promise. If the person wants that"
-            " compared, follow to_compare_message."
-        )
+        if not (result["answer"] or {}).get("kind"):
+            text += (
+                " The answer doesn’t cover what the ads promise. If the person wants that"
+                " compared, follow to_compare_message."
+            )
     return dict(more, then=text)
 
 
@@ -2969,7 +3033,12 @@ def report(desk, new, result, last=None):
     direct, openings = _to_read(desk, new, result, read)
     told = {} if waiting else result["answer"] or {}
     settled, rest = told.get("kind"), then["then"]
-    if direct:
+    if copied(result):
+        then["then"] = (
+            "That’s the answer: this ad is loaded already. Nobody has to read or label"
+            f" anything for it. {rest}"
+        )
+    elif direct:
         look = "" if result["lineup"] or not lineup.possible(desk, new) else (
             "run look_at_all and save what you saw. The next reply then starts with the"
             " ads that you named. After that, "
@@ -3297,8 +3366,13 @@ def _line(desk, new):
     """One new ad in the list, with the answer of today."""
     result = desk.today(new)
     twin = twin_of(result)
+    told = result["answer"] or {}
     return dict(
         ad=new["id"],
+        different=told.get("title"),
+        says=told.get("says"),
+        # The files and the labels spoke first. Once somebody read the ads, that is history.
+        **(dict(answer_is="Only the first look. Go by different.") if told.get("kind") else {}),
         twin=twin and twin["says"],
         picture_reuse=(result["picture_reuse"] or {}).get("says"),
         answer=headline(result, desk),
@@ -3475,6 +3549,7 @@ def shown(workspace):
                 means=means(result),
                 decision=judged,
                 different=result["answer"],
+                catalog=catalog(new.get("from_catalog")),
                 **({"in_order": result["in_order"]} if result["in_order"] else {}),
                 same_as=draft_answer.same_file(result["twins"]),
                 **_photos_in_drafts(desk, new, result),

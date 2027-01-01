@@ -7,6 +7,8 @@ the same field don't share their words, and nobody can quote it or read an offer
 import json
 import unittest
 
+import draft_case
+import pottery
 from pottery import EXAMPLE, Studio
 from src.creative_signal.quotes import from_catalog
 
@@ -82,8 +84,21 @@ class CatalogAds(Studio):
         )
         self.assertIn("catalog", " ".join(said["notes"]))
         self.assertEqual(said["ad"], "new-001")
+        # The words count as unknown, and the page says so on top.
+        self.assertIn("nobody checked them", said["claims"]["say"])
+        self.assertIn("catalog", self.data()["fresh"][0]["catalog"])
         said = self.run_kit("check-ad", said["ad"], "--headline", "Mugs", "--text", "none")
         self.assertNotIn("catalog", " ".join(said["notes"]))
+        self.assertEqual(self.data()["fresh"][0]["catalog"], "")
+
+
+class LabelsOfADraft(draft_case.Draft):
+    def test_whoever_labels_it_knows_about_the_fields(self):
+        name = self.add(pottery.EXAMPLE / "new-ads/gift.png", NAME, BRAND)
+        said = self.check(name, "--to-label")
+        self.assertEqual(said["to_label"][0]["from_catalog"], ["headline", "primary"])
+        self.assertIn("from_catalog", said["then"])
+        self.assertNotIn("from_catalog", self.check("new-001", "--to-label")["to_label"][0])
 
 
 if __name__ == "__main__":

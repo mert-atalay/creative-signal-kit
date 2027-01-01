@@ -726,7 +726,9 @@ function messageEvidence(ad) {
 }
 
 function corrections(ad) {
-  const rows = ad.labels.filter(l => l.state === 'sure' && data.corrections?.[l.key]?.length);
+  // A label that waits for a yes can get a no too. Without evidence, only another look helps.
+  const open = l => l.state === 'check' && !l.needs_evidence;
+  const rows = ad.labels.filter(l => (l.state === 'sure' || open(l)) && data.corrections?.[l.key]?.length);
   if (!rows.length) return null;
   const fields = h('select', {'aria-label': 'Tag to correct'}, rows.map(l => h('option', {value: l.key}, l.title)));
   const values = h('select', {'aria-label': 'Corrected value'});
@@ -880,6 +882,15 @@ function openingReview(record) {
     if(!x)return null;
     return [record[side], [x.detail || 'Detail missing', x.gain || (d.silent?.includes(side) ? 'Shows no promise by itself' : 'Gain missing'), x.end_ms && '0 to '+x.end_ms+' ms'].filter(Boolean).join(' · ')];
   };
+  // Somebody read both whole ads, and nobody the two openings by themselves.
+  if (record.opened === false && record.full) {
+    const said = {same: 'The same', different: 'Different', unclear: 'Not clear'};
+    return h('details', {class:'pair'},
+      h('summary', {}, (whole.kind || whole.clash ? whole.title : 'Read, still open')+' · '+names+' · '+record.market),
+      h('p',{}, whole.says+' '+whole.basis),
+      record.full.why && h('p', {dir: 'auto'}, record.full.why),
+      facts([['What the whole ads promise',said[record.full.promise] || 'Not clear'],['How the whole ads look',said[record.full.template] || 'Not clear']],true));
+  }
   return h('details', {class:'pair'},
     h('summary', {}, (whole.kind || whole.clash ? whole.title : d.title)+' · '+names+' · '+record.market+' · '+record.sound),
     h('p',{}, d.overall_diversity && !whole.clash ? d.summary+' '+d.next : whole.says+' '+whole.basis),
@@ -891,12 +902,17 @@ function openingReview(record) {
 }
 function variety() {
   const look = view.variety, titles = axis => pages.get(axis).title;
+  const pairs = data.opening_comparisons || [], whole_ = pair => pair.opened === false && pair.full;
+  const openings = pairs.filter(pair => !whole_(pair)), wholes = pairs.filter(whole_);
   const same = look.alike.filter(f => f.ads.length > 1);
   const number = (k, v, more) => h('dl', {class: 'stats one'}, h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more))));
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
-    data.opening_comparisons?.length > 0 && [h('h2',{},'Reviewed openings'),
+    openings.length > 0 && [h('h2',{},'Reviewed openings'),
       h('p',{class:'muted'},'Current saved comparisons in this workspace, across all dates. A similar opening can have a different story later.'),
-      ...data.opening_comparisons.map(openingReview)],
+      ...openings.map(openingReview)],
+    wholes.length > 0 && [h('h2',{},'Ads that somebody compared as a whole'),
+      h('p',{class:'muted'},'Current saved comparisons in this workspace, across all dates. Nobody compared how these start.'),
+      ...wholes.map(openingReview)],
     h('h2', {}, 'Do they look different?'),
     number('Different first pictures', whole(look.pictures) + ' in ' + many(look.ads, 'ad'), look.no_picture ? look.no_picture + ' not checked' : ''),
     same.length ? same.map(f => h('div', {class: 'box'}, h('h3', {}, many(f.ads.length, 'ad') + ' share nearly the same first picture'), h('p', {class: 'muted'}, start(ofSpend(f.share))), f.places.length > 0 && inPlaces(f.places), strip(f.ads)))
@@ -1005,7 +1021,7 @@ function claimBox(found) {
 }
 function freshAd(ad) {
   const near = ad.closest.map(row => h('a', {class: 'card', href: '#ad/' + adOf(row.ad).ad}, art([row.ad]), h('div', {class: 'in'},
-    h('h4', {dir: 'auto'}, row.title), h('p', {}, row.read && chip(row.read, row.read === 'Distinct concept' ? '' : 'gap'), chip(row.looks, LOOKS[row.looks] ?? 'gap'), (!row.read || row.read === 'Comes close') && chip(row.says, /^(The same (question, audience and reason|words)|Nearly the same words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
+    h('h4', {dir: 'auto'}, row.title), h('p', {}, row.read && chip(row.read, ['Distinct concept', 'Read, still open'].includes(row.read) ? '' : 'gap'), chip(row.looks, LOOKS[row.looks] ?? 'gap'), (!row.read || row.read === 'Comes close' && row.says !== 'Not compared') && chip(row.says, /^(The same (question, audience and reason|words)|Nearly the same words)$/.test(row.says) ? 'gap' : LOOKS[row.says] ?? ''), RUNS[row.running] && chip(row.running, RUNS[row.running])),
     facts([['Spend', spent(row)], data.counted && [data.counted, count(row)], data.counted && ['Cost per result', cost(row)]].filter(Boolean)),
     row.status && h('p', {}, standing(row)))));
   const open = Object.entries(ad.open);
@@ -1014,6 +1030,7 @@ function freshAd(ad) {
     h('div', {class: 'art one'}, ad.pic ? h('img', {src: data.pics[ad.pic], alt: 'Your new ad'}) : h('span', {}, ad.art)),
     h('div', {}, h('p', {class: 'muted'}, ad.id + (ad.name ? ' · ' + ad.name : '')),
       ad.headline && h('p', {dir: 'auto'}, h('b', {}, ad.headline)),
+      ad.catalog && h('p', {class: 'note'}, ad.catalog),
       ad.different && sixAnswers(ad.different),
       ad.in_order && inOrder(ad.in_order),
       draftNotes.map(note => [h('h2', {}, chip(note.says, 'gap')), h('p', {}, note.why)]),

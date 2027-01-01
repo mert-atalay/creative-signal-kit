@@ -50,6 +50,13 @@ CATALOG = (
 _FILLED = dict(headline="the headline", text="the post text", cards="the card headlines")
 
 
+# The link of a form or a chat. Meta writes its own address there.
+ONLY_META = (
+    "Your files give only an address of Meta as the link, such as for a form or a chat. So"
+    " nobody can tell which page people get to, and the ad is in no group of landing pages."
+)
+
+
 def catalog(found):
     """What to know about an ad with fields of a product catalog, or nothing."""
     return CATALOG.format(what=listed([_FILLED[key] for key in found])) if found else ""

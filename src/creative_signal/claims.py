@@ -18,6 +18,10 @@ ADD = (
     " a source. Say “Add my brand rules” to your assistant, or run brand-rules. Each claim"
     " needs its exact words, what proves it and until when."
 )
+CATALOG_WORDS = (
+    "The words of this ad come from your product catalog, and your files don’t have them. So"
+    " nobody checked them for prices, discounts or promises."
+)
 QUIET = "The kit found no price, discount, deadline, superlative or promise in the words."
 READ = (
     "The kit only finds exact words. It knows the usual English ones, and in a few other"
@@ -479,6 +483,11 @@ def _offers(texts):
     return rows
 
 
+def _ended(text):
+    """A line of an ad as a sentence, so the next one doesn’t run into it."""
+    return text if re.search(r"[.!?…。！？]\W*$", text) else f"{text}."
+
+
 def _next_to(texts, near, title, known):
     """How the offer differs from the closest ad, by the labels or by the words."""
     if known:
@@ -490,7 +499,7 @@ def _next_to(texts, near, title, known):
             about="Another offer than the closest ad",
             words=new[0][0],
             sentence=new[0][1],
-            why=f"“{title}” says: {old[0][1]} Ask if both are right.",
+            why=f"“{title}” says: {_ended(old[0][1])} Ask if both are right.",
         )
     for key in mine.keys() & theirs.keys():
         whole = " ".join(texts.values())
@@ -586,7 +595,7 @@ def review(new, brand, today, *, place="", near=None, title="", offer=""):
     return dict(
         on=today,
         say=f"In the words of this ad: {', '.join(say)}." * bool(say)
-        or ("" if cued else QUIET),
+        or ("" if cued else CATALOG_WORDS if new.get("from_catalog") else QUIET),
         **({} if brand["claims"] else dict(add=_to_prove(cued) + ADD)),
         rows=[dict(row, says=STATES[row["state"]]) for row in rows[:MOST]],
         more=max(0, len(rows) - MOST),

@@ -53,6 +53,7 @@ HEARD = (
 ANSWERS = ("yes", "no", "unclear")
 MOVES = ("offer", "proof")
 LONG = 240
+SHADE, EMPTY = 8, 0.95  # Shades this close look the same, and so much of it is empty.
 PLAIN = 12  # A dark or an empty start spreads its brightness less than this.
 # What the form says where an answer belongs. Nobody saw this in an ad.
 BLANK = dict(
@@ -204,14 +205,28 @@ def _picture(folder, name, raw):
 
 
 def showing(kept, part):
-    """The first still that shows something. A dark or an empty start looks like any other."""
-    home = kept.folder(part)
+    """The first still that shows something. A dark or an empty start looks like any other.
+
+    One small line on black says little about a video, so a fuller still comes first.
+    """
+    home, bare = kept.folder(part), None
     for row in kept.load([part]).get("opening", ()):
         with suppress(ValueError, OSError):
             with Image.open(BytesIO(verified(home, row))) as image:
-                if ImageStat.Stat(image.convert("L")).stddev[0] >= PLAIN:
-                    return row
-    return None
+                grey = image.convert("L")
+            if ImageStat.Stat(grey).stddev[0] < PLAIN:
+                continue
+            if not _nearly_empty(grey):
+                return row
+            bare = bare or row
+    return bare
+
+
+def _nearly_empty(grey):
+    """If one shade of grey fills almost all of it, such as black behind one line."""
+    counts = grey.histogram()
+    most = max(sum(counts[n : n + 2 * SHADE]) for n in range(len(counts)))
+    return most > EMPTY * sum(counts)
 
 
 def _whole(folder, rows):

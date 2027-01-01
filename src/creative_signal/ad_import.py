@@ -1326,7 +1326,7 @@ def _to_ask(workspace):
     What an ad is about and who it speaks to comes first, because all groups and
     comparisons need it. The other kinds are one sentence, and a page lists them.
     """
-    brand, _, ads, guide, _ = load(workspace)
+    brand, tax, ads, guide, _ = load(workspace)
     every = rows = to_check(ads, brand, guide)
     if len(rows) > FEW:
         rows = [row for key in FIRST for row in rows if row["key"] == key][:AT_ONCE]
@@ -1351,6 +1351,25 @@ def _to_ask(workspace):
     # A yes to an offer is about one sentence and its terms, so it is never one of many.
     if plain := [row for row in rows if row["key"] != "offer_type"]:
         found["yes_to_all"] = run("agree", plain)
+        lists = choices(brand, tax)
+        found["if_no"] = dict(
+            then="If a label is wrong for an ad, correct that one ad instead. It needs no yes"
+            " first. Put another value of values in place of VALUE, and the ad’s name from ads"
+            " in place of AD. If the others of that row are right, ask for the yes again"
+            " afterwards, because its code is about the ads that were left.",
+            run=_command(workspace)("save-labels --correct AD:LABEL=VALUE"),
+            values={
+                key: [v for v in lists[key] if v not in ("unclear", "inapplicable", NOT_SORTED)]
+                for key in dict.fromkeys(row["key"] for row in plain)
+                if key in lists
+            },
+        )
+    if any(row["key"] == "offer_type" for row in rows):
+        found["if_no_offer"] = (
+            "If the ad makes no such offer, or not on these terms, run if_unknown of that row."
+            " The ad then counts for no offer. To save what it really offers, label it again"
+            " with --replace."
+        )
     if later := [row for row in every if row not in rows]:
         found["unsure_too"] = _left(later)
     return found
@@ -1412,8 +1431,9 @@ def correct(workspace, answer, *, advice=None):
     label = (current["labels"] or {}).get(key)
     if value == "unclear" or (value == "original" and (label or {}).get("unknown")):
         return _one_unknown(workspace, state, name, key, label, value, advice)
+    waits = label and label["state"] == "check" and not label.get("needs_evidence")
     check(
-        label and label["state"] == "sure",
+        label and (label["state"] == "sure" or waits),
         "Only a supported tag can be corrected. Relabel missing evidence instead.",
     )
     initial = label.get("settled", label["value"])

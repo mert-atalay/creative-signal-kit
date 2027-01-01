@@ -368,8 +368,10 @@ def _doubt(tag, cited, unit, wrapped):
         or _loose_condition(tag, limits, cited, unit)
         or _incomplete(tag, limits, cited, copy)
         or _unexplained(tag, vision, copy, wrapped)
-        or _unseen(unit)
+        # What the labeller can correct comes before what only a person can settle.
         or _amount_gap(tag, said, limits, cited, copy, wrapped)
+        or _unseen(unit)
+        or None
     )
 
 
@@ -562,7 +564,8 @@ def _loose_condition(tag, limits, cited, unit):
             return (
                 "The condition it gives stands in another place than the offer, such as on"
                 " another card. The kit can’t tell if they belong together, so the offer"
-                " stays a mention. If the condition limits the offer, don’t move it to"
+                " stays a mention. If one place of the ad says both, use the offer and the"
+                " condition from there. If the condition limits the offer, don’t move it to"
                 " not_terms."
             )
     return None
@@ -707,7 +710,27 @@ def _says_more(line, shown, known, offered):
     return bool(_plain_words(rest) - told_ - _ADDS_NOTHING - places)
 
 
-def _aside(tag):
+def _part_of_it(line, tag, sources):
+    """If a label set words of the offer’s own sentence aside that could limit it.
+
+    A line that the ad has on its own too, such as its headline, is set aside as that line.
+    """
+    shown, limits = _clean(tag.get("full_sentence")), _pieces(tag.get("condition"))
+    others = [one for one in tag.get("not_terms") or () if _clean(one) != line]
+    if any(_signs(row) == _signs(line) for _, row in _open_lines({**tag, "not_terms": others}, sources)):
+        return False
+    line, cut = line.rstrip(" .!?"), lambda text: text.strip(" .!?…").casefold()
+    # Somebody took a sign inside the sentence for its end, as in “4.99” or “Dr. Kim”.
+    if cut(line) in map(cut, re.split(r"[.!?…:\n]", tag.get("full_sentence") or "")):
+        return False
+    if _plain_words(line) >= _plain_words(shown) or len(re.findall(r"[^\W\d_]+", line)) < 2:
+        return False  # The whole sentence once more, or a single word of it.
+    if any(_stands(line, limit) or _stands(limit, line) for limit in limits):
+        return False
+    return True
+
+
+def _aside(tag, sources):
     """What a person has to know about lines that the label set aside, or None.
 
     Nobody can tell from the words if “Minimum order $30” is about this offer. Without the
@@ -723,11 +746,15 @@ def _aside(tag):
     about_sale = bool(known) or re.search(r"\bsale\b", every, re.I)
     offered = _ways(_without(shown, limits))
     offered |= {(amount, True) for amount in known - _sums(every)}  # The same, worked out.
-    others, terms = [], []
+    others, terms, inside = [], [], []
     for line in map(_clean, tag.get("not_terms") or ()):
-        if line.casefold().rstrip(" .!") in shown.casefold():
-            continue  # A full stop that ends no sentence, as in “1.5%”.
         quote = f"“{' '.join(line.split())}”"
+        if line.casefold().rstrip(" .!") in shown.casefold():
+            # A full stop that ends no sentence, as in “1.5%” or “incl. delivery”. Other
+            # words of the sentence can be its condition, as “after your 5. box”.
+            if _part_of_it(line, tag, sources):
+                inside.append(quote)
+            continue
         if _sums(" · ".join(map(" ".join, _SAVING.findall(line)))) - known:
             others.append(quote)
         # “Free shipping on orders over $75” limits itself and nothing else. And a limit
@@ -741,6 +768,11 @@ def _aside(tag):
         elif _says_more(_without(line, limits), every, known, offered):
             terms.append(quote)
     said = []
+    if inside:
+        said.append(
+            f"The sentence with the offer also says {' · '.join(inside)}. If that limits the"
+            " offer, it belongs into condition. A yes means that the offer holds without it."
+        )
     if others:
         which = "Which of the two" if len(others) == 1 else "Which of them"
         rest = "the other one" if len(others) == 1 else "the others"
@@ -803,10 +835,8 @@ def offer(unit):
         doubt = "The labeller couldn’t tell if the ad offers this now."
     elif doubt and doubt == _unseen(unit) and tag["offers_now"] == "yes" and _only_film(unit):
         # An assistant sees stills of a video and hears nothing. The words are all there.
-        limits = _pieces(tag.get("condition"))
-        if not _amount_gap(tag, said, limits, cited, copy, wrapped):
-            doubt, ask = WATCH, True
-    if (ask or not doubt) and (aside := _aside(tag)):
+        doubt, ask = WATCH, True
+    if (ask or not doubt) and (aside := _aside(tag, _sources(vision, copy, wrapped))):
         doubt, ask = " ".join(filter(None, (doubt, aside))), True
     notes = [e["note"].strip() for e in cited]
     pieces = [piece for note in notes for piece in quotes(note)]

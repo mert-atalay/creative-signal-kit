@@ -215,7 +215,7 @@ There are 42 hooks, 34 visual formats and many more labels to choose from, each 
 
 **Labels belong to one version.** Each ad in the list has a short code for its words and pictures, and the answer has to bring it back. If the ad changed in between, the kit refuses the old labels. If you correct an ad, its labels and your yes to them go away too.
 
-**One answer fills the groups.** A careful labeller is often less than 80% sure, and then a label stays out of its group. So your assistant asks you one short question after the labels: do these ads answer this customer question, speak to these people and have this theme? One yes counts for all of them. If one ad doesn’t fit, name it, and only that ad changes. A yes is only about the ads you were asked about. If one more ad has joined them since, the kit saves nothing for that row and asks again. Until you answer, My ads says for how many ads it isn’t clear, and doesn’t count what they say. Hooks and the other kinds can wait. They’re all on **Labels**. Your assistant asks about at most twelve labels at once, and says what comes after them. If you said yes to a label, the ad’s page shows the labeller’s reason next to it, and says that it isn’t yours.
+**One answer fills the groups.** A careful labeller is often less than 80% sure, and then a label stays out of its group. So your assistant asks you one short question after the labels: do these ads answer this customer question, speak to these people and have this theme? One yes counts for all of them. If one ad doesn’t fit, or a label is wrong for all of them, name the ads and only those change. A yes is only about the ads you were asked about. If one more ad has joined them since, the kit saves nothing for that row and asks again. Until you answer, My ads says for how many ads it isn’t clear, and doesn’t count what they say. Hooks and the other kinds can wait. They’re all on **Labels**. Your assistant asks about at most twelve labels at once, and says what comes after them. If you said yes to a label, the ad’s page shows the labeller’s reason next to it, and says that it isn’t yours.
 
 **If you don’t know,** say so. The label then stays open and out of its group, and nobody asks for it again. **Labels** keeps a list of these, and a later yes still counts. For one ad of a group, the value `unclear` in the command below does the same.
 
@@ -230,7 +230,7 @@ python kit.py --workspace private/my-brand save-labels --correct ad-001-v2:hook_
 python kit.py --workspace private/my-brand save-labels --correct ad-001-v2:hook_tactic=original
 ```
 
-Use a supported tag and the exact revision shown on your page. An unresolved tag needs evidence before it can be corrected this way. Offers use the existing offer checks below.
+Use a supported tag and the exact revision shown on your page. A label that waits for your yes can get another value right away, so a “no” needs no yes first. A label without evidence needs another look at the ad. Offers use the existing offer checks below. If the ad makes no such offer, run `if_unknown` of that question, and the ad counts for no offer.
 
 **Present, absent or unknown.** A missing label never means the creative lacks that feature. When the evidence supports a negative answer, the ad shows which sources were checked. A field without sufficient support stays out of its named group. “No offer” needs evidence for every field the ad has: the headline, the post text, the button and each picture or card. If one is missing, the label names it and stays out of the group.
 

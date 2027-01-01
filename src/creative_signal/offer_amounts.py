@@ -35,6 +35,23 @@ _UNITS = frozenset(
 _UNIT_WORD = re.compile(r"(?<!\w)[a-zA-Z]{2,3}(?!\w)")
 
 
+# The number in “code GLAZE20” belongs to a name that people type in. It costs nothing.
+_CODES = re.compile(
+    r"\b(?:\w*code|cupón|kupon\w*|kod\w*|código|codice|codes?)\b\W{0,3}(?:\w+\W{1,2})?"
+    r"(?P<name>(?-i:[A-Z]{3,}\d{1,4}))(?![^\W_]|\s?[$€£¥₺₹%٪％])",
+    re.I,
+)
+
+
+def _in_codes(line):
+    """Where the numbers of discount codes stand in a line."""
+    spots = set()
+    for hit in _CODES.finditer(line):
+        if re.match(r"[A-Z]+", hit["name"])[0] not in _UNITS:
+            spots.update(range(*hit.span("name")))
+    return spots
+
+
 def _marker(c):
     return category(c) == "Sc" or c in _PERCENT
 
@@ -257,8 +274,9 @@ def value(quote):
 
 def _has_no_amount(line):
     """If nothing in a condition looks like money or a comparison. So no minimum is missing."""
+    codes = _in_codes(line)
     return not (
-        any(map(_material, line))
+        any(_material(c) for n, c in enumerate(line) if n not in codes)
         or _RELATION.search(line)
         or any(m[0].upper() in _UNITS for m in _UNIT_WORD.finditer(line))
     )
@@ -333,8 +351,9 @@ def check_amounts(tag, claim, limits, sources):
     pending = {
         address(i, j)
         for i, line in enumerate(lines)
+        for codes in (_in_codes(line),)
         for j, c in enumerate(line)
-        if _material(c)
+        if _material(c) and j not in codes
     }
     used, covered = {}, set()
     # Bind the constrained terms before free-standing ones so JSON order cannot

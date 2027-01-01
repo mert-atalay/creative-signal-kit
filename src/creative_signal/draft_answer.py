@@ -61,6 +61,9 @@ TEST = {
     " the result says if this ad works, not which part of it does.",
 }
 # The promise is new, but nobody sees that at first. So it's still a close variation.
+# The same file with the same words. Nobody has to read it, and nothing can be closer.
+COPY = "The picture file and the words are the same."
+COPIED = ", and nobody has to, because the files settle it."
 LATE = dict(
     says="It starts like an ad you have.",
     change="Show the new promise in the picture or the first seconds, so people notice it"
@@ -283,6 +286,7 @@ def _by_file(result):
 def pairs(desk, new, result, lineup=None):
     """Each ad that somebody or the files compared with this one, the closest first."""
     found, entries = {}, {}
+    named = {row["ad"] for row in (lineup or {}).get("comes_close", ())}
     photos = {row["ad"] for row in (lineup or {}).get("same_photo", ())}
     for entry in result["read"]:
         other = entry["right"] if entry["left"] == new["id"] else entry["left"]
@@ -308,25 +312,29 @@ def pairs(desk, new, result, lineup=None):
             could=_could(entry, apart), order=(entry["left"], entry["right"]),
         )
     for same in _by_file(result):
-        if not (found.get(same) or {}).get("kind"):
-            found[same] = dict(
-                ad=same,
-                kind="close_variation",
-                basis="The picture file and the words are the same.",
-                why="",
-                read=same in found,
-                late=False,
-                apart=False,
-                hides=False,
-                clash=False,
-                split=False,
-                opened=False,
-                could="close_variation",
-                order=(new["id"], same),
-            )
+        # A fact about the files. No reading of this pair or of another one is closer.
+        row = found.get(same) or dict(read=False, why="", order=(new["id"], same))
+        found[same] = dict(
+            row,
+            ad=same,
+            kind="close_variation",
+            basis=COPY,
+            copy=True,
+            late=False,
+            apart=False,
+            hides=False,
+            clash=False,
+            split=False,
+            opened=bool(row.get("opened")),
+            could="close_variation",
+        )
     order = [*CLASSES]
     # An ad that also promises the same is closer than one that only starts the same way.
-    near = lambda row: (order.index(row["kind"]), row["late"], row["ad"])
+    near = lambda row: (
+        *(not row.get("copy"), order.index(row["kind"]), row["late"]),
+        # Of two that are just as close, somebody read one and named it as closest by sight.
+        *(row["ad"] not in named, row["ad"]),
+    )
     rows = sorted(found.values(), key=near)
     for row in rows:
         row["title"] = _called(desk, row["ad"])
@@ -448,6 +456,8 @@ def answer(desk, new, result, lineup=None):
     settled = [row for row in rows if row["kind"]]
     kind = settled[0]["kind"] if settled else None
     near = [row for row in settled if row["kind"] == kind]
+    if copies := [row for row in near if row.get("copy")]:
+        near = copies
     # The look of one ad and the promise of another. Then only the two together are new.
     told = [row for row in settled if row["kind"] == "visual_refresh"]
     told = told if kind == "message_variation" else []
@@ -509,7 +519,9 @@ def answer(desk, new, result, lineup=None):
     elif not kind and waits:
         says = "Somebody read it next to your ads, and one thing is still open."
     basis = [row["basis"] for row in near[:1]] or [row["basis"] for row in waits[:1]]
-    todo = lead or _todo(desk, new, result, rows, lineup)
+    todo = Step() if copies else lead or _todo(desk, new, result, rows, lineup)
+    if copies:
+        says = f"It’s “{near[0]['title']}” once more, with the same file and the same words."
     late = kind == "close_variation" and near[0]["late"]
     if hidden:
         todo = Step(unseen[0]["step"])
@@ -519,7 +531,8 @@ def answer(desk, new, result, lineup=None):
         says=says,
         basis=" ".join(basis),
         read=f"{read} of your {result['ads']} ads here {'was' if read == 1 else 'were'}"
-        f" read next to it.{_others(rows) if kind in SHARES and not new_idea else ''}"
+        f" read next to it{COPIED if copies else '.'}"
+        f"{_others(rows) if kind in SHARES and not new_idea else ''}"
         f"{_never(desk, result, rows, lineup)}",
         like=[
             {key: row[key] for key in ("ad", "title", "says", "draft")}

@@ -234,17 +234,28 @@ _END = re.compile(
 )
 
 
+# A German noun has a capital letter also in the middle of a sentence. So the full stop of
+# “nach Deiner 3. Box” or “am 26. Dezember” ends nothing. “Ages 5 to 12. Book now.” does.
+_ORDINAL = re.compile(
+    r"\b(?:de[rmns]|die|das|zu[mr]|am|im|vom|beim|[mdsk]?ein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?"
+    r"|eure?[mnrs]?|ihr(?:e[mnrs]?)?|(?:jed|dies)e[mnrs]?)\s\d{1,3}$",
+    re.I,
+)
+
+
 def _sentences(text):
     """Where each sentence of a text starts and ends.
 
-    It needs no list of words, so it works the same in every language. A small letter
-    goes on with the sentence, as after “incl.” or in a line that is only wrapped.
+    Apart from the German numbers above, it needs no list of words, so it works the same in
+    every language. A small letter goes on with the sentence, as after “incl.” or in a line
+    that is only wrapped.
     """
     start = 0
     for hit in _END.finditer(text):
         after = re.compile(_OPEN).sub("", text[hit.end() :], count=1)[:1]
         number = hit["sign"] == "." and "\n" not in hit[0] and after.isdigit()
         link = "\n" in hit[0] and re.match(r"https?://|www\.", text[hit.end() :])
+        number |= hit["sign"] == "." and bool(_ORDINAL.search(text[start : hit.start()]))
         if hit["own"] or link or not (after.islower() or number):
             yield start, hit.end()
             start = hit.end()
