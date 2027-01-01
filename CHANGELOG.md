@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 · 2027-01-01
 
 - **[Drop a new ad on the page](docs/many-ads.md#drop-a-new-ad-on-the-page).** `desk` opens My ads with a place for pictures or a video and their words. It runs the same check as `check-ad`, on your computer only. You can change the words or the picture of a saved draft there too. If nobody knows yet whether you may use a picture, the draft says so.
 - **Two ways to test the kit itself.** [A small pilot](docs/pilot.md) with made-up ads, a form and the rules for when to stop. And [the same assistant with and without the kit](docs/with-and-without.md), with twelve made-up questions. In a first small run, Claude got 11 of 12 right both ways. Nobody has taken part in the pilot yet.
