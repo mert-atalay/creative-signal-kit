@@ -231,6 +231,9 @@ OFFER = (
     " made-up ad: its not_terms has the headline, the same offer again in the picture, and"
     " the button. Use the words of your ad." + OFFER_GUIDE
 ) + (
+    " Copy every other line, also one that only says the same offer again, into not_terms."
+    " If such a line says more, such as a minimum, a date or for whom it is, that part"
+    " belongs into condition."
     " With two offers, label the one that the ad leads with and put the other’s lines in"
     " not_terms."
     " A sentence can be complete without a full stop. It is cut_off if, for example, the"

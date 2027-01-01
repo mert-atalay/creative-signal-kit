@@ -78,8 +78,8 @@ This is for an ad they haven’t published yet. It says if the ad is really diff
 2. Follow `then`. Label the ad for what it shows, and don’t copy the labels of ads it looks like.
 3. **Read before you answer**, without labels, costs or results in mind, or give it to a fresh reader with only the files and the instructions.
    - Run `look_at_all`. If it gives `see_it` or `see_videos`, run that first. Open the new picture and every sheet, and save what you saw with `--looked FILE`. Under `comes_close`, name the one to three ads that come closest as a whole, such as the same collection or the same offer.
-   - Run the commands in `direct_review` of the newest reply, one pair at a time. Judge what the customer gets and how it looks separately. Save it with the command under `then`.
-   - If the whole ads promise different things, run `opening_review` and save that the same way. Then `run_next` is the command for what is still open.
+   - Run the commands in `direct_review` of the newest reply, one pair at a time. Judge what the customer gets and how it looks separately. Save it with the command that the form gives at the end of `evidence`.
+   - If the whole ads promise different things, run `opening_review` and save that with the command under `then`. Then `run_next` is the command for what is still open.
    - For a carousel or a video, go through the cards or stills with `--in-order` and `--seen FILE`, after `--transcript FILE` if they have one. Never write about movement, cuts or sound from stills. [More](docs/many-ads.md#what-people-see-first).
 4. **Tell them what `different` says**, in its words: if it’s really different, what it’s like and why, what to change, what to keep, and the one next test. Say how many of their ads were read. With “Insufficient evidence”, say what is left to read, and don’t call the ad new or a repeat. Open the page Check a new ad.
 5. Pass on `claims`, rules first. Ask the person for the source of each row with the state `source`, and never supply one. Don’t call a claim true, legal or allowed by Meta.

@@ -54,13 +54,15 @@ def guidance(fields):
     )
 
 
+# This is a part of the Gemini request, and a saved reply only fits the exact request. So
+# new words here need a new PROMPT_VERSION in gemini.py.
 OFFER_GUIDE = (
     " offers_now: yes for an incentive available here, no for denied, expired,"
     " future or third-party offers, unclear for gaps. Copy full_sentence and"
     " condition (one limit per line, else null). Give source_kind text/image/both,"
     " ending complete/cut_off/unclear. Cite each source. OCR and speech notes hold"
-    " only ad words. Include part and box for OCR. Copy every other line, repeats"
-    " and buttons, in not_terms. Never put restrictions there."
+    " only ad words. Include part and box for OCR. Copy all unrelated lines,"
+    " including buttons, in not_terms. Never put restrictions there."
     " amounts: one entry per occurrence, with its own evidence_id, role and exact"
     " quote including unit, both range ends and + or %. Missing value: null quote."
     " Use [] for unpriced claims without inline limits. Roles: saving, minimum"

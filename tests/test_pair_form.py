@@ -17,7 +17,7 @@ NEW = "new-001"
 class TheForm(made.Draft):
     def command(self, form, path):
         """Run the line that the form gives, with the name of the filled file."""
-        said = form["then"]
+        said = form["then"] if "then" in form else form["evidence"]
         words = shlex.split(said[said.index("compare-ads") :].replace("FILE", str(path)))
         return self.run_kit(*words)
 
@@ -30,7 +30,7 @@ class TheForm(made.Draft):
                 self.assertTrue(done["saved"])
                 self.assertEqual(done["reading"]["title"], "Message variation")
 
-    def test_the_line_under_then_saves_the_whole_ads(self):
+    def test_the_line_at_the_end_of_evidence_saves_the_whole_ads(self):
         self.whole(NEW, MUG, "same", "different", remember=False)
         done = self.command(self.run_kit("compare-ads", NEW, MUG), self.reply)
         self.assertTrue(done["saved"])

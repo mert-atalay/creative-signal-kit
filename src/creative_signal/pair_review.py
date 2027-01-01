@@ -234,16 +234,11 @@ SAME_PHOTO = (
 )
 
 
-def _photo(desk, *pair):
-    """If somebody saw the same photo in these two. It goes next to the form."""
-    from . import lineup
+def _one_photo(desk, a, b):
+    """If somebody who looked at all the pictures saw the same photo in these two."""
+    from .lineup import saw_photo
 
-    for new, other in (pair, pair[::-1]):
-        if new["id"] not in desk.versions:
-            seen = lineup.found(desk, desk.drafts.one(new["id"])) or {}
-            if other["id"] in {row["ad"] for row in seen.get("same_photo", ())}:
-                return dict(same_photo=SAME_PHOTO)
-    return {}
+    return saw_photo(desk, a["id"], b["id"]) or saw_photo(desk, b["id"], a["id"])
 
 
 def compare_ads(
@@ -285,12 +280,13 @@ def compare_ads(
 
         bound = workspace_job(desk, a, b)
         twin = a["parts"][0]["sha256"] == b["parts"][0]["sha256"]
+        photo = dict(same_photo=SAME_PHOTO) if _one_photo(desk, a, b) else {}
         if opening_only:
             return dict(
                 network=False,
                 saved=False,
                 then=_to_save(desk, left, right, "openings", sound),
-                **({"same_opening": SAME_OPENING} if twin else _photo(desk, a, b)),
+                **({"same_opening": SAME_OPENING} if twin else photo),
                 **opening.plan(bound, sound),
                 media={
                     k: str(root / row["parts"][0]["file"])
@@ -332,14 +328,16 @@ def compare_ads(
                 saved=remember,
                 left=left,
                 right=right,
-                **_told(data, projection),
+                **_told(data, projection, _one_photo(desk, a, b)),
             )
     if review is None:
+        # People read this form with their own tools, so it gets no new field. The command
+        # that saves it stands at the end of evidence.
+        save = _to_save(desk, left, right, "review")
         return dict(
             network=False,
             saved=False,
-            then=_to_save(desk, left, right, "review"),
-            **job,
+            **job | dict(evidence=f"{job['evidence']} {save}"),
             media_folders=dict(left=str(folder_a), right=str(folder_b)),
             **_moments(desk, a, b, sound="on"),
         )
@@ -350,7 +348,7 @@ def compare_ads(
         data = _keep(desk, data | dict(full=result))
         projection = _resolve_saved(desk, a, b, data)
     if projection:
-        projection = _told(data, projection)
+        projection = _told(data, projection, _one_photo(desk, a, b))
     signal = _signal(desk, a, b, folder_a, folder_b)
     both = reconcile(signal["message"], result["promise"])
     return dict(
@@ -436,9 +434,9 @@ def _saved_pair(desk, data):
     return saved if opening.binding(saved) == row[0] else None
 
 
-def _together(data, projection):
+def _together(data, projection, one_photo):
     """What both halves of a reading say, with the same rule as the page and check-ad."""
-    from .draft_answer import CLASSES, of_reading
+    from .draft_answer import CLASSES, SAME_PHOTO, clashes, of_reading
 
     kind, basis = of_reading(
         dict(
@@ -449,14 +447,16 @@ def _together(data, projection):
             right=data["right"],
         )
     )
+    if clashes(data, kind, one_photo):
+        kind, basis = None, SAME_PHOTO
     return dict(kind=kind, title=CLASSES[kind][0], basis=basis)
 
 
-def _told(data, projection):
+def _told(data, projection, one_photo):
     """The reading with one answer. Without the openings, the whole ads give it."""
     from .draft_answer import CLASSES
 
-    reading = _together(data, projection)
+    reading = _together(data, projection, one_photo)
     if data["first"] is None:
         says = f"{CLASSES[reading['kind']][1]} " if reading["kind"] else ""
         answer = f"{reading['title']}. {says}{reading['basis']}"

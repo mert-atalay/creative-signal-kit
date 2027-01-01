@@ -64,8 +64,25 @@ _LIMITS = re.compile(
     rf"|\b(?:buy|order)\s{_SOME}\w*\sor\smore\b"
     rf"|\b(?:minimum|at least|over|above|more than)\s(?:[$€£¥₺₹]|{_CODE}\s)\s?\d"
     r"|\b(?:members|subscribers|students|new customers|online|in[- ]store) only\b"
+    r"|\bfor (?:our )?(?:members|subscribers|students|new customers|first[- ]time \w+)\b"
+    r"|\b(?:your|a|the|on) first (?:order|purchase)\b"
+    r"|\b(?:until|till|ends?|expires?|valid)\s(?:(?:on|until|through|this)\s)?(?:\d|midnight\b"
+    r"|tonight\b|tomorrow\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"
+    r"|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\s\d)"
     r"|\b(?:with|use)(?: the)? code\b|\bmindest(?:bestell|einkauf)\w*|\bachat minimum\b"
     r"|\b(?:pedido|compra|ordine|acquisto)\sm[ií]nim[oa]\b|\b(?:en az|asgari)\s\D{0,3}\d",
+    re.I,
+)
+# What can stand in a second copy of an offer without saying anything more.
+_ADDS_NOTHING = frozenset(
+    "a an the of on in at to up and or our your you all any every each this that is are be"
+    " it get take enjoy now just extra off save saving savings discount discounts sale offer"
+    " deal price free bis zu auf alle der die das und jusqu à sur tout tous les et hasta en"
+    " todo todos y fino su tutto tutti e tot op van de en korting".split()
+)
+# “Spring sale” is a name. “Members sale” says who it's for.
+_SALE = re.compile(
+    r"\b(?!member|student|subscriber|customer|online|store|app\b|club|vip)[^\W\d_]+\ssale\b",
     re.I,
 )
 
@@ -580,7 +597,9 @@ def _unexplained(tag, vision, copy, wrapped):
     noted = any(called not in CALLED.values() for called, _ in rows)
     return (
         f"The label doesn’t say if this limits the offer: {said}{more}. Add each line to"
-        " condition or to not_terms. A line that says the same offer again goes to not_terms."
+        " condition or to not_terms. A line that only says the same offer"
+        " again goes to not_terms. If it says more, such as a minimum, a date or for whom,"
+        " put that part into condition."
         + (
             " Only if these are your own words and not the ad’s, leave them out of the note."
             if noted
@@ -601,33 +620,80 @@ def _sums(text):
     return found
 
 
+def _without(line, pieces):
+    """A line without these words of the ad, such as a condition that the label has."""
+    for piece in pieces:
+        for start, end in reversed([*locate(piece, line, any_case=True)]):
+            line = line[:start] + " " + line[end:]
+    return line
+
+
+def _plain_words(text):
+    """Its words without an ending for many, so “mug” and “mugs” are one."""
+    return {
+        word.removesuffix("s") if len(word) > 3 else word
+        for word in re.findall(r"[^\W_]+", text.casefold())
+    }
+
+
+def _says_more(line, shown, known):
+    """If a line says the offer again and has something that the label doesn't have.
+
+    “30% off with your first order” isn't only “30% off”. No list can hold every condition,
+    so any other word is a reason to ask.
+    """
+    again = bool(_sums(line) & known)
+    told_, here = _plain_words(shown), _plain_words(line)
+    if not again and _GIVES.search(line) and _GIVES.search(shown):
+        gives = _plain_words(" ".join(_GIVES.findall(f"{line} {shown}")))
+        again = bool(here & told_ - gives - _ADDS_NOTHING)
+    if not again:
+        return False
+    rest = re.sub(_SUM, lambda m: " " if _sums(m[0]) <= known else m[0], line, flags=re.I)
+    rest = _SALE.sub(" ", _GIVES.sub(" ", rest))
+    return bool(_plain_words(rest) - told_ - _ADDS_NOTHING)
+
+
 def _aside(tag):
-    """What a person has to know about a line that the label set aside, or None.
+    """What a person has to know about lines that the label set aside, or None.
 
     Nobody can tell from the words if “Minimum order $30” is about this offer. Without the
-    question, the offer would say more than the ad does.
+    question, the offer would say more than the ad does. A yes is about all those lines, so
+    the question names each of them.
     """
-    shown = _clean(tag.get("full_sentence"))
-    known = _sums(" · ".join([shown, *_pieces(tag.get("condition"))]))
+    shown, limits = _clean(tag.get("full_sentence")), _pieces(tag.get("condition"))
+    every = " · ".join([shown, *limits])
+    known = _sums(every)
     prices = sorted(number for number, percent in known if not percent)
     for low, high in combinations(prices, 2):  # “Was $30, now $24” is also “20% off”.
         known |= {(round(high - low, 2), False), (round(100 - 100 * low / high), True)}
+    others, terms = [], []
     for line in map(_clean, tag.get("not_terms") or ()):
         if line.casefold().rstrip(" .!") in shown.casefold():
             continue  # A full stop that ends no sentence, as in “1.5%”.
         quote = f"“{' '.join(line.split())}”"
         if _sums(" · ".join(map(" ".join, _SAVING.findall(line)))) - known:
-            return (
-                f"The ad names another saving too: {quote}. Which of the two is the offer"
-                " of this ad? A yes means the sentence above, without the other one."
-            )
-        # “Free shipping on orders over $75” limits itself and nothing else.
-        if _LIMITS.search(line) and not _GIVES.search(line):
-            return (
-                f"The ad also says {quote}. If that limits this offer, it belongs into"
-                " condition. A yes means that the offer holds without it."
-            )
-    return None
+            others.append(quote)
+        # “Free shipping on orders over $75” limits itself and nothing else. And a limit
+        # that the label has already is in the offer.
+        elif _LIMITS.search(_without(line, limits)) and not _GIVES.search(line):
+            terms.append(quote)
+        elif _says_more(line, every, known):
+            terms.append(quote)
+    said = []
+    if others:
+        which = "Which of the two" if len(others) == 1 else "Which of them"
+        rest = "the other one" if len(others) == 1 else "the others"
+        said.append(
+            f"The ad names another saving too: {' · '.join(others)}. {which} is the offer"
+            f" of this ad? A yes means the sentence above, without {rest}."
+        )
+    if terms:
+        said.append(
+            f"The ad also says {' · '.join(terms)}. If that limits this offer, it belongs"
+            " into condition. A yes means that the offer holds without it."
+        )
+    return " ".join(said) or None
 
 
 def _unseen(unit):
