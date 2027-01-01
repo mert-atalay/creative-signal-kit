@@ -3,7 +3,7 @@
 import unittest
 
 import draft_case
-from draft_case import MUG, VASE
+from draft_case import MUG, MUG_WORDS, VASE
 
 
 class List(draft_case.Draft):
@@ -64,6 +64,37 @@ class NextTest(draft_case.Draft):
         self.assertIn("“Mug” costs more", said["keep"])
         said = self.told(Mug="costly")
         self.assertIn("But “Mug” costs more", said["keep"])
+
+
+class NoBenefitInOnePicture(draft_case.Draft):
+    """“Different, and this side shows no benefit” is an answer, and not a dead end."""
+
+    def opening(self, promise):
+        self.whole("new-001", MUG, promise="different", template="same")
+        form = self.run_kit("compare-ads", "new-001", MUG, "--opening-only")
+        self.assertIn("unclear", form["write"]["promise"])
+        reply = dict(
+            code=form["code"], visual="similar", promise=promise,
+            left=dict(part=1, detail="Clay on a wheel", gain="A present for a friend"),
+            right=dict(part=1, detail="A mug", gain=None),
+        )
+        path = self._save("openings.json", reply)
+        self.run_kit("compare-ads", "new-001", MUG, "--openings", path, "--remember")
+        return self.different()
+
+    def test_both_ways_to_say_it_give_the_same_answer(self):
+        said = self.opening("unclear")
+        self.assertIsNotNone(said["kind"])
+        self.assertEqual(self.opening("different")["kind"], said["kind"])
+
+
+class Headline(draft_case.Draft):
+    def test_the_same_headline_under_another_text_is_named(self):
+        name = self.add(self.loaded("vase.png"), MUG_WORDS[0].upper(), "Come by on Friday.")
+        said = " ".join(self.check(name)["notes"])
+        self.assertIn("The headline is the same as in “Mug”", said)
+        said = " ".join(self.check("new-001")["notes"])
+        self.assertNotIn("The headline is the same", said)
 
 
 if __name__ == "__main__":

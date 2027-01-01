@@ -2472,12 +2472,30 @@ def notes(desk, new, result):
             "The kit only knows the same video file. If two videos look alike, the"
             " labels have to show it."
         )
+    rows += _same_headline(desk, new, result)
     text = " ".join((new["headline"], new["text"]))
     rows += [
         f"The brand doesn’t use “{term}”."
         for term in claims.forbidden(desk.brand["forbidden_terms"], text)
     ]
     return rows
+
+
+def _same_headline(desk, new, result):
+    """The ads with this headline under other post text. Nothing else would name them."""
+    mine = tokens(given("headline", new["headline"]))
+    words_too = {row["ad"] for row in result["every"] if row["words"]}
+    same = [
+        desk.titles[ad["ad"]]
+        for ad in desk.ads
+        if mine and ad["ad"] not in words_too
+        and any(tokens(given("headline", v["headline"])) == mine for v in ad["versions"])
+    ]
+    if not same:
+        return
+    more = len(same) - CLOSEST
+    names = [*(f"“{title}”" for title in same[:CLOSEST]), *([f"{more} more"] if more > 0 else [])]
+    yield f"The headline is the same as in {listed(names)}, with other post text."
 
 
 def _claims(desk, new, result):

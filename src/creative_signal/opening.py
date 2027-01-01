@@ -122,7 +122,11 @@ def plan(job, sound="muted", *, basis="asset_only"):
     code = binding(
         [CONTRACT, GUIDE, basis, sound, job["code"], job["left"], job["right"]]
     )
-    write = dict(code=code, visual="one choice", promise="one choice")
+    write = dict(
+        code=code,
+        visual="one choice",
+        promise="one choice, and unclear if one of them shows no benefit",
+    )
     refs = {}
     for side, part in parts.items():
         write[side] = dict(
@@ -301,11 +305,17 @@ def _changed(job):
 
 
 def _silent(sources):
-    """The sides without a visible promise, if all readers name the same ones."""
-    said = [
-        [s for s in SIDES if r["promise"] == "unclear" and not r[s]["gain"]]
-        for r in sources
-    ]
+    """The sides without a visible promise, if all readers name the same ones.
+
+    “Different” with a benefit on one side only says the same: the other one shows none.
+    """
+
+    def without(r):
+        sides = [s for s in SIDES if not r[s]["gain"]]
+        one = r["promise"] == "different" and len(sides) == 1
+        return sides if r["promise"] == "unclear" or one else []
+
+    said = [without(r) for r in sources]
     return said[0] if said and all(one == said[0] for one in said) else []
 
 

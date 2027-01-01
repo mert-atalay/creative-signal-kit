@@ -102,7 +102,7 @@ POINTS = {
     "comes_close": "Somebody who looked at all the pictures says that it comes close.",
     "looks_alike": "The two pictures look nearly the same.",
     "maybe_photo": "It seems to show the same photo, cut or with other words.",
-    "same_words": "The words are nearly the same.",
+    "same_words": "The words are the same or nearly the same.",
     "same_labels": "The labels say that it has the same message.",
     "same_layout": "It has the same layout.",
 }
@@ -847,7 +847,13 @@ def _leads(result, lineup):
             {r["ad"] for r in rows if r["template"]}
             | {r["ad"] for r in seen.get("same_layout", ())}
         ),
-        same_words=[r["ad"] for r in rows if r["words"]],
+        same_words=[
+            *dict.fromkeys(
+                # Exactly the same ones first, also if three other ads look closer.
+                [r["ad"] for r in result["every"] if r["words"] and not r["differ"]][:ENOUGH]
+                + [r["ad"] for r in rows if r["words"]]
+            )
+        ],
         same_labels=[r["ad"] for r in rows if r["message"] == "same"],
     )
 
