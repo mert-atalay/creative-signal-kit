@@ -1140,15 +1140,25 @@ function oneOffer(row) {
 }
 // What an ad is about and who it’s for fills most pages, so only that is asked at first.
 const ASK_FIRST = ['need', 'intended_audience', 'messaging_theme', 'offer_type'];
+// The assistant asks at most 12 in one go, so the page does too. The next ones move up.
 function toCheck(rows) {
-  const first = rows.length > 5 ? rows.filter(row => ASK_FIRST.includes(row.key)) : rows, later = rows.filter(row => !first.includes(row));
+  const now = rows.length > 5 ? rows.filter(row => ASK_FIRST.includes(row.key)) : rows, first = now.slice(0, 12);
+  const soon = now.slice(12), later = rows.filter(row => !now.includes(row));
   const box = row => h('div', {class: 'box'}, h('h3', {}, row.title + ': ' + row.name), h('p', {class: 'muted'}, many(howManyAds(row.ads), 'ad') + ' · ' + row.why), strip(row.ads),
-    row.sentence ? oneOffer(row) : [h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.yes)]);
+    row.sentence ? oneOffer(row) : [h('p', {}, 'Is it right? Tell your assistant: “' + row.name + ' is right for ' + row.title.toLowerCase() + '”. It then runs:'), h('code', {}, data.commands.agree + ' ' + row.yes)],
+    h('p', {class: 'muted'}, 'Can’t you tell either? Say “I don’t know”. It then stays open and nobody asks again:'), h('code', {}, data.commands.unknown + ' ' + row.yes));
   const plain = first.filter(row => row.key !== 'offer_type');  // A yes to an offer is about its own terms.
   return [h('h2', {}, 'Labels to check'), h('p', {class: 'sub'}, 'Nobody can count on these yet, so no group uses them. Look at the pictures. One answer counts for all ads in a box. Each offer has a box of its own, because the words around it can turn it.'),
     plain.length > 1 && h('div', {class: 'box'}, h('h3', {}, 'One answer for all of them'), h('p', {}, 'Are these ' + plain.length + ' labels right, or nearly all? Say “All of these are right” to your assistant. It then runs:'), h('code', {}, data.commands.agree + ' ' + plain.map(row => row.yes).join(' ')),
       h('p', {class: 'muted'}, 'If one ad doesn’t fit, name it too. Your assistant then changes only that ad.')),
-    first.map(box), later.length > 0 && h('details', {class: 'box', open: !first.length}, h('summary', {}, many(later.length, 'more label') + ' to check, such as hooks. They can wait.'), later.map(box))];
+    first.map(box), soon.length > 0 && h('details', {class: 'box'}, h('summary', {}, many(soon.length, 'more label') + ' to check after these: ' + kinds(soon) + '.'), soon.map(box)),
+    later.length > 0 && h('details', {class: 'box', open: !first.length}, h('summary', {}, many(later.length, 'more label') + ' to check: ' + kinds(later) + '. They can wait.'), later.map(box))];
+}
+const kinds = rows => [...new Set(rows.map(row => row.title))].map(title => title + ' (' + rows.filter(row => row.title === title).length + ')').join(', ');
+// What a person couldn’t tell either. Nobody asks for it, but a later yes still counts.
+function leftOpen(rows) {
+  return h('details', {class: 'box'}, h('summary', {}, many(rows.length, 'label') + ' that you couldn’t tell'), h('p', {class: 'muted'}, 'These stay out of their groups. Do you know it now? Then your assistant runs the command.'),
+    rows.map(row => h('div', {}, h('h3', {}, row.title + ': ' + row.name), strip(row.ads), row.sentence && h('blockquote', {dir: 'auto'}, row.sentence), h('code', {}, data.commands.agree + ' ' + row.yes))));
 }
 function labels() {
   const check = data.check, unlike = data.unlike, way = data.labeller;
@@ -1156,7 +1166,7 @@ function labels() {
   const have = data.ads.filter(ad => ad.labels.length).length;
   return [h('h1', {}, 'Labels'), h('p', {class: 'sub'}, 'Labels say what an ad talks about and how it looks. They put your ads in the groups in the menu. Your results are never shown to the labeller.'),
     tiles([['With labels', whole(have)], ['Ready for labels', whole(howMany(data.ads, 'unlabelled'))], ['Labels to check', whole(check.length + unlike.length)]]),
-    check.length > 0 && toCheck(check),
+    check.length > 0 && toCheck(check), data.left_open && leftOpen(data.left_open),
     h('h2', {}, 'Two ways to label'),
     h('div', {class: 'grid2'},
       h('div', {class: 'box'}, h('h3', {}, 'Easy: your AI assistant ', now(['assistant'])), h('p', {}, 'Claude Code, Codex or another assistant that can open your pictures. No extra key.'), h('p', {}, 'Say “Label my ads”. It starts with this command:'), h('code', {}, data.commands.easy)),

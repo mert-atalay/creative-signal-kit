@@ -65,11 +65,19 @@ def _pattern(one, two):
     return 1 if best is None else best
 
 
+def eight_bits(image):
+    """A gray picture with 16 bits for each point, as one with 8. Otherwise it turns white."""
+    if not image.mode.startswith("I;16"):
+        return image
+    first = 0 if image.mode.endswith("B") else 1  # Where the larger half of a number is.
+    return Image.frombytes("L", image.size, image.tobytes()[first::2])
+
+
 def opened(path):
     """A picture as the comparisons need it: upright, small, and how much of each color."""
     with Image.open(path) as image:
         image.draft("RGB", (800, 800))  # A large photo opens much faster this way.
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        image = eight_bits(ImageOps.exif_transpose(image)).convert("RGB")
     image.thumbnail((400, 400))
     return image, _colors(image)
 
@@ -116,7 +124,7 @@ def unchanged(a, b):
     found = []
     for path in (a, b):
         with Image.open(path) as image:
-            found.append(ImageOps.exif_transpose(image).convert("RGB"))
+            found.append(eight_bits(ImageOps.exif_transpose(image)).convert("RGB"))
     wide = min(1080, *(image.width for image in found))
     high = [round(wide * image.height / image.width) for image in found]
     if abs(high[0] - high[1]) > max(2, high[0] // 100):

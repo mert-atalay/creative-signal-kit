@@ -122,12 +122,13 @@ def words(value):
     return value.replace("_", " ").capitalize()
 
 
-def labels(unit, minimum, agreed=None, settled=None):
+def labels(unit, minimum, agreed=None, settled=None, unknown=None):
     """Each label of an ad, whether it counts, and what in the ad it came from.
 
     `agreed` holds the unsure labels that a person said are right. For an offer, that
     is about one sentence of this ad. `settled` holds what a person chose for look-alike
-    ads, next to the label that was there at the time. Never for an offer.
+    ads, next to the label that was there at the time. Never for an offer. `unknown` holds
+    the unsure labels that a person couldn't tell either, so nobody asks for them again.
     """
     vision = unit["vision"]
     if not vision:
@@ -210,6 +211,8 @@ def labels(unit, minimum, agreed=None, settled=None):
                     found[axis]["sentence"] = promise["sentence"]
                     found[axis]["why"] = promise["doubt"] or found[axis]["why"]
         row = found[axis]
+        if row["state"] == "check" and (unknown or {}).get(axis) == answer:
+            row["unknown"] = True
         if blocked:
             row["needs_evidence"] = True
         observed = (
@@ -714,8 +717,20 @@ def asked(answer, names):
     return f"{answer}@{code}"
 
 
-def to_check(ads, brand, guide):
+def _waits(label, unknown=False):
+    """If a person can settle this label. What they don't know either waits no more."""
+    return bool(
+        label
+        and label["state"] == "check"
+        and not label.get("needs_evidence")
+        and bool(label.get("unknown")) == unknown
+    )
+
+
+def to_check(ads, brand, guide, unknown=False):
     """The unsure labels, one row for each label with the ads that have it.
+
+    With `unknown` it's only those that the person couldn't tell either.
 
     Two ads can offer the same thing with other words around it, so each offer has a row
     of its own. “No offer” has no terms to mix up, so it is one question for all of them.
@@ -725,11 +740,7 @@ def to_check(ads, brand, guide):
         for version in ad["versions"]:
             for key, title, _ in PAGES:
                 label = (version["labels"] or {}).get(key)
-                if (
-                    label
-                    and label["state"] == "check"
-                    and not label.get("needs_evidence")
-                ):
+                if _waits(label, unknown):
                     value = label["value"]
                     answer = answer_for(version["name"], key, label)
                     if (key, value) == ("offer_type", "none"):
@@ -757,13 +768,10 @@ def to_check(ads, brand, guide):
     return sorted(rows.values(), key=lambda r: (first(r["key"]), -len(r["ads"])))
 
 
-def waiting(ads, keys=ASKED_FIRST):
+def waiting(ads, keys=ASKED_FIRST, unknown=False):
     """How many ads have one of these labels, but nobody is sure enough of it."""
-    waits = lambda label: (
-        label and label["state"] == "check" and not label.get("needs_evidence")
-    )
     newest = [ad["versions"][-1]["labels"] or {} for ad in ads]
-    return sum(any(waits(labels.get(key)) for key in keys) for labels in newest)
+    return sum(any(_waits(labels.get(key), unknown) for key in keys) for labels in newest)
 
 
 def wait_for_yes(ads):

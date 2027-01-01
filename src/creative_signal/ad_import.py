@@ -32,6 +32,7 @@ from .contracts import NOT_SORTED, read
 from .learning import write_current
 from .problems import listed
 from .review import check
+from .shapes import eight_bits
 from .sheet_cells import mark
 from .workspace import load_workspace, reporting
 
@@ -125,7 +126,7 @@ def _small(store, part, *, rendered=None):
         return rendered[digest]
     out = io.BytesIO()
     with Image.open(io.BytesIO(raw)) as image:
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        image = eight_bits(ImageOps.exif_transpose(image)).convert("RGB")
         image.thumbnail((520, 520))
         image.info.clear()
         image.save(out, "JPEG", quality=80)
@@ -1081,7 +1082,9 @@ def _counted(workspace):
         said += " which question they answer and who they speak to."
         if asked := waiting(ads, MESSAGE):
             said += f" {asked} {'waits' if asked == 1 else 'wait'} for a yes."
-        if silent := open_ - asked:
+        if left := min(waiting(ads, MESSAGE, unknown=True), open_ - asked):
+            said += f" You couldn’t tell for {left}, so {'it stays' if left == 1 else 'they stay'} open."
+        if silent := open_ - asked - left:
             said += f" {silent} {'doesn’t' if silent == 1 else 'don’t'} show it clearly."
     if waits := n["ads"] - n["ready"]:
         what = "it needs" if waits == 1 else "they need"
@@ -1205,7 +1208,9 @@ ASK_ONCE = (
     " they say. Ask by group and not per ad, with the names of its ads. If it’s too much,"
     " the first few rows matter most. After a yes to all of them run yes_to_all, or else"
     " if_yes of the rows they agree to. If one ad doesn’t fit its group, run the yes first"
-    " and then save-labels --correct AD:LABEL=VALUE. What they don’t know can stay open."
+    " and then save-labels --correct AD:LABEL=VALUE, with the value unclear if they don’t"
+    " know. For a row that they can’t tell at all, run if_unknown. It then stays open, and"
+    " nobody asks for it again."
 )
 AT_ONCE, FEW = 12, 5  # Nobody answers fifty rows.
 STILLS = (
@@ -1290,10 +1295,9 @@ def _to_ask(workspace):
     brand, _, ads, guide, _ = load(workspace)
     every = rows = to_check(ads, brand, guide)
     if len(rows) > FEW:
-        order = (*ASKED_FIRST, "offer_type")
-        rows = [row for key in order for row in rows if row["key"] == key][:AT_ONCE]
-    agree_to = lambda some: _command(workspace)(
-        "save-labels --agree " + " ".join(row["yes"] for row in some)
+        rows = [row for key in FIRST for row in rows if row["key"] == key][:AT_ONCE]
+    run = lambda said, some: _command(workspace)(
+        f"save-labels --{said} " + " ".join(row["yes"] for row in some)
     )
     found = dict(
         ask=[
@@ -1304,21 +1308,37 @@ def _to_ask(workspace):
                 why=row["why"],
                 answer=row["answer"],
                 **(dict(sentence=row["sentence"]) if row["sentence"] else {}),
-                if_yes=agree_to([row]),
+                if_yes=run("agree", [row]),
+                if_unknown=run("unknown", [row]),
             )
             for row in rows
         ]
     )
     # A yes to an offer is about one sentence and its terms, so it is never one of many.
     if plain := [row for row in rows if row["key"] != "offer_type"]:
-        found["yes_to_all"] = agree_to(plain)
-    if later := len(every) - len(rows):
-        found["unsure_too"] = (
-            f"{many(later, 'more label')} {'waits' if later == 1 else 'wait'} for a yes,"
-            " such as for hooks or reasons to care. They can wait. Each stays out of its"
-            " own group, and the page Labels in My ads lists them."
-        )
+        found["yes_to_all"] = run("agree", plain)
+    if later := [row for row in every if row not in rows]:
+        found["unsure_too"] = _left(later)
     return found
+
+
+FIRST = (*ASKED_FIRST, "offer_type")
+
+
+def _left(rows):
+    """What waits besides the rows that are asked now, by its kind."""
+    say = lambda some: listed(
+        [f"{n} for {key}" for key, n in Counter(r["title"] for r in some).items()]
+    )
+    said = f"{many(len(rows), 'more label')} {'waits' if len(rows) == 1 else 'wait'} for a yes."
+    if soon := [row for row in rows if row["key"] in FIRST]:
+        said += (
+            f" {say(soon)} {'comes' if len(soon) == 1 else 'come'} next, right after this"
+            " answer, so tell the person that there’s another round."
+        )
+    if rest := [row for row in rows if row["key"] not in FIRST]:
+        said += f" {say(rest)} can wait. Each stays out of its own group."
+    return f"{said} The page Labels in My ads lists them."
 
 
 def _look_alikes(workspace):
@@ -1356,6 +1376,8 @@ def correct(workspace, answer, *, advice=None):
     current = next((v for ad in ads for v in ad["versions"] if v["name"] == name), None)
     check(current, "Choose an existing ad revision.")
     label = (current["labels"] or {}).get(key)
+    if value == "unclear" or (value == "original" and (label or {}).get("unknown")):
+        return _one_unknown(workspace, state, name, key, label, value, advice)
     check(
         label and label["state"] == "sure",
         "Only a supported tag can be corrected. Relabel missing evidence instead.",
@@ -1389,6 +1411,35 @@ def correct(workspace, answer, *, advice=None):
         field=key,
         original=initial,
         value=initial if restore else value,
+        see_them=_see(store, problem),
+    )
+
+
+def _one_unknown(workspace, state, name, key, label, value, advice):
+    """The person can't tell this label of one ad. Before or after a yes to its group."""
+    store = Store(workspace)
+    own = label and label["state"] == "check" and not label.get("needs_evidence")
+    check(
+        own or (label and label.get("agreed") and not label.get("chosen")),
+        "Only a label that waits for a yes, or got one, can stay open. Relabel the ad if"
+        " another label is wrong.",
+    )
+    for ad, record in state.records.items():
+        for version in record["versions"]:
+            if revision(record, version) == name:
+                version.get("agreed", {}).pop(key, None)
+                version.setdefault("unknown", {})[key] = label["value"]
+                if value == "original":
+                    version["unknown"].pop(key)
+                write_current(store.root / "records" / f"{ad}.json", _dump(record))
+    problem = _again(workspace, advice)
+    return dict(
+        network=False,
+        saved=True,
+        changed=[name],
+        field=key,
+        original=label["value"],
+        value=value if value == "unclear" else label["value"],
         see_them=_see(store, problem),
     )
 
@@ -1471,11 +1522,16 @@ def _still_asked(answers, rows):
     return found, later
 
 
-def agree(workspace, answers, *, advice=None):
-    """Keep that a person looked at an unsure label and said it's right."""
+def agree(workspace, answers, *, unknown=False, advice=None):
+    """Keep what a person said about an unsure label: that it's right.
+
+    With `unknown` they looked and couldn't tell. It then stays open without a question,
+    and a later yes still counts.
+    """
     store = Store(workspace)
     brand, _, ads, guide, _ = load(workspace)
-    rows = {row["answer"]: row for row in to_check(ads, brand, guide)}
+    rows = [] if unknown else to_check(ads, brand, guide, unknown=True)
+    rows = {row["answer"]: row for row in (*rows, *to_check(ads, brand, guide))}
     rows, later = _still_asked(answers, rows)
     # One yes can be for several ads. It is kept for each with that ad's own evidence.
     own = {v["name"]: v["labels"] or {} for ad in ads for v in ad["versions"]}
@@ -1487,7 +1543,11 @@ def agree(workspace, answers, *, advice=None):
                 if name in row["ads"]:
                     label, given = own[name][row["key"]], version.get("agreed", {})
                     said = label.get("answer", label["value"])
+                    if unknown:
+                        version.setdefault("unknown", {})[row["key"]] = said
+                        continue
                     version["agreed"] = {**given, row["key"]: said}
+                    version.get("unknown", {}).pop(row["key"], None)
     for name, record in state.records.items():
         write_current(store.root / "records" / f"{name}.json", _dump(record))
     problem = _again(workspace, advice)
@@ -1496,7 +1556,11 @@ def agree(workspace, answers, *, advice=None):
         _counted(workspace),
         network=False,
         saved=True,
-        agreed={answer: row["ads"] for answer, row in rows.items()},
+        **{
+            "left_open" if unknown else "agreed": {
+                answer: row["ads"] for answer, row in rows.items()
+            }
+        },
         **(
             dict(
                 ask_again=[row["answer"] for row in later],

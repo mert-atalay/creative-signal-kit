@@ -24,17 +24,10 @@ from .ad_questions import QUESTIONS
 from .draft_answer import together
 from .ads_data import figures, many, old_status, titles
 from .ad_days import loaded
+from .problems import MIXED as WHY
 from .signals_view import NOT_ASKED
 from .workspace_html import GUIDE
 
-WHY = {
-    "mixed": "Meta swaps the words or pictures of this ad, so nobody can tell which mix"
-    " people saw.",
-    "placed": "This ad has other words in other placements, such as stories. Meta adds"
-    " the results together, so nobody can tell which words people saw.",
-    "apart": "The feed and other placements, such as stories, show different pictures."
-    " Meta adds the results together, so nobody can tell which one people saw.",
-}
 
 
 def _hash(text):
@@ -325,6 +318,7 @@ def ads_data(
         summary=summary,
         open=variety(ads, brand, guide)["open"],
         check=to_check(ads, brand, guide),
+        **({"left_open": left} if (left := to_check(ads, brand, guide, True)) else {}),
         unlike=unlike(ads, brand, guide),
         briefs=list(briefs),
         fresh=list(fresh),
@@ -359,6 +353,7 @@ def ads_data(
             labels=command("save-labels"),
             agent=command("tag-batch --model MODEL_ID --share-glossary --share-labels"),
             agree=command("save-labels --agree"),
+            unknown=command("save-labels --unknown"),
             same=command("save-labels --same"),
             easy=command("save-labels --with assistant"),
             hosted=command("save-labels --with hosted"),

@@ -478,9 +478,16 @@ def parser():
         help="An unsure label that the person looked at and said is right",
     )
     a.add_argument(
+        "--unknown",
+        nargs="+",
+        metavar="LABEL=VALUE",
+        help="An unsure label that the person can’t tell either, so nobody asks again",
+    )
+    a.add_argument(
         "--correct",
         metavar="REVISION:FIELD=VALUE",
-        help="Change one supported tag on a loaded revision. Use original to undo.",
+        help="Change one supported tag on a loaded revision. Use original to undo, and"
+        " unclear if the person can’t tell.",
     )
     a.add_argument(
         "--same",
@@ -1410,6 +1417,7 @@ def execute(args):
                     args.output,
                     args.labels,
                     args.agree,
+                    args.unknown,
                     args.same,
                     args.assistant,
                     args.replace,
@@ -1435,6 +1443,9 @@ def execute(args):
         if args.agree:
             check(not args.labels, "Give --agree or --labels, not both.")
             return agree(args.workspace, args.agree, advice=advice)
+        if args.unknown:
+            check(not args.labels, "Give --unknown or --labels, not both.")
+            return agree(args.workspace, args.unknown, unknown=True, advice=advice)
         if args.same:
             check(not args.labels, "Give --same or --labels, not both.")
             return settle(args.workspace, args.same, advice=advice)

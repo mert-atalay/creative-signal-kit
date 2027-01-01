@@ -32,6 +32,17 @@ FORMATS = {
 CHOICES = 60
 
 
+# Why nobody can tell which words or which picture of an ad people saw.
+MIXED = {
+    "mixed": "Meta swaps the words or pictures of this ad, so nobody can tell which mix"
+    " people saw.",
+    "placed": "This ad has other words in other placements, such as stories. Meta adds"
+    " the results together, so nobody can tell which words people saw.",
+    "apart": "The feed and other placements, such as stories, show different pictures."
+    " Meta adds the results together, so nobody can tell which one people saw.",
+}
+
+
 def listed(items, last="and"):
     items = [str(item) for item in items]
     return f" {last} ".join(filter(None, [", ".join(items[:-1]), items[-1]]))

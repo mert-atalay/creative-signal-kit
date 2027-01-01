@@ -31,7 +31,7 @@ from .evidence_basis import card_digest
 from .intake import mp4, now
 from .learning import write_current
 from .result_writer import result_writer
-from .shapes import same_picture
+from .shapes import eight_bits, same_picture
 from .sheet_cells import MARKED
 from .metrics import COLUMNS, GROUP_FIELDS
 from .problems import listed
@@ -266,7 +266,7 @@ def _plain(text):
 def looks_same(a, b):
     """The same picture saved again differs a little everywhere, an edit a lot somewhere."""
     with Image.open(a) as one, Image.open(b) as two:
-        one, two = (ImageOps.exif_transpose(i).convert("RGB") for i in (one, two))
+        one, two = (eight_bits(ImageOps.exif_transpose(i)).convert("RGB") for i in (one, two))
     # A quarter of the size smooths out what saving does, and keeps small print.
     size = [max(1, min(sides) // 4) for sides in zip(one.size, two.size)]
     small = [i.resize(size, Image.Resampling.BOX) for i in (one, two)]
@@ -655,7 +655,7 @@ class _Planner:
             if again["permission"] != "restricted":
                 again["permission"] = ""
                 again.get("said_on", {}).pop("permission", None)
-            for said in ("agreed", "settled"):
+            for said in ("agreed", "settled", "unknown"):
                 again.pop(said, None)
             for other in again.get("others", []):
                 other.pop("told", None)
@@ -835,7 +835,7 @@ class _Planner:
             )
         if before != [version[key] for key in WORDS] + [version["parts"]]:
             version["vision"] = None  # The labels were for other words or pictures.
-            for said in ("agreed", "settled"):  # So was what a person said of them.
+            for said in ("agreed", "settled", "unknown"):  # So was what a person said of them.
                 version.pop(said, None)
         self.describe(record, version, row, self.corrected_on, fix=True)
 
@@ -1751,6 +1751,7 @@ def built(state, brand, today, *, taxonomy=None):
                         brand["policy"]["minimum_confidence"],
                         version.get("agreed"),
                         version.get("settled"),
+                        version.get("unknown"),
                     ),
                 )
             )
