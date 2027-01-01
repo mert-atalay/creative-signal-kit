@@ -146,8 +146,17 @@ _INCLUDES = re.compile(
 )
 
 
+# “Nur noch 12 €” is what something costs.
+_ONLY_PRICE = re.compile(
+    rf"\b(?:nur|seulement|uniquement|sadece|yalnızca|s[oó]lo|apenas|soltanto|alleen|slechts)"
+    rf"\s(?:noch\s|nog\s)?{_SUM}",
+    re.I,
+)
+_ONLY = re.compile(r"\bonly\b|^\W*(?:for|für|pour|para|per|voor)\s", re.I)
+
+
 def _limits(line):
-    return bool(_LIMITS.search(line) or _LIMITS_TOO.search(line))
+    return bool(_LIMITS.search(line) or _LIMITS_TOO.search(_ONLY_PRICE.sub(" ", line)))
 
 
 # A bare “$20” is a price, but “$20 for teachers” can be the saving again with a limit.
@@ -725,7 +734,8 @@ def _without(line, pieces):
     """A line without these words of the ad, such as a condition that the label has."""
     # “Orders over $100” is the same condition as “on orders over $100”.
     short = [re.sub(r"^(?:on|with|for)\s", "", piece, flags=re.I) for piece in pieces]
-    for piece in [*pieces, *short]:
+    bare = [piece.strip("*†‡ .") for piece in pieces]
+    for piece in [*pieces, *short, *filter(None, bare)]:
         for start, end in reversed([*locate(piece, line, any_case=True)]):
             line = line[:start] + " " + line[end:]
     return line
@@ -809,15 +819,20 @@ def _part_of_it(line, tag, sources):
         return False
     if limits and not _plain_words(_without(line, limits)) - _ADDS_NOTHING:
         return False
-    # “Your first class” and “is free for new guests” are two halves of the offer itself.
-    if (_limits(line) or _LIMITS_ALONE.search(line)) and not _GIVES.search(line):
+    gives, whole = _GIVES.search(line), tag.get("full_sentence") or ""
+    if _ONLY.search(line) or not gives and (_limits(line) or _LIMITS_ALONE.search(line)):
         return True
     if _INCLUDES.match(line):
         return False  # It says what else there is, as in “inkl. Montage”.
     # Somebody took a sign inside the sentence for its end, as in “4.99” or “Dr. Kim”.
-    if cut(line) in map(cut, re.split(r"[.!?…:\n]", tag.get("full_sentence") or "")):
+    if cut(line) in map(cut, re.split(r"[.!?]", whole)):
         return False
-    return len(re.findall(r"[^\W\d_]+", line)) > 1
+    # “Your first class” and “is free for new guests” are two halves of the offer itself.
+    # And “Kiln sale: 20% off” starts with a name.
+    first, *rest = map(cut, re.split(r"[…:\n]", whole))
+    if cut(line) == first or gives and cut(line) in rest:
+        return False
+    return bool(_plain_words(line) - _ADDS_NOTHING - {*re.findall(r"\d+", line)})
 
 
 def _aside(tag, sources):
@@ -854,7 +869,7 @@ def _aside(tag, sources):
         # that the label has already is in the offer.
         elif (
             _limits(_without(line, limits))
-            and not _GIVES.search(line)
+            and not _GIVES.search(_without(line, limits))
             and not (_SALE_ENDS.search(line) and not about_sale)
         ):
             terms.append(quote)

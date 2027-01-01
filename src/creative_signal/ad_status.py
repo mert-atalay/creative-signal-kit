@@ -445,12 +445,6 @@ def explain(rule):
     return said
 
 
-def _span(many_):
-    """The first and the last of these days."""
-    days = [day for daily in many_ for day in daily]
-    return min(days), max(days)
-
-
 def _uneven(ads, rule):
     """Ads where what they cost and what they got don't go together."""
     if not rule or rule["quick"]:
@@ -461,13 +455,13 @@ def _uneven(ads, rule):
     if not spent:
         return
     total_spend, number = sum(spent), len(spent)
-    days = length(_span(ad["daily"] for ad in ads))
+    on = {ad["ad"]: {day for day, row in ad["daily"].items() if did_run(row)} for ad in ads}
+    days = len(set().union(*on.values()))
     cheap, dear = [], []
     for ad, row in rows:
         paid = millionths(row["exact"])
         if paid * 2 * number < total_spend:
-            ran = {day: row for day, row in ad["daily"].items() if did_run(row)}
-            if ran and paid * days * 2 * number >= total_spend * length(_span([ran])):
+            if on[ad["ad"]] and paid * days * 2 * number >= total_spend * len(on[ad["ad"]]):
                 continue  # On the days it was on, it got more than that.
             state = of(row, rule, ad["ad"], ignore_minimum=True)
             if state and state["key"] == "good":

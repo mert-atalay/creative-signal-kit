@@ -360,7 +360,7 @@ def refresh(workspace, *, advice=None, sheet=None, report=None, board=True):
         state.settings,
         fresh=_fresh(workspace, covers, left),
         in_order=_in_order(workspace, store, result.ads, covers),
-        starts=in_order.starts(in_order.Kept(workspace), result.ads),
+        starts=in_order.starts(in_order.Kept(workspace), result.ads, every=True),
         opening_comparisons=opening_history(workspace, include_evidence=True),
         message_reviews=readings,
         message_review_notice=notice,
@@ -1481,6 +1481,8 @@ def correct(workspace, answer, *, advice=None):
     version = next(v for v in record["versions"] if revision(record, v) == name)
     if restore:
         version.get("settled", {}).pop(key, None)
+        if label.get("agreed") and not label.get("chosen"):
+            version.get("agreed", {}).pop(key, None)  # Back to the question.
     elif waits and value == label["value"]:  # That is a yes, for this ad only.
         version.get("settled", {}).pop(key, None)
         version.get("unknown", {}).pop(key, None)

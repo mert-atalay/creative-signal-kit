@@ -716,9 +716,9 @@ const numbers = (() => {
     return before[0] < span[0] || hole ? null : [[first, last], before];
   }
 
-  // How each ad's spend moved from the days before to the chosen ones. An ad that began, or
-  // was switched on again, after the first of the days before had fewer days there. So its
-  // spend goes up by itself.
+  // How each ad's spend moved from the days before to the chosen ones. An ad that began
+  // after the first of the days before is left out, and so is one that got more only
+  // because it was on for more days.
   function changes(ads, two) {
     const found = {};
     for (const ad of two ? ads : []) {
@@ -733,9 +733,14 @@ const numbers = (() => {
       );
       if (ad.running === false) found[ad.ad] = { kind: 'off' };
       else if (now && ad.began !== null && ad.began >= two[0][0]) found[ad.ad] = { kind: 'new' };
-      else if (before && !blank && ad.days.some((day) => day.at === two[1][0] && ran(day))) {
+      else if (before && !blank && (ad.began ?? -1) <= two[1][0]) {
         const up = now * 10n >= before * 12n,
           down = now * 10n <= before * 8n;
+        const [on, then] = two.map(([first, last]) =>
+          BigInt(ad.days.filter((day) => day.at >= first && day.at <= last && ran(day)).length),
+        );
+        // One day says little about a week.
+        if (up && (then * 2n < on || now * then * 10n < before * on * 12n)) continue;
         found[ad.ad] = {
           kind: up ? 'up' : down ? 'down' : 'steady',
           spend: Number(fixed(now - before, before, 12)),
@@ -757,17 +762,17 @@ const numbers = (() => {
     if (!positive.length) return [];
     const all = positive.reduce((sum, row) => sum + row.spent, 0n);
     const count = BigInt(positive.length);
-    const long = (days) =>
-      BigInt(Math.max(...days.map((day) => day.at)) - Math.min(...days.map((day) => day.at)) + 1);
-    const days = long(ads.flatMap((ad) => ad.days));
+    const on = (some) =>
+      BigInt(new Set(some.flatMap((ad) => ad.days.filter(ran).map((day) => day.at))).size);
+    const days = on(ads);
     const cheap = [], dear = [];
     for (const row of rows) {
       const share = row.spent * count;
       const little = share * 2n < all;
       if (!little && share < all) continue;
-      const on = row.ad.days.filter(ran);
       // On the days it was on, it got more than that.
-      if (little && on.length && share * days * 2n >= all * long(on)) continue;
+      const own = on([row.ad]);
+      if (little && own && share * days * 2n >= all * own) continue;
       const state = statusOf(row, rule, names, row.ad.ad, little);
       if (little && state.key === 'good') cheap.push(row.ad);
       if (!little && state.key === 'costly') dear.push(row.ad);

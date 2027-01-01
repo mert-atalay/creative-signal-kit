@@ -221,18 +221,17 @@ def between(ad, first, last):
     return total([sums(d for key, d in ad["daily"].items() if first <= key <= last)])
 
 
-def _first(ad, span):
-    """The first of these days on which people saw the ad."""
-    there = (day for day, row in ad["daily"].items() if span[0] <= day <= span[1] and did_run(row))
-    return min(there, default=None)
+def _days_on(ad, span):
+    """On how many of these days people could see the ad."""
+    here = (row for day, row in ad["daily"].items() if span[0] <= day <= span[1])
+    return sum(Decimal(row["spend"] or 0) > 0 or did_run(row) for row in here)
 
 
 def changes(ads, two):
     """How each ad's spend moved from the days before to the chosen ones.
 
-    A day without a number for spend leaves that open. So does an ad that began, or was
-    switched on again, after the first of the days before. It had fewer days there, so its
-    spend goes up by itself.
+    A day without a number for spend leaves that open. So does an ad that began after the
+    first of the days before, or got more only because it was on for more days.
     """
     found = {}
     for ad in ads if two else ():
@@ -249,8 +248,11 @@ def changes(ads, two):
             found[ad["ad"]] = dict(kind="off")
         elif new and ad["began"] and ad["began"] >= two[0][0]:
             found[ad["ad"]] = dict(kind="new")
-        elif old and not blank and _first(ad, two[1]) == two[1][0]:
+        elif old and not blank and (ad["began"] or "") <= two[1][0]:
             kind = "up" if new >= old * MORE else "down" if new <= old * LESS else ""
+            on, before = (_days_on(ad, span) for span in two)
+            if kind == "up" and (before * 2 < on or new * before < old * on * MORE):
+                continue  # One day says little about a week.
             change = float((new / old - 1).quantize(Decimal("1e-12")))
             found[ad["ad"]] = dict(kind=kind or "steady", spend=change)
     return found

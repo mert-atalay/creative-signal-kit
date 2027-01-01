@@ -5,6 +5,7 @@ skipped, keeps the answer with exactly these files in this order, and says which
 nobody saw or heard. What somebody saw is an observation. It never becomes a verdict.
 """
 
+import re
 import shutil
 import tempfile
 from contextlib import suppress
@@ -962,21 +963,25 @@ def _start(kept, mine, part, names=("This one", "the other one")):
     return says + " Stills don’t show movement, cuts or sound, so watch both."
 
 
-def starts(kept, ads):
+def starts(kept, ads, *, every=False):
     """Videos that ran and start with the same stills, two at a time.
 
     Their preview pictures can differ, so no count of first pictures shows it. Only
-    videos with saved stills are in here, and each pair is something to watch.
+    videos with saved stills are in here, and each pair is something to watch. `every`
+    also names earlier versions, for a page where somebody can choose the days.
     """
     films = []
-    for version in (ad["versions"][-1] for ad in ads):
+    for version in (v for ad in ads for v in ad["versions"][0 if every else -1 :]):
         part = (version["parts"] or [None])[0]
         if part and part["media"] == "video":
             if opening := kept.load([part]).get("opening"):
                 films.append((version["name"], part, opening))
+    own = lambda name: re.sub(r"-v\d+$", "", name)
     names, found = ("The first one", "the second one"), []
     for (one, mine, start), (two, other, begin) in combinations(films, 2):
-        if mine["sha256"] != other["sha256"] and film.may_start_alike(start, begin):
+        if own(one) == own(two) or mine["sha256"] == other["sha256"]:
+            continue
+        if film.may_start_alike(start, begin):
             if says := _start(kept, mine, other, names):
                 found.append(dict(ads=[one, two], says=says))
     return found

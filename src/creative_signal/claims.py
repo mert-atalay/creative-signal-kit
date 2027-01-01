@@ -509,6 +509,13 @@ def _offers(texts):
     return rows
 
 
+# A price in a question, and not “Mugs for $15?” or “Now $15?”.
+_ASKED = re.compile(
+    rf"^(?!.*\b(?:for|now|only|just|from|minimum|order)\s(?:only\s|just\s)?[{MONEY}]?\s?\d).*\?\W*$",
+    re.I | re.S,
+)
+
+
 def _ended(text):
     """A line of an ad as a sentence, so the next one doesn’t run into it."""
     return text if re.search(r"[.!?…。！？]\W*$", text) else f"{text}."
@@ -523,8 +530,8 @@ def _next_to(texts, near, title, known):
     kinds = lambda rows: {kind for *_, kind in rows}
     both = [mine[k] for k in mine if k in theirs]
     if "discount" in kinds(both) and "price" not in kinds(old):
-        # The same offer in both. “A $90 dinner out” is a price of something else.
-        new = [row for row in new if row[2] != "price"]
+        # The same offer in both. “$90 for a dinner out, again?” is no price of this ad.
+        new = [row for row in new if row[2] != "price" or not _ASKED.search(row[1])]
     if new and old and not known:
         yield dict(
             about="Another offer than the closest ad",

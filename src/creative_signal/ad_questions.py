@@ -9,6 +9,7 @@ import re
 from datetime import date
 from decimal import Decimal
 from fractions import Fraction
+from functools import partial
 from math import comb
 
 from . import ad_ideas, ad_patterns, ad_steps, in_order, lessons, signals_view
@@ -1285,16 +1286,15 @@ def _alike(at):
         )
     if bare := look["no_picture"]:
         said += f" {bare} of them {'has' if bare == 1 else 'have'} no picture here."
-    here = lambda row: {name["ad"] for name in at.ads_named(row["ads"])} <= at.by.keys()
     starts = [
-        dict(ads=at.ads_named(row["ads"]), says=row["says"])
-        for row in at.starts
-        if here(row)
+        dict(ads=at.ads_named(row["ads"]), says=row["says"]) for row in at.starts(at.shown)
     ]
     if starts:
         one, two = (ad["name"] for ad in starts[0]["ads"])
         said += f" But {one} and {two} start with the same pictures"
-        said += f", and so do {many(len(starts) - 1, 'other pair')}." if starts[1:] else "."
+        more = len(starts) - 1
+        said += f", and so {'does' if more == 1 else 'do'} {many(more, 'other pair')}" * bool(more)
+        said += "."
     group = lambda row, **more: dict(
         more,
         ads=at.ads_named(row["ads"]),
@@ -1649,12 +1649,12 @@ def answer(
     meta=None,
     tests=None,
     today=None,
-    starts=(),
+    starts=lambda ads: (),
 ):
     """One question about the chosen ads and days. `meta` is what signals_view found.
 
     `tests` is what week.saved found, and only the weekly note needs it and the day.
-    `starts` is what in_order.starts found.
+    `starts` finds the videos that start alike, as in_order.starts does.
     """
     choice = dict(days=days, first=first, last=last)
     choice |= dict(campaign=campaign, kind=kind, running=running, ad=ad)
@@ -1708,7 +1708,7 @@ def ask(workspace, question=None, *, command=None, **choice):
     brand, tax, ads, guide, settings = load(workspace)
     lists = choices(brand, tax)
     if question == "alike":
-        choice["starts"] = in_order.starts(in_order.Kept(workspace), ads)
+        choice["starts"] = partial(in_order.starts, in_order.Kept(workspace))
     if question in ("ad", "alike", "meta"):
         choice["meta"] = saved(workspace, ads, brand, guide)
     if question == "week":

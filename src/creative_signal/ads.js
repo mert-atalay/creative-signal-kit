@@ -904,8 +904,8 @@ function variety() {
   const look = view.variety, titles = axis => pages.get(axis).title;
   const pairs = data.opening_comparisons || [], whole_ = pair => pair.opened === false && pair.full;
   const openings = pairs.filter(pair => !whole_(pair)), wholes = pairs.filter(whole_);
-  const same = look.alike.filter(f => f.ads.length > 1), here = new Set(inView());
-  const begin = (data.starts || []).filter(pair => pair.ads.every(name => here.has(adOf(name))));
+  const same = look.alike.filter(f => f.ads.length > 1), here = new Set(view.ads.map(ad => ad.runs.at(-1).name));
+  const begin = (data.starts || []).filter(pair => pair.ads.every(name => here.has(name)));
   const number = (k, v, more) => h('dl', {class: 'stats one'}, h('div', {}, h('dt', {}, k), h('dd', {}, v, more && h('small', {}, more))));
   return [h('h1', {}, 'Variety check'), h('p', {class: 'sub'}, 'Many ads can still be one idea. This page checks two things apart: if your ads look different, and if they say something different.'), bar,
     openings.length > 0 && [h('h2',{},'Reviewed openings'),
