@@ -680,7 +680,7 @@ def _never(desk, result, rows, lineup):
     names = leads(desk, result, lineup)["comes_close"] or ()
     said = []
     for name in names:
-        if name not in done and (why := _no_reader(desk, name)):
+        if name not in done and _no_reader(desk, name):
             called = _called(desk, name)
             said.append(
                 f" “{called}” comes close too, but nobody can read it. "

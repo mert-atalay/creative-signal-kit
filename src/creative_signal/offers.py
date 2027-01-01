@@ -678,7 +678,7 @@ def _aside(tag):
         # that the label has already is in the offer.
         elif _LIMITS.search(_without(line, limits)) and not _GIVES.search(line):
             terms.append(quote)
-        elif _says_more(line, every, known):
+        elif _says_more(_without(line, limits), every, known):
             terms.append(quote)
     said = []
     if others:
