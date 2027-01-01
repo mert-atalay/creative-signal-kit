@@ -8,8 +8,8 @@
 
 - **Bulgular:** Hepsi önce burada tekrarlandı, sonra düzeltildi. Yeni testler eski kodda başarısız oluyor, yeni kodda geçiyor.
 - **Ayrı deneme:** Düzeltmeleri yapmayan bir ajan kendi testlerini yazdı ve iki turda yeni eksikler buldu. Biri, benim düzeltmemin getirdiği bir hataydı: “Öğrencilere ilk ders ücretsiz” gibi koşullu hediyeler sorulmadan kabul ediliyordu. Önemli olanlar düzeltildi. Son düzeltmelerden sonra ajan üçüncü kez çalışmadı, ama testleri geçiyor.
-- **Temiz kopya:** Son hâlin tam Python koşusu sürüyor, sonucu buraya yazılacak.
-- **Tarayıcı:** 20 test dosyasının hepsi geçti. Paketlenmiş demo da ayrıca denendi.
+- **Temiz kopya:** 4135 Python testi çalıştı, hata yok. 9 test atlandı. Tarayıcı isteyen üçü ayrıca çalıştırıldı ve geçti. Kalan altısı Windows, macOS veya başka tür bir dosya sistemi ya da kullanıcı istiyor.
+- **Tarayıcı:** 20 test dosyasının hepsi geçti. Paketlenmiş demo da ayrıca denendi. Dosya seçme adımı bir kez takıldı, çünkü Chrome bazen ilk tuşu görmüyor. Test artık tuşa yeniden basıyor ve art arda üç kez geçti.
 - **Diğer kontroller:** `ruff` 0.17.8, `codex_skills.py --check`, `uv lock --check`, gereksinim listeleri, eklenti testleri ve paketleme sorunsuz.
 - **Baştan sona deneme:** Uydurma bir bisiklet atölyesiyle reklam yükleme, etiketler, brif, yeni reklam kontrolü, uydurma sonuç ve bu sonuçtan öğrenen ikinci brif. Ekranlara bilgisayar ve telefon genişliğinde baktım, taşma veya hata yok.
 
@@ -47,7 +47,7 @@ Yardımcı bütün resimlerine hiç bakmadıysa, kit yalnızca okunan reklamlara
 ## Değişen eski testler
 
 - 1.7.0'dan kalan testlerden yalnızca `test_ask_ads` içindeki bir satır değişti. Devir notu bunu istiyordu.
-- Yayınlanmamış adayın birkaç testi yeni kurallara uyarlandı: `test_luck_in_lists`, `test_pair_form`, `test_answer_holds`, `test_silent_picture`. İki tarayıcı testine ve `test_desk` testine kısa bir bekleme eklendi.
+- Yayınlanmamış adayın birkaç testi yeni kurallara uyarlandı: `test_luck_in_lists`, `test_pair_form`, `test_answer_holds`, `test_silent_picture`. `test_desk` artık kısa bir süre bekliyor, iki tarayıcı testi de tuşa yeniden basıyor.
 - Ajanın bir testini, yukarıdaki karar yüzünden belgedeki davranışa göre değiştirdim: `test_nobody_looked_at_all`.
 
 Yayından önce bu dosya ile `HANDOFF.md` silinmeli.
