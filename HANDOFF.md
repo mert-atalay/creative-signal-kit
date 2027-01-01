@@ -22,7 +22,7 @@ The last round came from a private trial with public ads of one real company (no
 
 ## Left, in this order
 
-1. **Fix the two failing tests** below.
+1. **Fix the failing tests** below.
 2. **Go through the review below.** It looked at the code before the last merge. Reproduce each finding here first. Finding 2 (a limit under `not_terms`) and the part of finding 10 about an old yes should be fixed already. Start with A1, A3 and A4, then B.
 3. Have someone who didn't write the fixes test them.
 4. Rebuild the example page (`python -B examples/many-ads/page.py`), look at the change, then `python -B tools/package_demo.py --refresh-manifest`.
@@ -31,10 +31,11 @@ The last round came from a private trial with public ads of one real company (no
 
 ## Failing now
 
-The last full Python run had not finished when this was written. Seen so far:
+The last full Python run finished: 4003 tests, 1 skipped. These failed:
 
 - `test_luck_in_lists` (new, not in 1.7.0). `_none_clear` in `ad_questions.py` says “No running ad clearly costs more”, and the tests allow “clearly” only for an ad that holds up. Idea: “No running ad costs more for sure, because luck alone can explain …”, for `more` as well. Then adapt “No running ad clearly” in `test_ask_ads`. `test_accept_real_round` needs luck in the first sentence. `test_the_only_running_ad_is_one_of_many_that_were_judged` pins the exact first sentence, so decide that one on its merits.
 - `test_folder_compare.OldForm.test_the_packet_and_the_review_are_as_before` (from 1.7.0, don't change it). `compare_ads` in `pair_review.py` adds a `then` key to the form of the whole ads. Give the save command somewhere else, and adapt `test_pair_form` and the line in `AGENTS.md`.
+- `test_review27_standalone.SeparateLimits.test_matching_limit_in_an_excluded_video_scene` (from 1.7.0, don't change it). Not looked into yet. Most likely the new question about set-aside lines, `_aside` in `offers.py`.
 - `test_demo_package.DemoRelease.test_packaged_pages_and_docs_resolve_inside_the_zip` and five packaged browser checks. They wait for step 4.
 
 ## Decisions to keep
@@ -61,9 +62,12 @@ Run `python -B -m unittest discover -s tests -p "test_luck_in_lists.py"`, see it
 
 ## The independent review
 
-The scripts it names are not in this branch. “start” and “kit” are the code before and after the round it reviewed.
-
 I ran every finding in `kit/`. “New” and “older” come from the same case in `start/`. Both copies are unchanged. All data is fictional.
+Run a script: `cd kit && mkdir -p ../out/tmp && TMPDIR=../out/tmp PYTHONPATH=../out:tests:. .venv/bin/python -B ../out/NAME.py < /dev/null`
+Three need a first step: `h20_old_make.py ../out/tmp/old-home` in `start/` (with `../kit/.venv/bin/python`), before `h20_old_open.py ../out/tmp/old-home` and `h28_two.py`. `h21_receipt.py save ../out/tmp/receipt` in `start/`, then the same with `read` in `kit/`. `h24_pictures.py ../out/tmp/many 510`, then `h24_time.py ../out/tmp/many 485`.
+The workspace is the pottery studio of the tests with 12 loaded ads, and `new-002` is the new ad. “All different” means that a reader answered “different” for the whole ads and for the openings.
+
+I ran every finding in `kit/`. “Older” means that `start/` does the same. “New” means that `start/` did it better or doesn't have that step. Both copies are unchanged. All data is fictional.
 Run a script: `cd kit && mkdir -p ../out/tmp && TMPDIR=../out/tmp PYTHONPATH=../out:tests:. .venv/bin/python -B ../out/NAME.py < /dev/null`
 Three need a first step: `h20_old_make.py ../out/tmp/old-home` in `start/` (with `../kit/.venv/bin/python`), before `h20_old_open.py ../out/tmp/old-home` and `h28_two.py`. `h21_receipt.py save ../out/tmp/receipt` in `start/`, then the same with `read` in `kit/`. `h24_pictures.py ../out/tmp/many 510`, then `h24_time.py ../out/tmp/many 485`.
 The workspace is the pottery studio of the tests with 12 loaded ads, and `new-002` is the new ad. “All different” means that a reader answered “different” for the whole ads and for the openings.
