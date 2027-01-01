@@ -91,6 +91,7 @@ function start(brand) {
 
       // Three cards, put in order with the keyboard only.
       await page.locator("#new-files").focus();
+      await page.waitForTimeout(700);  // Chrome ignores a key right after the page or its focus changed.
       const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
       await chooser.setFiles(cards);
       assert.deepEqual((await names()).map(name => name.slice(0, 6)), ["card-1", "card-2", "card-3"]);

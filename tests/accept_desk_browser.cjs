@@ -82,6 +82,7 @@ async function desk(browser, home) {
   await step("Keyboard only: two cards, put in order, sent, and changed again", async () => {
     const page = await open({viewport: {width: 1280, height: 900}});
     await tabTo(page, now => now.id === "new-files");
+    await page.waitForTimeout(700);  // Chrome ignores a key right after the page or its focus changed.
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
     await chooser.setFiles([picture(1), picture(2)]);
     await page.locator(".files li").nth(1).waitFor();
