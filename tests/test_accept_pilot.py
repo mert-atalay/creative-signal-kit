@@ -711,9 +711,9 @@ class Comparison(unittest.TestCase):
     def test_a_question_that_someone_changed_is_refused(self):
         self.write("good")
         path = self.runs / self.by_task["winner"]["run"] / "files/results.csv"
-        text = path.read_text("utf8")
-        self.addCleanup(path.write_text, text, "utf8")
-        path.write_text(text.replace("2026-10-05", "2026-10-04", 1), "utf8")
+        raw = path.read_bytes()  # As bytes, because Windows writes other line ends.
+        self.addCleanup(path.write_bytes, raw)
+        path.write_bytes(raw.replace(b"2026-10-05", b"2026-10-04", 1))
         with self.assertRaisesRegex(ValueError, "changed"):
             self.score()
 

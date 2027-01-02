@@ -94,7 +94,7 @@ class Here(TestCase):
         found = self.start()
         self.assertEqual(found["workspace"], str(where))
         words = shlex.split(found["next"]["run"])
-        self.assertEqual(words[words.index("--workspace") + 1], str(where))
+        self.assertEqual(Path(words[words.index("--workspace") + 1]), where)
         done = run_it(words[1:])
         self.assertEqual(done.returncode, 0, done.stderr)
 

@@ -85,6 +85,16 @@ def private(path, folder=False):
         )
 
 
+def new_file(path, mode, **more):
+    """Open a new file that only this person can read. It never stays open by mistake."""
+    number = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        return os.fdopen(number, mode, **more)
+    except BaseException:
+        os.close(number)  # Windows can't delete a file that is still open.
+        raise
+
+
 def output(file, data):
     private(file.parent, True)
     require(
@@ -93,9 +103,7 @@ def output(file, data):
     )
     temp = file.with_name("." + secrets.token_hex(16))
     try:
-        with os.fdopen(
-            os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
-        ) as f:
+        with new_file(temp, "wb") as f:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())

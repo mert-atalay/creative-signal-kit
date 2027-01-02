@@ -835,7 +835,9 @@ class SameAnswer(Served):
     def plain(self, answer):
         text = json.dumps(answer, sort_keys=True)
         for studio in self.studios:
-            text = text.replace(str(studio), "STUDIO")
+            # A command has the folder with other slashes on Windows, and JSON doubles them.
+            for name in (json.dumps(str(studio))[1:-1], studio.as_posix()):
+                text = text.replace(name, "STUDIO")
         return text
 
     def setUp(self):
