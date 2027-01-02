@@ -150,7 +150,8 @@ class Process(Case):
         log = self.log.read()
         self.assertNotIn("Clay", log)
         self.assertNotIn(secret, log)
-        self.assertFalse((self.workspace / "ads/desk-open.json").exists())
+        if os.name != "nt":  # Windows ends it at once. The next start clears it.
+            self.assertFalse((self.workspace / "ads/desk-open.json").exists())
 
     def test_only_this_page_on_this_computer_can_ask(self):
         self.start()

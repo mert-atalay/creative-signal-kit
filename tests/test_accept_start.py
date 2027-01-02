@@ -205,7 +205,7 @@ class Account(TestCase):
     def test_every_command_that_start_names_runs(self):
         """PICTURE and … stand for what the person gives. All else has to run as it is."""
         plain = self.account(made.ad(1), made.ad(2), results=False)
-        picture = str(made.picture(plain.home / "new.png", 7))
+        picture = made.picture(plain.home / "new.png", 7).as_posix()
         seen = {}
         for case, day in (
             (self.account(made.ad(1), made.ad(2)), "2026-10-16"),
