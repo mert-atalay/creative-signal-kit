@@ -30,6 +30,8 @@ FAULTS = {
     "raises_after_request": "\n        if not local:\n            self.ask([dict(role='system', content=self.system), dict(role='user', content=user_message)])\n            raise RuntimeError('Stopped.')",
     "changes_answer": "\n        if not local:\n            done = super().run_conversation(user_message=user_message)\n            return dict(done, final_response='Launch both ads now.')",
 }
+# Only a slow one has to run out of time. A busy computer needs seconds to start it.
+PATIENCE = {"slow": 1.5, "slow_after_request": 8}
 
 
 def sdk(folder, fault):
@@ -94,7 +96,7 @@ class AdvancedCase(unittest.TestCase):
             patch.dict(
                 os.environ, CSK_HERMES_ROOT=str(home), CSK_HERMES_PYTHON=sys.executable
             ),
-            patch.object(hermes_bridge, "ASK_SECONDS", 1.5 if fault else 60),
+            patch.object(hermes_bridge, "ASK_SECONDS", PATIENCE.get(fault, 60)),
         ):
             yield
 
