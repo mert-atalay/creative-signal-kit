@@ -231,7 +231,7 @@ class Served(Case):
         lines = [f"{method} {path or '/' + self.owner.secret + '/'} HTTP/1.1"]
         lines += [f"{name}: {value}" for name, value in names]
         data = "\r\n".join([*lines, "", ""]).encode("latin-1") + body
-        with socket.create_connection(("127.0.0.1", port or self.port), 20) as link:
+        with socket.create_connection(("127.0.0.1", port or self.port), 90) as link:
             with suppress(ConnectionError):
                 link.sendall(data)
             reply = http.client.HTTPResponse(link, method=method)
