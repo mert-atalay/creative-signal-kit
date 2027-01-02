@@ -6,7 +6,7 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from unittest import TestCase, main
 
 import ads_folder as made
@@ -134,11 +134,25 @@ class Program(TestCase):
         """The name of an ad loses such a number first, so the folder looked different."""
         for home in ("/Users/made-up-4165550123", "/srv/20261005120000/brand"):
             with self.subTest(home):
+                home = os.path.abspath(home)  # With a drive on Windows.
                 server = mcp_server.Server(home, print, str)
                 for said in (home, ads_data.plain_name(f"Mug from {home}/media")):
                     found = mcp_server._no_places(said, server.places)
                     self.assertIn("(folder)", found)
-                    self.assertNotIn("/", found.removesuffix("/media"))
+                    self.assertNotRegex(found.removesuffix("/media"), r"[/\\]")
+
+    def test_windows_has_two_ways_to_write_a_folder(self):
+        """The kit’s own commands have it with plain slashes, and Windows has the other ones."""
+        brand = PureWindowsPath(r"C:\Users\made-up-4165550123\private\brand")
+        home = brand.parents[1]
+        places = mcp_server._places([home, brand])
+        for folder, rest in ((brand, ""), (home, "/Downloads")):
+            for written in (str(folder), folder.as_posix()):
+                for said in (written, ads_data.plain_name(written)):
+                    with self.subTest(said):
+                        found = mcp_server._no_places(f"Look in {said}{rest}.", places)
+                        self.assertEqual(found, f"Look in (folder){rest}.")
+        self.assertEqual(mcp_server._places([PurePosixPath("/"), PurePosixPath(".")]), [])
 
     def test_words_of_an_ad_are_marked_as_content(self):
         found = self.talk(*START, call(1, "one_ad", ad="ad-002"), *REST)

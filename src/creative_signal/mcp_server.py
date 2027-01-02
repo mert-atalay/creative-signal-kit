@@ -218,6 +218,16 @@ def answer(workspace, name, given):
     return new_ads.checked(workspace, given.get("draft"))
 
 
+def _places(folders):
+    """Every way to write these folders, to leave them out of the answers."""
+    # On Windows the kit’s commands have them with plain slashes.
+    own = {way for folder in folders for way in (str(folder), folder.as_posix())}
+    # An ad’s name loses long numbers before it gets here, and so does a folder in it.
+    own |= {plain_name(place) for place in own}
+    # The longest one first, because the home folder is a part of the others.
+    return sorted(own - {"/", "."}, key=len, reverse=True)
+
+
 def _no_places(value, places):
     """Without any folder of this computer, wherever it may stand."""
     if isinstance(value, str):
@@ -260,12 +270,9 @@ class Server:
         # A short name such as “brand” would also be a word in the answers.
         self.workspace = Path(os.path.abspath(workspace))
         self.send, self.reason = send, reason
-        own = {str(self.workspace), str(self.workspace.resolve()), str(ROOT)}
-        own |= {str(Path.home())}
-        # An ad’s name loses long numbers before it gets here, and so does a folder in it.
-        own |= {plain_name(place) for place in own}
-        # The longest one first, because the home folder is a part of the others.
-        self.places = sorted(own - {"/", "."}, key=len, reverse=True)
+        self.places = _places(
+            [self.workspace, self.workspace.resolve(), ROOT, Path.home()]
+        )
         self.tools = {tool["name"]: tool for tool in tools()}
         self.legacy, self.lock = None, threading.Lock()
         self.open, self.jobs = {}, queue.Queue(WAITING)
