@@ -509,9 +509,12 @@ def _offers(texts):
     return rows
 
 
-# A price in a question, and not “Mugs for $15?” or “Now $15?”.
+# A question about what something else costs, and not “Why pay $40? Now $15?”.
 _ASKED = re.compile(
-    rf"^(?!.*\b(?:for|now|only|just|from|minimum|order)\s(?:only\s|just\s)?[{MONEY}]?\s?\d).*\?\W*$",
+    rf"^(?!.*\b(?:for|now|only|just|from|minimum|it[’']?s)\s(?:only\s|just\s)?[{MONEY}]?\s?\d)"
+    rf"(?=\W*an?\s[{MONEY}]\s?\d|.*\b(?:another|again|still|tired|sick of|why"
+    r"|spend|spending|pay|paying|schon wieder|immer noch|warum|zahlst|encore|pourquoi|marre|otra vez|cansad[oa]|ancora|yine)\b)"
+    r".*\?\W*$",
     re.I | re.S,
 )
 

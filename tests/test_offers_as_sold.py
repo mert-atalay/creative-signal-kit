@@ -57,6 +57,21 @@ class SetAsideInside(unittest.TestCase):
                 self.assertIn(f"“{part}”", said["doubt"])
                 self.assertIn("holds without it", said["doubt"])
 
+    def test_what_one_of_it_costs_is_no_minimum(self):
+        for line, asks in (
+            ("Ab 3 € pro Tasse", False),
+            ("Dès 3 € par tasse", False),
+            ("Ab 50 € pro Bestellung", True),
+        ):
+            with self.subTest(line):
+                said = told("Becher gratis zum Kurs.", None, aside=[line], value="gift")
+                self.assertEqual(bool(said["doubt"]), asks)
+
+    def test_a_line_that_stands_there_twice_is_named_once(self):
+        line = "Only for members"
+        said = told("Save 20% on mugs.", None, amount("saving", "20%"), aside=[line, line.upper()])
+        self.assertEqual(said["doubt"].casefold().count(line.casefold()), 1)
+
     def test_a_price_from_which_something_starts_is_no_minimum(self):
         """“Ab 50 € Einkauf” limits the gift. “Kurse ab 50 €” is a price of a course."""
         gift = lambda line: told("Gratis Becher heute.", None, aside=[line], value="gift")["doubt"]

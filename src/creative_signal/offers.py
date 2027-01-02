@@ -146,10 +146,12 @@ _INCLUDES = re.compile(
 )
 
 
-# “Nur noch 12 €” is what something costs.
+# “Nur noch 12 €” and “Ab 3 € pro Tasse” are what something costs.
 _ONLY_PRICE = re.compile(
     rf"\b(?:nur|seulement|uniquement|sadece|yalnızca|s[oó]lo|apenas|soltanto|alleen|slechts)"
-    rf"\s(?:noch\s|nog\s)?{_SUM}",
+    rf"\s(?:noch\s|nog\s)?{_SUM}(?=\W*$|\s(?:pro|je|par|por|per|statt)\b)"
+    rf"|^\W*{_OVER}\s{_SUM}\s(?:pro|je|par|por|per)\s"
+    r"(?!\w*(?:bestell|einkauf|kauf|person|kopf|command|achat|personne|compra|pedido|ordine))",
     re.I,
 )
 _ONLY = re.compile(r"\bonly\b|^\W*(?:for|für|pour|para|per|voor)\s", re.I)
@@ -808,8 +810,14 @@ def _part_of_it(line, tag, sources):
     A line that the ad has on its own too, such as its headline, is set aside as that line.
     """
     shown, limits = _clean(tag.get("full_sentence")), _pieces(tag.get("condition"))
-    others = [one for one in tag.get("not_terms") or () if _clean(one) != line]
-    if any(_signs(row) == _signs(line) for _, row in _open_lines({**tag, "not_terms": others}, sources)):
+    gives, whole = _GIVES.search(line), tag.get("full_sentence") or ""
+    limit = _ONLY.search(line) or not gives and (_limits(line) or _LIMITS_ALONE.search(line))
+    others = [one for one in tag.get("not_terms") or () if _signs(_clean(one)) != _signs(line)]
+    own = _open_lines({**tag, "not_terms": others}, sources)
+    if any(_signs(row) == _signs(line) for _, row in own):
+        return False
+    # “BECHER” next to the logo is the one of the picture, and “Becher” is in the offer.
+    if not limit and line not in shown:
         return False
     line, cut = line.rstrip(" .!?"), lambda text: text.strip(" .!?…").casefold()
     if _plain_words(line) >= _plain_words(shown):
@@ -819,11 +827,11 @@ def _part_of_it(line, tag, sources):
         return False
     if limits and not _plain_words(_without(line, limits)) - _ADDS_NOTHING:
         return False
-    gives, whole = _GIVES.search(line), tag.get("full_sentence") or ""
-    if _ONLY.search(line) or not gives and (_limits(line) or _LIMITS_ALONE.search(line)):
+    if limit:
         return True
-    if _INCLUDES.match(line):
-        return False  # It says what else there is, as in “inkl. Montage”.
+    address = rf"\w\.{re.escape(line)}(?!\w)|(?<!\w){re.escape(line)}\.\w"
+    if _INCLUDES.match(line) or re.search(address, shown):
+        return False  # What else there is, as in “inkl. Montage”, or a web address.
     # Somebody took a sign inside the sentence for its end, as in “4.99” or “Dr. Kim”.
     if cut(line) in map(cut, re.split(r"[.!?]", whole)):
         return False
@@ -853,7 +861,7 @@ def _aside(tag, sources):
     offered |= {(amount, True) for amount in known - _sums(every)}  # The same, worked out.
     others, terms, inside = [], [], []
     same = set(map(_unstarred, limits))
-    for line in map(_clean, tag.get("not_terms") or ()):
+    for line in {_signs(_clean(one)): _clean(one) for one in tag.get("not_terms") or ()}.values():
         if _unstarred(line) in same:
             continue  # The condition once more, such as with one star instead of two.
         quote = f"“{' '.join(line.split())}”"
