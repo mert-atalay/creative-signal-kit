@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 import shlex
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import kit
-from src.creative_signal import hermes_bridge, studio_cloud
+from src.creative_signal import hermes_bridge, pages, studio_cloud
 from tools.review_walkthrough import demo
 
 
@@ -56,6 +57,18 @@ class EasyAdvice(unittest.TestCase):
         self.assertIn("Your assistant’s selection", self.page())
         self.assertIn("one headline and benefit across both", self.page())
         self.assertFalse(self.typed(steps["attach_the_answer"])["saved"])
+
+    def test_windows_gets_quotes_that_it_understands(self):
+        """Single quotes around a folder mean nothing to cmd.exe."""
+        windows = SimpleNamespace(name="nt", path=os.path)
+        with (
+            patch.object(pages, "os", windows),
+            patch.object(hermes_bridge, "available", return_value=False),
+        ):
+            steps = demo(self.base / "two words")["next_test"]
+        for line in steps.values():
+            self.assertNotIn("'", line)
+            self.assertIn(f'--workspace "{self.base.as_posix()}/two words/', line)
 
     def test_answer_outside_the_form_is_refused(self):
         line = self.made["next_test"]["attach_the_answer"]

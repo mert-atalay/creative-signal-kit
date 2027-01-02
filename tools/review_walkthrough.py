@@ -3,7 +3,6 @@
 import argparse
 import json
 from pathlib import Path
-import shlex
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +13,7 @@ def demo(target):
     import kit
     from src.creative_signal.onboard import onboard
     from src.creative_signal.operations import output, encode, require
+    from src.creative_signal.pages import typed
     from src.creative_signal.workspace import load_workspace
 
     root = Path(target).absolute()
@@ -94,13 +94,13 @@ def demo(target):
         choice,
         encode(dict(form["write"], action="separate_visual", focus="picture")).encode(),
     )
-    ask = f"kit.py --workspace {shlex.quote(str(ws))} harness advice {r}"
+    ask = f"kit.py --workspace {typed(ws)} harness advice {r}"
     return dict(
         run("board"),
         source="Fictional ads and scripted readings. Local walkthrough only.",
         next_test=dict(
             read_the_form=ask,
-            attach_the_answer=f"{ask} --answer {shlex.quote(str(choice))}",
+            attach_the_answer=f"{ask} --answer {typed(choice)}",
         ),
     )
 
