@@ -30,7 +30,7 @@ Here is an example opening form. Replace the illustrative code with the actual o
 }
 ```
 
-To include a full review, add `--assessment private/full.json` from the [full pair reader](creative-pair.md). Add `--second-opening private/other.json` for an independently completed first-look form using the same code. Each reader needs evidence on both sides of each axis. A disagreement, a missing observation or an unclear reading withholds that axis regardless of reader order. Later body copy can qualify the claim or explain another use. It cannot increase the opening class.
+To include a full review, add `--assessment private/full.json` from the [full pair reader](creative-pair.md). Add `--second-opening private/other.json` for an independently completed first-look form using the same code. Each reader needs evidence on both sides of each axis. A disagreement, a missing observation or an unclear reading withholds that axis regardless of reader order. If one opening shows no benefit, the promise is unclear. A form that compares two promises and names only one contradicts itself, and the kit asks for another look. Later body copy can qualify the claim or explain another use. It cannot increase the opening class.
 
 By default, the basis is `asset_only`. For a real placement test supply two rendered PNG previews captured under matching viewing conditions and add `--basis placement_preview` to both commands. Include prominently visible leading words. Never assume the order or visibility of the long copy. A different crop, source revision, sound setting, file order or text needs its own read. The binding verifies which inputs the form belongs to. It cannot certify that a human, assistant or model read the artwork correctly.
 

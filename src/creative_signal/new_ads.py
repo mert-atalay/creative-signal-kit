@@ -3198,7 +3198,9 @@ def report(desk, new, result, last=None):
 def _to_read(desk, new, result, refs):
     """The pairs that nobody read yet, as whole ads and by what people see first."""
     whole, first = [], []
-    for ref in refs:
+    other = lambda row: row["left"] if row["right"] == new["id"] else row["right"]
+    again = [other(row) for row in result["read"] if row["diversity"].get("read_again")]
+    for ref in dict.fromkeys([*filter(desk.readable, again), *refs]):
         if ref in result["settled"]:
             continue
         read = [row for row in result["read"] if ref in (row["left"], row["right"])]
@@ -3207,7 +3209,7 @@ def _to_read(desk, new, result, refs):
         command = desk.command("compare-ads " + " ".join(pair))
         if not any(row.get("full") for row in read):
             whole.append(command)
-        if not any(row["opened"] for row in read):
+        if not any(row["opened"] and not row["diversity"].get("read_again") for row in read):
             first.append(f"{command} --opening-only")
     return whole, first
 

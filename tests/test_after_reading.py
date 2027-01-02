@@ -69,12 +69,12 @@ class NextTest(draft_case.Draft):
 class NoBenefitInOnePicture(draft_case.Draft):
     """“Different, and this side shows no benefit” is an answer, and not a dead end."""
 
-    def opening(self, promise):
+    def opening(self, promise, look="similar"):
         self.whole("new-001", MUG, promise="different", template="same")
         form = self.run_kit("compare-ads", "new-001", MUG, "--opening-only")
         self.assertIn("unclear", form["write"]["promise"])
         reply = dict(
-            code=form["code"], visual="similar", promise=promise,
+            code=form["code"], visual=look, promise=promise,
             left=dict(part=1, detail="Clay on a wheel", gain="A present for a friend"),
             right=dict(part=1, detail="A mug", gain=None),
         )
@@ -86,6 +86,16 @@ class NoBenefitInOnePicture(draft_case.Draft):
         said = self.opening("unclear")
         self.assertIsNotNone(said["kind"])
         self.assertEqual(self.opening("different")["kind"], said["kind"])
+
+    def test_it_never_makes_a_new_idea_and_says_what_to_do(self):
+        said = self.opening("different", "different")
+        self.assertIsNone(said["kind"])
+        self.assertIn("Read the two openings once more", said["basis"])
+        again = f"compare-ads new-001 {MUG} --opening-only"
+        self.assertTrue(any(c.endswith(again) for c in self.check("new-001")["opening_review"]))
+        self.opening("unclear", "different")
+        now = self.check("new-001").get("opening_review") or []
+        self.assertFalse(any(c.endswith(again) for c in now))
 
 
 class Headline(draft_case.Draft):

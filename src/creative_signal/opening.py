@@ -304,15 +304,27 @@ def _changed(job):
     return changed, sorted(unknown)
 
 
+SLIP = (
+    "The reading compares what both openings promise, but it says that one of them shows no"
+    " benefit. Read the two openings once more. If one shows none, the promise is unclear."
+)
+
+
+def _slip(record):
+    """If a reader compared two promises and found only one of them."""
+    return record["promise"] != "unclear" and sum(not record[s]["gain"] for s in SIDES) == 1
+
+
 def _silent(sources):
     """The sides without a visible promise, if all readers name the same ones.
 
     “Different” with a benefit on one side only says the same: the other one shows none.
+    But such a form contradicts itself, so it can’t be what makes an ad a new idea.
     """
 
     def without(r):
         sides = [s for s in SIDES if not r[s]["gain"]]
-        one = r["promise"] == "different" and len(sides) == 1
+        one = r["promise"] == "different" and r["visual"] == "similar" and len(sides) == 1
         return sides if r["promise"] == "unclear" or one else []
 
     said = [without(r) for r in sources]
@@ -419,6 +431,9 @@ def resolve(
                 same = "look alike" if name == "visual" else "promise the same"
                 blocks.append(f"A reader couldn’t tell if the two openings {same}.")
                 return "unclear"
+            if name == "promise" and _slip(record):
+                blocks.append(SLIP)
+                return "unclear"
             if record[name] == "unclear" or any(
                 not record[s][cue] or record[s][cue] == p["write"][s][cue]
                 for s in SIDES
@@ -442,6 +457,7 @@ def resolve(
         return first[name]
 
     look, promise = axis("visual"), axis("promise")
+    silent = _silent(sources) if look != "unclear" else []
     if sources:
         for s, piece in p["openings"].items():
             if piece["media"] == "video":
@@ -487,7 +503,8 @@ def resolve(
         overall_diversity=kind,
         # Openings that promise nothing by themselves, such as a photo without words. That
         # is something every reader saw, and not a reader who couldn't decide.
-        silent=_silent(sources) if look != "unclear" else [],
+        silent=silent,
+        read_again=not silent and any(map(_slip, sources)),
         title=title,
         summary=summary,
         next=nxt,
