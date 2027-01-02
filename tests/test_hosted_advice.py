@@ -403,7 +403,7 @@ class Prepare(unittest.TestCase):
         with patch("sys.argv", words), contextlib.redirect_stdout(said):
             prepare.main()
         files = {
-            str(p.relative_to(out)): p.read_bytes()
+            p.relative_to(out).as_posix(): p.read_bytes()
             for p in out.rglob("*")
             if p.is_file()
         }

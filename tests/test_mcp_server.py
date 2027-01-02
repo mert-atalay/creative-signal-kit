@@ -386,10 +386,11 @@ class Inside(TestCase):
 
     def test_an_error_names_no_folder(self):
         def fails(*_):
-            raise OSError(f"Can't open /made-up/brand/brand.json in {Path.home()}/x")
+            place = self.server.workspace / "brand.json"  # With a drive on Windows.
+            raise OSError(f"Can't open {place} in {Path.home()}/x")
 
         self.say(call(1, "briefs"))
         self.work(fails)
         self.assertTrue(self.sent[0]["result"]["isError"])
-        self.assertNotIn("/made-up", text_of(self.sent[0]))
+        self.assertNotIn("made-up", text_of(self.sent[0]))
         self.assertNotIn(str(Path.home()), text_of(self.sent[0]))
