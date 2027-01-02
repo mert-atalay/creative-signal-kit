@@ -90,7 +90,7 @@ class OnlyOnRequest(Signals):
         for root in (self.ads, self.work):
             for path in root.rglob("*"):
                 if path.is_file():
-                    found[str(path.relative_to(self.home))] = path.read_bytes()
+                    found[path.relative_to(self.home).as_posix()] = path.read_bytes()
         found = {n: b for n, b in found.items() if meta_signals.FILE not in n}
         source = json.loads(found.pop("my-brand-ads/source.json"))
         for key in ("used", "read"):  # These hold the time a file was written.

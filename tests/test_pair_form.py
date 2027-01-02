@@ -6,6 +6,7 @@ All of it is made up.
 
 import json
 import shlex
+from pathlib import Path
 import unittest
 
 import draft_case as made
@@ -18,7 +19,8 @@ class TheForm(made.Draft):
     def command(self, form, path):
         """Run the line that the form gives, with the name of the filled file."""
         said = form["then"] if "then" in form else form["evidence"]
-        words = shlex.split(said[said.index("compare-ads") :].replace("FILE", str(path)))
+        line = said[said.index("compare-ads") :].replace("FILE", Path(path).as_posix())
+        words = shlex.split(line)
         return self.run_kit(*words)
 
     def test_the_line_under_then_saves_the_openings(self):
