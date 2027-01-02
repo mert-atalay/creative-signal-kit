@@ -7,7 +7,7 @@ import json
 import re
 import unicodedata
 from .quotes import _origins
-from .operations import decode, digest, encode, ordinary, require
+from .operations import decode, digest, encode, ordinary, require, speak_utf8
 from .learning import write_current
 
 VERSION = "message-review-2"
@@ -886,6 +886,7 @@ def execute(args):
 
 
 def main():
+    speak_utf8()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--workspace", type=Path, required=True)
     arguments(p)

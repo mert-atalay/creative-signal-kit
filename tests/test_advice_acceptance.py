@@ -860,7 +860,9 @@ def rebuild(base):
     }
 
     def whole(text):
-        return text.replace("{folder}", str(ads)).replace("{zeros}", ",0.0" * 3071)
+        # In JSON, Windows needs each slash of its folders twice.
+        place = json.dumps(str(ads))[1:-1] if text.startswith("{") else str(ads)
+        return text.replace("{folder}", place).replace("{zeros}", ",0.0" * 3071)
 
     for table in tables.values():
         for row in table:

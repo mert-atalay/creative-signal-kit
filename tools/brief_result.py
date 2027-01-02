@@ -9,9 +9,11 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.creative_signal.brief_results import result, withdraw
+from src.creative_signal.operations import speak_utf8
 
 
 def main():
+    speak_utf8()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("brief", help="A chosen brief such as brief-001")

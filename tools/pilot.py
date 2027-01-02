@@ -22,6 +22,7 @@ from src.creative_signal.contracts import read
 from src.creative_signal.intake import save
 from src.creative_signal.load_ads import _kit, save_topics
 from src.creative_signal.onboard import onboard
+from src.creative_signal.operations import speak_utf8
 from src.creative_signal.review import check
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -223,6 +224,7 @@ def count(paths):
 
 
 def main():
+    speak_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
     step = steps.add_parser("setup", help="Make the made-up studio for one person")

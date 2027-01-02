@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import time
 
 LEASE = 360
@@ -43,6 +44,13 @@ def digest(obj):
     return hashlib.sha256(
         obj if isinstance(obj, bytes) else encode(obj).encode()
     ).hexdigest()
+
+
+def speak_utf8():
+    """Windows would answer a program in its own old code, and stop at any other sign."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf8", errors=stream.errors)
 
 
 def decode(raw):

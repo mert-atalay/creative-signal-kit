@@ -22,6 +22,7 @@
 - **Topics from your own ads.** `save-topics` without a file lists what your loaded ads say and the form for customer questions, audiences and themes. For a video it names the stills, because the post text leaves out what the video says.
 - **Two videos that start the same way are named.** Their preview pictures can differ, so Variety check counted them as two different ads. Once both have stills, the page and `ask-ads alike` name them and say how long the same pictures go on.
 - **Videos have a picture.** Once a video has stills, My ads and the board show one of them. The form for labels names the stills of each video, or the command that makes them.
+- **Ads in any language on Windows.** The kit answers in UTF-8 there too. Before, a letter such as “ş” or “Ω” in the name of an ad could stop a command, curly quotes arrived broken in your assistant, and a local Hermes stopped at such words.
 - **Say “Start”.** One command, `start`, finds your workspace, says where you are and gives one next step. Your assistant no longer has to read a long guide first, and it can go on where you stopped.
 - **[Brand rules without editing a file](docs/onboarding.md#add-or-change-your-rules-later).** `brand-rules` adds forbidden words, approved promises, buttons and voice at any time. It shows the change first, and names the loaded ads that break it.
 - **Ideas start from an ad.** An empty box becomes an idea next to an ad that works well by itself, and the idea names it.

@@ -23,6 +23,7 @@ if not __package__:
 
 from src.creative_signal.contracts import read
 from src.creative_signal.intake import save
+from src.creative_signal.operations import speak_utf8
 from src.creative_signal.review import check
 from src.creative_signal.sheet_cells import mark
 
@@ -621,6 +622,7 @@ def score(runs, keys):
 
 
 def main():
+    speak_utf8()
     parser = argparse.ArgumentParser(description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
     for name, said in (

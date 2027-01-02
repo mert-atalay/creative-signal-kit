@@ -13,6 +13,7 @@ from src.creative_signal import ad_groups, ad_import, assistant_labels, offer_re
 from src.creative_signal.ad_store import Store, built, verified
 from src.creative_signal.contracts import read
 from src.creative_signal.gemini import _mime
+from src.creative_signal.operations import speak_utf8
 from src.creative_signal.review import check, validate_inventory
 from src.creative_signal.workspace import load_workspace
 
@@ -96,6 +97,7 @@ def recheck(workspace, ad, reply=None):
 
 
 def main():
+    speak_utf8()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--ad", required=True)

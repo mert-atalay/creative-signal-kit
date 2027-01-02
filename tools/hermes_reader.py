@@ -91,5 +91,5 @@ def process(req):
 if __name__ == "__main__":
     sys.addaudithook(only_loopback)
     with contextlib.redirect_stdout(sys.stderr):
-        result = process(json.loads(sys.stdin.read()))
-    print(json.dumps(result, ensure_ascii=False))
+        result = process(json.loads(sys.stdin.buffer.read()))
+    print(json.dumps(result))

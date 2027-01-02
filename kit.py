@@ -7,6 +7,7 @@ from src.creative_signal.ad_questions import KINDS, QUESTIONS, RUNNING
 from src.creative_signal.contracts import ROOT, read, schemas, export
 from src.creative_signal.review import review, policy, validate, fingerprint, check
 from src.creative_signal.intake import prepare, bound_media, now, save
+from src.creative_signal.operations import speak_utf8
 from src.creative_signal.dashboard import render
 from src.creative_signal.workspace import KPI
 
@@ -1929,6 +1930,7 @@ def reason(exc):
 
 
 def main():
+    speak_utf8()
     p = parser()
     try:
         result = execute(p.parse_args())

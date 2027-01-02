@@ -9,6 +9,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.creative_signal import creative_pair, gemini
+from src.creative_signal.operations import speak_utf8
 from tools import review_offers
 
 
@@ -57,6 +58,7 @@ def review(
 
 
 def main():
+    speak_utf8()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("folder", type=Path)
     parser.add_argument("left")
